@@ -145,7 +145,7 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
     }
 
     private boolean empty() {
-        return mBinding.keyword.getText().toString().trim().isEmpty();
+        return mBinding == null || mBinding.keyword.getText().toString().trim().isEmpty();
     }
 
     /**
@@ -464,12 +464,15 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // Phone: mBinding (TV layout) is null, SearchFragment owns the UI and keys.
+        if (mBinding == null) return super.dispatchKeyEvent(event);
         if (KeyUtil.isMenuKey(event)) showDialog();
         if (KeyUtil.isActionDown(event) && findFocus(event)) return true;
         return super.dispatchKeyEvent(event);
     }
 
     private boolean findFocus(KeyEvent event) {
+        if (mBinding == null) return false;
         View current = getCurrentFocus();
         if (current == mBinding.keyword) return handleKeywordKey(event);
         if (current == mBinding.searchScope) return handleSearchScopeKey(event);
