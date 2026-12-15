@@ -77,19 +77,6 @@
             tools:visibility="visible" />
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/realtimeAi"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:background="@drawable/selector_glass_icon_action"
-            android:contentDescription="@string/subtitle_realtime_action"
-            android:focusable="true"
-            android:padding="6dp"
-            android:src="@drawable/ic_action_realtime_subtitle"
-            android:visibility="gone"
-            tools:visibility="visible" />
-
-        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/aiRegenerate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -125,41 +112,6 @@
             android:src="@drawable/ic_action_offset"
             android:visibility="gone"
             tools:visibility="visible" />
-
-    </androidx.appcompat.widget.LinearLayoutCompat>
-
-    <androidx.appcompat.widget.LinearLayoutCompat
-        android:id="@+id/realtimeLanguage"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="52dp"
-        android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="12dp"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <com.google.android.material.textview.MaterialTextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/subtitle_realtime_source_language"
-            android:textColor="?attr/webhtvColorOnWallpaper"
-            android:textSize="16sp" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/realtimeLanguageText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:textColor="@color/webhtv_color_player_control_muted"
-            android:textSize="16sp"
-            tools:text="English" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

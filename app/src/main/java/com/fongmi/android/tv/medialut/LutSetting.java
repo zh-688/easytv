@@ -25,7 +25,7 @@ public class LutSetting {
     private static final Type STRING_LIST = new TypeToken<List<String>>() {}.getType();
 
     public static boolean isEnabled() {
-        return Prefers.getBoolean(KEY_ENABLED);
+        return false; // LUT removed in custom build
     }
 
     public static void putEnabled(boolean enabled) {

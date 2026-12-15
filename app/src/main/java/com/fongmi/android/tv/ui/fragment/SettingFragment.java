@@ -139,7 +139,6 @@ public class SettingFragment extends BaseFragment implements ConfigListener<Conf
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.enhance.setOnClickListener(this::onEnhance);
         mBinding.tmdb.setOnClickListener(this::onTmdb);
-        mBinding.ai.setOnClickListener(this::onAi);
         mBinding.personal.setOnClickListener(this::onPersonal);
         mBinding.player.setOnClickListener(this::onPlayer);
         mBinding.ad.setOnClickListener(this::onAd);
@@ -252,7 +251,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener<Conf
     }
 
     private void onAd(View view) {
-        getRoot().change(9);
+        getRoot().change(8);
     }
 
     private void onDanmaku(View view) {
@@ -269,10 +268,6 @@ public class SettingFragment extends BaseFragment implements ConfigListener<Conf
 
     private void onTmdb(View view) {
         getRoot().change(7);
-    }
-
-    private void onAi(View view) {
-        getRoot().change(8);
     }
 
     private void onPersonal(View view) {

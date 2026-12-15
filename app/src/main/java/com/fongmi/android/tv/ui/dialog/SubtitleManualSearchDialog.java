@@ -5,7 +5,13 @@ import android.view.KeyEvent;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.graphics.Color;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
@@ -23,8 +29,6 @@ import com.fongmi.android.tv.subtitle.model.SubtitleMatchType;
 import com.fongmi.android.tv.subtitle.model.SubtitleRequest;
 import com.fongmi.android.tv.subtitle.translate.SubtitleTranslationRequest;
 import com.fongmi.android.tv.subtitle.translate.SubtitleTranslationResult;
-import com.fongmi.android.tv.theme.ThemeController;
-import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -51,48 +55,97 @@ public final class SubtitleManualSearchDialog {
     }
 
     private static void showKeywordDialog(FragmentActivity activity, SubtitlePlaybackSession session, SubtitlePlaybackSession.Host host, String defaultKeyword) {
+        // Bottom-sheet style bar (ported look from 默影视): rounded dark panel,
+        // long pill title input, small pill episode input, search + filter icons.
+        String keyword0 = defaultKeyword == null ? "" : defaultKeyword.trim();
+        String episode0 = "";
+        java.util.regex.Matcher em = java.util.regex.Pattern.compile("^(.*?)\\s*(?:第(\\d+)集|S\\d+E(\\d+))$").matcher(keyword0);
+        if (em.matches()) {
+            keyword0 = em.group(1).trim();
+            episode0 = em.group(2) != null ? em.group(2) : em.group(3);
+        }
+        float density = activity.getResources().getDisplayMetrics().density;
+        int dp = (int) density;
+
+        LinearLayout panel = new LinearLayout(activity);
+        panel.setOrientation(LinearLayout.HORIZONTAL);
+        panel.setGravity(Gravity.CENTER_VERTICAL);
+        panel.setBackgroundResource(R.drawable.bg_subtitle_search_panel);
+        panel.setPadding(14 * dp, 10 * dp, 10 * dp, 10 * dp);
+
         TextInputEditText input = new TextInputEditText(activity);
         input.setSingleLine(true);
         input.setHint(R.string.search_keyword);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         input.setMaxLines(1);
-        input.setText(defaultKeyword);
+        input.setText(keyword0);
         input.setSelectAllOnFocus(false);
         input.setSelection(input.getText() == null ? 0 : input.getText().length());
-        // 这里过去写死深灰 0xFF202124，深色主题下剧集名几乎看不见。对话框底色由
-        // ThemeController 决定，文字必须跟着主题走，不能写死某个色值。
-        ThemeTokens tokens = ThemeController.current();
-        input.setTextColor(tokens.colorOnSurface());
-        input.setHintTextColor(tokens.colorOnSurfaceVariant());
+        input.setBackgroundResource(R.drawable.bg_subtitle_search_pill);
+        input.setTextColor(Color.WHITE);
+        input.setHintTextColor(0xFF9A9AA2);
+        input.setPadding(16 * dp, 0, 16 * dp, 0);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(0, 44 * dp, 1f);
+        panel.addView(input, inputLp);
+
+        TextInputEditText episode = new TextInputEditText(activity);
+        episode.setSingleLine(true);
+        episode.setInputType(InputType.TYPE_CLASS_NUMBER);
+        episode.setGravity(Gravity.CENTER);
+        episode.setText(episode0);
+        episode.setBackgroundResource(R.drawable.bg_subtitle_search_pill);
+        episode.setTextColor(Color.WHITE);
+        episode.setHintTextColor(0xFF9A9AA2);
+        LinearLayout.LayoutParams epLp = new LinearLayout.LayoutParams(52 * dp, 44 * dp);
+        epLp.setMarginStart(8 * dp);
+        panel.addView(episode, epLp);
+
+        ImageButton searchBtn = new ImageButton(activity);
+        searchBtn.setImageResource(R.drawable.ic_action_search);
+        searchBtn.setBackgroundColor(Color.TRANSPARENT);
+        searchBtn.setColorFilter(Color.WHITE);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(44 * dp, 44 * dp);
+        panel.addView(searchBtn, btnLp);
+
+        ImageButton filterBtn = new ImageButton(activity);
+        filterBtn.setImageResource(R.drawable.ic_fab_filter);
+        filterBtn.setBackgroundColor(Color.TRANSPARENT);
+        filterBtn.setColorFilter(Color.WHITE);
+        panel.addView(filterBtn, new LinearLayout.LayoutParams(44 * dp, 44 * dp));
 
         AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
-                .setTitle(R.string.subtitle_manual_search)
-                .setView(input)
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.play_search, null)
-                .show();
-        LightDialog.apply(dialog);
+                .setView(panel)
+                .create();
+        dialog.show();
         Window window = dialog.getWindow();
         if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            WindowManager.LayoutParams lp = window.getAttributes();
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.gravity = Gravity.BOTTOM;
+            window.setAttributes(lp);
             window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
-        Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        positive.setOnClickListener(view -> {
+        Runnable doSearch = () -> {
             String keyword = input.getText() == null ? "" : input.getText().toString().trim();
             if (TextUtils.isEmpty(keyword)) return;
+            String ep = episode.getText() == null ? "" : episode.getText().toString().trim();
+            if (!TextUtils.isEmpty(ep)) keyword = keyword + " 第" + ep + "集";
             Util.hideKeyboard(input);
             dialog.dismiss();
             search(activity, session, host, keyword);
+        };
+        searchBtn.setOnClickListener(view -> doSearch.run());
+        filterBtn.setOnClickListener(view -> {
+            // Filter toggles the episode field focus/clear, mirroring the filter affordance.
+            if (TextUtils.isEmpty(episode.getText())) episode.requestFocus();
+            else episode.setText("");
         });
         input.setOnEditorActionListener((textView, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) positive.performClick();
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) doSearch.run();
             return true;
-        });
-        input.setOnKeyListener((view, keyCode, event) -> {
-            if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN || event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            return positive.requestFocus();
         });
         Util.showKeyboard(input);
     }

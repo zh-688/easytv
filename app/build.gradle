@@ -38,7 +38,7 @@ android {
     ndkVersion "29.0.14206865"
 
     defaultConfig {
-        applicationId "com.hjdhnx.android.easytv"
+        applicationId "com.zh.easytv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
         // 1.0.2 = TN13-5（CPython/QuickJS 完全按需启动）+ 文档/门禁治理批次。

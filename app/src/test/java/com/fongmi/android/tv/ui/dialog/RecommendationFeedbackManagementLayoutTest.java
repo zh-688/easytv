@@ -12,20 +12,6 @@ import com.fongmi.android.tv.testutil.SourcePaths;
 public class RecommendationFeedbackManagementLayoutTest {
 
     @Test
-    public void aiSettingsExposeFeedbackManagementAndCount() throws Exception {
-        String activity = read(resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "activity", "SettingAiActivity.java")));
-        String layout = read(findLeanbackResPath().resolve(Path.of("layout", "activity_setting_ai.xml")));
-
-        assertTrue(layout.contains("@+id/recommendationFeedback")
-                && layout.contains("@+id/recommendationFeedbackText")
-                && layout.contains("@string/setting_recommendation_feedback"));
-        assertTrue(activity.contains("mBinding.recommendationFeedback.setOnClickListener(this::manageRecommendationFeedback)")
-                // c6 后按侧拆名，TV 侧带 Tv 后缀。
-                && activity.contains("RecommendationFeedbackDialogTv.create()")
-                && activity.contains("RecommendationFeedbackStore.size()"));
-    }
-
-    @Test
     public void managementDialogSupportsRemoteRestoreClearAndClose() throws Exception {
         String dialog = read(resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "dialog", "RecommendationFeedbackDialog.java")));
         String adapter = read(resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "adapter", "RecommendationFeedbackAdapter.java")));
@@ -46,26 +32,6 @@ public class RecommendationFeedbackManagementLayoutTest {
                 && dialog.contains("RecommendationFeedbackStore.clear()"));
     }
 
-    @Test
-    public void mobileAiSettingsExposeFeedbackManagementAndDialog() throws Exception {
-        String fragment = read(resolveSidePhone(findMobileJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "fragment", "SettingAiFragment.java")));
-        String layout = read(findMobileResPath().resolve(Path.of("layout", "fragment_setting_ai.xml")));
-        String dialog = read(resolveSidePhone(findMobileJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "dialog", "RecommendationFeedbackDialog.java")));
-        String dialogLayout = read(findMobileResPath().resolve(Path.of("layout", "dialog_recommendation_feedback_phone.xml")));
-        String item = read(findMobileResPath().resolve(Path.of("layout", "adapter_recommendation_feedback_phone.xml")));
-
-        assertTrue(layout.contains("@+id/recommendationFeedback")
-                && layout.contains("@+id/recommendationFeedbackText"));
-        assertTrue(fragment.contains("mBinding.recommendationFeedback.setOnClickListener(this::manageRecommendationFeedback)")
-                && fragment.contains("RecommendationFeedbackStore.size()")
-                && fragment.contains("RecommendationFeedbackDialogPhone.create(requireActivity())"));
-        assertTrue(dialogLayout.contains("@+id/recycler")
-                && dialogLayout.contains("@+id/empty"));
-        assertTrue(item.contains("@+id/title") && item.contains("@+id/meta"));
-        assertTrue(dialog.contains("RecommendationFeedbackStore.remove(item)")
-                && dialog.contains("RecommendationFeedbackStore.clear()")
-                && dialog.contains("RefreshEvent.history()"));
-    }
     /** 读文件；路径不存在时交给 SourcePaths 补 Tv/Phone 后缀（见 sourcePath 的注释）。 */
     private static String read(Path path) throws Exception {
         if (!Files.exists(path)) path = SourcePaths.resolve(path.toString());

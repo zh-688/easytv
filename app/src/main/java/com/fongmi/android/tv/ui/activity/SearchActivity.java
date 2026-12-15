@@ -266,12 +266,13 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
     }
 
     private void setKeyword(String text) {
-        mBinding.keyword.setText(text);
-        mBinding.keyword.setSelection(text.length());
+        String value = text == null ? "" : text;
+        mBinding.keyword.setText(value);
+        mBinding.keyword.setSelection(value.length());
     }
 
     private void getWord(String text) {
-        if (text.isEmpty()) getHot();
+        if (text == null || text.isEmpty()) getHot();
         else getSuggest(text);
     }
 
@@ -309,7 +310,12 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
 
     private List<Word.Data> hotItems(String result) {
         List<Word.Data> data = Word.objectFrom(result).getData();
-        return new ArrayList<>(data.subList(0, Math.min(data.size(), HOT_LIMIT)));
+        List<Word.Data> items = new ArrayList<>();
+        for (Word.Data item : data) {
+            if (item != null && !item.getTitle().isEmpty()) items.add(item);
+            if (items.size() >= HOT_LIMIT) break;
+        }
+        return items;
     }
 
     private Callback getHotCallback(HotWordAdapter adapter, HotSaver saver) {

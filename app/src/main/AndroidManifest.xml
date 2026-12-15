@@ -572,11 +572,6 @@
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingAiActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.SettingAppearanceActivity"
             android:screenOrientation="sensorLandscape"
             />

@@ -35,10 +35,7 @@ import com.fongmi.android.tv.playstate.PlayerHelper;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.exo.TrackUtil;
 import com.fongmi.android.tv.service.AiSubtitleTranslationService;
-import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
-import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.subtitle.RealtimeSubtitleController;
 import com.fongmi.android.tv.subtitle.model.SubtitleAsset;
 import com.fongmi.android.tv.subtitle.translate.SubtitleTranslationRequest;
 import com.fongmi.android.tv.subtitle.translate.SubtitleTranslationResult;
@@ -61,7 +58,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class TrackDialog extends BaseBottomSheetDialog implements TrackAdapter.OnClickListener, RealtimeSubtitleController.Listener {
+public final class TrackDialog extends BaseBottomSheetDialog implements TrackAdapter.OnClickListener {
 
     private static WeakReference<TrackDialog> activeAiDialog = new WeakReference<>(null);
 
@@ -74,9 +71,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     private com.google.android.material.textview.MaterialTextView aiStatus;
     private androidx.appcompat.widget.AppCompatImageView choose;
     private androidx.appcompat.widget.AppCompatImageView offset;
-    private androidx.appcompat.widget.AppCompatImageView realtimeAi;
-    private androidx.appcompat.widget.LinearLayoutCompat realtimeLanguage;
-    private com.google.android.material.textview.MaterialTextView realtimeLanguageText;
     private com.fongmi.android.tv.ui.custom.CustomRecyclerView recycler;
     private androidx.appcompat.widget.AppCompatImageView search;
     private com.google.android.material.textview.MaterialTextView secondary;
@@ -85,7 +79,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     private PlayerManager player;
     private Runnable searchAction;
     private boolean aiTranslating;
-    private RealtimeSubtitleController.State realtimeState = RealtimeSubtitleController.State.OFF;
     private long aiStartedAt;
     private boolean secondarySubtitle;
     private int type;
@@ -140,10 +133,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         return !secondarySubtitle && type == C.TRACK_TYPE_TEXT && player.isVod();
     }
 
-    private boolean hasRealtimeAi() {
-        return !secondarySubtitle && type == C.TRACK_TYPE_TEXT && player.isExo();
-    }
-
     private boolean hasAiRegenerate() {
         return hasAi() && isAiTranslatedSubtitle(player.getSelectedSubtitleSub());
     }
@@ -156,10 +145,10 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         if (DeviceModePolicy.current().isTv()) {
             DialogTrackTvBinding tv = DialogTrackTvBinding.inflate(inflater, container, false);
-            ai = tv.ai; aiRegenerate = tv.aiRegenerate; aiStatus = tv.aiStatus; choose = tv.choose; offset = tv.offset; realtimeAi = tv.realtimeAi; realtimeLanguage = tv.realtimeLanguage; realtimeLanguageText = tv.realtimeLanguageText; recycler = tv.recycler; search = tv.search; secondary = tv.secondary; subtitle = tv.subtitle; title = tv.title; root = tv.getRoot(); return binding = tv;
+            ai = tv.ai; aiRegenerate = tv.aiRegenerate; aiStatus = tv.aiStatus; choose = tv.choose; offset = tv.offset; recycler = tv.recycler; search = tv.search; secondary = tv.secondary; subtitle = tv.subtitle; title = tv.title; root = tv.getRoot(); return binding = tv;
         }
         DialogTrackPhoneBinding phone = DialogTrackPhoneBinding.inflate(inflater, container, false);
-        ai = phone.ai; aiRegenerate = phone.aiRegenerate; aiStatus = phone.aiStatus; choose = phone.choose; offset = phone.offset; realtimeAi = phone.realtimeAi; realtimeLanguage = phone.realtimeLanguage; realtimeLanguageText = phone.realtimeLanguageText; recycler = phone.recycler; search = phone.search; secondary = phone.secondary; subtitle = phone.subtitle; title = phone.title; root = phone.getRoot(); return binding = phone;
+        ai = phone.ai; aiRegenerate = phone.aiRegenerate; aiStatus = phone.aiStatus; choose = phone.choose; offset = phone.offset; recycler = phone.recycler; search = phone.search; secondary = phone.secondary; subtitle = phone.subtitle; title = phone.title; root = phone.getRoot(); return binding = phone;
     }
 
     @Override
@@ -169,7 +158,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.recycler.setAdapter(adapter);
         this.recycler.addItemDecoration(new SpaceItemDecoration(1, 16));
         refreshTrackList();
-        RealtimeSubtitleController.get().setListener(this);
     }
 
     @Override
@@ -179,8 +167,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.choose.setOnClickListener(this::onChoose);
         this.search.setOnClickListener(this::onSearch);
         this.ai.setOnClickListener(this::onAiTranslate);
-        this.realtimeAi.setOnClickListener(this::onRealtimeAi);
-        this.realtimeLanguage.setOnClickListener(this::onRealtimeLanguage);
         this.aiRegenerate.setOnClickListener(this::onAiRegenerate);
         this.subtitle.setOnClickListener(this::onSubtitle);
     }
@@ -197,10 +183,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.choose.setVisibility(hasChoose() ? View.VISIBLE : View.GONE);
         this.search.setVisibility(hasSearch() ? View.VISIBLE : View.GONE);
         this.ai.setVisibility(hasAi() ? View.VISIBLE : View.GONE);
-        this.realtimeAi.setVisibility(hasRealtimeAi() ? View.VISIBLE : View.GONE);
-        this.realtimeLanguage.setVisibility(hasRealtimeAi() ? View.VISIBLE : View.GONE);
-        updateRealtimeLanguage();
-        updateRealtimeButton();
         this.aiRegenerate.setVisibility(hasAiRegenerate() ? View.VISIBLE : View.GONE);
         this.aiStatus.setVisibility(View.GONE);
         this.subtitle.setVisibility(hasText() ? View.VISIBLE : View.GONE);
@@ -223,7 +205,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     @Override
     public void onDestroyView() {
         if (activeAiDialog.get() == this) activeAiDialog.clear();
-        RealtimeSubtitleController.get().setListener(null);
         super.onDestroyView();
         binding = null;
     }
@@ -233,156 +214,14 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     private void onChoose(View view) {
-        stopRealtimeAi();
         FileChooser.from(launcher).show(new String[]{MimeTypes.APPLICATION_SUBRIP, MimeTypes.TEXT_SSA, MimeTypes.TEXT_VTT, MimeTypes.APPLICATION_TTML, "audio/*", "text/*", "application/octet-stream"});
         player.pause();
     }
 
     private void onSearch(View view) {
         if (searchAction == null) return;
-        stopRealtimeAi();
         App.post(searchAction::run, 100);
         dismiss();
-    }
-
-    private void stopRealtimeAi() {
-        RealtimeSubtitleController controller = RealtimeSubtitleController.get();
-        if (!controller.isEnabled() && !controller.isPreparing()) return;
-        controller.disable();
-    }
-
-    private void onRealtimeAi(View view) {
-        RealtimeSubtitleController controller = RealtimeSubtitleController.get();
-        if (controller.isEnabled() || controller.isPreparing()) {
-            stopRealtimeAi();
-            showAiMessage(R.string.subtitle_realtime_off);
-            return;
-        }
-        if (!controller.isModelReady()) {
-            showRealtimeModelSelection(true);
-            return;
-        }
-        enableRealtimeAi();
-    }
-
-    private void showRealtimeModelSelection() {
-        showRealtimeModelSelection(true);
-    }
-
-    private void onRealtimeLanguage(View view) {
-        showRealtimeModelSelection(false);
-    }
-
-    private void showRealtimeModelSelection(boolean startAfterSelection) {
-        String[] labels = ResUtil.getStringArray(R.array.select_realtime_subtitle_model);
-        String[] values = ResUtil.getStringArray(R.array.select_realtime_subtitle_model_value);
-        String currentValue = Setting.getRealtimeSubtitleModel();
-        int checked = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (TextUtils.equals(values[i], currentValue)) {
-                checked = i;
-                break;
-            }
-        }
-        SubtitleSettingsDialog.showRealtimeModel(requireActivity(), labels, checked, false, index -> {
-            if (index < 0 || index >= values.length) return;
-            boolean changed = !TextUtils.equals(currentValue, values[index]);
-            Setting.putRealtimeSubtitleModel(values[index]);
-            updateRealtimeLanguage();
-            RealtimeSubtitleController controller = RealtimeSubtitleController.get();
-            if (controller.isEnabled() || controller.isPreparing()) {
-                if (changed) controller.switchModel(player);
-                return;
-            }
-            if (startAfterSelection) enableRealtimeAi();
-        }, null);
-    }
-
-    private void updateRealtimeLanguage() {
-        if (!isUiAlive()) return;
-        String[] labels = ResUtil.getStringArray(R.array.select_realtime_subtitle_language);
-        String[] values = ResUtil.getStringArray(R.array.select_realtime_subtitle_model_value);
-        String selected = Setting.getRealtimeSubtitleModel();
-        int index = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (TextUtils.equals(values[i], selected)) {
-                index = i;
-                break;
-            }
-        }
-        this.realtimeLanguageText.setText(labels != null && index < labels.length ? labels[index] : selected);
-    }
-
-    private void enableRealtimeAi() {
-        if (PlayerSetting.isAudioPassThrough(player.getPlayerType()) || PlayerSetting.isTunnelingEnabled()) {
-            SubtitleSettingsDialog.showRealtimeCompatibility(requireActivity(), this::disableIncompatibleAudioModes);
-            return;
-        }
-        if (Math.abs(player.getSpeed() - 1f) > 0.001f) {
-            SubtitleSettingsDialog.showRealtimeSpeedCompatibility(requireActivity(), () -> {
-                player.setSpeed(1f);
-                if (Math.abs(player.getSpeed() - 1f) <= 0.001f) startRealtimeAi();
-            });
-            return;
-        }
-        startRealtimeAi();
-    }
-
-    private void startRealtimeAi() {
-        RealtimeSubtitleController controller = RealtimeSubtitleController.get();
-        if (controller.requestAudioPipeline(player)) player.rebuildAudioPipeline();
-        controller.enable(player);
-    }
-
-    private void disableIncompatibleAudioModes() {
-        if (!isUiAlive() || player == null || player.isReleased()) return;
-        int playerType = player.getPlayerType();
-        boolean changed = PlayerSetting.isAudioPassThrough(playerType) || PlayerSetting.isTunnelingEnabled();
-        PlayerSetting.putAudioPassThrough(playerType, false);
-        PlayerSetting.putTunnel(false);
-        PlaybackPerformanceSetting.markCustom();
-        RealtimeSubtitleController controller = RealtimeSubtitleController.get();
-        boolean pipelineMissing = controller.requestAudioPipeline(player);
-        if (changed || pipelineMissing) player.rebuildAudioPipeline();
-        enableRealtimeAi();
-    }
-
-    @Override
-    public void onStateChanged(RealtimeSubtitleController.State state, String message) {
-        realtimeState = state;
-        updateRealtimeLanguage();
-        updateRealtimeButton();
-        if (!isUiAlive()) return;
-        switch (state) {
-            case PREPARING -> {
-                int progress = parseProgress(message);
-                if (progress > 0) showAiStatus(getString(R.string.subtitle_realtime_preparing_progress, progress));
-                else showAiStatus(R.string.subtitle_realtime_preparing);
-            }
-            case ON -> {
-                if (TextUtils.isEmpty(message)) showAiStatus(R.string.subtitle_realtime_on);
-                else showAiMessage(getString(R.string.subtitle_realtime_failed, message));
-            }
-            case ERROR -> showAiMessage(getString(R.string.subtitle_realtime_failed, message));
-            case OFF -> {
-                if (!aiTranslating) showAiStatus("");
-            }
-        }
-    }
-
-    private int parseProgress(String value) {
-        try {
-            return Integer.parseInt(value);
-        } catch (Exception ignored) {
-            return 0;
-        }
-    }
-
-    private void updateRealtimeButton() {
-        if (binding == null) return;
-        boolean active = realtimeState == RealtimeSubtitleController.State.ON || realtimeState == RealtimeSubtitleController.State.PREPARING;
-        this.realtimeAi.setActivated(active);
-        this.realtimeAi.setAlpha(active ? 1f : 0.7f);
     }
 
     private void onAiTranslate(View view) {
@@ -394,7 +233,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     private void startAiTranslation(boolean useCache) {
-        stopRealtimeAi();
         String playbackKey = player.getKey();
         AiTaskState state = AiTaskState.get(playbackKey);
         if (aiTranslating || state != null && state.isTranslating()) {
@@ -829,7 +667,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     @Override
     public void onItemClick(Track item) {
-        if (type == C.TRACK_TYPE_TEXT) stopRealtimeAi();
         if (secondarySubtitle) {
             player.setSecondarySubtitleTrack(item);
             dismiss();
@@ -851,7 +688,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) return;
-        stopRealtimeAi();
         player.setSub(Sub.from(FileChooser.getPathFromUri(result.getData().getData())));
         dismiss();
     });

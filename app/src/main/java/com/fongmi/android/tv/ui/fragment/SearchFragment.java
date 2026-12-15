@@ -88,6 +88,9 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     private List<Word.Data> mIqiyiWords = new ArrayList<>();
     private List<Word.Data> mTencentWords = new ArrayList<>();
     private int mSuggestSeq;
+    private final android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable mPendingWord;
+    private Boolean mResetVisible;
 
     public static SearchFragment newInstance(String keyword) {
         return newInstance(keyword, null);
@@ -188,8 +191,20 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         mBinding.keyword.addTextChangedListener(new CustomTextListener() {
             @Override
             public void afterTextChanged(Editable s) {
-                requireActivity().invalidateOptionsMenu();
-                getWord(s.toString());
+                if (!isAdded() || mBinding == null) return;
+                // 只在重置按钮可见性变化时刷新菜单，避免每次删字都重建工具栏菜单。
+                boolean resetVisible = s != null && !s.toString().trim().isEmpty();
+                if (mResetVisible == null || mResetVisible != resetVisible) {
+                    mResetVisible = resetVisible;
+                    requireActivity().invalidateOptionsMenu();
+                }
+                // 防抖：连续删字只处理最后一次，避免热榜/建议与列表 diff 更新互相撞车崩溃。
+                if (mPendingWord != null) mHandler.removeCallbacks(mPendingWord);
+                String text = s == null ? "" : s.toString();
+                mPendingWord = () -> {
+                    if (isAdded() && mBinding != null) getWord(text);
+                };
+                mHandler.postDelayed(mPendingWord, 300);
             }
         });
         getParentFragmentManager().setFragmentResultListener("result", getViewLifecycleOwner(), (requestKey, bundle) -> {
@@ -205,8 +220,9 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     }
 
     private void setKeyword(String text) {
-        mBinding.keyword.setText(text);
-        mBinding.keyword.setSelection(text.length());
+        String value = text == null ? "" : text;
+        mBinding.keyword.setText(value);
+        mBinding.keyword.setSelection(value.length());
     }
 
     private void search() {
@@ -238,7 +254,7 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     }
 
     private void getWord(String text) {
-        if (text.isEmpty()) getHot();
+        if (text == null || text.isEmpty()) getHot();
         else getSuggest(text);
     }
 
@@ -275,7 +291,12 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
 
     private List<Word.Data> hotItems(String result) {
         List<Word.Data> data = Word.objectFrom(result).getData();
-        return new ArrayList<>(data.subList(0, Math.min(data.size(), HOT_LIMIT)));
+        List<Word.Data> items = new ArrayList<>();
+        for (Word.Data item : data) {
+            if (item != null && !item.getTitle().isEmpty()) items.add(item);
+            if (items.size() >= HOT_LIMIT) break;
+        }
+        return items;
     }
 
     private Callback getHotCallback(HotWordAdapter adapter, HotSaver saver) {
@@ -445,8 +466,10 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
 
     @Override
     public void onPrepareMenu(@NonNull Menu menu) {
-        menu.findItem(R.id.action_reset).setVisible(!empty());
-        menu.findItem(R.id.action_scope).setTitle(mCurrentSite ? getString(R.string.search_scope_current) : TextUtils.isEmpty(mGroup) ? getString(R.string.search_scope_all) : mGroup);
+        MenuItem reset = menu.findItem(R.id.action_reset);
+        if (reset != null) reset.setVisible(!empty());
+        MenuItem scope = menu.findItem(R.id.action_scope);
+        if (scope != null) scope.setTitle(mCurrentSite ? getString(R.string.search_scope_current) : TextUtils.isEmpty(mGroup) ? getString(R.string.search_scope_all) : mGroup);
     }
 
     @Override
@@ -466,6 +489,7 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
 
     @Override
     public void onDestroyView() {
+        if (mPendingWord != null) mHandler.removeCallbacks(mPendingWord);
         super.onDestroyView();
         if (scopePopup != null) scopePopup.dismiss();
         scopePopup = null;
