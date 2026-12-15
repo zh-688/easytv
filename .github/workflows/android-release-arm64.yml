@@ -1,4 +1,4 @@
-name: Android Release (arm64 only)
+name: Android Release (arm64 full)
 
 # One release variant is assembled per matrix job instead of all four in a single
 # Gradle invocation. In the single-invocation layout four concurrent
@@ -205,12 +205,12 @@ jobs:
       # 运行期判定，所以 TV 与手机是同一个包。lite/full 不是 flavor 而是属性开关
       # （chaquo/build.gradle：Chaquopy 构建期硬注入，排除规则全部无效），
       # 因此这里必须把它们列成独立的矩阵项，各自跑一次 Gradle。
-      # Aurora 定制：只编 arm64 lite，不要 32 位和 full 版。
+      # Aurora 定制：只编 arm64 full（带 Chaquopy Python，py 源需要），不要 32 位和 lite 版。
       matrix:
         include:
           - variant: Arm64_v8a
-            edition: lite
-            full_flag: ""
+            edition: full
+            full_flag: "-PfullEdition=true"
 
     env:
       WEBHTV_RELEASE_TAG: ${{ needs.meta.outputs.tag }}
@@ -377,7 +377,7 @@ jobs:
           set -euo pipefail
           apk_count="$(find dist -maxdepth 1 -name '*.apk' | wc -l)"
           if [ "$apk_count" -ne 1 ]; then
-            echo "::error title=Missing release APKs::Expected 1 APK (arm64 lite only), found $apk_count."
+            echo "::error title=Missing release APKs::Expected 1 APK (arm64 full only), found $apk_count."
             find dist -maxdepth 1 -name '*.apk' -printf '%f\n' || true
             exit 1
           fi
