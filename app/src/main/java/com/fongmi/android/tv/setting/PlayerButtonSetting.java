@@ -63,6 +63,7 @@ public class PlayerButtonSetting {
             new Item(SPEED, R.string.play_speed),
             new Item(SCALE, R.string.play_scale),
             new Item(QUALITY, R.string.detail_quality),
+            new Item(LUT, R.string.play_lut),
             new Item(PAN_DIAGNOSTIC, R.string.pan_diagnostic_entry),
             new Item(KARAOKE, R.string.player_karaoke_mode),
             new Item(IMMERSIVE_AUDIO, R.string.player_immersive_audio_mode),
@@ -109,7 +110,7 @@ public class PlayerButtonSetting {
     }
 
     public static boolean isVisible(String id) {
-        return !LUT.equals(id) && !getHidden().contains(id);
+        return !getHidden().contains(id);
     }
 
     /**

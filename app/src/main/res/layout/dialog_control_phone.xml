@@ -54,7 +54,6 @@
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/lut"
-                    android:visibility="gone"
                     style="@style/ControlSheetButton"
                     android:text="@string/play_lut" />
 

@@ -15,6 +15,8 @@ import com.fongmi.android.tv.databinding.FragmentSettingPlayerBinding;
 import com.fongmi.android.tv.impl.BufferListener;
 import com.fongmi.android.tv.impl.SpeedListener;
 import com.fongmi.android.tv.impl.UaListener;
+import com.fongmi.android.tv.medialut.LutSetting;
+import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.LiveSetting;
@@ -24,6 +26,8 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.phone.BufferDialog;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
+import com.fongmi.android.tv.ui.dialog.LutDialog;
+import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackPerformanceDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerButtonConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerKernelDialog;
@@ -36,6 +40,7 @@ import com.fongmi.android.tv.utils.ResUtil;
 
 import java.text.DecimalFormat;
 
+import is.xyz.mpv.MPVLib;
 
 public class SettingPlayerFragment extends BaseFragment implements UaListener, BufferListener, SpeedListener {
 
@@ -47,6 +52,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     private String[] caption;
     private String[] failureFallback;
     private String[] kernel;
+    private String[] mpvRender;
     private String[] padLiveMode;
     private String[] playCache;
     private String[] render;
@@ -99,7 +105,10 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         badgePosition = ResUtil.getStringArray(R.array.select_media_badge_position);
         updateBadgePositionText();
         mBinding.kernelText.setText((kernel = ResUtil.getStringArray(R.array.select_player_kernel))[PlayerSetting.getPlayer()]);
+        mpvRender = ResUtil.getStringArray(R.array.select_mpv_render);
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
+        mBinding.lutText.setText(LutSetting.getSummary());
+        setMpvRows();
         mBinding.renderText.setText((render = ResUtil.getStringArray(R.array.select_render))[PlayerSetting.getRender()]);
         mBinding.captionText.setText((caption = ResUtil.getStringArray(R.array.select_caption))[PlayerSetting.isCaption() ? 1 : 0]);
         mBinding.backgroundText.setText((background = ResUtil.getStringArray(R.array.select_background))[PlayerSetting.getBackground()]);
@@ -112,6 +121,13 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.aac.setOnClickListener(this::setAAC);
         mBinding.kernel.setOnClickListener(this::onKernel);
         mBinding.scale.setOnClickListener(this::onScale);
+        mBinding.lut.setOnClickListener(this::onLut);
+        mBinding.mpvConfig.setOnClickListener(view -> MpvConfigDialog.show(this, () -> mBinding.mpvConfigText.setText(MpvConfigStore.summary())));
+        mBinding.mpvRender.setOnClickListener(this::onMpvRender);
+        mBinding.blurayMenu.setOnClickListener(view -> {
+            PlayerSetting.putBlurayMenu(!PlayerSetting.isBlurayMenu());
+            mBinding.blurayMenuText.setText(getSwitch(PlayerSetting.isBlurayMenu()));
+        });
         mBinding.osd.setOnClickListener(this::onOsd);
         mBinding.osdMediaBadgePosition.setOnClickListener(this::onBadgePosition);
         mBinding.playerButtons.setOnClickListener(view -> PlayerButtonConfigDialog.show(this, this::setPlayerButtonsText));
@@ -170,6 +186,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         PlayerKernelDialog.show(this, PlayerSetting.getPlayer(), which -> {
             mBinding.kernelText.setText(kernel[which]);
             PlayerSetting.putPlayer(which);
+            setMpvRows();
             setPerformanceText();
         });
     }
@@ -181,9 +198,35 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         });
     }
 
+    private void onLut(View view) {
+        LutDialog.show(this, () -> mBinding.lutText.setText(LutSetting.getSummary()));
+    }
 
+    private void onMpvRender(View view) {
+        ChoiceDialog.showSingle(this, R.string.player_mpv_render, mpvRender, PlayerSetting.getMpvRender(), which -> {
+            PlayerSetting.putMpvRender(which);
+            mBinding.mpvRenderText.setText(getMpvRenderText());
+        });
+    }
 
+    private String getMpvRenderText() {
+        int render = PlayerSetting.getMpvRender();
+        String text = mpvRender[render];
+        if (render == PlayerSetting.MPV_RENDER_VULKAN && !MPVLib.isVulkanRendererAvailable(requireContext())) {
+            text += " (" + getString(R.string.mpv_render_native_unavailable) + ")";
+        }
+        return text;
+    }
 
+    private void setMpvRows() {
+        boolean visible = PlayerSetting.getPlayer() == PlayerSetting.MPV;
+        mBinding.mpvConfig.setVisibility(visible ? View.VISIBLE : View.GONE);
+        mBinding.mpvRender.setVisibility(visible ? View.VISIBLE : View.GONE);
+        mBinding.blurayMenu.setVisibility(visible ? View.VISIBLE : View.GONE);
+        mBinding.mpvConfigText.setText(MpvConfigStore.summary());
+        mBinding.mpvRenderText.setText(getMpvRenderText());
+        mBinding.blurayMenuText.setText(getSwitch(PlayerSetting.isBlurayMenu()));
+    }
 
     private void onOsd(View view) {
         PlayerOsdDialogPhone.show(this, osd, getOsdChecked(), checked -> {
