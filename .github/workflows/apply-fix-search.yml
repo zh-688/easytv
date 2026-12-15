@@ -1,0 +1,38 @@
+name: Apply search crash fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply search crash fix
+        run: |
+          cat > /tmp/custom.patch.gz.b64 <<'PATCH_EOF'
+          H4sIAAAAAAACA61S227TQBB991fMU+XUsVdFKUhUkQy0lVCFQErb9409tgfsXWsvDhHl31lfYodU
+          qQrKPnh3vDNnzzkzKWUZhGFOBjjjdc20SljFSbDvvOEskRXLpMgrYlykSlLKTMOsixJDDZktWyFX
+          SfFhCKO2CtanQvLCMDwdLy8IghNyi2MILxaX83cQ9Fsce9Cu3x70h1pRww3CWsoSuQCsarP1Z/DL
+          C2FYCo1VAqqPJFISefQDtxup0ihHc48/jT+LjFwZ5a7ao6LKbaRveqArLziCA8slCFuW8PT039h/
+          a2Hn553ixdvF/OINBN1+2WnuE+KvDSpFKQ7a7bqkZJSekq65SYo73N40KIy/OwC239aTUQtj8K2Q
+          At9Pcvz7Ryj5VlqXSbqTNoe+KbeK51ULJDdCgykQHj6DayM4uTqaUCkD/9Ce2c43bWtU0TOSPbfB
+          ih2Iu30wVDqrvqCwLhrSZqALubkmXsrcP17UDpEU147tUAdnZ5A5XrcysXrEGogZZXEP6h/oHp3C
+          6a0XevCiWxkv9T6rR8INJFapFmsJbr4+9UH/zKEXY+by2WyOTxSugyXe9X8nj1+BpLupWCWyxgO0
+          1XSzj/gHVHAEnQMFAAA=
+          PATCH_EOF
+          base64 -d /tmp/custom.patch.gz.b64 | gunzip > /tmp/custom.patch
+          if git apply --check /tmp/custom.patch; then
+            git apply /tmp/custom.patch
+          elif git apply --reverse --check /tmp/custom.patch; then
+            echo "Already applied, nothing to do."
+            exit 0
+          else
+            echo "Patch does not apply cleanly."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix search delete-key crash on phone"
+          git push
