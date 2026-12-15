@@ -1,8 +1,6 @@
 package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -17,6 +15,7 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.textview.MaterialTextView;
@@ -45,13 +44,12 @@ public final class BackupProgressDialog extends DialogFragment {
         Dialog dialog = new Dialog(requireContext());
         LinearLayoutCompat root = new LinearLayoutCompat(requireContext());
         root.setOrientation(LinearLayoutCompat.VERTICAL);
-        root.setPadding(dp(20), dp(18), dp(20), dp(18));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.WHITE);
-        background.setCornerRadius(dp(14));
-        root.setBackground(background);
+        root.setPadding(dp(24), dp(24), dp(24), dp(24));
+        // 与其他设置弹窗同一套面板：主题 surface + 22dp 圆角（原写死白底/深字，
+        // 深色主题下像另一个 App 的弹窗）。
+        root.setBackground(LightDialog.shell(requireContext()));
 
-        MaterialTextView heading = text(title, 18, Color.parseColor("#202124"));
+        MaterialTextView heading = text(title, 18, ThemeController.current().colorOnSurface());
         heading.setGravity(Gravity.START);
         root.addView(heading, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -61,27 +59,26 @@ public final class BackupProgressDialog extends DialogFragment {
         progressParams.topMargin = dp(16);
         root.addView(progress, progressParams);
 
-        detail = text("", 13, Color.parseColor("#5F6368"));
+        detail = text("", 13, ThemeController.current().colorOnSurfaceVariant());
         LinearLayoutCompat.LayoutParams detailParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         detailParams.topMargin = dp(10);
         root.addView(detail, detailParams);
         render();
 
         dialog.setContentView(root);
+        // 宽度/动画在 show() 前配好，避免上屏后 resize（见 LightDialog.applyWindowAnimation）。
+        LightDialog.applyWindowAnimation(dialog);
         Window window = dialog.getWindow();
-        if (window != null) window.setBackgroundDrawableResource(android.R.color.transparent);
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = Math.min(ResUtil.getScreenWidth() - dp(40), dp(480));
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.dimAmount = 0.58f;
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setAttributes(params);
+        }
         return dialog;
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        Window window = getDialog() == null ? null : getDialog().getWindow();
-        if (window == null) return;
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.min(ResUtil.getScreenWidth() - dp(40), dp(480));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        window.setAttributes(params);
     }
 
     public void update(String stage, int percent, long bytes, long total) {

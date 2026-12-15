@@ -63,8 +63,10 @@ public final class AboutDialog {
         });
         binding.githubProxy.setOnClickListener(v -> showGithubProxy(activity));
         dialog.setCanceledOnTouchOutside(false);
-        dialog.show();
+        // 尺寸/动画在 show() 前配好，避免上屏后 resize（见 LightDialog.applyWindowAnimation）。
+        LightDialog.applyWindowAnimation(dialog);
         configureWindow(activity, dialog, binding);
+        dialog.show();
         binding.confirm.requestFocus();
     }
 

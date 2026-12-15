@@ -46,6 +46,10 @@ public final class SubtitlePlaybackSession {
             manualSearch(request, callback);
         }
 
+        default void manualSearch(SubtitleRequest request, String keyword, String providerFilter, Callback callback) {
+            manualSearch(request, keyword, callback);
+        }
+
         void resolve(SubtitleRequest request, SubtitleCandidate candidate, Callback callback);
     }
 
@@ -161,13 +165,17 @@ public final class SubtitlePlaybackSession {
     }
 
     public void manualSearch(Host host, String keyword, ManualCallback callback) {
+        manualSearch(host, keyword, null, callback);
+    }
+
+    public void manualSearch(Host host, String keyword, String providerFilter, ManualCallback callback) {
         if (callback == null) return;
         SubtitleRequest request = manualRequest(host);
         if (request == null) {
             callback.onSubtitleResult(currentRequest, SubtitleMatchResult.error("inactive"), false);
             return;
         }
-        controller.manualSearch(request, keyword, (current, result) -> {
+        controller.manualSearch(request, keyword, providerFilter, (current, result) -> {
             if (request != currentRequest || !isActive(host)) return;
             callback.onSubtitleResult(current, result, false);
         });
@@ -370,7 +378,12 @@ public final class SubtitlePlaybackSession {
 
         @Override
         public void manualSearch(SubtitleRequest request, String keyword, Callback callback) {
-            manualService.manualSearch(request, keyword, (current, result) -> {
+            manualSearch(request, keyword, null, callback);
+        }
+
+        @Override
+        public void manualSearch(SubtitleRequest request, String keyword, String providerFilter, Callback callback) {
+            manualService.manualSearch(request, keyword, providerFilter, (current, result) -> {
                 if (callback != null) callback.onSubtitleResult(current, result);
             });
         }

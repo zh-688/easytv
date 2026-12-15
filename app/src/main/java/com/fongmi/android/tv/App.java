@@ -322,6 +322,13 @@ public class App extends Application implements Application.ActivityLifecycleCal
         ProxySetting.apply();
         registerActivityLifecycleCallbacks(this);
         registerContentHandlers();
+        // 配置加载前必须先注册本地服务器启动器：file:// 配置经 UrlUtil.convert 改写为
+        // http://127.0.0.1:<port>/file/...，端口由 Server.start() 写入 Proxy。
+        // 原先靠 Server 类静态块注册，但 Server 只在延迟 1200ms 的后台服务 Runnable
+        // 和 onDestroy 里被引用，冷启动加载配置时类还没加载、starter 为 null，
+        // ensureServer() 空转，端口保持 -1，报 Invalid URL port: "-1"；
+        // 手动重选时服务器已起，所以又能加载。这里显式注册，不依赖类加载时机。
+        com.fongmi.android.tv.api.config.VodConfig.onServerStart(() -> Server.get().start());
         resumeBackgroundServices();
         warmDeviceIdentity();
         // 字幕提供方注册表改为按需：过去这里预热一次会无条件启动 CPython 并 import 三个内置 py

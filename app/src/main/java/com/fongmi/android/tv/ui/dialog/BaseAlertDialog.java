@@ -25,6 +25,8 @@ public abstract class BaseAlertDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Dialog dialog = getBuilder().create();
+        // 与 LightDialog/ChoiceDialog 同一套进出动画，show() 前写入（见 LightDialog）。
+        LightDialog.applyWindowAnimation(dialog);
         initView();
         initEvent();
         // AlertController installs the custom view and the action buttons during

@@ -158,6 +158,10 @@ public class CacheManagementDialog extends DialogFragment {
         });
         initView();
         initEvent();
+        // 尺寸/动画在 show() 前配好，避免上屏后 resize（见 LightDialog.applyWindowAnimation）；
+        // onStart 只保留 insets 变化时的跟随修正。
+        LightDialog.applyWindowAnimation(dialog);
+        applyWindowSize(dialog);
         return dialog;
     }
 
@@ -199,12 +203,14 @@ public class CacheManagementDialog extends DialogFragment {
     @Override
     public void onStart() {
         super.onStart();
-        applyWindowSize();
         DialogSafeArea.follow(requireActivity(), getDialog() == null ? null : getDialog().getWindow(), this::applyWindowSize);
     }
 
     private void applyWindowSize() {
-        Dialog dialog = getDialog();
+        applyWindowSize(getDialog());
+    }
+
+    private void applyWindowSize(Dialog dialog) {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         int width = Math.round(DialogSafeArea.width(requireActivity(), window) * SCREEN_FRACTION);

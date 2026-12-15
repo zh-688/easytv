@@ -34,10 +34,22 @@ public final class LightDialog {
     private LightDialog() {
     }
 
+    /**
+     * 设置弹窗统一进出动画（淡入+轻微放大 / 淡出+轻微缩小）。
+     *
+     * <p>必须在 {@code show()} 之前调用：窗口动画在窗口首次上屏时就已选定，
+     * 显示后再写只影响退场。居中弹窗共用这一套，底部抽屉保留 Material 上滑。</p>
+     */
+    public static void applyWindowAnimation(Dialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        dialog.getWindow().setWindowAnimations(R.style.Animation_WebHTV_Dialog);
+    }
+
     public static void apply(AlertDialog dialog) {
         if (dialog == null) return;
         Window window = dialog.getWindow();
         if (window == null) return;
+        applyWindowAnimation(dialog);
         TouchOptimizationHelper.sync(dialog);
         // The shell keeps the opaque semantic fill on purpose: dialogOpacity is applied by
         // bindWindowBackground below, which is the one documented owner of that slot. Baking
@@ -148,11 +160,14 @@ public final class LightDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(root(context, title, content, positive, listener(dialog, onPositive), negative, listener(dialog, onNegative), neutral, listener(dialog, onNeutral), heightPx > 0));
         dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnShowListener(d -> {
-            applyWindow(dialog, context, landFactor, portFactor, maxDp, heightPx);
-            TouchOptimizationHelper.sync(dialog);
-            ThemeController.bindDialog(dialog);
-        });
+        // 窗口尺寸/遮罩/动画必须在 show() 之前配好。原来写在 OnShowListener 里，
+        // 第一帧先按默认 wrap 尺寸上屏、再被改成 90%/52% 宽，动画中途 resize，
+        // 看起来就是「顿一下」（外观与语言最明显）。bindDialog 同理提前，
+        // 避免上屏后再整树重染；后装的子视图由 binder 的子孙计数监听补走。
+        applyWindowAnimation(dialog);
+        applyWindow(dialog, context, landFactor, portFactor, maxDp, heightPx);
+        ThemeController.bindDialog(dialog);
+        dialog.setOnShowListener(d -> TouchOptimizationHelper.sync(dialog));
         return dialog;
     }
 

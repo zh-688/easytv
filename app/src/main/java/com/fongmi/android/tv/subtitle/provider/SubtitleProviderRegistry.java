@@ -104,11 +104,17 @@ public final class SubtitleProviderRegistry {
     }
 
     public List<SubtitleCandidate> search(List<SubtitleQuery> queries, SubtitleContext context) {
+        return search(queries, context, null);
+    }
+
+    /** providerFilter null/empty = all enabled providers. */
+    public List<SubtitleCandidate> search(List<SubtitleQuery> queries, SubtitleContext context, String providerFilter) {
         List<SubtitleCandidate> items = new ArrayList<>();
         if (queries == null || queries.isEmpty()) return items;
 
         List<SearchTask> tasks = new ArrayList<>();
         List<SubtitleProvider> enabled = enabledProviders();
+        if (providerFilter != null && !providerFilter.isEmpty()) enabled.removeIf(provider -> !providerFilter.equals(provider.getName()));
         Map<String, Integer> addedByProvider = new LinkedHashMap<>();
         for (SubtitleProvider provider : enabled) {
             addedByProvider.put(provider.getName(), 0);

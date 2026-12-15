@@ -67,7 +67,51 @@ public class TrackUtil {
         List<Format> selected = selectedFormats(tracks, type);
         if (selected.size() < 2) return null;
         for (Format format : selected) if (sameRendition(format, active)) return format;
-        return null;
+        // 严格匹配在真机上经常落空：渲染器报告的格式来自分片，码率可能与清单的 BANDWIDTH
+        // 不一致，编码尺寸也可能带裁剪余量（如 1088 对 1080）。落空就退回原始标记会让整列
+        // 轨道一起高亮，所以这里再按相似度打分，取唯一最高分的那一条；分数太低或并列
+        // （同规格不同编码且编码信息缺失）时仍返回 null，不乱点。
+        Format best = null;
+        int bestScore = 0;
+        int secondScore = 0;
+        for (Format format : selected) {
+            int score = renditionScore(format, active);
+            if (score > bestScore) {
+                secondScore = bestScore;
+                bestScore = score;
+                best = format;
+            } else if (score > secondScore) {
+                secondScore = score;
+            }
+        }
+        return bestScore >= 4 && bestScore > secondScore ? best : null;
+    }
+
+    static int renditionScore(Format candidate, Format active) {
+        if (candidate == null || active == null) return 0;
+        int score = 0;
+        if (candidate.width > 0 && active.width > 0 && candidate.height > 0 && active.height > 0) {
+            if (candidate.width == active.width && candidate.height == active.height) score += 4;
+            else if (candidate.height == active.height) score += 3;
+            else if (Math.abs(candidate.height - active.height) <= 16 && Math.abs(candidate.width - active.width) <= 16) score += 3;
+            else if (candidate.width == active.width) score += 2;
+            else score -= 4;
+        }
+        Boolean codec = codecMatch(candidate, active);
+        if (codec != null) score += codec ? 2 : -4;
+        // 音轨没有宽高，靠采样率/声道/语言区分。
+        if (candidate.sampleRate > 0 && active.sampleRate > 0) score += candidate.sampleRate == active.sampleRate ? 2 : -2;
+        if (candidate.channelCount > 0 && active.channelCount > 0) score += candidate.channelCount == active.channelCount ? 2 : -2;
+        if (candidate.language != null && active.language != null) score += candidate.language.equals(active.language) ? 1 : -1;
+        int candidateBitrate = getBitrate(candidate);
+        int activeBitrate = getBitrate(active);
+        if (candidateBitrate > 0 && activeBitrate > 0) {
+            double ratio = (double) Math.max(candidateBitrate, activeBitrate) / Math.min(candidateBitrate, activeBitrate);
+            if (ratio <= 1.1) score += 2;
+            else if (ratio <= 1.35) score += 1;
+            else if (ratio > 2.0) score -= 1;
+        }
+        return score;
     }
 
     static List<Format> selectedFormats(Tracks tracks, int type) {

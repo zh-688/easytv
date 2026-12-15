@@ -96,6 +96,14 @@
         <item name="android:shadowRadius">2</item>
     </style>
 
+    <!-- 设置弹窗统一进出动画：居中弹窗（LightDialog / ChoiceDialog / BaseAlertDialog /
+         About / 更新设置 / 缓存管理 / 备份进度）共用，由 LightDialog.applyWindowAnimation
+         在 show() 之前写入窗口；底部抽屉（直播源/恢复）保留 Material 上滑，不走这里。 -->
+    <style name="Animation.WebHTV.Dialog" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/dialog_exit</item>
+    </style>
+
     <style name="Theme.WebHTV.LightDialog" parent="Theme.WebHTV.Dialog" />
 
     <style name="ThemeOverlay.WebHTV.LightDialog" parent="ThemeOverlay.WebHTV.Dialog" />

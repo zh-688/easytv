@@ -869,6 +869,10 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         return engine.getVideoFormat();
     }
 
+    public Format getAudioFormat() {
+        return engine == null ? null : engine.getAudioFormat();
+    }
+
     public PlayerCacheState getCacheState() {
         return engine == null ? PlayerCacheState.empty() : engine.getCacheState();
     }

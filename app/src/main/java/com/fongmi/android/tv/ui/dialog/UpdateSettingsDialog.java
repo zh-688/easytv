@@ -41,8 +41,10 @@ public final class UpdateSettingsDialog {
         bind(activity, dialog, binding, state);
         render(activity, binding, state);
         dialog.setCanceledOnTouchOutside(false);
-        dialog.show();
+        // 尺寸/动画在 show() 前配好，避免上屏后 resize（见 LightDialog.applyWindowAnimation）。
+        LightDialog.applyWindowAnimation(dialog);
         configureWindow(activity, dialog, binding);
+        dialog.show();
         configureTvFocus(binding, state);
     }
 

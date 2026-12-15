@@ -243,6 +243,22 @@ public final class ChoiceDialog extends DialogFragment {
         dialog.setContentView(createView(LayoutInflater.from(requireContext())));
         ThemeController.bindDialog(dialog);
         dialog.setCanceledOnTouchOutside(true);
+        // 与 LightDialog 一致：尺寸/遮罩/动画在 show() 前配好，避免上屏后 resize 顿一下。
+        // DialogFragment 在 onCreateDialog 返回后才 show()，这里写窗口属性来得及。
+        LightDialog.applyWindowAnimation(dialog);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            WindowManager.LayoutParams params = window.getAttributes();
+            boolean land = ResUtil.isLand(requireContext());
+            params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.9f));
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.dimAmount = 0.58f;
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.getDecorView().setPadding(0, 0, 0, 0);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setAttributes(params);
+            window.setLayout(params.width, params.height);
+        }
         return dialog;
     }
 
@@ -252,16 +268,6 @@ public final class ChoiceDialog extends DialogFragment {
         Dialog dialog = getDialog();
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
-        WindowManager.LayoutParams params = window.getAttributes();
-        boolean land = ResUtil.isLand(requireContext());
-        params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.9f));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        params.dimAmount = 0.58f;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.getDecorView().setPadding(0, 0, 0, 0);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setAttributes(params);
-        window.setLayout(params.width, params.height);
         window.getDecorView().post(() -> {
             adaptListHeight(window);
             if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusSelectedItem);

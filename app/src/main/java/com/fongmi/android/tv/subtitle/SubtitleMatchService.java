@@ -81,6 +81,10 @@ public final class SubtitleMatchService {
     }
 
     public void manualSearch(SubtitleRequest request, String keyword, Listener listener) {
+        manualSearch(request, keyword, null, listener);
+    }
+
+    public void manualSearch(SubtitleRequest request, String keyword, String providerFilter, Listener listener) {
         if (request == null) return;
         String text = keyword == null ? "" : keyword.trim();
         Log.i(TAG, "manual start title=" + request.getVodName() + " episode=" + request.getEpisodeName() + " keyword=" + text);
@@ -95,7 +99,7 @@ public final class SubtitleMatchService {
                 SubtitleContext context = contextBuilder.build(request);
                 List<com.fongmi.android.tv.subtitle.model.SubtitleQuery> queries = TextUtils.isEmpty(text) ? queryPlanner.build(context) : queryPlanner.buildManual(context, text);
                 Log.i(TAG, "manual context title=" + context.getCanonicalTitle() + " original=" + context.getOriginalTitle() + " year=" + context.getYear() + " tmdb=" + context.hasTmdbIdentity() + " custom=" + !TextUtils.isEmpty(text) + " queries=" + queries.size());
-                List<SubtitleCandidate> candidates = registry().search(queries, context);
+                List<SubtitleCandidate> candidates = registry().search(queries, context, providerFilter);
                 context = refreshDuration(request, context);
                 List<SubtitleCandidate> ranked = ranker.rank(candidates, context);
                 Log.i(TAG, "manual ranked count=" + ranked.size() + " best=" + best(ranked));

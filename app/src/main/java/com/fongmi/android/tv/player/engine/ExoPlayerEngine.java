@@ -815,6 +815,11 @@ public class ExoPlayerEngine implements PlayerEngine {
     }
 
     @Override
+    public Format getAudioFormat() {
+        return player.getAudioFormat();
+    }
+
+    @Override
     public PlaybackFactsSnapshot getPlaybackFactsSnapshot() {
         PlaybackAnalyticsListener.Snapshot analytics = PlaybackAnalyticsListener.getSnapshot();
         boolean currentAnalyticsSession = !PlaybackTrace.NONE.equals(getPlaybackTraceId())

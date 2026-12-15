@@ -85,6 +85,39 @@ public class TrackUtilTest {
         assertNull(TrackUtil.uniqueActiveFormat(tracks, C.TRACK_TYPE_AUDIO, rendition("v-high", 1280, 720, 2_970_000)));
     }
 
+    /** 渲染器报告的码率与清单 BANDWIDTH 不一致时严格匹配落空，打分仍应收敛到正在播的那条。 */
+    @Test
+    public void uniqueActiveFormatScoresWhenBitrateDisagreesWithManifest() {
+        Format low = rendition("v-low", 426, 240, 550_000);
+        Format high = rendition("v-high", 1280, 720, 2_970_000);
+        Tracks tracks = adaptiveVideo(low, high);
+        Format decoding = rendition(null, 1280, 720, 4_100_000);
+
+        assertSame(high, TrackUtil.uniqueActiveFormat(tracks, C.TRACK_TYPE_VIDEO, decoding));
+    }
+
+    /** 编码尺寸带裁剪余量（1088 对清单的 1080）时仍应认出正在播的那条。 */
+    @Test
+    public void uniqueActiveFormatScoresWhenCodedHeightHasCropPadding() {
+        Format mid = rendition("v-mid", 1280, 720, 2_970_000);
+        Format high = rendition("v-high", 1920, 1080, 5_800_000);
+        Tracks tracks = adaptiveVideo(mid, high);
+        Format decoding = rendition(null, 1920, 1088, -1);
+
+        assertSame(high, TrackUtil.uniqueActiveFormat(tracks, C.TRACK_TYPE_VIDEO, decoding));
+    }
+
+    /** 同分辨率同码率、编码信息缺失时无法区分，不乱点，返回 null。 */
+    @Test
+    public void uniqueActiveFormatStaysUnknownOnAnExactTie() {
+        Format first = new Format.Builder().setWidth(1280).setHeight(720).setAverageBitrate(2_970_000).build();
+        Format second = new Format.Builder().setWidth(1280).setHeight(720).setAverageBitrate(2_970_000).build();
+        Tracks tracks = adaptiveVideo(first, second);
+        Format decoding = new Format.Builder().setWidth(1280).setHeight(720).build();
+
+        assertNull(TrackUtil.uniqueActiveFormat(tracks, C.TRACK_TYPE_VIDEO, decoding));
+    }
+
     @Test
     public void sameRenditionMatchesOnWidthHeightAndBitrate() {
         assertTrue(TrackUtil.sameRendition(

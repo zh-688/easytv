@@ -185,13 +185,9 @@ public final class AppearanceDialog extends DialogFragment {
         });
     }
 
-    @Override
-    public void onStart() {
-        super.onStart();
-        // A profile applied while this dialog stayed on screen must reach the rows, and
-        // the rows are only attached after createContent(), so the repaint happens here.
-        applyRowTheme();
-    }
+    // 不在 onStart 重染行：addRow 建行时已按当前调色板上色，onStart 在上屏后
+    // 再整行换 drawable 只会让进场动画多一次重绘（顿一下的一部分）。
+    // 主题在弹窗打开期间变化走 onThemeProfileApplied，那条路径保留重染。
 
     public void onThemeProfileApplied() {
         themeValue.setText(getThemeText());

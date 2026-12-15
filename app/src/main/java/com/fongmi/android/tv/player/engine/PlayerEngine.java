@@ -137,6 +137,10 @@ default void resetTrack(int type) {
         return null;
     }
 
+    default Format getAudioFormat() {
+        return null;
+    }
+
     /** Returns only runtime-observed playback facts; requested decode/output values must not be substituted. */
     default PlaybackFactsSnapshot getPlaybackFactsSnapshot() {
         return PlaybackFactsSnapshot.empty();

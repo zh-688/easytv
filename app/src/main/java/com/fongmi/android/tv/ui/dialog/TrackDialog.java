@@ -445,7 +445,12 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         // 只取一次轨道快照：MPV/IJK 的快照由原生回调线程写入，分两次读可能拿到不同的轨道集合。
         Tracks tracks = player.getCurrentTracks();
         List<Tracks.Group> groups = tracks.getGroups();
-        Format active = activeVideoFormat(tracks);
+        Format active = activeFormat(tracks);
+        int selectedCount = 0;
+        for (Tracks.Group group : groups) {
+            if (group.getType() != type) continue;
+            for (int j = 0; j < group.length; j++) if (group.isTrackSelected(j)) selectedCount++;
+        }
         for (int i = 0; i < groups.size(); i++) {
             Tracks.Group trackGroup = groups.get(i);
             if (trackGroup.getType() != type) continue;
@@ -460,26 +465,41 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
                 // switching must target this stable id directly; the formatted description
                 // is only persisted for restoring a preference on the next playback.
                 Track item = new Track(type, name, PlayerHelper.describeFormat(format)).playerId(format.id);
-                item.setSelected(isSelected(trackGroup, j, format, active));
+                item.setSelected(isSelected(trackGroup, j, format, active, selectedCount));
                 items.add(item);
             }
         }
         addPendingSubtitleTrack(items);
     }
 
-    private boolean isSelected(Tracks.Group trackGroup, int trackIndex, Format format, Format active) {
+    private boolean isSelected(Tracks.Group trackGroup, int trackIndex, Format format, Format active, int selectedCount) {
         if (secondarySubtitle) return player.isSecondarySubtitleSelected(format);
         // 自适应选轨会同时选中同组里的多条轨道，列表因此会高亮出多项。已经确认当前正在解码的
-        // 那一条时只高亮它，其余情况仍沿用播放器的选中标记。
+        // 那一条时只高亮它；手动锁定（override）时只有一条被选中，沿用播放器的选中标记即可。
         // 这里按引用比对：uniqueActiveFormat 返回的就是轨道列表里的那个实例，而字段完全相同的
         // 两条轨道用 equals 会同时命中，反而又变成多项高亮。media3 的 TrackGroup.indexOf 同样按引用定位。
         if (active != null) return format == active;
+        // 自适应多选却识别不出正在播哪条时宁可一项都不高亮，也不要整列点亮误导用户。
+        if (selectedCount > 1 && type != C.TRACK_TYPE_TEXT) return false;
         return trackGroup.isTrackSelected(trackIndex);
     }
 
-    private Format activeVideoFormat(Tracks tracks) {
-        if (secondarySubtitle || type != C.TRACK_TYPE_VIDEO) return null;
-        return TrackUtil.uniqueActiveFormat(tracks, type, player.getVideoFormat());
+    private Format activeFormat(Tracks tracks) {
+        if (secondarySubtitle) return null;
+        if (type == C.TRACK_TYPE_VIDEO) {
+            Format active = TrackUtil.uniqueActiveFormat(tracks, type, player.getVideoFormat());
+            if (active != null) return active;
+            // 刚起播时渲染器还没报告格式，用当前画面尺寸再匹配一次。
+            int width = player.getVideoWidth();
+            int height = player.getVideoHeight();
+            if (width > 0 && height > 0) {
+                return TrackUtil.uniqueActiveFormat(tracks, type,
+                        new Format.Builder().setWidth(width).setHeight(height).build());
+            }
+            return null;
+        }
+        if (type == C.TRACK_TYPE_AUDIO) return TrackUtil.uniqueActiveFormat(tracks, type, player.getAudioFormat());
+        return null;
     }
 
     private void addPendingSubtitleTrack(List<Track> items) {
