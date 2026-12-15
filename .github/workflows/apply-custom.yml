@@ -8,11 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Apply Aurora custom changes
         run: |
-          set -x
           cat > /tmp/custom.patch.gz.b64 <<'PATCH_EOF'
           H4sIANQtIWsC/+y9a3scx3Eo/J2/YoRHkXfFxWDvF0KkvASWIiTcDICUHUXPZnamFxhxd2e9swsS
           svk8cmJZliNZzsV24ktinziJkxNLzpu8jq1L/F9OCJL6pL/wVvVlpmem57LAgnbO8/qciNjp7urq
@@ -918,33 +915,17 @@ jobs:
           mTWLE9oNdxu3hyAah6eV79oHeFusMa6baLe3iC7eTbF2kevn/393GZfA1qcEAA==
           PATCH_EOF
           base64 -d /tmp/custom.patch.gz.b64 | gunzip > /tmp/custom.patch
-          wc -l /tmp/custom.patch
-          if git apply --reverse --check /tmp/custom.patch 2>/dev/null; then
+          if git apply --check /tmp/custom.patch; then
+            git apply /tmp/custom.patch
+          elif git apply --reverse --check /tmp/custom.patch; then
             echo "Already applied, nothing to do."
             exit 0
-          fi
-          applied=""
-          if git apply --check /tmp/custom.patch 2>/tmp/apply.err; then
-            git apply /tmp/custom.patch && applied="git apply"
-          elif git apply --whitespace=fix --check /tmp/custom.patch 2>>/tmp/apply.err; then
-            git apply --whitespace=fix /tmp/custom.patch && applied="git apply --whitespace=fix"
-          elif git apply --3way /tmp/custom.patch 2>>/tmp/apply.err; then
-            applied="git apply --3way"
-          elif patch -p1 --fuzz=3 --batch < /tmp/custom.patch; then
-            applied="patch -p1 --fuzz=3"
           else
-            echo "Patch does not apply. Errors:"
-            cat /tmp/apply.err || true
-            git status --porcelain || true
+            echo "Patch does not apply cleanly."
             exit 1
           fi
-          echo "Applied via: $applied"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
-          git commit -m "Custom: com.zh.easytv, remove AI/LUT/MPV entries, EXO only, bottom spacing, subtitle search UI, search delete crash fix"
-          git push origin "HEAD:${{ github.ref_name }}"
+          git commit -m "Custom changes"
+          git push
