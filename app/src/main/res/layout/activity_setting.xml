@@ -106,7 +106,7 @@
                     android:layout_marginEnd="16dp"
                     android:layout_weight="0.3"
                     android:text="@string/setting_live"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="18sp" />
 
                 <com.google.android.material.textview.MaterialTextView
@@ -171,7 +171,7 @@
                     android:layout_marginEnd="16dp"
                     android:layout_weight="0.3"
                     android:text="@string/setting_wall"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="18sp" />
 
                 <com.google.android.material.textview.MaterialTextView
@@ -241,7 +241,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/setting_enhance"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="18sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -347,7 +347,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/setting_subtitle"
-                android:textColor="?attr/webhtvColorOnWallpaper"
+                android:textColor="?attr/webhtvColorOnWallpaperVariant"
                 android:textSize="18sp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
@@ -415,7 +415,7 @@
                 android:ellipsize="end"
                 android:gravity="end"
                 android:singleLine="true"
-                android:textColor="?attr/webhtvColorOnWallpaper"
+                android:textColor="?attr/webhtvColorOnWallpaperVariant"
                 android:textSize="18sp"
                 tools:text="Simplified Chinese" />
 
@@ -540,7 +540,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_doh"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="18sp" />
 
                 <com.google.android.material.textview.MaterialTextView
@@ -583,7 +583,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/setting_backup"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="18sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -674,7 +674,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_about"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="18sp" />
 
                 <com.google.android.material.textview.MaterialTextView

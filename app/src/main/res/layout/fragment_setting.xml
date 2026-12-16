@@ -57,7 +57,7 @@
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
-                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textColor="?attr/webhtvColorOnWallpaperVariant"
                         android:textSize="16sp"
                         tools:text="https://" />
 
@@ -113,7 +113,7 @@
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
-                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textColor="?attr/webhtvColorOnWallpaperVariant"
                         android:textSize="16sp"
                         tools:text="https://" />
 
@@ -169,7 +169,7 @@
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
-                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textColor="?attr/webhtvColorOnWallpaperVariant"
                         android:textSize="16sp"
                         tools:text="https://" />
 
@@ -283,7 +283,7 @@
                     android:gravity="end"
                     android:singleLine="true"
                     android:text="@string/setting_ad_summary"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="16sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -344,7 +344,7 @@
                     android:gravity="end"
                     android:singleLine="true"
                     android:text="@string/setting_appearance_summary"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="16sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -370,7 +370,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="16sp"
                     tools:text="Off" />
 
@@ -397,7 +397,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="16sp"
                     tools:text="Google" />
 
@@ -424,7 +424,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="16sp"
                     tools:text="1.0 MB" />
 
@@ -464,7 +464,7 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="8dp"
                     android:text="@string/setting_restore"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="16sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -490,7 +490,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
                     android:textSize="16sp"
                     tools:text="1.2.1" />
 

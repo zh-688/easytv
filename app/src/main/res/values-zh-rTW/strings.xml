@@ -24,6 +24,7 @@
     <string name="detail_director">導演：<xliff:g name="name">%s</xliff:g></string>
     <string name="detail_actor">演員：<xliff:g name="name">%s</xliff:g></string>
     <string name="detail_content">簡介：<xliff:g name="name">%s</xliff:g></string>
+    <string name="detail_content_label">簡介：</string>
     <string name="detail_desc">簡介</string>
     <string name="detail_episode">選集</string>
     <string name="detail_episode_season_context">第%1$d季</string>

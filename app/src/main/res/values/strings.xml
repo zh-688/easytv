@@ -25,6 +25,7 @@
     <string name="detail_director">Director: <xliff:g name="name">%s</xliff:g></string>
     <string name="detail_actor">Actor: <xliff:g name="name">%s</xliff:g></string>
     <string name="detail_content">Summary: <xliff:g name="name">%s</xliff:g></string>
+    <string name="detail_content_label">Summary: </string>
     <string name="detail_desc">Summary</string>
     <string name="detail_episode">Episode</string>
     <string name="detail_episode_season_context">Season %1$d</string>
@@ -1514,6 +1515,7 @@
     <string name="player_subtitle_source_assrt_invalid">Paste the API Key directly, or use {\"ASSRT_TOKEN\":\"your API Key\"} for JSON.</string>
     <string name="player_subtitle_source">Subtitle sources</string>
     <string name="player_subtitle_source_count">%1$d loaded</string>
+    <string name="subtitle_source_loading">Loading…</string>
     <string name="player_subtitle_source_empty">No subtitle sources available</string>
     <string name="player_subtitle_ai_max_concurrency">AI subtitle max concurrency</string>
     <string name="player_subtitle_ai_chunk_count">AI subtitle chunks</string>
