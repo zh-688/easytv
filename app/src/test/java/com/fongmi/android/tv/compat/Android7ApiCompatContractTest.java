@@ -32,7 +32,7 @@ public class Android7ApiCompatContractTest {
 
     @Test
     public void autofillCallsGoThroughTheApiIsolatedCompatLayer() throws Exception {
-        for (String file : new String[]{"GitCloudDialog.java", "RemoteTrustDialog.java"}) {
+        for (String file : new String[]{"RemoteTrustDialog.java"}) {
             String source = stripComments(read("app/src/main/java/com/fongmi/android/tv/ui/dialog/" + file));
             assertTrue(file + " must import androidx.core.view.ViewCompat",
                     source.contains("import androidx.core.view.ViewCompat;"));

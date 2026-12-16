@@ -29,7 +29,7 @@ public class DanmakuApiOwnershipTest {
         client = new OkHttpClient.Builder().build();
         ReflectionHelpers.setField(OkHttp.get(), "client", client);
         com.fongmi.android.tv.setting.Setting.putDanmakuMatchCache(new com.fongmi.android.tv.bean.DanmakuMatchCache());
-        TitleStages.aiQueries = 0;
+        TitleStages.fallbackQueries = 0;
         DanmakuSetting.putApiUrl(server.url("/danmaku").toString());
     }
     @After public void cleanup() throws Exception {
@@ -131,15 +131,15 @@ public class DanmakuApiOwnershipTest {
 
     private static com.fongmi.android.tv.utils.MediaTitleRequest titleRequest() {
         return com.fongmi.android.tv.utils.MediaTitleRequest.builder().siteKey("site").vodId("vod")
-                .rawTitle("Original").episodeName("Episode 1").allowAi(true).build();
+                .rawTitle("Original").episodeName("Episode 1").build();
     }
 
-    @Test public void fullOwnedTitleChainKeepsManualMemoryOriginalCleanAndAiOrder() throws Exception {
+    @Test public void fullOwnedTitleChainKeepsManualMemoryOriginalCleanAndFallbackOrder() throws Exception {
         com.fongmi.android.tv.bean.DanmakuMatchCache cache = new com.fongmi.android.tv.bean.DanmakuMatchCache();
         cache.putSeries("site", "vod", "manual", "Original", com.fongmi.android.tv.bean.Danmaku.from("https://example.test/manual.xml"));
         com.fongmi.android.tv.setting.Setting.putDanmakuMatchCache(cache);
         for (int i = 0; i < 4; i++) server.enqueue(new MockResponse().setBody("[]"));
-        server.enqueue(new MockResponse().setBody("[{\"url\":\"" + server.url("/ai.xml") + "\"}]"));
+        server.enqueue(new MockResponse().setBody("[{\"url\":\"" + server.url("/fallback.xml") + "\"}]"));
         CountDownLatch idle = new CountDownLatch(1); client.dispatcher().setIdleCallback(idle::countDown);
         List<String> found = new ArrayList<>();
         DanmakuApi.searchOwned(titleRequest(), "chain", item -> found.add(item.getUrl()));
@@ -152,13 +152,13 @@ public class DanmakuApiOwnershipTest {
             assertEquals("Episode 1", form.queryParameter("episode"));
         }
         assertTrue(idle.await(5, TimeUnit.SECONDS)); drain();
-        assertEquals(Arrays.asList("manual", "original1", "original2", "clean", "ai"), names);
-        assertEquals(Collections.singletonList(server.url("/ai.xml").toString()), found);
-        assertEquals(1, TitleStages.aiQueries);
+        assertEquals(Arrays.asList("manual", "original1", "original2", "clean", "fallback"), names);
+        assertEquals(Collections.singletonList(server.url("/fallback.xml").toString()), found);
+        assertEquals(1, TitleStages.fallbackQueries);
     }
 
     @Test public void cancellationAtEveryTitleStageCannotLaunchFallbackAndNewOwnerStillWorks() throws Exception {
-        for (String stage : Arrays.asList("original1", "original2", "clean", "ai")) {
+        for (String stage : Arrays.asList("original1", "original2", "clean", "fallback")) {
             CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1), idle = new CountDownLatch(1);
             server.setDispatcher(new okhttp3.mockwebserver.Dispatcher() {
                 @Override public MockResponse dispatch(RecordedRequest request) throws InterruptedException {
@@ -200,10 +200,10 @@ public class DanmakuApiOwnershipTest {
 
     @org.robolectric.annotation.Implements(com.fongmi.android.tv.title.MediaTitleResolver.class)
     public static class TitleStages {
-        static int aiQueries;
+        static int fallbackQueries;
         @org.robolectric.annotation.Implementation protected List<String> queryTitles(com.fongmi.android.tv.utils.MediaTitleRequest request, int limit) { return new ArrayList<>(Arrays.asList("original1", "original2")); }
         @org.robolectric.annotation.Implementation protected List<String> queryCleanedTitles(com.fongmi.android.tv.utils.MediaTitleRequest request, int limit) { return new ArrayList<>(Collections.singletonList("clean")); }
-        @org.robolectric.annotation.Implementation protected List<String> queryAiFallbackTitles(com.fongmi.android.tv.utils.MediaTitleRequest request, int limit) { aiQueries++; return new ArrayList<>(Collections.singletonList("ai")); }
+        @org.robolectric.annotation.Implementation protected List<String> queryFallbackTitles(com.fongmi.android.tv.utils.MediaTitleRequest request, int limit) { fallbackQueries++; return new ArrayList<>(Collections.singletonList("fallback")); }
     }
 
     private static void drain() { ((ShadowLooper) org.robolectric.shadow.api.Shadow.extract(Looper.getMainLooper())).idle(); }

@@ -107,7 +107,7 @@
     <!--
         固定浅底上的前景：adapter_ad_block_log / adapter_ad_stats_item / dialog_ad_block_stats
         的宿主底是字面量浅色（shape_ad_stats_content #FAFBFC、selector_ad_stats_item 的
-        #E8F0FE / #D2E3FC），adapter_mpv_config_profile / dialog_ai_recommendation_info 的
+        #E8F0FE / #D2E3FC），adapter_mpv_config_profile / dialog_recommendation_info 的
         徽标底同样是字面量（#E8F0FE / #EAF6EE）。这些底在两张色板下都不变，所以前景必须是
         两表恒定的深色；若跟随 ?attr/colorOnSurfaceVariant（夜间 #C4C6D0）就会变成近白压
         近白，实测 1.13–1.66:1。取值来自日间色板的角色值，它们压上述所有固定浅底都 ≥4.5:1

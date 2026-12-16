@@ -202,10 +202,6 @@
     <string name="setting_subtitle">Subtitle setting</string>
     <string name="setting_enhance">Enhancements</string>
     <string name="setting_tmdb">TMDB</string>
-    <string name="setting_ai">AI services</string>
-    <string name="setting_ai_group_recommendation">Recommendations</string>
-    <string name="setting_ai_group_detection">Content detection</string>
-    <string name="setting_ai_group_subtitle">Subtitles</string>
     <string name="setting_personal">Personal</string>
     <string name="setting_group_rule">Group rules</string>
     <string name="setting_group_rule_summary">Enabled %1$d / %2$d</string>
@@ -221,39 +217,8 @@
     <string name="group_rule_empty_custom">No custom or interface rules</string>
     <string name="group_rule_edit_item">Edit · %1$s\n%2$s</string>
     <string name="group_rule_interface_item">Interface · %1$s\n%2$s</string>
-    <string name="group_rule_ai_identify">AI identify</string>
-    <string name="group_rule_ai_reidentify">AI re-identify</string>
-    <string name="group_rule_ai_privacy_title">Use AI group identification</string>
-    <string name="group_rule_ai_privacy_message">Visible source names from the current VOD configuration will be sent to your configured AI service. Large lists may be split into multiple requests (up to 8). Source APIs, interface URLs, extension settings, playback history, and AI credentials are not included in the analysis content.</string>
-    <string name="group_rule_ai_start">Start</string>
-    <string name="group_rule_ai_config_incomplete">AI service configuration is incomplete. Complete endpoint, API key, and model in Enhance → AI configuration.</string>
-    <string name="group_rule_ai_no_sources">The current VOD configuration has no visible source names to analyze.</string>
-    <string name="group_rule_ai_analyzing_title">AI is identifying groups</string>
-    <string name="group_rule_ai_analyzing_message">Analyzing %1$d source names… Candidate rules will be validated locally before preview.</string>
-    <string name="group_rule_ai_preview_title">AI group preview</string>
-    <string name="group_rule_ai_preview_summary">%1$d sources · %2$d candidate rules · final coverage %3$d/%4$d (%5$d%%)</string>
-    <string name="group_rule_ai_groups_title">Extracted groups</string>
-    <string name="group_rule_ai_rules_title">Generated rules</string>
-    <string name="group_rule_ai_rule_summary">%1$s\n%2$s\nMatched %3$d sources · %4$d groups · %5$d newly covered · %6$d in repeated groups</string>
-    <string name="group_rule_ai_unmatched">Ungrouped · %1$d sources</string>
-    <string name="group_rule_ai_more_groups">…and %1$d more groups</string>
-    <string name="group_rule_ai_preview_note">Applying replaces only AI rules for the current VOD configuration. Built-in, interface, and manual rules are unchanged.</string>
-    <string name="group_rule_ai_retry">Retry</string>
-    <string name="group_rule_ai_apply">Apply rules</string>
-    <string name="group_rule_ai_select_required">Keep at least one candidate rule before applying.</string>
-    <string name="group_rule_ai_saved">Saved %1$d AI group rules for “%2$s”</string>
-    <string name="group_rule_ai_failed_title">AI identification failed</string>
-    <string name="group_rule_ai_error_http">AI service returned HTTP %1$s.</string>
-    <string name="group_rule_ai_error_invalid_response">AI returned an invalid rule response. Try again.</string>
-    <string name="group_rule_ai_error_no_valid_rules">AI did not produce any safe and useful group rules.</string>
-    <string name="group_rule_ai_error_timeout">AI identification timed out.</string>
-    <string name="group_rule_ai_error_network">Unable to connect to the AI service.</string>
-    <string name="group_rule_ai_error_too_many_sources">There are too many source names to analyze safely. Reduce the current VOD source list and try again.</string>
-    <string name="group_rule_ai_error_prompt_too_large">The custom group-rule prompt is too long. Shorten it in AI prompt configuration.</string>
-    <string name="group_rule_ai_error_generic">AI identification failed.</string>
-    <string name="group_rule_ai_config_changed">The VOD configuration changed during analysis. Run identification again.</string>
+    <string name="group_rule_config_changed">The VOD configuration changed. Please try again.</string>
     <string name="group_rule_ai_label">AI · %1$s\n%2$s</string>
-    <string name="group_rule_ai_current_interface">Current VOD configuration</string>
 
     <string name="setting_home_vod_auto_load">Auto-load VOD</string>
     <string name="setting_home_site_lock">Home source lock</string>
@@ -315,10 +280,10 @@
     <string name="repo_cnb">CNB repository</string>
     <string name="setting_debug_log">Debug log</string>
     <string name="setting_nsd_discovery">Device discovery broadcast</string>
+    <string name="setting_server_lan">LAN management access</string>
+    <string name="server_lan_disabled_hint">LAN access is off: the LAN URL above will not connect right now. To open it from another device, first enable "LAN management access" in Enhance settings. The local URL on this device is unaffected.</string>
     <string name="setting_manage_page">Management page</string>
     <string name="setting_remote_trust">Remote trust</string>
-    <string name="setting_git_cloud">Git cloud drive</string>
-    <string name="git_cloud_account_count">Accounts %1$d</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_confirm">Confirm</string>
     <string name="remote_trust_server_url">Relay server URL</string>
@@ -1518,8 +1483,6 @@
     <string name="player_subtitle_source_count">%1$d loaded</string>
     <string name="subtitle_source_loading">Loading…</string>
     <string name="player_subtitle_source_empty">No subtitle sources available</string>
-    <string name="player_subtitle_ai_max_concurrency">AI subtitle max concurrency</string>
-    <string name="player_subtitle_ai_chunk_count">AI subtitle chunks</string>
     <string name="subtitle_auto_match_hit">Subtitle matched: %1$s</string>
     <string name="subtitle_auto_match_hit_not_applied">Subtitle found but not applied: %1$s</string>
     <string name="subtitle_auto_match_empty">No matching subtitle found</string>
@@ -1571,25 +1534,6 @@
     <string name="subtitle_realtime_model_memory_low">This model requires at least %1$d MB of device memory</string>
     <string name="subtitle_realtime_model_memory_available_low">Available memory is low. Close background apps and try again</string>
     <string name="subtitle_realtime_model_storage_low">At least %1$d MB of free storage is required</string>
-    <string name="subtitle_ai_translate_title">AI subtitle translation</string>
-    <string name="subtitle_ai_translate_message">Translate this subtitle to Chinese with the current AI configuration?</string>
-    <string name="subtitle_ai_translate_action">AI translate to Chinese</string>
-    <string name="subtitle_ai_regenerate_action">Regenerate AI subtitle</string>
-    <string name="subtitle_ai_translating">Translating subtitle...</string>
-    <string name="subtitle_ai_preparing">Preparing AI subtitle translation...</string>
-    <string name="subtitle_ai_regenerating">Regenerating AI subtitle...</string>
-    <string name="subtitle_ai_progress">AI translating: %1$d/%2$d chunks</string>
-    <string name="subtitle_ai_progress_eta">AI translating: %1$d/%2$d chunks, about %3$s left</string>
-    <string name="subtitle_ai_cache_hit">Using cached AI subtitle...</string>
-    <string name="subtitle_ai_applied">AI subtitle applied: %1$s</string>
-    <string name="subtitle_ai_apply_failed">AI subtitle generated but could not be applied</string>
-    <string name="subtitle_ai_failed">AI subtitle translation failed: %1$s</string>
-    <string name="subtitle_ai_config_required">Configure and enable AI first</string>
-    <string name="subtitle_ai_no_selected_subtitle">Select a subtitle first</string>
-    <string name="subtitle_ai_local_srt_required">Select a local SRT subtitle first</string>
-    <string name="subtitle_ai_unsupported_format">AI subtitle translation currently supports SRT only</string>
-    <string name="subtitle_ai_stale_result">Playback changed, AI subtitle result was ignored</string>
-    <string name="subtitle_ai_unknown_reason">unknown error</string>
     <string name="lut_original">Original</string>
     <string name="lut_missing">Preset missing</string>
     <string name="lut_summary">%1$s · %2$d%%</string>
@@ -1783,7 +1727,6 @@
     <string name="error_play_fallback">%1$s playback failed, switched to %2$s</string>
     <string name="error_play_ijk_unavailable">IJK is unavailable on this device</string>
     <string name="error_play_ijk_unavailable_switch">IJK is unavailable on this device, switched to %1$s</string>
-    <string name="error_play_tvbus">Error code: <xliff:g name="name">%s</xliff:g></string>
     <string name="error_detail">No play data</string>
     <string name="error_empty">Nothing here 👀</string>
 
@@ -2185,7 +2128,6 @@
     <string name="select_secondary_subtitle_track">Select secondary subtitle</string>
 
     <string name="setting_tmdb_source">TMDB data config</string>
-    <string name="setting_ai_recommendation">AI configuration</string>
     <string name="setting_tmdb_match_mode">TMDB match mode</string>
     <string name="setting_detail_open_mode">Detail page mode</string>
     <string name="setting_detail_open_original">Original detail</string>
@@ -2214,15 +2156,6 @@
     <string name="tmdb_season_auto_by_counts">Split by episode number keys</string>
     <string name="tmdb_season_auto_by_counts_failed">Cannot safely auto-split this source with the current TMDB season counts</string>
     <string name="tmdb_season_keep_original">Keep original episode list</string>
-    <string name="tmdb_season_ai_analyze">AI identify episodes / seasons</string>
-    <string name="tmdb_season_ai_analyzing">AI is analyzing episode structure...</string>
-    <string name="tmdb_season_ai_loading_title">AI episode / season analysis</string>
-    <string name="tmdb_season_ai_cancelled">AI analysis canceled</string>
-    <string name="tmdb_season_ai_config_required">Configure and enable AI first</string>
-    <string name="tmdb_season_ai_failed">AI analysis failed; the original episode list is unchanged</string>
-    <string name="tmdb_season_ai_preview_title">AI episode / season suggestion</string>
-    <string name="tmdb_season_ai_apply">Apply suggestion</string>
-    <string name="tmdb_season_ai_explicit_preview_only">Explicit per-episode mapping passed validation but is preview-only in this version.</string>
     <string name="tmdb_season_special">Specials · %1$d episodes</string>
     <string name="tmdb_season_option">Season %1$d · %2$d episodes</string>
     <string name="tmdb_season_match_saved">TMDB season match saved</string>
@@ -2281,45 +2214,8 @@
     <string name="tmdb_related_videos_label">Related Videos</string>
     <string name="tmdb_personal_recommendations_tmdb_label">Personal Picks - TMDB</string>
     <string name="tmdb_personal_recommendations_douban_label">Personal Picks - Douban</string>
-    <string name="tmdb_personal_recommendations_ai_label">Personal Picks - Smart</string>
-    <string name="dialog_ai_enable">Enable AI service</string>
-    <string name="dialog_ai_title_extraction">AI real title recognition</string>
-    <string name="dialog_ai_section_service">Service</string>
-    <string name="dialog_ai_section_connection">Connection</string>
-    <string name="dialog_ai_section_model">Model settings</string>
-    <string name="dialog_ai_protocol_label">Protocol type</string>
-    <string-array name="dialog_ai_protocol_labels">
-        <item>OpenAI Responses API</item>
-        <item>OpenAI Chat Completions</item>
-        <item>Anthropic Messages</item>
-        <item>Gemini Native generateContent</item>
-    </string-array>
-    <string name="dialog_ai_endpoint_label">API endpoint / base URL</string>
-    <string name="dialog_ai_endpoint_hint">https://api.openai.com/v1/responses</string>
-    <string name="dialog_ai_api_key_label">API key</string>
-    <string name="dialog_ai_api_key_hint">sk-...</string>
-    <string name="dialog_ai_model_label">Model</string>
-    <string name="dialog_ai_model_hint">gpt-4.1-mini</string>
-    <string name="dialog_ai_fetch_models">Fetch</string>
-    <string name="dialog_ai_fetch_models_running">Fetching model list...</string>
-    <string name="dialog_ai_fetch_models_success">Fetched %1$d model(s)</string>
-    <string name="dialog_ai_fetch_models_empty">No available models found</string>
-    <string name="dialog_ai_fetch_models_failed">Failed to fetch models: %1$s</string>
-    <string name="dialog_ai_user_agent_label">Custom User-Agent</string>
-    <string name="dialog_ai_user_agent_hint">Optional, for UA-restricted providers</string>
-    <string name="dialog_ai_prompt_config">AI prompt configuration</string>
-    <string name="dialog_ai_recommend_prompt_label">Recommendation prompt</string>
-    <string name="dialog_ai_title_extraction_prompt_label">Title extraction prompt</string>
-    <string name="dialog_ai_viewing_report_prompt_label">Viewing report prompt</string>
-    <string name="dialog_ai_ad_detection_prompt_label">Ad detection prompt</string>
-    <string name="dialog_ai_group_rule_prompt_label">Group rule prompt</string>
-    <string name="dialog_ai_prompt_reset">Reset default</string>
-    <string name="dialog_ai_test">Test configuration</string>
-    <string name="dialog_ai_test_running">Testing AI configuration...</string>
-    <string name="dialog_ai_test_success">AI test passed: %1$s (time %2$s)</string>
-    <string name="dialog_ai_test_failed">AI test failed: %1$s (time %2$s)</string>
-    <string name="ai_recommendation_info_title">Recommendation details</string>
-    <string name="ai_recommendation_reason_label">Recommendation reason</string>
+    <string name="recommendation_info_title">Recommendation details</string>
+    <string name="recommendation_reason_label">Recommendation reason</string>
     <string name="recommendation_not_interested">Not interested</string>
     <string name="recommendation_feedback_title">Not interested management</string>
     <string name="recommendation_feedback_summary">These titles are temporarily excluded from personal recommendations and automatically restored after 90 days. Select a title to restore it now.</string>
@@ -2342,7 +2238,6 @@
     <string name="recommendation_data_douban_only">Douban item matched</string>
     <string name="recommendation_data_metadata_only">Basic recommendation metadata only</string>
     <string name="recommendation_data_no_poster">No usable poster</string>
-    <string name="ai_recommendation_reason_preview">Reason: %1$s</string>
     <string name="detail_work_searching">Searching current source for %1$s...</string>
     <string name="detail_work_global_searching">No current-source result. Searching all sites for %1$s...</string>
     <string name="detail_image_save">Save</string>
@@ -2461,7 +2356,6 @@
     <string name="viewing_report_refreshing">Refreshing report...</string>
     <string name="viewing_report_loading_local">Loading cached report...</string>
     <string name="viewing_report_generating">Generating report...</string>
-    <string name="viewing_report_ai_analyzing">AI analyzing...</string>
     <string name="viewing_report_empty">No viewing records in this time range</string>
     <string name="viewing_report_unit_hours">hours</string>
     <string name="viewing_report_unit_vods">titles</string>
@@ -2481,11 +2375,9 @@
     <string name="viewing_report_people_preference">👤 People Preference</string>
     <string name="viewing_report_top_actors">Top Actors</string>
     <string name="viewing_report_top_directors">Top Directors</string>
-    <string name="viewing_report_ai_persona">✨ Your Viewing Persona</string>
     <string name="viewing_report_badges">🏆 Achievements</string>
 
     <!-- AI 智能去广 -->
-    <string name="setting_ai_ad_detection">AI ad detection</string>
     <string name="setting_ad_rule_manage">Ad rule manager</string>
     <string name="ad_rule_add_manual">Add rule manually</string>
     <string name="ad_rule_import_candidates">Source rules pending review (%d)</string>
@@ -2519,20 +2411,6 @@
     <string name="ad_rule_invalid_regex">Invalid regular expression: %s</string>
     <string name="ad_rule_count">%d rules</string>
     <string name="ad_rule_count_with_pending">%1$d rules · %2$d pending review</string>
-    <string name="play_ad_feedback">Report ad</string>
-    <string name="ad_feedback_analyzing">AI is analyzing ad patterns…</string>
-    <string name="ad_feedback_no_url">No playback URL available to analyze</string>
-    <string name="ad_feedback_ai_disabled">Turn on AI and ad detection in Ad blocking settings first</string>
-    <string name="ad_feedback_failed">Analysis failed: %s</string>
-    <string name="ad_feedback_empty_result">AI found no clear ad patterns</string>
-    <string name="ad_feedback_preview_title">AI ad analysis</string>
-    <string name="ad_feedback_confidence">Confidence %d%%</string>
-    <string name="ad_feedback_reasoning">Reasoning</string>
-    <string name="ad_feedback_apply">Apply and block</string>
-    <string name="ad_feedback_applied">Ad rule added</string>
-    <string name="ad_feedback_low_confidence">Low confidence. Review manually before applying.</string>
-    <string name="ad_feedback_no_ad">AI found no clear ad patterns</string>
-    <string name="ad_feedback_saved">Ad rule added</string>
     <string name="ad_rule_preview_title">AI ad analysis</string>
     <string name="ad_rule_confidence_value">Confidence: %d%%</string>
     <string name="ad_rule_low_confidence_warning">Low confidence and weak evidence. Review manually before applying.</string>
@@ -2585,7 +2463,6 @@
     <string name="ad_stats_count">Count</string>
     <string name="ad_stats_source">Source</string>
     <string name="ad_stats_source_default">Default</string>
-    <string name="ad_stats_source_ai">AI</string>
     <string name="ad_stats_source_manual">Manual</string>
     <string name="ad_stats_source_unknown">Unknown</string>
     <string name="ad_rule_preview_exclude">Allowlist (regex)</string>
