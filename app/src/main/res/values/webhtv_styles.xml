@@ -87,6 +87,11 @@
         <item name="android:statusBarColor">@color/webhtv_color_surface</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.WebHTV.Dialog</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.WebHTV.BottomSheet</item>
+        <!-- 所有 Toolbar 溢出菜单统一走弹窗设计体系（随深浅模式），
+             不再靠各布局单独写 app:popupTheme。 -->
+        <item name="actionBarPopupTheme">@style/ToolbarPopupTheme</item>
+        <item name="popupMenuStyle">@style/ToolbarPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/ToolbarPopupMenu</item>
         <!--
             TV 焦点语义属性必须在基底主题上就绑定：BottomSheet 用的是 Material 的
             bottomSheetDialogTheme，Alert 对话框用的是 Theme.Material3.DayNight.Dialog.Alert，

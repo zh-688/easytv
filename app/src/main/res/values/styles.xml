@@ -338,15 +338,23 @@
         <item name="android:textColor">@color/webhtv_color_player_control_muted</item>
         <item name="android:textSize">11sp</item>
     </style>
-    <style name="ToolbarPopupTheme" parent="ThemeOverlay.Material3.Light">
+    <!-- Toolbar overflow popup, matched to the dialog design system.
+         dialog_dark_* colors are mode-aware (values / values-night), so the
+         card is light lavender in light mode and deep plum in dark mode. -->
+    <style name="ToolbarPopupTheme" parent="ThemeOverlay.Material3.DayNight">
         <item name="android:popupBackground">@drawable/shape_toolbar_popup</item>
-        <item name="android:textColorPrimary">#18333A</item>
-        <item name="android:textColorSecondary">#5D7278</item>
-        <item name="android:colorControlNormal">#2D4C55</item>
-        <item name="colorControlNormal">#2D4C55</item>
-        <item name="colorSurface">#F2FFFFFF</item>
-        <item name="colorOnSurface">#18333A</item>
-        <item name="colorOnSurfaceVariant">#5D7278</item>
+        <item name="android:textColorPrimary">@color/dialog_dark_text</item>
+        <item name="android:textColorSecondary">@color/dialog_dark_text_secondary</item>
+        <item name="android:colorControlNormal">@color/dialog_dark_accent</item>
+        <item name="colorControlNormal">@color/dialog_dark_accent</item>
+        <item name="colorPrimary">@color/dialog_dark_accent</item>
+        <item name="colorSurface">@color/dialog_dark_panel_solid</item>
+        <item name="colorOnSurface">@color/dialog_dark_text</item>
+        <item name="colorOnSurfaceVariant">@color/dialog_dark_text_secondary</item>
+        <item name="android:selectableItemBackground">@drawable/selector_toolbar_popup_item</item>
+        <item name="listPreferredItemHeightSmall">50dp</item>
+        <item name="listPreferredItemPaddingLeft">14dp</item>
+        <item name="listPreferredItemPaddingRight">18dp</item>
         <item name="popupMenuStyle">@style/ToolbarPopupMenu</item>
         <item name="android:popupMenuStyle">@style/ToolbarPopupMenu</item>
         <item name="textAppearanceLargePopupMenu">@style/ToolbarPopupTextAppearance</item>
@@ -356,9 +364,13 @@
     </style>
     <style name="ToolbarPopupMenu" parent="Widget.AppCompat.PopupMenu.Overflow">
         <item name="android:popupBackground">@drawable/shape_toolbar_popup</item>
+        <item name="android:popupElevation">12dp</item>
+        <item name="android:dropDownHorizontalOffset">-12dp</item>
+        <item name="android:dropDownVerticalOffset">8dp</item>
+        <item name="android:overlapAnchor">false</item>
     </style>
     <style name="ToolbarPopupTextAppearance" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
-        <item name="android:textColor">#18333A</item>
+        <item name="android:textColor">@color/dialog_dark_text</item>
         <item name="android:textSize">15sp</item>
     </style>
 </resources>

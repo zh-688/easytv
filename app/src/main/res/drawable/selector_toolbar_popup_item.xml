@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded ripple for toolbar overflow rows, inset by the popup padding. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/dialog_dark_row_selected">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</ripple>
