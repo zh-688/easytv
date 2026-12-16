@@ -178,7 +178,8 @@ jobs:
         timeout-minutes: 25
         run: |
           chmod +x ./gradlew
-          ./gradlew \
+          set -o pipefail
+          { ./gradlew \
             :app:testArm64_v8aDebugUnitTest \
             --tests 'com.fongmi.android.tv.player.danmaku.*' \
             --tests 'com.fongmi.android.tv.UpdateChannelTest' \
@@ -188,11 +189,11 @@ jobs:
             --tests 'com.fongmi.android.tv.ui.dialog.AboutDialogLayoutTest' \
             --tests 'com.fongmi.android.tv.ui.dialog.UpdateDialogChannelVisibilityTest' \
             --tests 'com.fongmi.android.tv.ui.adapter.VodAdapterLayoutTest' \
-            --no-daemon
+            --no-daemon && \
           ./gradlew \
             :app:testArm64_v8aDebugUnitTest \
             --tests 'com.fongmi.android.tv.ui.dialog.UpdateDialogLayoutTest' \
-            --no-daemon
+            --no-daemon; } 2>&1 | tee /tmp/test.log || { grep -E 'FAILED|error:|What went wrong' /tmp/test.log | head -20 | while IFS= read -r line; do echo "::error title=Test error::${line//%/%25}"; done; exit 1; }
 
   build:
     name: Build ${{ matrix.variant }}${{ matrix.edition == 'full' && ' (full)' || '' }} APK
@@ -306,8 +307,9 @@ jobs:
             # Bound the attempt here, not at the step level: a wedged or starved
             # build must fail inside this loop so the retry below can still run.
             set +e
+            set -o pipefail
             timeout --signal=TERM --kill-after=60s "${ATTEMPT_TIMEOUT_SECONDS}s" \
-              ./gradlew ":app:assemble${VARIANT}Release" ${FULL_FLAG} --no-daemon
+              ./gradlew ":app:assemble${VARIANT}Release" ${FULL_FLAG} --no-daemon 2>&1 | tee /tmp/build.log
             status=$?
             set -e
             if [ "$status" -eq 0 ]; then
@@ -319,6 +321,7 @@ jobs:
             fi
             if [ "$attempt" -ge "$BUILD_ATTEMPTS" ]; then
               echo "::error title=Release build failed::assemble${VARIANT}Release failed on attempt ${attempt} of ${BUILD_ATTEMPTS} (last exit status ${status})."
+              grep -E 'error:|FAILED|What went wrong|Execution failed' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::error title=Build error::${line//%/%25}"; done
               exit 1
             fi
             echo "::warning title=Retrying ${VARIANT} build::Attempt ${attempt} exited with ${status}; retrying once. This covers transient runner saturation, network, and AAPT2 daemon failures, not deterministic build errors."
