@@ -85,12 +85,12 @@ public final class AppearanceDialog extends DialogFragment {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClickable(true);
         row.setFocusable(true);
-        row.setPadding(dp(16), 0, dp(16), 0);
+        row.setPadding(dp(18), 0, dp(18), 0);
         row.setOnClickListener(listener);
 
         MaterialTextView title = new MaterialTextView(requireContext());
         title.setText(titleRes);
-        title.setTextSize(15);
+        title.setTextSize(16);
         title.setSingleLine(true);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
@@ -110,8 +110,8 @@ public final class AppearanceDialog extends DialogFragment {
         AppearanceRowTheme.apply(row, title, summary, ThemeController.current());
         rows.add(new Row(row, title, summary));
 
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
-        rowParams.bottomMargin = dp(8);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60));
+        rowParams.bottomMargin = dp(10);
         content.addView(row, rowParams);
         return summary;
     }

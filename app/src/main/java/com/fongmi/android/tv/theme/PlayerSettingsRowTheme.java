@@ -21,7 +21,11 @@ import androidx.core.widget.TintableImageSourceView;
  */
 public final class PlayerSettingsRowTheme {
 
-    private static final int ROW_RADIUS_DP = 8;
+    private static final int ROW_RADIUS_DP = 14;
+    private static final int ROW_FILL = 0xFF352E47;
+    private static final int ROW_STROKE = 0xFF5A4A7D;
+    private static final int FOCUS_FILL = 0xFF4A3D66;
+    private static final int ACCENT = 0xFFC9B4FF;
     private static final int SWITCH_RADIUS_DP = 24;
 
     private PlayerSettingsRowTheme() {
@@ -34,8 +38,7 @@ public final class PlayerSettingsRowTheme {
         if (name != null) {
             name.setTag("webhtv:ignore");
             name.setAlpha(1f);
-            name.setTextColor(ThemeEditorUi.readable(
-                    visible ? safe.colorOnSurface() : safe.colorOnSurfaceVariant(), safe.colorSurfaceContainerHigh()));
+            name.setTextColor(visible ? 0xFFFFFFFF : 0xFFB8B8C0);
         }
     }
 
@@ -53,27 +56,27 @@ public final class PlayerSettingsRowTheme {
     static Drawable rowBackground(Context context, ThemeTokens tokens) {
         // Keep the fill stable when a child takes focus: its label does not own
         // the child's drawable state. The ring alone identifies the focused row.
-        int fill = tokens.colorSurfaceContainerHigh();
-        int ring = ThemeEditorUi.readable(tokens.colorFocus(), fill);
+        int fill = ROW_FILL;
+        int ring = ACCENT;
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
-                shape(context, fill, ring, 3, ROW_RADIUS_DP));
+                shape(context, FOCUS_FILL, ring, 2, ROW_RADIUS_DP));
         states.addState(new int[]{android.R.attr.state_pressed},
-                shape(context, fill, ring, 3, ROW_RADIUS_DP));
+                shape(context, FOCUS_FILL, ring, 2, ROW_RADIUS_DP));
         states.addState(new int[]{},
-                shape(context, tokens.colorSurfaceContainerHigh(), tokens.colorOutlineVariant(), 1, ROW_RADIUS_DP));
+                shape(context, ROW_FILL, ROW_STROKE, 1, ROW_RADIUS_DP));
         return states;
     }
 
     static Drawable switchBackground(Context context, ThemeTokens tokens) {
-        int ring = ThemeEditorUi.readable(tokens.colorFocus(), tokens.colorPrimaryContainer());
+        int ring = ACCENT;
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
-                shape(context, tokens.colorPrimaryContainer(), ring, 3, SWITCH_RADIUS_DP));
+                shape(context, FOCUS_FILL, ring, 2, SWITCH_RADIUS_DP));
         states.addState(new int[]{android.R.attr.state_pressed},
-                shape(context, tokens.colorPrimaryContainer(), ring, 3, SWITCH_RADIUS_DP));
+                shape(context, FOCUS_FILL, ring, 2, SWITCH_RADIUS_DP));
         states.addState(new int[]{},
-                shape(context, tokens.colorSurfaceContainerHighest(), tokens.colorOutlineVariant(), 1, SWITCH_RADIUS_DP));
+                shape(context, ROW_FILL, ROW_STROKE, 1, SWITCH_RADIUS_DP));
         return states;
     }
 
@@ -84,9 +87,9 @@ public final class PlayerSettingsRowTheme {
                 {}
         };
         int[] colors = new int[]{
-                tokens.colorOnPrimaryContainer(),
-                tokens.colorOnPrimaryContainer(),
-                ThemeEditorUi.readable(tokens.colorOnSurfaceVariant(), tokens.colorSurfaceContainerHighest())
+                0xFFFFFFFF,
+                0xFFFFFFFF,
+                0xFFCFC4E8
         };
         return new ColorStateList(states, colors);
     }

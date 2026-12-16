@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 全局深色弹窗面板（字幕搜索同款）：固定深色，不随活动浅色主题解析 ?attr，
+     否则面板浅色而 applyDarkContent 转白的文字看不见。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-
-    <solid android:color="?attr/colorSurfaceContainerHigh" />
-
-    <corners android:radius="22dp" />
-
+    <solid android:color="@color/dialog_dark_panel_solid" />
+    <stroke android:width="1dp" android:color="@color/dialog_dark_outline" />
+    <corners android:radius="28dp" />
 </shape>

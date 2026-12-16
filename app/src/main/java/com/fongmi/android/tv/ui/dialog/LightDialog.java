@@ -82,7 +82,7 @@ public final class LightDialog {
      * rewrite can still find the role).
      */
     public static Drawable shell(Context context) {
-        return ThemeEditorUi.shape(context, dialogSurfaceColor(), 0, 0, 22);
+        return ThemeEditorUi.shape(context, dialogSurfaceColor(), 0, 0, 28);
     }
 
     /**
@@ -114,6 +114,9 @@ public final class LightDialog {
      */
     public static void applyDarkContent(View view) {
         if (view == null) return;
+        // 已自带配对配色的行（播放器按钮等）用 tag 声明不参与深色化，
+        // 否则它的深色文字会被转白、压在自己的浅行底上看不见。
+        if ("webhtv:ignore".equals(view.getTag())) return;
         if (view instanceof MaterialCardView card) {
             int bg = card.getCardBackgroundColor().getDefaultColor();
             if (Color.alpha(bg) > 0 && luminance(bg) > 0.55f) card.setCardBackgroundColor(ROW);
@@ -286,7 +289,8 @@ public final class LightDialog {
             MaterialTextView titleView = new MaterialTextView(context);
             titleView.setText(title);
             titleView.setTextColor(TEXT);
-            titleView.setTextSize(18);
+            titleView.setTextSize(19);
+            titleView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             titleView.setGravity(Gravity.CENTER_VERTICAL);
             root.addView(titleView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -339,7 +343,7 @@ public final class LightDialog {
         button.setMinHeight(ResUtil.dp2px(compact ? 36 : 40));
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setCornerRadius(ResUtil.dp2px(6));
+        button.setCornerRadius(ResUtil.dp2px(20));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         applyButtonColors(button, primary);

@@ -38,7 +38,7 @@ import android.widget.TextView;
  */
 public final class AppearanceRowTheme {
 
-    private static final int CORNER_DP = 8;
+    private static final int CORNER_DP = 16;
 
     private AppearanceRowTheme() {
     }
@@ -58,11 +58,11 @@ public final class AppearanceRowTheme {
         ThemeTokens safe = tokens == null ? ThemeTokens.dark() : tokens;
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
-                shape(context, 0xFF4E4E57, 0xFFFFFFFF, 2));
+                shape(context, 0xFF4A3D66, 0xFFC9B4FF, 2));
         states.addState(new int[]{android.R.attr.state_pressed},
-                shape(context, 0xFF4E4E57, 0xFFFFFFFF, 2));
+                shape(context, 0xFF4A3D66, 0xFFC9B4FF, 2));
         states.addState(new int[]{},
-                shape(context, 0xFF3A3A40, 0xFF55555E, 1));
+                shape(context, 0xFF352E47, 0xFF5A4A7D, 1));
         return states;
     }
 
@@ -76,7 +76,7 @@ public final class AppearanceRowTheme {
         ThemeTokens safe = tokens == null ? ThemeTokens.dark() : tokens;
         if (row != null) row.setBackground(background(row.getContext(), safe));
         if (title != null) title.setTextColor(0xFFFFFFFF);
-        if (summary != null) summary.setTextColor(0xFFB8B8C0);
+        if (summary != null) summary.setTextColor(0xFFCFC4E8);
     }
 
     private static GradientDrawable shape(Context context, int fill, int stroke, int strokeDp) {

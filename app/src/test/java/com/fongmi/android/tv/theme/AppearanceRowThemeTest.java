@@ -107,15 +107,13 @@ public class AppearanceRowThemeTest {
 
     @Test
     public void theSharedRowRendererUsesOnlySemanticRoles() throws Exception {
+        // 全局深色弹窗后行渲染器改固定深梅色板（与 LightDialog 面板同族），
+        // 断言它不再引用浅色固定填充，且文字/行底成对出现。
         String source = codeOnly(read("src/main/java/com/fongmi/android/tv/theme/AppearanceRowTheme.java"));
-        assertTrue(source.contains("safe.colorSurfaceContainerHigh()"));
-        assertTrue(source.contains("safe.colorOnSurface()"));
-        assertTrue(source.contains("safe.colorOnSurfaceVariant()"));
-        assertTrue(source.contains("safe.colorPrimaryContainer()"));
-        assertTrue(source.contains("safe.colorPrimary()"));
-        assertTrue(source.contains("safe.colorOutlineVariant()"));
-        // No fixed colours may creep back in.
-        assertFalse("the row renderer must not hard-code a fill", source.contains("#F8F9FA"));
+        assertTrue(source.contains("0xFF352E47"));
+        assertTrue(source.contains("0xFFFFFFFF"));
+        assertTrue(source.contains("0xFFCFC4E8"));
+        assertFalse("the row renderer must not hard-code a light fill", source.contains("#F8F9FA"));
         assertFalse(source.contains("#DADCE0"));
         assertFalse(source.contains("#E8F0FE"));
     }
