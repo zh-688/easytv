@@ -14,7 +14,6 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.AudioConfig;
 import com.fongmi.android.tv.bean.ShortDramaConfig;
-import com.fongmi.android.tv.gitcloud.GitCloudAccountStore;
 import com.fongmi.android.tv.lab.LabActivity;
 import com.fongmi.android.tv.playback.ViewingRecordSyncStore;
 import com.fongmi.android.tv.plugin.PluginSourceConfig;
@@ -34,7 +33,6 @@ import com.fongmi.android.tv.ui.dialog.ShortDramaSourceDialog;
 import com.fongmi.android.tv.ui.dialog.CspWarmupDialog;
 import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 import com.fongmi.android.tv.ui.dialog.DebugLogDialog;
-import com.fongmi.android.tv.ui.dialog.GitCloudDialog;
 import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.ManagePageDialog;
 import com.fongmi.android.tv.ui.dialog.OneKeySyncDialog;
@@ -89,6 +87,7 @@ public class SettingEnhanceActivity extends BaseActivity {
         mBinding.shortDramaSource.setOnClickListener(this::setShortDramaSource);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
         mBinding.nsdDiscovery.setOnClickListener(this::setNsdDiscovery);
+        mBinding.serverLan.setOnClickListener(this::setServerLan);
         mBinding.siteHealthSort.setOnClickListener(view -> SiteHealthDialog.show(this, this::setText));
         mBinding.siteHealthSort.setOnLongClickListener(this::clearSiteHealth);
         mBinding.webHomeExtension.setOnClickListener(view -> WebHomeExtensionDialog.show(this, this::setText));
@@ -100,7 +99,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         mBinding.playbackWebhook.setOnClickListener(view -> ViewingRecordSyncDialog.show(this, this::setText));
         mBinding.managePage.setOnClickListener(view -> ManagePageDialog.show(this));
         mBinding.remoteTrust.setOnClickListener(view -> RemoteTrustDialog.show(this, this::setText));
-        mBinding.gitCloud.setOnClickListener(view -> GitCloudDialog.show(this, this::setText));
         mBinding.shellProxy.setOnClickListener(view -> ShellProxyDialog.show(this, this::setText));
         mBinding.shellProxy.setOnLongClickListener(v -> false);
         mBinding.shellProxyConfig.setVisibility(View.GONE);
@@ -120,7 +118,6 @@ public class SettingEnhanceActivity extends BaseActivity {
                 mBinding.lab,
                 mBinding.customCsp,
                 mBinding.webHomeExtension,
-                mBinding.gitCloud,
                 mBinding.remoteTrust,
                 mBinding.oneKeySync,
                 mBinding.loginState,
@@ -138,6 +135,7 @@ public class SettingEnhanceActivity extends BaseActivity {
                 mBinding.siteHealthSort,
                 mBinding.debugLog,
                 mBinding.nsdDiscovery,
+                mBinding.serverLan,
                 mBinding.playbackWebhook,
                 mBinding.pluginManager
         };
@@ -153,6 +151,7 @@ public class SettingEnhanceActivity extends BaseActivity {
         safeSet("shortDramaSource", mBinding.shortDramaSourceText, () -> getSwitch(!ShortDramaConfig.objectFrom(Setting.getShortDramaConfig()).getDisplayRules().isEmpty()));
         safeSet("debugLog", mBinding.debugLogText, () -> getSwitch(Setting.isDebugLog()));
         safeSet("nsdDiscovery", mBinding.nsdDiscoveryText, () -> getSwitch(Setting.isNsdDiscovery()));
+        safeSet("serverLan", mBinding.serverLanText, () -> getSwitch(Setting.isServerLan()));
         safeSet("siteHealthSort", mBinding.siteHealthSortText, this::getSiteHealthText);
         safeSet("webHomeExtension", mBinding.webHomeExtensionText, () -> {
             WebHomeExtensionRegistry.Snapshot webHomeExtension = WebHomeExtensionRegistry.get().snapshot();
@@ -165,7 +164,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         safeSet("playbackWebhook", mBinding.playbackWebhookText, () -> ViewingRecordSyncStore.summary(this));
         safeSet("managePage", mBinding.managePageText, () -> getString(R.string.manage_page_web));
         safeSet("remoteTrust", mBinding.remoteTrustText, () -> RemoteStore.summary(this));
-        safeSet("gitCloud", mBinding.gitCloudText, () -> getString(R.string.git_cloud_account_count, GitCloudAccountStore.list().size()));
         safeSet("pluginManager", mBinding.pluginManagerText, () -> getString(R.string.plugin_manager_entry_count, PluginSourceConfig.get().entries().size()));
         setShellProxyText();
         setCustomCspText();
@@ -285,6 +283,14 @@ public class SettingEnhanceActivity extends BaseActivity {
         setSummary(mBinding.nsdDiscoveryText, getSwitch(Setting.isNsdDiscovery()));
         if (Setting.isNsdDiscovery()) com.fongmi.android.tv.utils.NsdDeviceDiscovery.register();
         else com.fongmi.android.tv.utils.NsdDeviceDiscovery.unregister();
+    }
+
+    private void setServerLan(View view) {
+        Setting.putServerLan(!Setting.isServerLan());
+        setSummary(mBinding.serverLanText, getSwitch(Setting.isServerLan()));
+        // 换绑定要停/起 NanoHTTPD（join 监听线程），离开主线程做；Server 内部 synchronized，
+        // 与管理页保活、配置加载的 start() 串行，不会绑出两个实例。端口优先复用原端口。
+        com.fongmi.android.tv.utils.Task.execute(() -> com.fongmi.android.tv.server.Server.get().applyBindSetting());
     }
 
     private void setSiteName(View view) {

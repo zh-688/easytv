@@ -82,7 +82,6 @@ public class TmdbHeaderView {
             R.id.tmdbRelatedVideosLabel,
             R.id.tmdbPersonalTmdbRecommendationsLabel,
             R.id.tmdbPersonalDoubanRecommendationsLabel,
-            R.id.tmdbPersonalAiRecommendationsLabel,
             R.id.tmdbOmdbRatingsLabel
     };
 
@@ -124,7 +123,6 @@ public class TmdbHeaderView {
     private TmdbCastAdapter crewAdapter;
     private com.fongmi.android.tv.ui.adapter.TmdbRecommendationAdapter personalTmdbRecommendationAdapter;
     private com.fongmi.android.tv.ui.adapter.TmdbRecommendationAdapter personalDoubanRecommendationAdapter;
-    private com.fongmi.android.tv.ui.adapter.TmdbRecommendationAdapter personalAiRecommendationAdapter;
     private com.fongmi.android.tv.ui.adapter.TmdbRecommendationAdapter recommendationAdapter;
     private TmdbVideoAdapter relatedVideoAdapter;
     private TmdbUIAdapter boundAdapter;
@@ -400,7 +398,6 @@ public class TmdbHeaderView {
 
         bindRecommendationRow(R.id.tmdbPersonalTmdbRecommendationsLabel, R.id.tmdbPersonalTmdbRecommendations, personalTmdbRecommendationAdapter, adapter.getPersonalTmdbRecommendations());
         bindRecommendationRow(R.id.tmdbPersonalDoubanRecommendationsLabel, R.id.tmdbPersonalDoubanRecommendations, personalDoubanRecommendationAdapter, adapter.getPersonalDoubanRecommendations());
-        bindPersonalAiRecommendationRow(adapter.getPersonalAiRecommendations());
 
         // 内容填充完成，显示头部容器
         applyTheme();
@@ -446,7 +443,6 @@ public class TmdbHeaderView {
         if (boundAdapter == null || headerRoot == null) return;
         bindRecommendationRow(R.id.tmdbPersonalTmdbRecommendationsLabel, R.id.tmdbPersonalTmdbRecommendations, personalTmdbRecommendationAdapter, boundAdapter.getPersonalTmdbRecommendations());
         bindRecommendationRow(R.id.tmdbPersonalDoubanRecommendationsLabel, R.id.tmdbPersonalDoubanRecommendations, personalDoubanRecommendationAdapter, boundAdapter.getPersonalDoubanRecommendations());
-        bindPersonalAiRecommendationRow(boundAdapter.getPersonalAiRecommendations());
     }
 
     public void refreshEpisodeMetadata() {
@@ -478,10 +474,6 @@ public class TmdbHeaderView {
         });
     }
 
-    public void refreshPersonalAiRecommendations() {
-        if (boundAdapter == null || headerRoot == null) return;
-        bindPersonalAiRecommendationRow(boundAdapter.getPersonalAiRecommendations());
-    }
 
     private void setupRecyclerViews() {
         RecyclerView castRv = headerRoot.findViewById(R.id.tmdbCast);
@@ -518,13 +510,6 @@ public class TmdbHeaderView {
         personalDoubanRecommendationsRv.setAdapter(personalDoubanRecommendationAdapter);
         attachLazyLoader(personalDoubanRecommendationsRv, RecommendationRow.PERSONAL_DOUBAN);
 
-        RecyclerView personalAiRecommendationsRv = headerRoot.findViewById(R.id.tmdbPersonalAiRecommendations);
-        personalAiRecommendationAdapter = new com.fongmi.android.tv.ui.adapter.TmdbRecommendationAdapter();
-        personalAiRecommendationAdapter.setOnItemClickListener(this::onRecommendationClick);
-        personalAiRecommendationAdapter.setOnItemLongClickListener(item -> onRecommendationLongClick(item, "ai"));
-        personalAiRecommendationAdapter.setOnItemFocusListener(this::showAiRecommendationReason);
-        personalAiRecommendationsRv.setAdapter(personalAiRecommendationAdapter);
-
         RecyclerView relatedVideosRv = headerRoot.findViewById(R.id.tmdbRelatedVideos);
         relatedVideoAdapter = new TmdbVideoAdapter();
         relatedVideoAdapter.setOnItemClickListener(this::onRelatedVideoClick);
@@ -539,7 +524,7 @@ public class TmdbHeaderView {
     }
 
     private boolean onRecommendationLongClick(TmdbItem item, String source) {
-        com.fongmi.android.tv.ui.dialog.AiRecommendationInfoDialog.show(activity, item, source, this::onRecommendationNotInterested);
+        com.fongmi.android.tv.ui.dialog.RecommendationInfoDialog.show(activity, item, source, this::onRecommendationNotInterested);
         return true;
     }
 
@@ -548,8 +533,6 @@ public class TmdbHeaderView {
         recommendationAdapter.removeItem(item);
         personalTmdbRecommendationAdapter.removeItem(item);
         personalDoubanRecommendationAdapter.removeItem(item);
-        personalAiRecommendationAdapter.removeItem(item);
-        showAiRecommendationReason(item, false);
         refreshPersonalRecommendations();
     }
 
@@ -578,25 +561,7 @@ public class TmdbHeaderView {
         }
     }
 
-    private void bindPersonalAiRecommendationRow(List<TmdbItem> items) {
-        bindRecommendationRow(R.id.tmdbPersonalAiRecommendationsLabel, R.id.tmdbPersonalAiRecommendations, personalAiRecommendationAdapter, items);
-        if (items == null || items.isEmpty()) showAiRecommendationReason(null, false);
-    }
 
-    private void showAiRecommendationReason(TmdbItem item, boolean focused) {
-        if (headerRoot == null) return;
-        TextView reason = headerRoot.findViewById(R.id.tmdbPersonalAiReason);
-        if (reason == null) return;
-        String text = item == null ? "" : item.getRecommendationReason();
-        if (TextUtils.isEmpty(text) && item != null) text = item.getOverview();
-        if (!focused || TextUtils.isEmpty(text)) {
-            reason.setText("");
-            reason.setVisibility(View.GONE);
-            return;
-        }
-        reason.setText(activity.getString(R.string.ai_recommendation_reason_preview, text));
-        reason.setVisibility(View.VISIBLE);
-    }
 
     private void attachLazyLoader(RecyclerView recyclerView, RecommendationRow row) {
         recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -1507,9 +1472,6 @@ public class TmdbHeaderView {
         setTextColor(R.id.tmdbRecommendationsLabel, primary);
         setTextColor(R.id.tmdbPersonalTmdbRecommendationsLabel, primary);
         setTextColor(R.id.tmdbPersonalDoubanRecommendationsLabel, primary);
-        setTextColor(R.id.tmdbPersonalAiRecommendationsLabel, primary);
-        setTextColor(R.id.tmdbPersonalAiReason, secondary);
-        clearTextShadow(R.id.tmdbPersonalAiReason);
         setTextColor(R.id.tmdbOmdbRatingsLabel, primary);
         TextView powered = findPoweredBy();
         if (powered != null) powered.setTextColor(watermark);
@@ -1561,7 +1523,6 @@ public class TmdbHeaderView {
         setTextColor(R.id.tmdbFusionSubtitle, secondary);
         setTextColor(R.id.tmdbFusionOverview, body);
         styleFusionBackdropLabels(dark);
-        styleFusionAiReason(dark);
         styleFusionExternalLinks(dark);
         styleFusionMetaChips(dark);
         styleFusionPlaybackControls(panel, line, primary);
@@ -1632,10 +1593,6 @@ public class TmdbHeaderView {
         if (personalDoubanRecommendationAdapter != null) {
             personalDoubanRecommendationAdapter.setCinema(cinema);
             personalDoubanRecommendationAdapter.setLight(light);
-        }
-        if (personalAiRecommendationAdapter != null) {
-            personalAiRecommendationAdapter.setCinema(cinema);
-            personalAiRecommendationAdapter.setLight(light);
         }
     }
 
@@ -1723,18 +1680,10 @@ public class TmdbHeaderView {
         setTopMargin(R.id.tmdbPersonalTmdbRecommendations, 12);
         setTopMargin(R.id.tmdbPersonalDoubanRecommendationsLabel, 24);
         setTopMargin(R.id.tmdbPersonalDoubanRecommendations, 12);
-        setTopMargin(R.id.tmdbPersonalAiRecommendationsLabel, 24);
-        setTopMargin(R.id.tmdbPersonalAiRecommendations, 12);
-        setTopMargin(R.id.tmdbPersonalAiReason, 8);
         setTopMargin(R.id.tmdbOmdbRatingsLabel, 24);
         setTopMargin(R.id.tmdbOmdbRatingsScroll, 12);
     }
 
-    private void styleFusionAiReason(boolean dark) {
-        TextView reason = headerRoot.findViewById(R.id.tmdbPersonalAiReason);
-        if (reason == null) return;
-        styleFusionBackdropText(reason, dark ? COLOR_FUSION_BACKDROP_TEXT_SECONDARY : 0xCC12202D, dark);
-    }
 
     private void styleFusionMetaChips(boolean dark) {
         FlexboxLayout meta = headerRoot.findViewById(R.id.tmdbFusionMeta);
@@ -2421,7 +2370,6 @@ public class TmdbHeaderView {
         headerRoot.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         tintBackdropSurfaceTextTree(headerRoot);
         styleFusionBackdropLabels(true);
-        styleFusionAiReason(true);
         styleFusionExternalLinks(true);
         styleBackdropSurfaceRatingChips();
         tintActions(SettingValues.DETAIL_STYLE_CINEMA);

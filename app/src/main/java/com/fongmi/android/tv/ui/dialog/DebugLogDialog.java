@@ -34,6 +34,7 @@ public final class DebugLogDialog {
         String lanUrl = Server.get().getAddress(false) + "/debug/logs";
         SpiderDebug.log("debug", "logs service ready url=%s lan=%s", localUrl, lanUrl);
         String message = activity.getString(R.string.debug_log_dialog_message, lanUrl, localUrl);
+        if (!Server.get().isLanBound()) message += "\n\n" + activity.getString(R.string.server_lan_disabled_hint);
         MaterialTextView content = new MaterialTextView(activity);
         content.setText(message);
         // 说明文字是次要前景：跟随调色板的 onSurfaceVariant。原先硬编码 #5F6368，

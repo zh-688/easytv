@@ -94,7 +94,6 @@ public class WebThemeDetailActivity extends BaseActivity implements HomeWebContr
             return;
         }
         tmdbAdapter = new TmdbUIAdapter(this);
-        tmdbAdapter.setPersonalAiUpdateListener(this::publishTmdbMetadata);
         controller = new HomeWebController(this, mBinding.web, this);
         controller.setViewport(getViewport());
         boolean accepted;
@@ -152,8 +151,7 @@ public class WebThemeDetailActivity extends BaseActivity implements HomeWebContr
                 tmdbAdapter.getPhotos(),
                 tmdbAdapter.getRecommendations(),
                 tmdbAdapter.getPersonalTmdbRecommendations(),
-                tmdbAdapter.getPersonalDoubanRecommendations(),
-                tmdbAdapter.getPersonalAiRecommendations()));
+                tmdbAdapter.getPersonalDoubanRecommendations()));
         controller.dispatchDetailChanged();
     }
 

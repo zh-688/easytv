@@ -68,13 +68,8 @@ import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.DanmakuApi;
 import com.fongmi.android.tv.api.SiteApi;
-import com.fongmi.android.tv.api.config.AdBlockStatsStore;
-import com.fongmi.android.tv.api.config.UserAdRuleStore;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.SubscriptionTmdbCredentialStore;
-import com.fongmi.android.tv.bean.AdDetectionRequest;
-import com.fongmi.android.tv.bean.AdDetectionResult;
-import com.fongmi.android.tv.bean.AiConfig;
 import com.fongmi.android.tv.bean.Danmaku;
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.EpisodePositionCache;
@@ -97,7 +92,6 @@ import com.fongmi.android.tv.bean.TmdbSeasonScope;
 import com.fongmi.android.tv.bean.TmdbSeasonSegment;
 import com.fongmi.android.tv.bean.TmdbPerson;
 import com.fongmi.android.tv.bean.TmdbSourcePayload;
-import com.fongmi.android.tv.bean.UserAdRule;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.ActivityTmdbDetailBinding;
 import com.fongmi.android.tv.db.AppDatabase;
@@ -133,13 +127,9 @@ import com.fongmi.android.tv.playback.PlaybackOrientation;
 import com.fongmi.android.tv.playback.SubtitleRestoreCoordinator;
 import com.fongmi.android.tv.introskip.IntroSkipKinds;
 import com.fongmi.android.tv.introskip.IntroSkipPlayback;
-import com.fongmi.android.tv.player.PlaybackResourceClassifier;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.playstate.PlayerHelper;
 import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
-import com.fongmi.android.tv.service.AiAdDetectionService;
-import com.fongmi.android.tv.service.AiEpisodeSeasonService;
-import com.fongmi.android.tv.service.AiRecommendationService;
 import com.fongmi.android.tv.service.PersonalRecommendationService;
 import com.fongmi.android.tv.service.IntroSkipService;
 import com.fongmi.android.tv.service.OmdbService;
@@ -177,7 +167,6 @@ import com.fongmi.android.tv.ui.helper.TmdbVideoPlayback;
 import com.fongmi.android.tv.ui.custom.EpisodeTitlePopup;
 import com.fongmi.android.tv.ui.custom.PlayerGesture;
 import com.fongmi.android.tv.ui.custom.PlayerOsdController;
-import com.fongmi.android.tv.ui.dialog.AdRulePreviewDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackSpeedDialog;
 import com.fongmi.android.tv.ui.dialog.CodecCapabilityDialog;
 import com.fongmi.android.tv.ui.dialog.DanmakuDialog;
@@ -355,7 +344,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private final List<TmdbVideo> relatedVideoItems = new ArrayList<>();
     private final List<TmdbItem> personalTmdbItems = new ArrayList<>();
     private final List<TmdbItem> personalDoubanItems = new ArrayList<>();
-    private final List<TmdbItem> personalAiItems = new ArrayList<>();
     private final Map<Integer, TmdbEpisode> tmdbEpisodes = new HashMap<>();
     private final List<Integer> seasonNumbers = new ArrayList<>();
     private final Map<Integer, Integer> seasonEpisodeCounts = new HashMap<>();
@@ -427,7 +415,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private TmdbVideoAdapter relatedVideoAdapter;
     private TmdbRailAdapter personalTmdbAdapter;
     private TmdbRailAdapter personalDoubanAdapter;
-    private TmdbRailAdapter personalAiAdapter;
     private boolean relatedVideoLoading;
     private String relatedVideoContextKey = "";
     private int relatedVideoGeneration;
@@ -507,9 +494,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     /** 详情页结果应用的分帧队列：把一次主线程长任务切成每帧一片，避免加载圈停帧。 */
     private final ArrayDeque<Runnable> renderChunks = new ArrayDeque<>();
     private boolean renderChunkScheduled;
-    private int mAdFeedbackGeneration;
     private int tmdbDialogGeneration;
-    private AiEpisodeSeasonService aiSeasonService;
     /**
      * 内联播放的值状态（阶段 3.2 · S1 第一步）。
      *
@@ -521,7 +506,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
             new com.fongmi.android.tv.ui.detail.inline.InlinePlaybackState();
 
     private final List<View> inlineCustomActionViews = new ArrayList<>();
-    private AlertDialog aiSeasonLoadingDialog;
     private int pendingManualTmdbEpisodeRebindGeneration = -1;
     private TmdbItem pendingManualTmdbEpisodeRebindItem;
     private int sourceSearchGeneration;
@@ -796,7 +780,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     }
 
     private void resetDetailState() {
-        cancelAiSeasonAnalysis(false);
         closeInlineSearch();
         tmdbConfig = TmdbConfig.effectiveCurrent();
         tmdbCredentialScope = SubscriptionTmdbCredentialStore.currentScope();
@@ -850,7 +833,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         relatedVideoGeneration++;
         personalTmdbItems.clear();
         personalDoubanItems.clear();
-        personalAiItems.clear();
         if (service() != null) {
             subtitlePlaybackSession.stop(this);
             player().stop();
@@ -875,8 +857,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         relatedVideoAdapter.setItems(new ArrayList<>());
         personalTmdbAdapter.setItems(new ArrayList<>());
         personalDoubanAdapter.setItems(new ArrayList<>());
-        personalAiAdapter.setItems(new ArrayList<>());
-        showAiRecommendationReason(null, false);
         clearExternalLinks();
         binding.tmdbStatus.setVisibility(View.GONE);
         bindInitialArtwork();
@@ -967,18 +947,14 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         relatedVideoAdapter.setOnItemClickListener(item -> TmdbVideoPlayback.play(this, item));
         personalTmdbAdapter = new TmdbRailAdapter(this::openRelatedItem);
         personalDoubanAdapter = new TmdbRailAdapter(this::openRelatedItem);
-        personalAiAdapter = new TmdbRailAdapter(this::openRelatedItem);
         relatedAdapter.setOnItemLongClickListener(item -> onRecommendationLongClick(item, "related"));
         personalTmdbAdapter.setOnItemLongClickListener(item -> onRecommendationLongClick(item, "tmdb"));
         personalDoubanAdapter.setOnItemLongClickListener(item -> onRecommendationLongClick(item, "douban"));
-        personalAiAdapter.setOnItemLongClickListener(item -> onRecommendationLongClick(item, "ai"));
-        personalAiAdapter.setOnItemFocusListener(this::showAiRecommendationReason);
         castAdapter.setCinema(modeController.isCinemaStyle());
         creatorAdapter.setCinema(modeController.isCinemaStyle());
         relatedAdapter.setCinema(modeController.isCinemaStyle());
         personalTmdbAdapter.setCinema(modeController.isCinemaStyle());
         personalDoubanAdapter.setCinema(modeController.isCinemaStyle());
-        personalAiAdapter.setCinema(modeController.isCinemaStyle());
         setDetailAdaptersLight(resolveLightTheme());
         updateEpisodeLayoutManager();
         binding.episodeContainer.setItemAnimator(null);
@@ -1014,9 +990,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         binding.personalDoubanList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         binding.personalDoubanList.setNestedScrollingEnabled(false);
         binding.personalDoubanList.setAdapter(personalDoubanAdapter);
-        binding.personalAiList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-        binding.personalAiList.setNestedScrollingEnabled(false);
-        binding.personalAiList.setAdapter(personalAiAdapter);
         applyDetailTheme();
         // BaseActivity applies the global Material theme after initView/initEvent. Profile
         // detail owns translucent cards and backdrop surfaces, so reapply that contract
@@ -1442,7 +1415,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         setupInlinePlayerSpacerSync();
         setupInlineControlFocus();
         setupInlineFocusNavigation();
-        binding.playerAdFeedback.setOnClickListener(guarded(this::onInlineAdFeedback));
         binding.playerMultiThreadProxy.setOnClickListener(guarded(this::showInlineMultiThreadProxy));
         binding.playerSearch.setOnClickListener(view -> openInlineSourceSearch());
         binding.playerSearch.setOnLongClickListener(view -> openGlobalSourceSearch());
@@ -1501,7 +1473,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         detailActionView(R.id.ending, View.class).setOnClickListener(guarded(this::setInlineEndingFromPosition));
         detailActionView(R.id.ending, View.class).setOnLongClickListener(view -> resetInlineEnding());
         detailActionView(R.id.danmaku, View.class).setOnClickListener(guarded(this::showInlineDanmaku));
-        detailActionView(R.id.adFeedback, View.class).setOnClickListener(guarded(this::onInlineAdFeedback));
         detailActionView(R.id.chapter, View.class).setOnClickListener(guarded(this::showInlineTitle));
         detailActionView(R.id.episodes, View.class).setOnClickListener(guarded(this::showInlineEpisodes));
         setupMobileInlineParse();
@@ -1680,7 +1651,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private void setupHorizontalFocusChain() {
         // 按钮顺序：Next → Prev → Episodes → Refresh → ChangeSource → Fullscreen →
         // External → Decode → PlayParams → Speed → Scale → Quality → Lut → Parse →
-        // TextTrack → AudioTrack → VideoTrack → Opening → Ending → Danmaku → AdFeedback →
+        // TextTrack → AudioTrack → VideoTrack → Opening → Ending → Danmaku →
         // Chapter → Display → Repeat
 
         View[] buttons = {
@@ -1691,7 +1662,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
             binding.playerSpeed, binding.playerScale, binding.playerQuality,
             binding.playerLut, binding.playerParse, binding.playerTextTrack,
             binding.playerAudioTrack, binding.playerVideoTrack, binding.playerOpening,
-            binding.playerEnding, binding.playerDanmaku, binding.playerAdFeedback,
+            binding.playerEnding, binding.playerDanmaku,
             binding.playerChapter,
             binding.playerDisplay, binding.playerRepeat
         };
@@ -2093,10 +2064,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         binding.overviewToggle.setTextColor(colors.accent);
         binding.episodeEmpty.setTextColor(colors.secondary);
         binding.tmdbStatus.setTextColor(colors.secondary);
-        boolean lightCinemaText = modeController.isCinemaStyle() && !lightTheme;
-        binding.personalAiReason.setTextColor(lightCinemaText ? 0xE6FFFFFF : colors.secondary);
-        if (lightCinemaText) binding.personalAiReason.setShadowLayer(3f, 0f, 1.5f, 0xCC000000);
-        else binding.personalAiReason.setShadowLayer(0f, 0f, 0f, 0x00000000);
         tintTmdbSectionTitles(colors);
         styleSourceValue();
         updateThemeModeButtonLabels();
@@ -2131,7 +2098,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         if (relatedAdapter != null) relatedAdapter.setLight(light);
         if (personalTmdbAdapter != null) personalTmdbAdapter.setLight(light);
         if (personalDoubanAdapter != null) personalDoubanAdapter.setLight(light);
-        if (personalAiAdapter != null) personalAiAdapter.setLight(light);
     }
 
     private void tintTmdbSectionTitles(TmdbCinemaTheme.ThemeColors colors) {
@@ -2146,7 +2112,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
                 binding.relatedVideoTitle,
                 binding.personalTmdbTitle,
                 binding.personalDoubanTitle,
-                binding.personalAiTitle,
                 binding.externalLinksTitle
         };
         // 光影剧幕的文字色跟随其调色板：深色剧幕是浅字（靠暗投影压住背景图），浅色剧幕是深字。
@@ -2232,7 +2197,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         TmdbDetailLayoutUtils.setHeightDp(binding.relatedVideoList, 180);
         TmdbDetailLayoutUtils.setHeightDp(binding.personalTmdbList, 262);
         TmdbDetailLayoutUtils.setHeightDp(binding.personalDoubanList, 262);
-        TmdbDetailLayoutUtils.setHeightDp(binding.personalAiList, 262);
     }
 
     private int defaultHeroSpacerHeightDp() {
@@ -2289,13 +2253,11 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         TmdbDetailLayoutUtils.setHeightDp(binding.relatedVideoList, compact ? 128 : 168);
         TmdbDetailLayoutUtils.setHeightDp(binding.personalTmdbList, compact ? 160 : 160);
         TmdbDetailLayoutUtils.setHeightDp(binding.personalDoubanList, compact ? 160 : 160);
-        TmdbDetailLayoutUtils.setHeightDp(binding.personalAiList, compact ? 160 : 160);
         if (castAdapter != null) castAdapter.setCinema(true);
         if (creatorAdapter != null) creatorAdapter.setCinema(true);
         if (relatedAdapter != null) relatedAdapter.setCinema(true);
         if (personalTmdbAdapter != null) personalTmdbAdapter.setCinema(true);
         if (personalDoubanAdapter != null) personalDoubanAdapter.setCinema(true);
-        if (personalAiAdapter != null) personalAiAdapter.setCinema(true);
     }
 
     private boolean isCompactWidth() {
@@ -3203,7 +3165,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         Vod currentVod = vod;
         tmdbMediaLoading = true;
         bindTmdbSection();
-        loadTmdbPersonalAiCache(bundle, currentVod, generation);
         detailTasks.submit(Task.recommendationExecutor(), () -> {
             List<TmdbPerson> cast = new ArrayList<>();
             List<TmdbPerson> creators = new ArrayList<>();
@@ -3284,7 +3245,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
                 refreshBackdropSlideshow();
                 bindSeasonTmdbMedia(tmdbEpisodeDataSeason(selectedFlag == null ? null : selectedFlag.getEpisodes()));
                 bindTmdbSection();
-                loadTmdbPersonalAi(bundle, currentVod, finalRelated, finalPersonalTmdb, finalPersonalDouban, generation);
             });
             recommendationService.enrichTmdbRatingsAsync(finalRelated,
                     enriched -> applyTmdbRatingEnrichment(bundle, relatedItems, enriched, generation));
@@ -3293,62 +3253,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         });
     }
 
-    private void loadTmdbPersonalAiCache(TmdbBundle bundle, Vod currentVod, int generation) {
-        if (!Setting.isPersonalRecommendation() || bundle == null || bundle.item() == null) return;
-        detailTasks.submit(Task.recommendationExecutor(), () -> {
-            try {
-                long start = System.currentTimeMillis();
-                PersonalRecommendationService service = new PersonalRecommendationService(tmdbService, tmdbConfig);
-                AiRecommendationService.CachedPage cached = service.loadCachedAiPage(currentVod, bundle.item(), PersonalRecommendationService.DEFAULT_PAGE_SIZE);
-                if (!cached.hasItems()) return;
-                List<TmdbItem> cachedAi = TmdbRecommendationRows.personalAi(cached.getPage().getItems(), List.of(), List.of(), List.of());
-                SpiderDebug.log("tmdb", "detail personal ai early cache hit exact=%s resolved=%s cost=%dms count=%d title=%s", cached.isExact(), cached.isResolved(), System.currentTimeMillis() - start, cachedAi.size(), bundle.item().getTitle());
-                applyTmdbPersonalAi(bundle, cachedAi, generation, false);
 
-                service.enrichTmdbPageRatingsAsync(cached.getPage(), enrichedPage -> {
-                    List<TmdbItem> enrichedAi = TmdbRecommendationRows.personalAi(enrichedPage.getItems(), List.of(), List.of(), List.of());
-                    SpiderDebug.log("tmdb", "detail personal ai early ratings cost=%dms count=%d title=%s", System.currentTimeMillis() - start, enrichedAi.size(), bundle.item().getTitle());
-                    applyTmdbRatingEnrichment(bundle, personalAiItems, enrichedAi, generation);
-                });
-            } catch (Throwable e) {
-                SpiderDebug.log("tmdb", "detail personal ai early cache failed error=%s", e.getMessage());
-            }
-        });
-    }
-
-    private void loadTmdbPersonalAi(TmdbBundle bundle, Vod currentVod, List<TmdbItem> related, List<TmdbItem> personalTmdb, List<TmdbItem> personalDouban, int generation) {
-        if (!Setting.isPersonalRecommendation() || bundle == null || bundle.item() == null) return;
-        detailTasks.submit(Task.recommendationExecutor(), () -> {
-            long start = System.currentTimeMillis();
-            PersonalRecommendationService service = new PersonalRecommendationService(tmdbService, tmdbConfig);
-            AiRecommendationService.CachedPage cached = service.loadCachedAiPage(currentVod, bundle.item(), PersonalRecommendationService.DEFAULT_PAGE_SIZE);
-            if (cached.hasItems()) {
-                List<TmdbItem> cachedAi = TmdbRecommendationRows.personalAi(cached.getPage().getItems(), related, personalTmdb, personalDouban);
-                SpiderDebug.log("tmdb", "detail personal ai cache hit exact=%s resolved=%s count=%d title=%s", cached.isExact(), cached.isResolved(), cachedAi.size(), bundle.item().getTitle());
-                applyTmdbPersonalAi(bundle, cachedAi, generation, false);
-            }
-            PersonalRecommendationService.RecommendationPage page = cached.getPage();
-            String mode = "cache";
-            try {
-                if (!cached.hasItems() || !cached.isExact() || !cached.isResolved()) {
-                    mode = cached.isExact() ? "resolve-cache" : "refresh";
-                    page = cached.isExact()
-                            ? service.resolveCachedAiPage(currentVod, bundle.item(), PersonalRecommendationService.DEFAULT_PAGE_SIZE)
-                            : service.refreshAiPage(currentVod, bundle.item(), PersonalRecommendationService.DEFAULT_PAGE_SIZE);
-                }
-            } catch (Throwable e) {
-                SpiderDebug.log("tmdb", "detail personal ai failed error=%s", e.getMessage());
-            }
-            PersonalRecommendationService.RecommendationPage loadedPage = page;
-            List<TmdbItem> personalAi = TmdbRecommendationRows.personalAi(loadedPage.getItems(), related, personalTmdb, personalDouban);
-            SpiderDebug.log("tmdb", "detail personal ai async mode=%s cost=%dms count=%d title=%s", mode, System.currentTimeMillis() - start, personalAi.size(), bundle.item().getTitle());
-            applyTmdbPersonalAi(bundle, personalAi, generation, !cached.hasItems());
-            service.enrichTmdbPageRatingsAsync(loadedPage, enrichedPage -> {
-                List<TmdbItem> enrichedAi = TmdbRecommendationRows.personalAi(enrichedPage.getItems(), related, personalTmdb, personalDouban);
-                applyTmdbRatingEnrichment(bundle, personalAiItems, enrichedAi, generation);
-            });
-        });
-    }
 
     private void applyTmdbRatingEnrichment(TmdbBundle bundle, List<TmdbItem> target, List<TmdbItem> enriched, int generation) {
         runOnAliveUi(() -> {
@@ -3357,16 +3262,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         });
     }
 
-    private void applyTmdbPersonalAi(TmdbBundle bundle, List<TmdbItem> items, int generation, boolean allowEmpty) {
-        runOnAliveUi(() -> {
-            if (generation != loadGeneration || bundle == null || bundle.item() != matchedTmdbItem) return;
-            if (!allowEmpty && (items == null || items.isEmpty())) return;
-            if (TmdbRecommendationRows.sameDisplayList(personalAiItems, items)) return;
-            personalAiItems.clear();
-            if (items != null) personalAiItems.addAll(items);
-            bindTmdbSection();
-        });
-    }
 
     private void applyTmdbBundle(TmdbBundle bundle) {
         if (bundle == null || !TmdbTextParsing.isSameItem(bundle.item(), activeSourceItem)) {
@@ -3399,7 +3294,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         if (bundle != null) relatedItems.addAll(bundle.related());
         personalTmdbItems.clear();
         personalDoubanItems.clear();
-        personalAiItems.clear();
         tmdbEpisodes.clear();
         seasonNumbers.clear();
         if (bundle != null) seasonNumbers.addAll(bundle.seasons());
@@ -3522,11 +3416,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
             }
 
             @Override
-            public void onAi() {
-                analyzeTmdbSeasonWithAi();
-            }
-
-            @Override
             public void onSeason(int seasonNumber) {
                 saveTmdbSeasonBinding(seasonNumber, TmdbSeasonMatchCache.Mode.MANUAL_SEASON);
                 selectedSeasonNumber = seasonNumber;
@@ -3536,137 +3425,12 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         });
     }
 
-    private void analyzeTmdbSeasonWithAi() {
-        List<Episode> episodes = selectedFlag == null ? List.of() : selectedFlag.getEpisodes();
-        if (!Setting.isAiConfigReady()) {
-            Notify.show(R.string.tmdb_season_ai_config_required);
-            return;
-        }
-        if (episodes == null || episodes.isEmpty() || seasonEpisodeCounts.isEmpty()) {
-            Notify.show(R.string.tmdb_season_ai_failed);
-            return;
-        }
-        cancelAiSeasonAnalysis(false);
-        AiConfig config = AiConfig.objectFrom(Setting.getAiConfig());
-        String title = !TextUtils.isEmpty(sourceVodName) ? sourceVodName : vod == null ? getNameText() : vod.getName();
-        String flagName = selectedFlag == null ? "" : selectedFlag.getShow();
-        int generation = ++tmdbDialogGeneration;
-        int requestLoadGeneration = loadGeneration;
-        Flag requestFlag = selectedFlag;
-        List<Episode> requestEpisodes = new ArrayList<>(episodes);
-        Map<Integer, Integer> requestCounts = new HashMap<>(seasonEpisodeCounts);
-        String requestSnapshot = EpisodeSeasonSnapshot.fingerprint(requestEpisodes, requestCounts);
-        AiEpisodeSeasonService service = new AiEpisodeSeasonService(config);
-        aiSeasonService = service;
-        aiSeasonLoadingDialog = com.fongmi.android.tv.ui.dialog.AiAnalysisDialog.show(
-                this, () -> cancelAiSeasonAnalysis(true));
-        detailTasks.submit(Task.largeExecutor(), () -> {
-            AiEpisodeSeasonService.AnalysisResult result = service.analyze(title, flagName, requestEpisodes, requestCounts);
-            runOnAliveUi(() -> {
-                if (aiSeasonService != service) return;
-                finishAiSeasonAnalysis(service);
-                if (generation != tmdbDialogGeneration || requestLoadGeneration != loadGeneration
-                        || !isAiSeasonSnapshotCurrent(requestFlag, requestSnapshot)) return;
-                showAiSeasonAnalysisResult(result, requestFlag, requestSnapshot);
-            });
-        });
-    }
 
-    private void finishAiSeasonAnalysis(AiEpisodeSeasonService service) {
-        if (aiSeasonService != service) return;
-        aiSeasonService = null;
-        AlertDialog dialog = aiSeasonLoadingDialog;
-        aiSeasonLoadingDialog = null;
-        if (dialog != null) dialog.dismiss();
-    }
 
-    private void cancelAiSeasonAnalysis(boolean notify) {
-        AiEpisodeSeasonService service = aiSeasonService;
-        aiSeasonService = null;
-        if (service != null) service.cancel();
-        AlertDialog dialog = aiSeasonLoadingDialog;
-        aiSeasonLoadingDialog = null;
-        if (dialog != null) dialog.dismiss();
-        if (notify && service != null) {
-            tmdbDialogGeneration++;
-            Notify.show(R.string.tmdb_season_ai_cancelled);
-        }
-    }
 
-    private boolean isAiSeasonSnapshotCurrent(Flag requestFlag, String requestSnapshot) {
-        if (requestFlag != selectedFlag) return false;
-        List<Episode> currentEpisodes = selectedFlag == null ? null : selectedFlag.getEpisodes();
-        return requestSnapshot.equals(EpisodeSeasonSnapshot.fingerprint(currentEpisodes, seasonEpisodeCounts));
-    }
 
-    private void showAiSeasonAnalysisResult(
-            AiEpisodeSeasonService.AnalysisResult result,
-            Flag requestFlag,
-            String requestSnapshot) {
-        if (result == null || !result.isSuccess()) {
-            Notify.show(R.string.tmdb_season_ai_failed);
-            return;
-        }
-        String message = aiSeasonAnalysisMessage(result);
-        if (result.getMode() == AiEpisodeSeasonService.Mode.EXPLICIT_MAPPING) {
-            Notify.show(R.string.tmdb_season_ai_explicit_preview_only);
-            ChoiceDialog.showConfirm(this, R.string.tmdb_season_ai_preview_title, message, () -> {
-            });
-            return;
-        }
-        ChoiceDialog.showConfirm(this, R.string.tmdb_season_ai_preview_title, message, R.string.tmdb_season_ai_apply,
-                () -> {
-                    if (!isAiSeasonSnapshotCurrent(requestFlag, requestSnapshot)) {
-                        Notify.show(R.string.tmdb_season_ai_failed);
-                        return;
-                    }
-                    applyAiSeasonAnalysis(result);
-                });
-    }
 
-    private String aiSeasonAnalysisMessage(AiEpisodeSeasonService.AnalysisResult result) {
-        StringBuilder builder = new StringBuilder();
-        builder.append(result.getMode()).append(" · ").append(Math.round(result.getConfidence() * 100)).append('%');
-        if (result.getSeasonNumber() >= 0) builder.append("\nSeason ").append(result.getSeasonNumber());
-        if (!TextUtils.isEmpty(result.getSummary())) builder.append("\n\n").append(result.getSummary());
-        for (String warning : result.getWarnings()) builder.append("\n• ").append(warning);
-        if (result.getMode() == AiEpisodeSeasonService.Mode.EXPLICIT_MAPPING) {
-            builder.append("\n\n").append(getString(R.string.tmdb_season_ai_explicit_preview_only));
-        }
-        return builder.toString();
-    }
 
-    private void applyAiSeasonAnalysis(AiEpisodeSeasonService.AnalysisResult result) {
-        if (result.getMode() == AiEpisodeSeasonService.Mode.EXPLICIT_MAPPING) {
-            Notify.show(R.string.tmdb_season_ai_explicit_preview_only);
-            return;
-        }
-        switch (result.getMode()) {
-            case SINGLE_SEASON -> {
-                saveTmdbSeasonBinding(result.getSeasonNumber(), TmdbSeasonMatchCache.Mode.MANUAL_SEASON);
-                selectedSeasonNumber = result.getSeasonNumber();
-                refreshEpisodesAfterSeasonBinding();
-            }
-            case KEEP_ORIGINAL -> {
-                saveTmdbSeasonBinding(null, TmdbSeasonMatchCache.Mode.MANUAL_FLAT);
-                selectedSeasonNumber = -1;
-                refreshEpisodesAfterSeasonBinding();
-            }
-            case FLAT_BY_COUNTS -> {
-                List<Episode> episodes = selectedFlag == null ? List.of() : selectedFlag.getEpisodes();
-                if (!canApplyValidatedFlatSeasonMapping(episodes)) {
-                    Notify.show(R.string.tmdb_season_ai_failed);
-                    return;
-                }
-                saveTmdbSeasonBinding(null, TmdbSeasonMatchCache.Mode.MANUAL_MULTI_SLICE);
-                selectedSeasonNumber = -1;
-                refreshEpisodesAfterSeasonBinding();
-            }
-            case EXPLICIT_MAPPING -> {
-            }
-        }
-        Notify.show(R.string.tmdb_season_match_saved);
-    }
 
     private TmdbSeasonResolver.Resolution tmdbSeasonChoiceResolution() {
         return TmdbSeasonResolver.resolve(
@@ -3988,7 +3752,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
 
     private AutoTmdbMatch searchResolvedTmdbMatch(String rawTitle, @Nullable Vod sourceVod) throws Exception {
         String searchKeyword = getTmdbSearchKeyword();
-        MediaTitleRequest request = buildTmdbTitleRequest(rawTitle, sourceVod, searchKeyword, false);
+        MediaTitleRequest request = buildTmdbTitleRequest(rawTitle, sourceVod, searchKeyword);
         MediaTitleResolver resolver = new MediaTitleResolver();
         List<String> attempted = new ArrayList<>();
         MediaTitleResolution resolution = resolver.resolve(request);
@@ -4000,9 +3764,9 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         TmdbTextParsing.logTmdbMatch("清洗标题兜底：原始标题=%s，候选=%s", rawTitle, cleanedTitles);
         AutoTmdbMatch cleanedMatch = searchResolvedTmdbMatch(rawTitle, cleanedTitles, MediaTitleResolution.SOURCE_CLEANED, attempted);
         if (cleanedMatch.item() != null) return cleanedMatch;
-        MediaTitleRequest aiRequest = buildTmdbTitleRequest(rawTitle, sourceVod, searchKeyword, true);
-        MediaTitleResolution fallback = resolver.resolveWithAiFallback(aiRequest);
-        TmdbTextParsing.logTmdbMatch("AI 标题兜底：source=%s，原始标题=%s，候选=%s", fallback.getSource(), rawTitle, fallback.queryTitles());
+        
+        MediaTitleResolution fallback = resolver.resolveFallback(request);
+        TmdbTextParsing.logTmdbMatch("标题兜底：source=%s，原始标题=%s，候选=%s", fallback.getSource(), rawTitle, fallback.queryTitles());
         AutoTmdbMatch fallbackMatch = searchResolvedTmdbMatch(rawTitle, fallback, attempted);
         if (!fallbackMatch.items().isEmpty()) return fallbackMatch;
         if (!cleanedMatch.items().isEmpty()) return cleanedMatch;
@@ -4043,7 +3807,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         return new AutoTmdbMatch(null, lastItems);
     }
 
-    private MediaTitleRequest buildTmdbTitleRequest(String rawTitle, @Nullable Vod sourceVod, String searchKeyword, boolean allowAi) {
+    private MediaTitleRequest buildTmdbTitleRequest(String rawTitle, @Nullable Vod sourceVod, String searchKeyword) {
         Vod detailVod = sourceVod != null ? sourceVod : vod;
         return MediaTitleRequest.builder()
                 .siteKey(getKeyText())
@@ -4053,7 +3817,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
                 .searchKeyword(searchKeyword)
                 .vodYear(detailVod == null ? "" : detailVod.getYear())
                 .source(MediaTitleLearningExample.SOURCE_TMDB_AUTO)
-                .allowAi(allowAi)
                 .build();
     }
 
@@ -4173,7 +3936,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         relatedVideoGeneration++;
         if (personalTmdbAdapter != null) personalTmdbAdapter.setItems(List.of());
         if (personalDoubanAdapter != null) personalDoubanAdapter.setItems(List.of());
-        if (personalAiAdapter != null) personalAiAdapter.setItems(List.of());
     }
 
     private void enrichVod() {
@@ -5222,7 +4984,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         recoverRecyclerViewIfDetached(binding.relatedVideoList);
         recoverRecyclerViewIfDetached(binding.personalTmdbList);
         recoverRecyclerViewIfDetached(binding.personalDoubanList);
-        recoverRecyclerViewIfDetached(binding.personalAiList);
     }
 
     private void rerenderEpisodeViewportOnly(boolean scrollToSelection) {
@@ -5481,8 +5242,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     }
 
     private boolean focusLastVisibleTmdbRow() {
-        return focusTmdbRecycler(binding.personalAiList)
-                || focusTmdbRecycler(binding.personalDoubanList)
+        return focusTmdbRecycler(binding.personalDoubanList)
                 || focusTmdbRecycler(binding.personalTmdbList)
                 || focusTmdbRecycler(binding.relatedList)
                 || focusTmdbRecycler(binding.creatorList)
@@ -5498,8 +5258,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
                 || focusTmdbRecycler(binding.creatorList)
                 || focusTmdbRecycler(binding.relatedList)
                 || focusTmdbRecycler(binding.personalTmdbList)
-                || focusTmdbRecycler(binding.personalDoubanList)
-                || focusTmdbRecycler(binding.personalAiList);
+                || focusTmdbRecycler(binding.personalDoubanList);
     }
 
     private boolean focusTmdbRecycler(RecyclerView recycler) {
@@ -5564,7 +5323,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         addCardRow(binding.relatedList, binding.relatedTitle);
         addCardRow(binding.personalTmdbList, binding.personalTmdbTitle);
         addCardRow(binding.personalDoubanList, binding.personalDoubanTitle);
-        addCardRow(binding.personalAiList, binding.personalAiTitle);
     }
 
     private void addCardRow(View row, View title) {
@@ -6409,7 +6167,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     }
 
     private boolean onRecommendationLongClick(TmdbItem item, String source) {
-        com.fongmi.android.tv.ui.dialog.AiRecommendationInfoDialog.show(this, item, source, this::onRecommendationNotInterested);
+        com.fongmi.android.tv.ui.dialog.RecommendationInfoDialog.show(this, item, source, this::onRecommendationNotInterested);
         return true;
     }
 
@@ -6417,12 +6175,9 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         relatedItems.removeIf(candidate -> TmdbTextParsing.sameRecommendationItem(candidate, item));
         personalTmdbItems.removeIf(candidate -> TmdbTextParsing.sameRecommendationItem(candidate, item));
         personalDoubanItems.removeIf(candidate -> TmdbTextParsing.sameRecommendationItem(candidate, item));
-        personalAiItems.removeIf(candidate -> TmdbTextParsing.sameRecommendationItem(candidate, item));
         relatedAdapter.removeItem(item);
         personalTmdbAdapter.removeItem(item);
         personalDoubanAdapter.removeItem(item);
-        personalAiAdapter.removeItem(item);
-        showAiRecommendationReason(item, false);
         bindTmdbSection();
     }
 
@@ -6486,7 +6241,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private void bindTmdbSection() {
         if (!isTmdbAllowedForCurrentSite()) {
             binding.tmdbSection.setVisibility(View.GONE);
-            showAiRecommendationReason(null, false);
             return;
         }
         boolean hasCast = !castItems.isEmpty();
@@ -6497,9 +6251,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         boolean hasRelatedVideos = !relatedVideoItems.isEmpty();
         boolean hasPersonalTmdb = !personalTmdbItems.isEmpty();
         boolean hasPersonalDouban = !personalDoubanItems.isEmpty();
-        boolean hasPersonalAi = !personalAiItems.isEmpty();
         boolean hasExternalLinks = binding.externalLinksContainer.getChildCount() > 0;
-        boolean tmdbSectionData = hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb || hasPersonalDouban || hasPersonalAi || hasExternalLinks;
+        boolean tmdbSectionData = hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb || hasPersonalDouban || hasExternalLinks;
         binding.tmdbSection.setVisibility(tmdbSectionData || canMatchTmdb() || (!isTmdbSourceOnly() && matchedTmdbDetail != null) ? View.VISIBLE : View.GONE);
 
         binding.episodePhotoTitle.setVisibility(hasPhotos ? View.VISIBLE : View.GONE);
@@ -6550,19 +6303,13 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         personalDoubanAdapter.setItems(personalDoubanItems);
         personalDoubanAdapter.rebindAttached(binding.personalDoubanList);
 
-        InlineQuickFocus.setTopMarginDp(binding.personalAiTitle, hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb || hasPersonalDouban ? sectionGapDp : 0);
-        binding.personalAiTitle.setVisibility(hasPersonalAi ? View.VISIBLE : View.GONE);
-        binding.personalAiList.setVisibility(hasPersonalAi ? View.VISIBLE : View.GONE);
-        personalAiAdapter.setItems(personalAiItems);
-        personalAiAdapter.rebindAttached(binding.personalAiList);
-        if (!hasPersonalAi) showAiRecommendationReason(null, false);
 
         // 防御性加固：这些列表与选集同为嵌套 RecyclerView，慢查询多阶段 apply 下理论上也可能
         // 卡成“适配器有数据、屏上 0 卡片”的错位态（实测未复现，因它们是固定高度不会塌陷，触发
         // 条件苛刻得多）。下一帧统一检测并恢复，成因与破法见 recoverRecyclerViewIfDetached。
         binding.episodePhotoList.post(this::recoverTmdbSectionListsIfDetached);
 
-        InlineQuickFocus.setTopMarginDp(binding.externalLinksTitle, hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb || hasPersonalDouban || hasPersonalAi ? 20 : 0);
+        InlineQuickFocus.setTopMarginDp(binding.externalLinksTitle, hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb || hasPersonalDouban ? 20 : 0);
         binding.externalLinksTitle.setVisibility(hasExternalLinks ? View.VISIBLE : View.GONE);
         binding.externalLinksContainer.setVisibility(hasExternalLinks ? View.VISIBLE : View.GONE);
 
@@ -6574,7 +6321,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         } else if (!isTmdbAllowedForCurrentSite()) {
             binding.tmdbStatus.setVisibility(View.VISIBLE);
             binding.tmdbStatus.setText(R.string.detail_tmdb_site_disabled);
-        } else if (!hasPhotos && !hasPosters && !hasCast && !hasCreators && !hasRelated && !hasRelatedVideos && !hasPersonalTmdb && !hasPersonalDouban && !hasPersonalAi && !hasExternalLinks) {
+        } else if (!hasPhotos && !hasPosters && !hasCast && !hasCreators && !hasRelated && !hasRelatedVideos && !hasPersonalTmdb && !hasPersonalDouban && !hasExternalLinks) {
             binding.tmdbStatus.setVisibility(View.VISIBLE);
             binding.tmdbStatus.setText(R.string.detail_tmdb_empty);
         } else {
@@ -6582,36 +6329,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         }
     }
 
-    private void showAiRecommendationReason(TmdbItem item, boolean focused) {
-        if (binding == null) return;
-        String reason = item == null ? "" : item.getRecommendationReason();
-        if (TextUtils.isEmpty(reason) && item != null) reason = item.getOverview();
-        if (!focused || TextUtils.isEmpty(reason)) {
-            binding.personalAiReason.setText("");
-            binding.personalAiReason.setVisibility(View.GONE);
-            return;
-        }
-        binding.personalAiReason.setText(getString(R.string.ai_recommendation_reason_preview, reason));
-        binding.personalAiReason.setVisibility(View.VISIBLE);
-        scrollAiRecommendationReasonIntoView();
-    }
 
-    private void scrollAiRecommendationReasonIntoView() {
-        binding.personalAiReason.post(() -> {
-            if (binding == null || binding.personalAiReason.getVisibility() != View.VISIBLE) return;
-            Rect rect = new Rect(0, 0, binding.personalAiReason.getWidth(), binding.personalAiReason.getHeight());
-            binding.scroll.offsetDescendantRectToMyCoords(binding.personalAiReason, rect);
-            int viewportTop = binding.scroll.getScrollY();
-            int viewportBottom = viewportTop + binding.scroll.getHeight() - binding.scroll.getPaddingBottom();
-            int padding = ResUtil.dp2px(12);
-            int bottomGap = rect.bottom - viewportBottom + padding;
-            if (bottomGap > 0) {
-                binding.scroll.smoothScrollBy(0, bottomGap);
-            } else if (rect.top < viewportTop) {
-                binding.scroll.smoothScrollBy(0, rect.top - viewportTop - padding);
-            }
-        });
-    }
 
     private void initHistory() {
         // 原源模式的历史由会话内核持有（原 cid/key 已核对过），不再走 intent payload 复原：
@@ -7504,7 +7222,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     }
 
     private void stopInlinePlayerForReload() {
-        mAdFeedbackGeneration++;
         subtitlePlaybackSession.stop(this);
         inlineState.startPosition = C.TIME_UNSET;
         inlineState.startPositionApplied = false;
@@ -7618,7 +7335,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
                 .tmdbId(danmakuTmdbId())
                 .tmdbSeasonNumber(danmakuTmdbSeasonNumber())
                 .source(MediaTitleLearningExample.SOURCE_DANMAKU_AUTO)
-                .allowAi(true)
                 .build(), danmaku -> applyInlineDanmaku(result, danmaku));
     }
 
@@ -7814,7 +7530,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         binding.playerEnding.setText(inlineEndingLabel());
         int episodeCount = selectedFlag == null || selectedFlag.getEpisodes() == null ? 0 : selectedFlag.getEpisodes().size();
         boolean hasTitle = hasPlayer && player().haveTitle();
-        boolean inlineAdFeedback = hasPlayer && isInlineAdFeedbackEnabled();
         // 上集/下集按钮始终可用，点击时如果没有相邻集数会显示提示（与影视原生模式保持一致）
         InlineQuickFocus.setButtonEnabled(binding.playerPrev, hasPlayer && episodeCount > 0);
         InlineQuickFocus.setButtonEnabled(binding.playerNext, hasPlayer && episodeCount > 0);
@@ -7837,7 +7552,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         InlineQuickFocus.setButtonEnabled(binding.playerOpening, hasPlayer);
         InlineQuickFocus.setButtonEnabled(binding.playerEnding, hasPlayer);
         InlineQuickFocus.setButtonEnabled(binding.playerDanmaku, hasPlayer && inlineControlController.hasDanmakuControl());
-        InlineQuickFocus.setButtonEnabled(binding.playerAdFeedback, inlineAdFeedback);
         InlineQuickFocus.setButtonEnabled(binding.playerDanmakuToggle, hasPlayer && inlineControlController.hasDanmakuControl());
         InlineQuickFocus.setButtonEnabled(binding.playerExternal, hasPlayer);
         InlineQuickFocus.setButtonEnabled(binding.playerChapter, hasTitle);
@@ -7854,7 +7568,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         PlayerButtonSetting.apply(binding.playerVideoTrack, PlayerButtonSetting.VIDEO, hasPlayer && player().haveTrack(C.TRACK_TYPE_VIDEO));
         PlayerButtonSetting.apply(binding.playerParse, PlayerButtonSetting.PARSE, useParse && !VodConfig.get().getParses().isEmpty());
         PlayerButtonSetting.apply(binding.playerDanmaku, PlayerButtonSetting.DANMAKU, hasPlayer && inlineControlController.hasDanmakuControl());
-        PlayerButtonSetting.apply(binding.playerAdFeedback, PlayerButtonSetting.AD_FEEDBACK, inlineAdFeedback);
         binding.playerChapter.setVisibility(View.GONE); // 始终隐藏信息按钮
         binding.playerRepeat.setSelected(hasPlayer && player().isRepeatOne());
         binding.playerPlayParams.setSelected(hasPlayer && inlineOsd != null && inlineOsd.isDiagnosticsVisible());
@@ -7905,7 +7618,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         binding.playerVideoTrack.setTextColor(white);
         binding.playerOpening.setTextColor(white);
         binding.playerEnding.setTextColor(white);
-        binding.playerAdFeedback.setTextColor(white);
         // playerDanmakuToggle 是 ImageView，不设置 textColor
     }
 
@@ -7950,7 +7662,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         buttons.put(PlayerButtonSetting.OPENING, binding.playerOpening);
         buttons.put(PlayerButtonSetting.ENDING, binding.playerEnding);
         buttons.put(PlayerButtonSetting.DANMAKU, binding.playerDanmaku);
-        buttons.put(PlayerButtonSetting.AD_FEEDBACK, binding.playerAdFeedback);
         buttons.put(PlayerButtonSetting.TITLE, binding.playerChapter);
         buttons.put(PlayerButtonSetting.DISPLAY, binding.playerDisplay);
         buttons.put(PlayerButtonSetting.REPEAT, binding.playerRepeat);
@@ -7979,7 +7690,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         buttons.put(PlayerButtonSetting.OPENING, detailActionView(R.id.opening, View.class));
         buttons.put(PlayerButtonSetting.ENDING, detailActionView(R.id.ending, View.class));
         buttons.put(PlayerButtonSetting.DANMAKU, detailActionView(R.id.danmaku, View.class));
-        buttons.put(PlayerButtonSetting.AD_FEEDBACK, detailActionView(R.id.adFeedback, View.class));
         buttons.put(PlayerButtonSetting.TITLE, detailActionView(R.id.chapter, View.class));
         buttons.put(PlayerButtonSetting.EPISODES, detailActionView(R.id.episodes, View.class));
         return buttons;
@@ -8022,9 +7732,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         InlineQuickFocus.setButtonEnabled(detailActionView(R.id.speed, View.class), hasPlayer);
         InlineQuickFocus.setButtonEnabled(detailActionView(R.id.scale, View.class), hasPlayer);
         boolean inlineQuality = canChangeInlineQuality();
-        boolean inlineAdFeedback = hasPlayer && isInlineAdFeedbackEnabled();
         InlineQuickFocus.setButtonEnabled(detailActionView(R.id.actionQuality, View.class), inlineQuality);
-        InlineQuickFocus.setButtonEnabled(detailActionView(R.id.adFeedback, View.class), inlineAdFeedback);
         InlineQuickFocus.setButtonEnabled(detailActionView(R.id.reset, View.class), hasPlayer);
         InlineQuickFocus.setButtonEnabled(detailActionView(R.id.repeat, View.class), hasPlayer);
         InlineQuickFocus.setButtonEnabled(detailActionView(R.id.text, View.class), hasPlayer);
@@ -8068,7 +7776,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         detailActionView(R.id.opening, View.class).setVisibility(hasPlayer ? View.VISIBLE : View.GONE);
         detailActionView(R.id.ending, View.class).setVisibility(hasPlayer ? View.VISIBLE : View.GONE);
         detailActionView(R.id.danmaku, View.class).setVisibility(hasPlayer && inlineControlController.hasDanmakuControl() ? View.VISIBLE : View.GONE);
-        detailActionView(R.id.adFeedback, View.class).setVisibility(inlineAdFeedback ? View.VISIBLE : View.GONE);
         detailActionView(R.id.chapter, View.class).setVisibility(hasTitle ? View.VISIBLE : View.GONE);
         detailActionView(R.id.actionQuality, View.class).setVisibility(inlineQuality ? View.VISIBLE : View.GONE);
         detailActionView(R.id.repeat, View.class).setSelected(hasPlayer && player().isRepeatOne());
@@ -8805,92 +8512,12 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         return true;
     }
 
-    private void onInlineAdFeedback() {
-        if (player() == null || TextUtils.isEmpty(player().getUrl())) {
-            Notify.show(R.string.ad_feedback_no_url);
-            return;
-        }
-        if (!isInlineAdFeedbackEnabled()) {
-            Notify.show(R.string.ad_feedback_ai_disabled);
-            return;
-        }
-        hideInlineControls();
-        submitInlineAdFeedback();
-    }
 
-    private boolean isInlineAdFeedbackEnabled() {
-        return Setting.isAiConfigReady() && SettingSource.current().getBoolean("adblock", true) && Setting.isAiAdDetection()
-                && isInlineAdFeedbackSupportedFormat();
-    }
 
-    private boolean isInlineAdFeedbackSupportedFormat() {
-        return player() != null && !TextUtils.isEmpty(player().getUrl())
-                && PlaybackResourceClassifier.isHlsUrl(player().getUrl());
-    }
 
-    private void submitInlineAdFeedback() {
-        AdDetectionRequest request = buildInlineAdDetectionRequest();
-        if (request == null) {
-            Notify.show(R.string.ad_feedback_no_url);
-            return;
-        }
-        AdBlockStatsStore.recordFeedback(request.getSiteKey());
-        Notify.show(R.string.ad_feedback_analyzing);
-        int generation = ++mAdFeedbackGeneration;
-        AiConfig config = AiConfig.objectFrom(Setting.getAiConfig());
-        detailTasks.submit(Task.recommendationExecutor(), () -> {
-            enrichInlineAdDetectionRequest(request);
-            AdDetectionResult result = new AiAdDetectionService(config).analyze(request);
-            runOnAliveUi(() -> {
-                if (generation != mAdFeedbackGeneration) return;
-                onInlineAdDetectionResult(request, result);
-            });
-        });
-    }
 
-    private AdDetectionRequest buildInlineAdDetectionRequest() {
-        if (player() == null || TextUtils.isEmpty(player().getUrl())) return null;
-        Uri uri = Uri.parse(player().getUrl());
-        AdDetectionRequest request = new AdDetectionRequest();
-        Site site = getCurrentSite();
-        History currentHistory = getHistory();
-        request.setSiteKey(site == null ? getKeyText() : site.getKey());
-        request.setSiteName(site == null ? "" : site.getName());
-        request.setVodName(currentHistory == null ? getNameText() : currentHistory.getVodName());
-        request.setFlagName(selectedFlag == null ? "" : selectedFlag.getFlag());
-        request.setEpisodeName(selectedEpisode == null ? "" : selectedEpisode.getName());
-        request.setUrlHost(uri.getHost());
-        request.setUrlPath(uri.getPath());
-        return request;
-    }
 
-    private void enrichInlineAdDetectionRequest(AdDetectionRequest request) {
-        if (player() == null || TextUtils.isEmpty(player().getUrl())) return;
-        String url = player().getUrl();
-        if (!url.contains(".m3u8")) return;
-        try {
-            request.setEvidence(com.fongmi.android.tv.utils.M3u8Parser.parse(url, player().getHeaders()));
-        } catch (Exception ignored) {
-            // Ignore parsing failures.
-        }
-    }
 
-    private void onInlineAdDetectionResult(AdDetectionRequest request, AdDetectionResult result) {
-        AdBlockStatsStore.recordAiAnalysis(result != null && !result.isError());
-        if (result == null || result.isError()) {
-            Notify.show(result == null ? getString(R.string.ad_feedback_failed) : result.getErrorMessage());
-            return;
-        }
-        if (result.isEmpty()) {
-            Notify.show(R.string.ad_feedback_no_ad);
-            return;
-        }
-        AdRulePreviewDialog.create(result).show(this, confirmedResult -> {
-            UserAdRule rule = UserAdRule.fromAiResult(confirmedResult, request.getSiteKey());
-            UserAdRuleStore.add(rule);
-            Notify.show(R.string.ad_feedback_saved);
-        });
-    }
 
     private void showInlineDanmaku() {
         if (service() == null || player().isEmpty()) return;
@@ -10344,7 +9971,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         if (InlineQuickFocus.isInside(binding.relatedList, focus)) return binding.relatedList;
         if (InlineQuickFocus.isInside(binding.personalTmdbList, focus)) return binding.personalTmdbList;
         if (InlineQuickFocus.isInside(binding.personalDoubanList, focus)) return binding.personalDoubanList;
-        if (InlineQuickFocus.isInside(binding.personalAiList, focus)) return binding.personalAiList;
         return null;
     }
 
@@ -10920,7 +10546,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         clearRenderChunks();
         introSkipPlayback.reset();
         loadGeneration++;
-        cancelAiSeasonAnalysis(false);
         detailPrefetch.cancel();
         detailTasks.close();
         subtitlePlaybackSession.stop(this);

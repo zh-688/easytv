@@ -50,7 +50,6 @@ public class SettingAdActivity extends BaseActivity {
     @Override
     protected void initEvent() {
         mBinding.adblock.setOnClickListener(this::setAdblock);
-        mBinding.aiAdDetection.setOnClickListener(this::setAiAdDetection);
         mBinding.adRuleManage.setOnClickListener(view -> AdRuleManageDialogTv.create().show(this, this::setText));
         mBinding.adBlockStats.setOnClickListener(view -> AdBlockStatsDialogTv.create(this).show());
         mBinding.autoSkipIntroOutro.setOnClickListener(this::setAutoSkipIntroOutro);
@@ -60,8 +59,6 @@ public class SettingAdActivity extends BaseActivity {
     private void setText() {
         if (!canSetText()) return;
         safeSet("adblock", mBinding.adblockText, () -> getSwitch(SettingSource.current().getBoolean("adblock", true)));
-        mBinding.aiAdDetection.setVisibility(Setting.isAiConfigReady() ? View.VISIBLE : View.GONE);
-        safeSet("aiAdDetection", mBinding.aiAdDetectionText, () -> getSwitch(Setting.isAiAdDetection()));
         safeSet("adRuleManage", mBinding.adRuleManageText, () -> getString(R.string.ad_rule_count_with_pending,
                 UserAdRuleStore.load().size() + RuleConfig.get().getDefaultRules().size(),
                 ImportedAdRuleCandidateStore.pending().size()));
@@ -142,10 +139,6 @@ public class SettingAdActivity extends BaseActivity {
         setText();
     }
 
-    private void setAiAdDetection(View view) {
-        Setting.putAiAdDetection(!Setting.isAiAdDetection());
-        setText();
-    }
 
     private void setAutoSkipIntroOutro(View view) {
         Setting.putIntroSkipMode((Setting.getIntroSkipMode() + 1) % introSkipMode.length);
