@@ -197,11 +197,11 @@ jobs:
 
   build:
     name: Build ${{ matrix.variant }}${{ matrix.edition == 'full' && ' (full)' || '' }} APK
-    needs: meta
+    needs: [meta, test]
     runs-on: ubuntu-latest
     timeout-minutes: 65
     strategy:
-      fail-fast: false
+      fail-fast: true
       # 单包化后只剩 abi 维度（ADR-0020 / ADR-0002），设备形态由 DeviceModePolicy
       # 运行期判定，所以 TV 与手机是同一个包。lite/full 不是 flavor 而是属性开关
       # （chaquo/build.gradle：Chaquopy 构建期硬注入，排除规则全部无效），
