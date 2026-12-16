@@ -34,16 +34,42 @@ public final class SubtitleProviderRegistry {
     /** Holder：构造器会启动 CPython，字段单例等于类加载即启动。 */
     private static final class Holder { static final SubtitleProviderRegistry INSTANCE = new SubtitleProviderRegistry(); }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean PREWARM_STARTED = new java.util.concurrent.atomic.AtomicBoolean();
+    private static volatile boolean initialized;
+
     private final Map<String, SubtitleProvider> providers;
     private SubtitleSourceManager builtinSourceManager;
 
     public SubtitleProviderRegistry() {
         this.providers = new LinkedHashMap<>();
         if (!installBuiltinSources()) registerLegacyProviders();
+        initialized = true;
     }
 
     public static SubtitleProviderRegistry get() {
         return Holder.INSTANCE;
+    }
+
+    /** True once the singleton finished constructing (CPython + builtin scripts loaded). */
+    public static boolean isInitialized() {
+        return initialized;
+    }
+
+    /**
+     * Starts the singleton on a background thread. First {@link #get()} on the main thread
+     * blocks for CPython startup plus three builtin script loads, which showed up as a hitch
+     * the first time 字幕设置 was opened after app start.
+     */
+    public static void prewarmAsync() {
+        if (initialized || !PREWARM_STARTED.compareAndSet(false, true)) return;
+        Thread thread = new Thread(() -> {
+            try {
+                get();
+            } catch (Throwable ignored) {
+            }
+        }, "subtitle-registry-prewarm");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     SubtitleProviderRegistry(SubtitleProvider... providers) {

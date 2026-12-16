@@ -539,7 +539,7 @@ public class CacheManagementDialog extends DialogFragment {
         // 模块行做成与外观/选择弹窗同语言的染色卡片行，而不是裸文字堆在面板上。
         GradientDrawable card = new GradientDrawable();
         card.setShape(GradientDrawable.RECTANGLE);
-        card.setColor(LightDialog.blend(tokens.colorSurfaceContainer(), tokens.colorPrimaryContainer(), 0.35f));
+        card.setColor(LightDialog.ROW);
         card.setCornerRadius(ResUtil.dp2px(16));
         card.setStroke(ResUtil.dp2px(1), tokens.colorOutlineVariant());
         row.setBackground(card);
@@ -554,11 +554,11 @@ public class CacheManagementDialog extends DialogFragment {
         LinearLayout titleRow = new LinearLayout(requireContext());
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        android.widget.TextView name = text(getModuleName(id), 16, tokens.colorOnSurface());
+        android.widget.TextView name = text(getModuleName(id), 16, LightDialog.TEXT);
         name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         titleRow.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (measurement != null) {
-            titleRow.addView(text(CacheFormat.percent(measurement.bytes(), totalBytes), 14, tokens.colorOnSurfaceVariant()));
+            titleRow.addView(text(CacheFormat.percent(measurement.bytes(), totalBytes), 14, LightDialog.TEXT_SECONDARY));
         }
         detailColumn.addView(titleRow);
         String detail;
@@ -567,7 +567,7 @@ public class CacheManagementDialog extends DialogFragment {
                 FileUtil.byteCountToDisplaySize(measurement.bytes()),
                 measurement.fileCount(),
                 formatTime(measurement.newestModifiedMs()));
-        android.widget.TextView detailView = text(detail, 13, tokens.colorOnSurfaceVariant());
+        android.widget.TextView detailView = text(detail, 13, LightDialog.TEXT_SECONDARY);
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         detailParams.topMargin = ResUtil.dp2px(2);

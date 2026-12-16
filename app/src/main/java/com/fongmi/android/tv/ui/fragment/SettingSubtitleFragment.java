@@ -16,6 +16,7 @@ import com.fongmi.android.tv.subtitle.provider.SubtitleProviderRegistry;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.SubtitleSettingsDialog;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.fongmi.android.tv.utils.Task;
 
 public class SettingSubtitleFragment extends BaseFragment {
 
@@ -42,7 +43,22 @@ public class SettingSubtitleFragment extends BaseFragment {
         subtitleLanguageValues = ResUtil.getStringArray(R.array.select_subtitle_language_value);
         mBinding.subtitleAutoMatchText.setText(getSwitch(Setting.isSubtitleAutoMatchEnabled()));
         mBinding.subtitleLanguageText.setText(getSubtitleLanguageText());
-        mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText());
+        setSubtitleSourceText();
+    }
+
+    /** Registry first construction starts CPython; never block the main thread for a count. */
+    private void setSubtitleSourceText() {
+        if (SubtitleProviderRegistry.isInitialized()) {
+            mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText());
+            return;
+        }
+        mBinding.subtitleAssrtTokenText.setText(R.string.subtitle_source_loading);
+        Task.executor().execute(() -> {
+            int count = SubtitleProviderRegistry.get().providerNames().size();
+            if (mBinding != null) mBinding.getRoot().post(() -> {
+                if (mBinding != null && isAdded()) mBinding.subtitleAssrtTokenText.setText(getString(R.string.player_subtitle_source_count, count));
+            });
+        });
     }
 
     @Override
@@ -65,7 +81,16 @@ public class SettingSubtitleFragment extends BaseFragment {
     }
 
     private void onSubtitleSource(View view) {
-        SubtitleSettingsDialog.showSourceSummary(requireActivity(), SubtitleProviderRegistry.get().providers(), () -> mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText()));
+        if (SubtitleProviderRegistry.isInitialized()) {
+            SubtitleSettingsDialog.showSourceSummary(requireActivity(), SubtitleProviderRegistry.get().providers(), () -> mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText()));
+            return;
+        }
+        Task.executor().execute(() -> {
+            java.util.List<com.fongmi.android.tv.subtitle.provider.SubtitleProvider> providers = SubtitleProviderRegistry.get().providers();
+            if (mBinding != null) mBinding.getRoot().post(() -> {
+                if (isAdded()) SubtitleSettingsDialog.showSourceSummary(requireActivity(), providers, () -> mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText()));
+            });
+        });
     }
 
     private String getSubtitleLanguageText() {

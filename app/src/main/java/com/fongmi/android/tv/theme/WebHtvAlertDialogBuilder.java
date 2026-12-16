@@ -38,6 +38,12 @@ public class WebHtvAlertDialogBuilder extends MaterialAlertDialogBuilder {
         // so it is recoloured separately from the view tree.
         ThemeController.bindWindowBackground(getBackground());
         ThemeController.bindDialog(dialog);
+        // 全局深色面板（字幕搜索同款）：窗口底已由 dialog 主题给深色，
+        // 内容里按浅色主题填的深色文字在 show 后统一深色化。
+        if (dialog.getWindow() != null) {
+            android.view.View decor = dialog.getWindow().getDecorView();
+            decor.post(() -> com.fongmi.android.tv.ui.dialog.LightDialog.applyDarkContent(decor));
+        }
         return dialog;
     }
 }

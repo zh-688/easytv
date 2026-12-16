@@ -59,8 +59,8 @@ public class LightDialogShellOpacityTest {
             Drawable shell = LightDialog.shell(host.get());
             assertEquals("the shell must ship opaque so dialogOpacity has a single owner",
                     0xFF, fill(shell) >>> 24);
-            assertEquals("the shell fill must be the semantic surfaceContainerHigh value",
-                    ThemeController.current().colorSurfaceContainerHigh(), fill(shell));
+            assertEquals("the shell fill must be the global dark dialog panel colour",
+                    LightDialog.dialogSurfaceColor() | 0xFF000000, fill(shell) | 0xFF000000);
         }
     }
 

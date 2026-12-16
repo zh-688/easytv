@@ -58,11 +58,11 @@ public final class AppearanceRowTheme {
         ThemeTokens safe = tokens == null ? ThemeTokens.dark() : tokens;
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
-                shape(context, safe.colorPrimaryContainer(), safe.colorPrimary(), 2));
+                shape(context, 0xFF4E4E57, 0xFFFFFFFF, 2));
         states.addState(new int[]{android.R.attr.state_pressed},
-                shape(context, safe.colorPrimaryContainer(), safe.colorPrimary(), 2));
+                shape(context, 0xFF4E4E57, 0xFFFFFFFF, 2));
         states.addState(new int[]{},
-                shape(context, blend(safe.colorSurfaceContainerHighest(), safe.colorPrimaryContainer(), 0.35f), safe.colorOutlineVariant(), 1));
+                shape(context, 0xFF3A3A40, 0xFF55555E, 1));
         return states;
     }
 
@@ -75,8 +75,8 @@ public final class AppearanceRowTheme {
     public static void apply(View row, TextView title, TextView summary, ThemeTokens tokens) {
         ThemeTokens safe = tokens == null ? ThemeTokens.dark() : tokens;
         if (row != null) row.setBackground(background(row.getContext(), safe));
-        if (title != null) title.setTextColor(safe.colorOnSurface());
-        if (summary != null) summary.setTextColor(safe.colorOnSurfaceVariant());
+        if (title != null) title.setTextColor(0xFFFFFFFF);
+        if (summary != null) summary.setTextColor(0xFFB8B8C0);
     }
 
     private static GradientDrawable shape(Context context, int fill, int stroke, int strokeDp) {
