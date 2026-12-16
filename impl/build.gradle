@@ -22,12 +22,10 @@ android {
 dependencies {
     // 本模块只有回调接口，没有任何 com.fongmi.android.tv.* 依赖（见 ADR-0028）。
     // 下面这些是接口签名里出现的外部类型：
-    //   NewPipeImpl           -> NewPipeExtractor 的 Downloader/Request/Response
     //   PermissionCallback    -> PermissionX 的 ChainTask/ExplainScope/ForwardScope
     //   Callback / CustomTarget -> Glide 的 Transition，以及 OkHttp 的回调类型
     api libs.annotation
     api libs.bundles.okhttp
-    api libs.newpipeextractor
     api libs.permissionx
     api libs.bundles.glide
     api project(':catvod')

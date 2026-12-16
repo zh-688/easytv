@@ -383,30 +383,30 @@ public class TmdbUIAdapterTest {
     }
 
     @Test
-    public void autoMatchTriesCleanedTitleCandidatesBeforeAiFallback() throws Exception {
+    public void autoMatchTriesCleanedTitleCandidatesBeforeFallback() throws Exception {
         Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "helper", "TmdbUIAdapter.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
         int helper = source.indexOf("private TmdbItem searchResolvedMatch(String videoName, Vod vod, String searchKeyword)");
         int originalSearch = source.indexOf("tmdbMatcher.searchAndMatch(title, vod)", helper);
         int cleaned = source.indexOf("resolver.queryCleanedTitles(request, 4)", originalSearch);
-        int aiFallback = source.indexOf("resolver.resolveWithAiFallback(aiRequest)", originalSearch);
+        int fallback = source.indexOf("resolver.resolveFallback(request)", originalSearch);
 
         assertTrue(sourcePath + " is missing searchResolvedMatch", helper >= 0);
         assertTrue("TMDB auto match must try code-cleaned title candidates after original candidates",
                 cleaned > originalSearch);
-        assertTrue("TMDB auto match must try code-cleaned title candidates before AI fallback",
-                aiFallback > cleaned);
+        assertTrue("TMDB auto match must try code-cleaned title candidates before fallback",
+                fallback > cleaned);
     }
 
     @Test
-    public void autoMatchUsesSearchKeywordAfterCardNameBeforeCleaningAndAi() throws Exception {
+    public void autoMatchUsesSearchKeywordAfterCardNameBeforeCleaningAndFallback() throws Exception {
         Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "helper", "TmdbUIAdapter.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
         int helper = source.indexOf("private TmdbItem searchResolvedMatch(String videoName, Vod vod, String searchKeyword)");
         int cardName = source.indexOf("for (String title : resolution.queryTitles())", helper);
         int keyword = source.indexOf("searchKeywordMatch(searchKeyword, vod, attempted)", cardName);
         int cleaned = source.indexOf("resolver.queryCleanedTitles(request, 4)", keyword);
-        int aiFallback = source.indexOf("resolver.resolveWithAiFallback(aiRequest)", cleaned);
+        int fallback = source.indexOf("resolver.resolveFallback(request)", cleaned);
 
         assertTrue("TMDB auto match must expose a search-keyword-aware card matching path", helper >= 0);
         assertTrue("TMDB auto match must try the card name candidates first", cardName > helper);
@@ -414,30 +414,26 @@ public class TmdbUIAdapterTest {
                 keyword > cardName);
         assertTrue("TMDB auto match must clean titles only after the search keyword fails",
                 cleaned > keyword);
-        assertTrue("TMDB AI fallback must remain the last matching stage",
-                aiFallback > cleaned);
+        assertTrue("TMDB fallback must remain the last matching stage",
+                fallback > cleaned);
         assertTrue("the title request must carry the user search keyword",
                 source.indexOf(".searchKeyword(searchKeyword)", helper) > helper);
     }
 
     @Test
-    public void autoMatchDoesNotInvokeAiBeforeSearchKeywordAndCleaningStages() throws Exception {
+    public void autoMatchRunsFallbackOnlyAfterSearchKeywordAndCleaningStages() throws Exception {
         Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "helper", "TmdbUIAdapter.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
         int helper = source.indexOf("private TmdbItem searchResolvedMatch(String videoName, Vod vod, String searchKeyword)");
-        int initialRequest = source.indexOf("buildTitleRequest(videoName, vod, searchKeyword, false)", helper);
-        int initialResolve = source.indexOf("MediaTitleResolution resolution = resolver.resolve(request);", initialRequest);
+        int request = source.indexOf("buildTitleRequest(videoName, vod, searchKeyword)", helper);
+        int initialResolve = source.indexOf("MediaTitleResolution resolution = resolver.resolve(request);", request);
         int cleaned = source.indexOf("resolver.queryCleanedTitles(request, 4)", initialResolve);
-        int aiRequest = source.indexOf("buildTitleRequest(videoName, vod, searchKeyword, true)", cleaned);
-        int aiResolve = source.indexOf("resolver.resolveWithAiFallback(aiRequest)", initialResolve);
-        int requestBuilder = source.indexOf("private MediaTitleRequest buildTitleRequest", helper);
-        int allowAi = source.indexOf(".allowAi(allowAi)", requestBuilder);
+        int fallback = source.indexOf("resolver.resolveFallback(request)", cleaned);
 
-        assertTrue("the initial title request must disable AI while card/search/cleaned matching runs",
-                initialRequest > helper && initialResolve > initialRequest
-                        && requestBuilder > initialRequest && allowAi > requestBuilder);
-        assertTrue("AI may only be enabled for the final fallback request",
-                cleaned > initialResolve && aiRequest > cleaned && aiResolve > aiRequest);
+        assertTrue("the title request must be built once for card/search/cleaned matching",
+                request > helper && initialResolve > request);
+        assertTrue("rule fallback may only run as the final matching stage",
+                cleaned > initialResolve && fallback > cleaned);
     }
 
     @Test

@@ -211,7 +211,7 @@ public class WebThemeDetailWiringTest {
         String controller = read("src/main/java/com/fongmi/android/tv/web/HomeWebController.java");
         String activity = read("src/main/java/com/fongmi/android/tv/ui/activity/WebThemeDetailActivity.java");
         String viewer = read("src/main/java/com/fongmi/android/tv/ui/dialog/WebThemeImageViewer.java");
-        String recommendationDialog = read("src/main/java/com/fongmi/android/tv/ui/dialog/AiRecommendationInfoDialog.java");
+        String recommendationDialog = read("src/main/java/com/fongmi/android/tv/ui/dialog/RecommendationInfoDialog.java");
         String detailPage = read("src/main/assets/webhome/eclipse-detail.html");
 
         assertTrue(bridge.contains("case \"person.open\""));
@@ -236,7 +236,6 @@ public class WebThemeDetailWiringTest {
         assertTrue(controller.contains("episode:{info:"));
         assertTrue(activity.contains("getPersonalTmdbRecommendations()"));
         assertTrue(activity.contains("getPersonalDoubanRecommendations()"));
-        assertTrue(activity.contains("getPersonalAiRecommendations()"));
         assertTrue(activity.contains("RefreshEvent.Type.VOD_PERSONAL"));
         assertTrue(activity.contains("dispatchKeyEvent"));
         assertTrue(activity.contains("event.isLongPress() || event.getRepeatCount() > 0"));

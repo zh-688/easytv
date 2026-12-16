@@ -50,7 +50,6 @@ public class TmdbUIAdapterSourceOnlyTest {
         String recommendations = method(source, "public void loadMoreRecommendations", "public void loadMorePersonalTmdbRecommendations");
         String personal = method(source, "private void loadMorePersonalRecommendations", "private void applyRelatedRatingEnrichment");
         String refresh = method(source, "public void refreshPersonalRecommendations", "private void loadMorePersonalRecommendations");
-        String ai = method(source, "private void loadPersonalAiRecommendationsAsync", "private void applyPersonalAiRatingEnrichment");
 
         assertTrue(related.contains("if (sourceOnly) {"));
         assertTrue(related.contains("TmdbSourceAdapter.videos("));
@@ -62,7 +61,6 @@ public class TmdbUIAdapterSourceOnlyTest {
         assertTrue(recommendations.contains("if (sourceOnly) {"));
         assertTrue(personal.contains("if (sourceOnly) {"));
         assertTrue(refresh.contains("if (sourceOnly) {"));
-        assertTrue(ai.contains("if (sourceOnly) return;"));
     }
 
     private static String readAdapter() throws Exception {
