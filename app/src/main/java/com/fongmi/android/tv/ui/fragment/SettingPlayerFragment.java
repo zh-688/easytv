@@ -29,6 +29,7 @@ import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.LutDialog;
 import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackPerformanceDialog;
+import com.fongmi.android.tv.ui.dialog.PlaybackStatsDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerButtonConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerKernelDialog;
 import com.fongmi.android.tv.ui.dialog.phone.PlayerOsdDialogPhone;
@@ -102,6 +103,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
         mBinding.caption.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
         mBinding.osdText.setText(getOsdText(osd = ResUtil.getStringArray(R.array.select_player_osd)));
+        setPlaybackStatsText();
         badgePosition = ResUtil.getStringArray(R.array.select_media_badge_position);
         updateBadgePositionText();
         mBinding.kernelText.setText((kernel = ResUtil.getStringArray(R.array.select_player_kernel))[PlayerSetting.getPlayer()]);
@@ -129,6 +131,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
             mBinding.blurayMenuText.setText(getSwitch(PlayerSetting.isBlurayMenu()));
         });
         mBinding.osd.setOnClickListener(this::onOsd);
+        mBinding.playbackStats.setOnClickListener(view -> PlaybackStatsDialog.show(this, this::setPlaybackStatsText));
         mBinding.osdMediaBadgePosition.setOnClickListener(this::onBadgePosition);
         mBinding.playerButtons.setOnClickListener(view -> PlayerButtonConfigDialog.show(this, this::setPlayerButtonsText));
         mBinding.padLive.setOnClickListener(this::setPadLiveMode);
@@ -233,6 +236,10 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
             setOsdChecked(checked);
             mBinding.osdText.setText(getOsdText(osd));
         });
+    }
+
+    private void setPlaybackStatsText() {
+        mBinding.playbackStatsText.setText(PlaybackStatsDialog.summary(requireContext()));
     }
 
     private void setPlayerButtonsText() {

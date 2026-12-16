@@ -43,6 +43,7 @@ import com.fongmi.android.tv.player.PlaybackRoute;
 import com.fongmi.android.tv.player.engine.PlayerEngine;
 import com.fongmi.android.tv.player.exo.PlaybackAnalyticsListener;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
+import com.fongmi.android.tv.setting.PlaybackStatsSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.Setting;
@@ -449,7 +450,12 @@ public class PlayerOsdController {
     private float getDiagnosticsSp() {
         boolean land = isLandscape();
         float target = land ? 10.2f : 8.0f;
-        return Math.min(miniSp, target);
+        // 用户在播放设置里定了字号就用定值；未定（自动）保持原横竖屏字号。
+        return PlaybackStatsSetting.resolveFontSp(Math.min(miniSp, target));
+    }
+
+    private static boolean statsShown(PlaybackStatsSetting.Group group) {
+        return PlaybackStatsSetting.isShown(group);
     }
 
     private boolean isLandscape() {
@@ -972,8 +978,8 @@ public class PlayerOsdController {
     }
 
     private DiagnosticsText getDiagnostics(PlayerManager player) {
-        GpuLoadMonitor.process().requestSample();
-        resourceMonitor.requestSample();
+        if (statsShown(PlaybackStatsSetting.Group.GPU)) GpuLoadMonitor.process().requestSample();
+        if (statsShown(PlaybackStatsSetting.Group.CPU) || statsShown(PlaybackStatsSetting.Group.MEMORY)) resourceMonitor.requestSample();
         PlaybackAnalyticsListener.Snapshot snapshot = player.isExo() ? PlaybackAnalyticsListener.getSnapshot() : PlaybackAnalyticsListener.Snapshot.empty();
         Format video = snapshot.videoFormat() != null ? snapshot.videoFormat() : snapshot.errorFormat() != null ? snapshot.errorFormat() : player.getVideoFormat();
         Format audio = snapshot.audioFormat();
@@ -1033,28 +1039,28 @@ public class PlayerOsdController {
         String startup = getStartupText(player);
         String error = getErrorText(player, snapshot);
         String main = join("\n",
-                TextUtils.isEmpty(error) ? "" : row("错误", error),
-                row("视频", videoText),
-                row("音频", audioText),
-                row("网络", network),
-                player.isExo() && !localSource ? row("动态网络保护", strategy) : "",
-                TextUtils.isEmpty(renderDiagnostics) ? "" : row("MPV渲染", renderDiagnostics),
-                TextUtils.isEmpty(runtimeDiagnostics) ? "" : row("MPV运行", runtimeDiagnostics),
-                TextUtils.isEmpty(gpu) ? "" : row("GPU", gpu),
-                TextUtils.isEmpty(cpu) ? "" : row("CPU", cpu),
-                TextUtils.isEmpty(memory) ? "" : row("内存", memory),
-                TextUtils.isEmpty(frameTiming) ? "" : row("帧调度", frameTiming),
-                row("播放", playback),
-                row("配置", playerText),
-                TextUtils.isEmpty(startup) ? "" : row("起播", startup),
-                row("结论", getDiagnosis(player, snapshot, video, videoTrack, audioTrack, audioDetails, localSource)));
+                statsShown(PlaybackStatsSetting.Group.ERROR) && !TextUtils.isEmpty(error) ? row("错误", error) : "",
+                statsShown(PlaybackStatsSetting.Group.VIDEO) ? row("视频", videoText) : "",
+                statsShown(PlaybackStatsSetting.Group.AUDIO) ? row("音频", audioText) : "",
+                statsShown(PlaybackStatsSetting.Group.NETWORK) ? row("网络", network) : "",
+                statsShown(PlaybackStatsSetting.Group.NETWORK_PROTECTION) && player.isExo() && !localSource ? row("动态网络保护", strategy) : "",
+                statsShown(PlaybackStatsSetting.Group.MPV_RENDER) && !TextUtils.isEmpty(renderDiagnostics) ? row("MPV渲染", renderDiagnostics) : "",
+                statsShown(PlaybackStatsSetting.Group.MPV_RUNTIME) && !TextUtils.isEmpty(runtimeDiagnostics) ? row("MPV运行", runtimeDiagnostics) : "",
+                statsShown(PlaybackStatsSetting.Group.GPU) && !TextUtils.isEmpty(gpu) ? row("GPU", gpu) : "",
+                statsShown(PlaybackStatsSetting.Group.CPU) && !TextUtils.isEmpty(cpu) ? row("CPU", cpu) : "",
+                statsShown(PlaybackStatsSetting.Group.MEMORY) && !TextUtils.isEmpty(memory) ? row("内存", memory) : "",
+                statsShown(PlaybackStatsSetting.Group.FRAME_TIMING) && !TextUtils.isEmpty(frameTiming) ? row("帧调度", frameTiming) : "",
+                statsShown(PlaybackStatsSetting.Group.PLAYBACK) ? row("播放", playback) : "",
+                statsShown(PlaybackStatsSetting.Group.CONFIG) ? row("配置", playerText) : "",
+                statsShown(PlaybackStatsSetting.Group.STARTUP) && !TextUtils.isEmpty(startup) ? row("起播", startup) : "",
+                statsShown(PlaybackStatsSetting.Group.CONCLUSION) ? row("结论", getDiagnosis(player, snapshot, video, videoTrack, audioTrack, audioDetails, localSource)) : "");
         String extra = join("\n",
-                row("设备", getDeviceText()),
-                row("系统", getSystemText()),
-                row("芯片", getChipText()),
-                row("屏幕", getDisplayText()),
-                row("WebView", getWebViewText()),
-                row("网络环境", getNetworkEnvironmentText()));
+                statsShown(PlaybackStatsSetting.Group.DEVICE) ? row("设备", getDeviceText()) : "",
+                statsShown(PlaybackStatsSetting.Group.SYSTEM) ? row("系统", getSystemText()) : "",
+                statsShown(PlaybackStatsSetting.Group.CHIP) ? row("芯片", getChipText()) : "",
+                statsShown(PlaybackStatsSetting.Group.SCREEN) ? row("屏幕", getDisplayText()) : "",
+                statsShown(PlaybackStatsSetting.Group.WEBVIEW) ? row("WebView", getWebViewText()) : "",
+                statsShown(PlaybackStatsSetting.Group.NETWORK_ENV) ? row("网络环境", getNetworkEnvironmentText()) : "");
         return new DiagnosticsText(main, extra);
     }
 
@@ -1209,9 +1215,18 @@ public class PlayerOsdController {
             diagnosticsSamplingPlayer.setGpuLoadDiagnosticsEnabled(false);
         }
         diagnosticsSamplingPlayer = player;
-        player.setGpuLoadDiagnosticsEnabled(true);
-        if (!resourceMonitor.isActive()) resourceMonitor.start();
-        GpuLoadMonitor.process().start();
+        // 只为当前显示的行采样：GPU/CPU/内存都关掉时不启动任何监控。
+        boolean gpu = statsShown(PlaybackStatsSetting.Group.GPU);
+        boolean resources = statsShown(PlaybackStatsSetting.Group.CPU)
+                || statsShown(PlaybackStatsSetting.Group.MEMORY);
+        player.setGpuLoadDiagnosticsEnabled(gpu);
+        if (resources) {
+            if (!resourceMonitor.isActive()) resourceMonitor.start();
+        } else {
+            resourceMonitor.stop();
+        }
+        if (gpu) GpuLoadMonitor.process().start();
+        else GpuLoadMonitor.process().stop();
     }
 
     private void stopDiagnosticsSampling() {
@@ -1780,6 +1795,7 @@ public class PlayerOsdController {
     private record DiagnosticsText(String main, String extra) {
 
         String all() {
+            if (TextUtils.isEmpty(main)) return extra;
             return TextUtils.isEmpty(extra) ? main : main + "\n" + extra;
         }
     }
