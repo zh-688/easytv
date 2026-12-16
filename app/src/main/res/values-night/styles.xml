@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ToolbarPopupTheme" parent="ThemeOverlay.Material3.Dark">
+        <item name="android:popupBackground">@drawable/shape_toolbar_popup</item>
+        <item name="android:textColorPrimary">@color/dialog_dark_text</item>
+        <item name="android:textColorSecondary">@color/dialog_dark_text_secondary</item>
+        <item name="android:colorControlNormal">@color/dialog_dark_accent</item>
+        <item name="colorControlNormal">@color/dialog_dark_accent</item>
+        <item name="colorPrimary">@color/dialog_dark_accent</item>
+        <item name="colorSurface">@color/dialog_dark_panel_solid</item>
+        <item name="colorOnSurface">@color/dialog_dark_text</item>
+        <item name="colorOnSurfaceVariant">@color/dialog_dark_text_secondary</item>
+        <item name="android:selectableItemBackground">@drawable/selector_toolbar_popup_item</item>
+        <item name="listPreferredItemHeightSmall">50dp</item>
+        <item name="listPreferredItemPaddingLeft">14dp</item>
+        <item name="listPreferredItemPaddingRight">18dp</item>
+        <item name="popupMenuStyle">@style/ToolbarPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/ToolbarPopupMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/ToolbarPopupTextAppearance</item>
+        <item name="textAppearanceSmallPopupMenu">@style/ToolbarPopupTextAppearance</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/ToolbarPopupTextAppearance</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/ToolbarPopupTextAppearance</item>
+    </style>
+</resources>
