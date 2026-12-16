@@ -26,7 +26,7 @@ import com.fongmi.android.tv.ui.activity.TmdbDetailActivity;
 import com.fongmi.android.tv.ui.activity.TmdbPersonActivity;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.ui.activity.WebThemeDetailActivity;
-import com.fongmi.android.tv.ui.dialog.AiRecommendationInfoDialog;
+import com.fongmi.android.tv.ui.dialog.RecommendationInfoDialog;
 
 import com.fongmi.android.tv.ui.dialog.WebThemeImageViewer;
 import com.fongmi.android.tv.ui.helper.TmdbNavigation;
@@ -376,7 +376,7 @@ final class WebHomeThemeBridge {
         WebThemeDetailActionSession.Recommendation recommendation = context.detailActionSession
                 .resolveRecommendation(ref);
         if (recommendation == null) throw new IllegalArgumentException("Unknown recommendation reference");
-        postIfActive(active, () -> AiRecommendationInfoDialog.show(activity, recommendation.item(),
+        postIfActive(active, () -> RecommendationInfoDialog.show(activity, recommendation.item(),
                 recommendation.source(), ignored -> {
                     if (!active.getAsBoolean()) return;
                     context.detailActionSession.markNotInterested(ref);

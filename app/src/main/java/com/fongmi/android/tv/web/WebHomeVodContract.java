@@ -285,7 +285,6 @@ public final class WebHomeVodContract {
         capabilities.addProperty("hasRecommendations", recommendations.size() > 0);
         capabilities.addProperty("hasPersonalTmdbRecommendations", hasGroup(recommendationGroups, "personal.tmdb"));
         capabilities.addProperty("hasPersonalDoubanRecommendations", hasGroup(recommendationGroups, "personal.douban"));
-        capabilities.addProperty("hasPersonalAiRecommendations", hasGroup(recommendationGroups, "personal.ai"));
         capabilities.addProperty("hasExternalLinks", externalLinks.size() > 0);
         capabilities.addProperty("hasEpisodeMetadata", hasEpisodeMetadata);
         capabilities.addProperty("tmdbEnriched", !safeMetadata.isEmpty());
@@ -418,8 +417,6 @@ public final class WebHomeVodContract {
                 metadata.getPersonalTmdbRecommendations(), budget, actions, issueReferences);
         addRecommendationGroup(groups, "personal.douban", "豆瓣个性推荐", "douban",
                 metadata.getPersonalDoubanRecommendations(), budget, actions, issueReferences);
-        addRecommendationGroup(groups, "personal.ai", "AI 为你推荐", "ai",
-                metadata.getPersonalAiRecommendations(), budget, actions, issueReferences);
         return groups;
     }
 

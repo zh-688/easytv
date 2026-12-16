@@ -11,7 +11,7 @@ import java.util.List;
 public final class WebThemeDetailMetadata {
 
     public static final WebThemeDetailMetadata EMPTY = new WebThemeDetailMetadata(
-            null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+            null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 
     private final TmdbItem item;
     private final JsonObject detail;
@@ -21,12 +21,10 @@ public final class WebThemeDetailMetadata {
     private final List<TmdbItem> recommendations;
     private final List<TmdbItem> personalTmdbRecommendations;
     private final List<TmdbItem> personalDoubanRecommendations;
-    private final List<TmdbItem> personalAiRecommendations;
 
     private WebThemeDetailMetadata(TmdbItem item, JsonObject detail, List<TmdbPerson> cast,
             List<TmdbPerson> crew, List<String> gallery, List<TmdbItem> recommendations,
-            List<TmdbItem> personalTmdbRecommendations, List<TmdbItem> personalDoubanRecommendations,
-            List<TmdbItem> personalAiRecommendations) {
+            List<TmdbItem> personalTmdbRecommendations, List<TmdbItem> personalDoubanRecommendations) {
         this.item = item;
         this.detail = detail == null ? null : detail.deepCopy();
         this.cast = copy(cast);
@@ -35,25 +33,23 @@ public final class WebThemeDetailMetadata {
         this.recommendations = copy(recommendations);
         this.personalTmdbRecommendations = copy(personalTmdbRecommendations);
         this.personalDoubanRecommendations = copy(personalDoubanRecommendations);
-        this.personalAiRecommendations = copy(personalAiRecommendations);
     }
 
     public static WebThemeDetailMetadata fromTmdb(TmdbItem item, JsonObject detail, List<TmdbPerson> cast,
             List<TmdbPerson> crew, List<String> gallery, List<TmdbItem> recommendations) {
-        return fromTmdb(item, detail, cast, crew, gallery, recommendations, List.of(), List.of(), List.of());
+        return fromTmdb(item, detail, cast, crew, gallery, recommendations, List.of(), List.of());
     }
 
     public static WebThemeDetailMetadata fromTmdb(TmdbItem item, JsonObject detail, List<TmdbPerson> cast,
             List<TmdbPerson> crew, List<String> gallery, List<TmdbItem> recommendations,
-            List<TmdbItem> personalTmdbRecommendations, List<TmdbItem> personalDoubanRecommendations,
-            List<TmdbItem> personalAiRecommendations) {
+            List<TmdbItem> personalTmdbRecommendations, List<TmdbItem> personalDoubanRecommendations) {
         if (item == null && detail == null && empty(cast) && empty(crew) && empty(gallery)
                 && empty(recommendations) && empty(personalTmdbRecommendations)
-                && empty(personalDoubanRecommendations) && empty(personalAiRecommendations)) {
+                && empty(personalDoubanRecommendations)) {
             return EMPTY;
         }
         return new WebThemeDetailMetadata(item, detail, cast, crew, gallery, recommendations,
-                personalTmdbRecommendations, personalDoubanRecommendations, personalAiRecommendations);
+                personalTmdbRecommendations, personalDoubanRecommendations);
     }
 
     TmdbItem getItem() {
@@ -88,14 +84,11 @@ public final class WebThemeDetailMetadata {
         return personalDoubanRecommendations;
     }
 
-    List<TmdbItem> getPersonalAiRecommendations() {
-        return personalAiRecommendations;
-    }
 
     boolean isEmpty() {
         return this == EMPTY || (item == null && detail == null && cast.isEmpty() && crew.isEmpty()
                 && gallery.isEmpty() && recommendations.isEmpty() && personalTmdbRecommendations.isEmpty()
-                && personalDoubanRecommendations.isEmpty() && personalAiRecommendations.isEmpty());
+                && personalDoubanRecommendations.isEmpty());
     }
 
     private static boolean empty(List<?> values) {
