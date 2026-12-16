@@ -341,7 +341,7 @@
     <!-- Toolbar overflow popup, matched to the dialog design system.
          dialog_dark_* colors are mode-aware (values / values-night), so the
          card is light lavender in light mode and deep plum in dark mode. -->
-    <style name="ToolbarPopupTheme" parent="ThemeOverlay.Material3.DayNight">
+    <style name="ToolbarPopupTheme" parent="ThemeOverlay.Material3.Light">
         <item name="android:popupBackground">@drawable/shape_toolbar_popup</item>
         <item name="android:textColorPrimary">@color/dialog_dark_text</item>
         <item name="android:textColorSecondary">@color/dialog_dark_text_secondary</item>
