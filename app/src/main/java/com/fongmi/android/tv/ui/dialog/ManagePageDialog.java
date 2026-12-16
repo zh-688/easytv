@@ -18,6 +18,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogManagePageBatteryBinding;
 import com.fongmi.android.tv.databinding.DialogManagePageBinding;
 import com.fongmi.android.tv.server.ManageService;
+import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -46,7 +47,9 @@ public final class ManagePageDialog {
         SpiderDebug.log("server", "manage page ready url=%s lan=%s", localUrl, lanUrl);
 
         DialogManagePageBinding binding = DialogManagePageBinding.inflate(LayoutInflater.from(activity));
-        binding.message.setText(activity.getString(R.string.manage_page_dialog_message, lanUrl, localUrl));
+        String message = activity.getString(R.string.manage_page_dialog_message, lanUrl, localUrl);
+        if (!Server.get().isLanBound()) message += "\n\n" + activity.getString(R.string.server_lan_disabled_hint);
+        binding.message.setText(message);
         setScrollHeight(activity, binding.contentScroll, 0.34f, 300);
 
         Dialog dialog = LightDialog.create(activity, null, binding.getRoot(), 0.68f, 0.92f, 640);

@@ -7,12 +7,10 @@ import android.text.TextUtils;
 import android.util.Xml;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.gitcloud.secure.GitCloudTokenStore;
 import com.github.catvod.utils.Prefers;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Path;
-import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -306,8 +304,7 @@ public class LoginStateSync {
 
     public static Archive createArchive() throws IOException {
         List<Entry> entries = selectedEntries();
-        JsonObject gitCloudTokens = GitCloudTokenStore.exportTokens();
-        if (entries.isEmpty() && gitCloudTokens.size() == 0) {
+        if (entries.isEmpty()) {
             SpiderDebug.log("sync", "archive login state skipped reason=no-selected-paths");
             return null;
         }
@@ -331,16 +328,6 @@ public class LoginStateSync {
                 zos.closeEntry();
                 count++;
                 size += written;
-            }
-            if (gitCloudTokens.size() > 0) {
-                byte[] data = App.gson().toJson(gitCloudTokens).getBytes(StandardCharsets.UTF_8);
-                ZipEntry zipEntry = new ZipEntry(GIT_CLOUD_TOKENS_ENTRY);
-                zipEntry.setTime(System.currentTimeMillis());
-                zos.putNextEntry(zipEntry);
-                zos.write(data);
-                zos.closeEntry();
-                count++;
-                size += data.length;
             }
         } catch (Throwable e) {
             Path.clear(archive);
@@ -368,9 +355,8 @@ public class LoginStateSync {
                     zis.closeEntry();
                     continue;
                 }
+                // Legacy archives may carry git-cloud tokens; gitcloud is gone, drop the entry.
                 if (GIT_CLOUD_TOKENS_ENTRY.equals(path)) {
-                    int restored = restoreGitCloudTokens(readEntry(zis, buffer));
-                    if (restored > 0) count++;
                     zis.closeEntry();
                     continue;
                 }
@@ -401,16 +387,6 @@ public class LoginStateSync {
         }
         SpiderDebug.log("sync", "restore login state count=%d file=%s", count, archive.getAbsolutePath());
         return count;
-    }
-
-    private static int restoreGitCloudTokens(byte[] data) throws IOException {
-        if (data == null || data.length == 0) return 0;
-        try {
-            JsonObject object = App.gson().fromJson(new String(data, StandardCharsets.UTF_8), JsonObject.class);
-            return GitCloudTokenStore.importTokens(object);
-        } catch (Throwable e) {
-            throw new IOException("Git cloud token restore failed", e);
-        }
     }
 
     private static List<Entry> selectedEntries() {

@@ -22,7 +22,6 @@ public final class MediaTitleRequest {
     private int tmdbId;
     private int tmdbSeasonNumber;
     private List<MediaTitleLearningExample> learningExamples;
-    private boolean allowAi;
 
     private MediaTitleRequest(Builder builder) {
         this.siteKey = clean(builder.siteKey);
@@ -39,7 +38,6 @@ public final class MediaTitleRequest {
         this.tmdbId = builder.tmdbId;
         this.tmdbSeasonNumber = builder.tmdbSeasonNumber;
         this.learningExamples = new ArrayList<>(builder.learningExamples);
-        this.allowAi = builder.allowAi;
     }
 
     public static Builder builder() {
@@ -83,8 +81,7 @@ public final class MediaTitleRequest {
     }
 
     /**
-     * Returns only the final directory component.  Title recognition must not
-     * send a complete local path or URL to an AI provider.
+     * Returns only the final directory component.  Only the final component is kept, never a complete local path or URL.
      */
     public String getFolderName() {
         return folderName;
@@ -109,9 +106,6 @@ public final class MediaTitleRequest {
         return Collections.unmodifiableList(learningExamples);
     }
 
-    public boolean isAllowAi() {
-        return allowAi;
-    }
 
     private static String clean(String value) {
         return value == null ? "" : value.trim();
@@ -133,7 +127,6 @@ public final class MediaTitleRequest {
         private int tmdbId;
         private int tmdbSeasonNumber;
         private final List<MediaTitleLearningExample> learningExamples = new ArrayList<>();
-        private boolean allowAi;
 
         public Builder siteKey(String siteKey) {
             this.siteKey = siteKey;
@@ -207,10 +200,6 @@ public final class MediaTitleRequest {
             return this;
         }
 
-        public Builder allowAi(boolean allowAi) {
-            this.allowAi = allowAi;
-            return this;
-        }
 
         public MediaTitleRequest build() {
             return new MediaTitleRequest(this);

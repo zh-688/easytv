@@ -14,7 +14,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.media3.common.C;
@@ -27,7 +26,6 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.bean.AiConfig;
 import com.fongmi.android.tv.bean.Sub;
 import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.databinding.DialogTrackTvBinding;
@@ -36,43 +34,26 @@ import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.playstate.PlayerHelper;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.exo.TrackUtil;
-import com.fongmi.android.tv.service.AiSubtitleTranslationService;
-import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.subtitle.model.SubtitleAsset;
-import com.fongmi.android.tv.subtitle.translate.SubtitleTranslationRequest;
-import com.fongmi.android.tv.subtitle.translate.SubtitleTranslationResult;
 import com.fongmi.android.tv.ui.adapter.TrackAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.helper.FileChooser;
-import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
-import java.io.File;
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.StringJoiner;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class TrackDialog extends BaseBottomSheetDialog implements TrackAdapter.OnClickListener {
-
-    private static WeakReference<TrackDialog> activeAiDialog = new WeakReference<>(null);
 
     private final TrackNameProvider provider;
     private final TrackAdapter adapter;
     private ViewBinding binding;
     private android.view.ViewGroup root;
-    private androidx.appcompat.widget.AppCompatImageView ai;
-    private androidx.appcompat.widget.AppCompatImageView aiRegenerate;
-    private com.google.android.material.textview.MaterialTextView aiStatus;
     private androidx.appcompat.widget.AppCompatImageView choose;
     private androidx.appcompat.widget.AppCompatImageView offset;
     private com.fongmi.android.tv.ui.custom.CustomRecyclerView recycler;
@@ -82,8 +63,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     private com.google.android.material.textview.MaterialTextView title;
     private PlayerManager player;
     private Runnable searchAction;
-    private boolean aiTranslating;
-    private long aiStartedAt;
     private boolean secondarySubtitle;
     private int type;
 
@@ -133,13 +112,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         return !secondarySubtitle && type == C.TRACK_TYPE_TEXT && searchAction != null;
     }
 
-    private boolean hasAi() {
-        return !secondarySubtitle && type == C.TRACK_TYPE_TEXT && player.isVod();
-    }
 
-    private boolean hasAiRegenerate() {
-        return hasAi() && isAiTranslatedSubtitle(player.getSelectedSubtitleSub());
-    }
 
     private boolean hasSecondarySubtitle() {
         return type == C.TRACK_TYPE_TEXT && player.supportsSecondarySubtitle() && player.haveTrack(type);
@@ -149,10 +122,10 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         if (DeviceModePolicy.current().isTv()) {
             DialogTrackTvBinding tv = DialogTrackTvBinding.inflate(inflater, container, false);
-            ai = tv.ai; aiRegenerate = tv.aiRegenerate; aiStatus = tv.aiStatus; choose = tv.choose; offset = tv.offset; recycler = tv.recycler; search = tv.search; secondary = tv.secondary; subtitle = tv.subtitle; title = tv.title; root = tv.getRoot(); return binding = tv;
+            choose = tv.choose; offset = tv.offset; recycler = tv.recycler; search = tv.search; secondary = tv.secondary; subtitle = tv.subtitle; title = tv.title; root = tv.getRoot(); return binding = tv;
         }
         DialogTrackPhoneBinding phone = DialogTrackPhoneBinding.inflate(inflater, container, false);
-        ai = phone.ai; aiRegenerate = phone.aiRegenerate; aiStatus = phone.aiStatus; choose = phone.choose; offset = phone.offset; recycler = phone.recycler; search = phone.search; secondary = phone.secondary; subtitle = phone.subtitle; title = phone.title; root = phone.getRoot(); return binding = phone;
+        choose = phone.choose; offset = phone.offset; recycler = phone.recycler; search = phone.search; secondary = phone.secondary; subtitle = phone.subtitle; title = phone.title; root = phone.getRoot(); return binding = phone;
     }
 
     @Override
@@ -194,8 +167,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.offset.setOnClickListener(this::onOffset);
         this.choose.setOnClickListener(this::onChoose);
         this.search.setOnClickListener(this::onSearch);
-        this.ai.setOnClickListener(this::onAiTranslate);
-        this.aiRegenerate.setOnClickListener(this::onAiRegenerate);
         this.subtitle.setOnClickListener(this::onSubtitle);
     }
 
@@ -210,14 +181,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.offset.setVisibility(hasText() || hasAudio() ? View.VISIBLE : View.GONE);
         this.choose.setVisibility(hasChoose() ? View.VISIBLE : View.GONE);
         this.search.setVisibility(hasSearch() ? View.VISIBLE : View.GONE);
-        this.ai.setVisibility(hasAi() ? View.VISIBLE : View.GONE);
-        this.aiRegenerate.setVisibility(hasAiRegenerate() ? View.VISIBLE : View.GONE);
-        this.aiStatus.setVisibility(View.GONE);
         this.subtitle.setVisibility(hasText() ? View.VISIBLE : View.GONE);
-        if (type == C.TRACK_TYPE_TEXT) {
-            activeAiDialog = new WeakReference<>(this);
-            restoreAiState();
-        }
     }
 
     private String getTitle() {
@@ -232,7 +196,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     @Override
     public void onDestroyView() {
-        if (activeAiDialog.get() == this) activeAiDialog.clear();
         super.onDestroyView();
         binding = null;
     }
@@ -252,209 +215,25 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         App.post(searchAction::run, 100);
     }
 
-    private void onAiTranslate(View view) {
-        startAiTranslation(true);
-    }
 
-    private void onAiRegenerate(View view) {
-        startAiTranslation(false);
-    }
 
-    private void startAiTranslation(boolean useCache) {
-        String playbackKey = player.getKey();
-        AiTaskState state = AiTaskState.get(playbackKey);
-        if (aiTranslating || state != null && state.isTranslating()) {
-            applyAiState(state);
-            return;
-        }
-        AiConfig config = AiConfig.objectFrom(Setting.getAiConfig());
-        if (!config.isReady()) {
-            showAiMessage(R.string.subtitle_ai_config_required);
-            return;
-        }
-        Sub sub = sourceSubtitleForAi(useCache);
-        if (sub == null) {
-            showAiMessage(R.string.subtitle_ai_no_selected_subtitle);
-            return;
-        }
-        SubtitleAsset sourceAsset = subtitleAssetFrom(sub);
-        if (sourceAsset == null) {
-            showAiMessage(R.string.subtitle_ai_local_srt_required);
-            return;
-        }
-        if (!isLocalSrt(sourceAsset)) {
-            showAiMessage(R.string.subtitle_ai_unsupported_format);
-            return;
-        }
-        SubtitleTranslationRequest request = SubtitleTranslationRequest.builder()
-                .playbackKey(playbackKey)
-                .sourceAsset(sourceAsset)
-                .sourceLanguage(sub.getLang())
-                .targetLanguage("zh-Hans")
-                .mode(SubtitleTranslationRequest.MODE_TRANSLATED)
-                .trigger(SubtitleTranslationRequest.TRIGGER_CURRENT_SUBTITLE)
-                .useCache(useCache)
-                .build();
-        aiStartedAt = System.currentTimeMillis();
-        AiTaskState.start(playbackKey, ResUtil.getString(useCache ? R.string.subtitle_ai_preparing : R.string.subtitle_ai_regenerating), aiStartedAt);
-        applyAiState(AiTaskState.get(playbackKey));
-        Task.execute(() -> {
-            SubtitleTranslationResult result = new AiSubtitleTranslationService(config).translate(request, progressListener(playbackKey));
-            App.post(() -> onAiTranslated(playbackKey, result));
-        });
-    }
 
-    private AiSubtitleTranslationService.ProgressListener progressListener(String playbackKey) {
-        return new AiSubtitleTranslationService.ProgressListener() {
-            @Override
-            public void onStarted(int cueCount, int chunkCount) {
-                App.post(() -> showAiProgress(playbackKey, 0, chunkCount));
-            }
 
-            @Override
-            public void onChunkTranslated(int completedChunks, int totalChunks) {
-                App.post(() -> showAiProgress(playbackKey, completedChunks, totalChunks));
-            }
 
-            @Override
-            public void onCacheHit(int cueCount) {
-                App.post(() -> updateAiState(playbackKey, ResUtil.getString(R.string.subtitle_ai_cache_hit)));
-            }
-        };
-    }
 
-    private void onAiTranslated(String playbackKey, SubtitleTranslationResult result) {
-        if (player == null || player.isReleased()) {
-            finishAiState(playbackKey, ResUtil.getString(R.string.subtitle_ai_apply_failed), false);
-            return;
-        }
-        if (!TextUtils.equals(playbackKey, player.getKey())) {
-            finishAiState(playbackKey, ResUtil.getString(R.string.subtitle_ai_stale_result), false);
-            return;
-        }
-        if (result != null && isAiSuccess(result) && applyTranslatedAsset(result.getTranslatedAsset())) {
-            String message = ResUtil.getString(R.string.subtitle_ai_applied, result.getTranslatedAsset().getDisplayName());
-            finishAiState(playbackKey, message, true);
-            return;
-        }
-        if (result != null && isAiSuccess(result)) {
-            finishAiState(playbackKey, ResUtil.getString(R.string.subtitle_ai_apply_failed), true);
-            return;
-        }
-        String reason = result == null ? "" : result.getReason();
-        if ("ai_config_required".equals(reason)) finishAiState(playbackKey, ResUtil.getString(R.string.subtitle_ai_config_required), true);
-        else if ("unsupported_format".equals(reason)) finishAiState(playbackKey, ResUtil.getString(R.string.subtitle_ai_unsupported_format), true);
-        else finishAiState(playbackKey, ResUtil.getString(R.string.subtitle_ai_failed, readableAiReason(reason)), true);
-    }
 
-    private boolean applyTranslatedAsset(SubtitleAsset asset) {
-        if (asset == null) return false;
-        String path = TextUtils.isEmpty(asset.getLocalPath()) ? asset.getUri() : asset.getLocalPath();
-        if (TextUtils.isEmpty(path)) return false;
-        String name = TextUtils.isEmpty(asset.getDisplayName()) ? new File(path).getName() : asset.getDisplayName();
-        Sub sub = Sub.create(name, path, asset.getLanguage(), asset.getMimeType());
-        player.setSub(sub);
-        showAppliedSubtitleTrack(sub);
-        return true;
-    }
 
-    private void showAppliedSubtitleTrack(Sub sub) {
-        if (!isUiAlive() || type != C.TRACK_TYPE_TEXT) return;
-        Track item = selectedSubtitleFallbackTrack(sub, type);
-        if (item == null) return;
-        adapter.prependSelected(item);
-        this.recycler.setVisibility(View.VISIBLE);
-        this.recycler.scrollToPosition(0);
-        this.aiRegenerate.setVisibility(View.VISIBLE);
-    }
 
-    private void showAiProgress(String playbackKey, int completedChunks, int totalChunks) {
-        String message;
-        if (totalChunks <= 0) {
-            message = ResUtil.getString(R.string.subtitle_ai_translating);
-            updateAiState(playbackKey, message);
-            return;
-        }
-        if (completedChunks > 0 && completedChunks < totalChunks) {
-            long elapsed = Math.max(0L, System.currentTimeMillis() - AiTaskState.startedAt(playbackKey, aiStartedAt));
-            long remaining = elapsed * (totalChunks - completedChunks) / Math.max(1, completedChunks);
-            message = ResUtil.getString(R.string.subtitle_ai_progress_eta, completedChunks, totalChunks, formatDuration(remaining));
-        } else {
-            message = ResUtil.getString(R.string.subtitle_ai_progress, completedChunks, totalChunks);
-        }
-        updateAiState(playbackKey, message);
-    }
 
-    private void showAiMessage(@StringRes int resId) {
-        showAiMessage(ResUtil.getString(resId));
-    }
 
-    private void showAiMessage(String message) {
-        showAiStatus(message);
-        Notify.show(message);
-    }
 
-    private void showAiStatus(@StringRes int resId) {
-        showAiStatus(ResUtil.getString(resId));
-    }
 
-    private void showAiStatus(String message) {
-        if (!isUiAlive()) return;
-        this.aiStatus.setText(message);
-        this.aiStatus.setVisibility(TextUtils.isEmpty(message) ? View.GONE : View.VISIBLE);
-    }
 
-    private void restoreAiState() {
-        if (player == null) return;
-        applyAiState(AiTaskState.get(player.getKey()));
-    }
 
-    private void applyAiState(AiTaskState state) {
-        if (state == null) {
-            setAiTranslating(false);
-            showAiStatus("");
-            return;
-        }
-        aiStartedAt = state.getStartedAt();
-        setAiTranslating(state.isTranslating());
-        showAiStatus(state.getMessage());
-    }
 
-    private void updateAiState(String playbackKey, String message) {
-        AiTaskState.update(playbackKey, message);
-        notifyAiStateChanged(playbackKey);
-    }
 
-    private void finishAiState(String playbackKey, String message, boolean notify) {
-        AiTaskState.finish(playbackKey, message);
-        notifyAiStateChanged(playbackKey);
-        if (notify) Notify.show(message);
-    }
 
-    private void onAiStateChanged(String playbackKey) {
-        if (type != C.TRACK_TYPE_TEXT) return;
-        if (player == null || !TextUtils.equals(playbackKey, player.getKey())) return;
-        applyAiState(AiTaskState.get(playbackKey));
-    }
 
-    private static void notifyAiStateChanged(String playbackKey) {
-        TrackDialog dialog = activeAiDialog.get();
-        if (dialog != null) dialog.onAiStateChanged(playbackKey);
-    }
-
-    private void setAiTranslating(boolean translating) {
-        aiTranslating = translating;
-        if (!isUiAlive()) return;
-        this.ai.setEnabled(!translating);
-        this.ai.setAlpha(translating ? 0.5f : 1f);
-        this.aiRegenerate.setEnabled(!translating);
-        this.aiRegenerate.setAlpha(translating ? 0.5f : 1f);
-    }
-
-    private boolean isUiAlive() {
-        FragmentActivity activity = getActivity();
-        return binding != null && activity != null && !activity.isFinishing() && !activity.isDestroyed();
-    }
 
     private void onSubtitle(View view) {
         Listener listener = (Listener) requireActivity();
@@ -543,16 +322,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         items.add(0, item);
     }
 
-    static SubtitleAsset subtitleAssetFrom(Sub sub) {
-        if (sub == null) return null;
-        String path = localSubtitlePath(sub.getUrl());
-        if (TextUtils.isEmpty(path)) return null;
-        File file = new File(path);
-        if (!file.isFile()) return null;
-        String name = TextUtils.isEmpty(sub.getName()) ? file.getName() : sub.getName();
-        String format = TextUtils.isEmpty(sub.getFormat()) ? PlayerHelper.getSubtitleMimeType(name) : sub.getFormat();
-        return new SubtitleAsset(path, path, name, sub.getLang(), format, sub.getFlag(), false, 0L);
-    }
 
     static Track selectedSubtitleFallbackTrack(Sub sub, int type) {
         if (sub == null || TextUtils.isEmpty(sub.getUrl())) return null;
@@ -577,141 +346,16 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         return slash >= 0 && slash + 1 < url.length() ? url.substring(slash + 1) : url;
     }
 
-    static boolean isLocalSrt(SubtitleAsset asset) {
-        if (asset == null) return false;
-        String path = asset.getLocalPath().toLowerCase();
-        String mime = asset.getMimeType().toLowerCase();
-        return path.endsWith(".srt") || mime.contains("subrip");
-    }
 
-    private static String localSubtitlePath(String url) {
-        if (TextUtils.isEmpty(url)) return "";
-        String value = url.trim();
-        if (value.startsWith("file://")) return value.substring("file://".length());
-        if (value.contains("://")) return "";
-        return value;
-    }
 
-    private Sub sourceSubtitleForAi(boolean useCache) {
-        Sub selected = player.getSelectedSubtitleSub();
-        return useCache ? selected : originalSubtitleForRegenerate(selected, player.getSubtitleSubs());
-    }
 
-    static Sub originalSubtitleForRegenerate(Sub selected, List<Sub> subtitles) {
-        if (!isAiTranslatedSubtitle(selected)) return selected;
-        String sourceStem = aiSourceStem(selected);
-        Sub firstLocalSrt = null;
-        if (subtitles != null) {
-            for (Sub sub : subtitles) {
-                if (sub == null || isAiTranslatedSubtitle(sub)) continue;
-                SubtitleAsset asset = subtitleAssetFrom(sub);
-                if (asset == null || !isLocalSrt(asset)) continue;
-                if (firstLocalSrt == null) firstLocalSrt = sub;
-                if (!TextUtils.isEmpty(sourceStem) && TextUtils.equals(sourceStem, subtitleStem(sub))) return sub;
-            }
-        }
-        return firstLocalSrt;
-    }
 
-    static boolean isAiTranslatedSubtitle(Sub sub) {
-        if (sub == null) return false;
-        String path = localSubtitlePath(sub.getUrl()).replace('\\', '/').toLowerCase(Locale.ROOT);
-        String name = subtitleName(sub).toLowerCase(Locale.ROOT);
-        return path.contains("/subtitle_translation/") || name.endsWith(".zh-hans.srt");
-    }
 
-    private static String aiSourceStem(Sub sub) {
-        String name = subtitleName(sub);
-        String lower = name.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".zh-hans.srt")) return name.substring(0, name.length() - ".zh-Hans.srt".length());
-        return "";
-    }
 
-    private static String subtitleStem(Sub sub) {
-        String name = subtitleName(sub);
-        int dot = name.lastIndexOf('.');
-        return dot > 0 ? name.substring(0, dot) : name;
-    }
 
-    private static String subtitleName(Sub sub) {
-        if (sub == null) return "";
-        if (!TextUtils.isEmpty(sub.getName())) return sub.getName();
-        return subtitleNameFromUrl(sub.getUrl());
-    }
 
-    private static boolean isAiSuccess(SubtitleTranslationResult result) {
-        return result.getTranslatedAsset() != null && (result.getStatus() == SubtitleTranslationResult.Status.TRANSLATED || result.getStatus() == SubtitleTranslationResult.Status.CACHE_HIT);
-    }
 
-    private static String readableAiReason(String reason) {
-        return TextUtils.isEmpty(reason) ? ResUtil.getString(R.string.subtitle_ai_unknown_reason) : reason;
-    }
 
-    private static String formatDuration(long millis) {
-        long seconds = Math.max(1L, Math.round(millis / 1000.0));
-        if (seconds < 60) return seconds + "s";
-        return Math.max(1L, Math.round(seconds / 60.0)) + "m";
-    }
-
-    static final class AiTaskState {
-
-        private static final Map<String, AiTaskState> STATES = new ConcurrentHashMap<>();
-
-        private final boolean translating;
-        private final long startedAt;
-        private final String message;
-
-        private AiTaskState(boolean translating, long startedAt, String message) {
-            this.translating = translating;
-            this.startedAt = startedAt;
-            this.message = message == null ? "" : message;
-        }
-
-        static void start(String playbackKey, String message, long startedAt) {
-            if (TextUtils.isEmpty(playbackKey)) return;
-            STATES.put(playbackKey, new AiTaskState(true, startedAt, message));
-        }
-
-        static void update(String playbackKey, String message) {
-            if (TextUtils.isEmpty(playbackKey)) return;
-            AiTaskState current = STATES.get(playbackKey);
-            if (current != null && !current.translating) return;
-            long startedAt = current == null ? System.currentTimeMillis() : current.startedAt;
-            STATES.put(playbackKey, new AiTaskState(true, startedAt, message));
-        }
-
-        static void finish(String playbackKey, String message) {
-            if (TextUtils.isEmpty(playbackKey)) return;
-            AiTaskState current = STATES.get(playbackKey);
-            long startedAt = current == null ? System.currentTimeMillis() : current.startedAt;
-            STATES.put(playbackKey, new AiTaskState(false, startedAt, message));
-        }
-
-        static AiTaskState get(String playbackKey) {
-            return TextUtils.isEmpty(playbackKey) ? null : STATES.get(playbackKey);
-        }
-
-        static long startedAt(String playbackKey, long fallback) {
-            AiTaskState state = get(playbackKey);
-            return state == null ? fallback : state.startedAt;
-        }
-
-        static void clearForTest() {
-            STATES.clear();
-        }
-
-        boolean isTranslating() {
-            return translating;
-        }
-
-        long getStartedAt() {
-            return startedAt;
-        }
-
-        String getMessage() {
-            return message;
-        }
-    }
 
     @Override
     public void onItemClick(Track item) {

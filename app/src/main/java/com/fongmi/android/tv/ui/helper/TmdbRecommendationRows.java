@@ -28,9 +28,6 @@ public final class TmdbRecommendationRows {
         return personalRecommendations(personalDouban);
     }
 
-    public static List<TmdbItem> personalAi(List<TmdbItem> personalAi, List<TmdbItem> related, List<TmdbItem> personalTmdb, List<TmdbItem> personalDouban) {
-        return personalRecommendations(personalAi);
-    }
 
     public static boolean sameDisplayList(List<TmdbItem> first, List<TmdbItem> second) {
         int firstSize = first == null ? 0 : first.size();

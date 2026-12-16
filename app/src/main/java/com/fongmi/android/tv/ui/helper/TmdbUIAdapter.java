@@ -23,7 +23,6 @@ import com.fongmi.android.tv.bean.TmdbPerson;
 import com.fongmi.android.tv.bean.TmdbSourcePayload;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.service.AiRecommendationService;
 import com.fongmi.android.tv.service.PersonalRecommendationService;
 import com.fongmi.android.tv.service.TmdbService;
 import com.fongmi.android.tv.core.setting.SettingSource;
@@ -100,10 +99,8 @@ public class TmdbUIAdapter {
     private List<TmdbVideo> relatedVideos;
     private List<TmdbItem> personalTmdbRecommendations;
     private List<TmdbItem> personalDoubanRecommendations;
-    private List<TmdbItem> personalAiRecommendations;
     private PersonalRecommendationService.RecommendationPage personalTmdbPage;
     private PersonalRecommendationService.RecommendationPage personalDoubanPage;
-    private PersonalRecommendationService.RecommendationPage personalAiPage;
     private Vod vod;
     private Flag activeFlag;
     private volatile int sourceSeasonNumber = -1;
@@ -121,7 +118,6 @@ public class TmdbUIAdapter {
     private boolean personalTmdbLoading;
     private boolean personalDoubanLoading;
     private boolean personalRefreshLoading;
-    private boolean personalAiLoading;
     private boolean relatedVideoLoading;
     private String relatedVideoContextKey = "";
     private boolean loaded;
@@ -143,14 +139,9 @@ public class TmdbUIAdapter {
     private final java.util.EnumSet<RefreshEvent.Type> pendingVodRefreshTypes = java.util.EnumSet.noneOf(RefreshEvent.Type.class);
     private Runnable pendingStartupBackgroundLoads;
     private Runnable pendingStartupEpisodeLoad;
-    private PersonalAiUpdateListener personalAiUpdateListener;
 
     public interface LoadMoreCallback {
         void onLoaded(boolean changed);
-    }
-
-    public interface PersonalAiUpdateListener {
-        void onPersonalAiRecommendationsUpdated();
     }
 
     public TmdbUIAdapter(Activity activity) {
@@ -158,7 +149,7 @@ public class TmdbUIAdapter {
         this.tmdbService = new TmdbService();
         refreshRuntimeConfig();
         this.backgroundTasks = new Task.Scope(Task.recommendationExecutor());
-        // 选集元数据独立线程池：recommendationExecutor 只有 3 条线程，推荐 / 个性化 / AI 推荐
+        // 选集元数据独立线程池：recommendationExecutor 只有 3 条线程，推荐 / 个性化推荐
         // 都挤在里面。原先 1200ms 延迟天然把选集和它们错开了，现在选集不再延迟，必须换到
         // largeExecutor(20)，否则选集会排在推荐后面，反而更慢。
         this.episodeTasks = new Task.Scope(Task.largeExecutor());
@@ -181,9 +172,6 @@ public class TmdbUIAdapter {
         return episodeMetadataLoaded;
     }
 
-    public void setPersonalAiUpdateListener(PersonalAiUpdateListener listener) {
-        this.personalAiUpdateListener = listener;
-    }
 
     public void setActiveFlag(Flag flag) {
         activeFlag = flag;
@@ -357,16 +345,12 @@ public class TmdbUIAdapter {
         removeRecommendationFrom(recommendations, item);
         removeRecommendationFrom(personalTmdbRecommendations, item);
         removeRecommendationFrom(personalDoubanRecommendations, item);
-        removeRecommendationFrom(personalAiRecommendations, item);
     }
 
     public List<TmdbItem> getPersonalDoubanRecommendations() {
         return getPersonalRecommendations(personalDoubanRecommendations);
     }
 
-    public List<TmdbItem> getPersonalAiRecommendations() {
-        return getPersonalRecommendations(personalAiRecommendations);
-    }
 
     private List<TmdbItem> getPersonalRecommendations(List<TmdbItem> personalRecommendations) {
         if (personalRecommendations == null || personalRecommendations.isEmpty()) return new ArrayList<>();
@@ -658,10 +642,8 @@ public class TmdbUIAdapter {
         relatedVideos = new ArrayList<>();
         personalTmdbRecommendations = new ArrayList<>();
         personalDoubanRecommendations = new ArrayList<>();
-        personalAiRecommendations = new ArrayList<>();
         personalTmdbPage = PersonalRecommendationService.RecommendationPage.empty("");
         personalDoubanPage = PersonalRecommendationService.RecommendationPage.empty("");
-        personalAiPage = PersonalRecommendationService.RecommendationPage.empty("");
         activeFlag = activeFlagFor(sourceVod);
         activeFlagKey = flagKey(activeFlag, flagIndex(sourceVod == null ? null : sourceVod.getFlags(), activeFlag));
 
@@ -821,7 +803,7 @@ public class TmdbUIAdapter {
     }
 
     private TmdbItem searchResolvedMatch(String videoName, Vod vod, String searchKeyword) {
-        MediaTitleRequest request = buildTitleRequest(videoName, vod, searchKeyword, false);
+        MediaTitleRequest request = buildTitleRequest(videoName, vod, searchKeyword);
         MediaTitleResolver resolver = new MediaTitleResolver();
         MediaTitleResolution resolution = resolver.resolve(request);
         List<String> attempted = new ArrayList<>();
@@ -842,9 +824,9 @@ public class TmdbUIAdapter {
             TmdbItem item = tmdbMatcher.searchAndMatch(title, vod);
             if (item != null) return item;
         }
-        MediaTitleRequest aiRequest = buildTitleRequest(videoName, vod, searchKeyword, true);
-        MediaTitleResolution fallback = resolver.resolveWithAiFallback(aiRequest);
-        SpiderDebug.log("tmdb", "auto match ai fallback source=%s raw=%s titles=%s", fallback.getSource(), videoName, fallback.queryTitles());
+        
+        MediaTitleResolution fallback = resolver.resolveFallback(request);
+        SpiderDebug.log("tmdb", "auto match fallback source=%s raw=%s titles=%s", fallback.getSource(), videoName, fallback.queryTitles());
         for (String title : fallback.queryTitles()) {
             if (!addAttemptedTmdbQuery(attempted, title)) continue;
             TmdbItem item = tmdbMatcher.searchAndMatch(title, vod);
@@ -853,7 +835,7 @@ public class TmdbUIAdapter {
         return null;
     }
 
-    private MediaTitleRequest buildTitleRequest(String videoName, Vod vod, String searchKeyword, boolean allowAi) {
+    private MediaTitleRequest buildTitleRequest(String videoName, Vod vod, String searchKeyword) {
         return MediaTitleRequest.builder()
                 .siteKey(cacheSiteKey(vod))
                 .vodId(cacheVodId(vod))
@@ -862,7 +844,6 @@ public class TmdbUIAdapter {
                 .searchKeyword(searchKeyword)
                 .vodYear(vod == null ? "" : vod.getYear())
                 .source(MediaTitleLearningExample.SOURCE_TMDB_AUTO)
-                .allowAi(allowAi)
                 .build();
     }
 
@@ -920,10 +901,8 @@ public class TmdbUIAdapter {
         relatedVideos = null;
         personalTmdbRecommendations = null;
         personalDoubanRecommendations = null;
-        personalAiRecommendations = null;
         personalTmdbPage = null;
         personalDoubanPage = null;
-        personalAiPage = null;
         vod = null;
         sourceSeasonNumber = -1;
         seasonResolution = null;
@@ -939,7 +918,6 @@ public class TmdbUIAdapter {
         personalTmdbLoading = false;
         personalDoubanLoading = false;
         personalRefreshLoading = false;
-        personalAiLoading = false;
         relatedVideoLoading = false;
         relatedVideoContextKey = "";
         relatedVideoGeneration++;
@@ -1427,10 +1405,8 @@ public class TmdbUIAdapter {
             PersonalRecommendationService.RecommendationPages personalPages = PersonalRecommendationService.RecommendationPages.empty();
             personalTmdbPage = personalPages.getTmdb();
             personalDoubanPage = personalPages.getDouban();
-            personalAiPage = personalPages.getAi();
             personalTmdbRecommendations = personalTmdbPage.getItems();
             personalDoubanRecommendations = personalDoubanPage.getItems();
-            personalAiRecommendations = personalAiPage.getItems();
             loaded = true;
             episodeMetadataLoaded = vod == null || item == null || !item.isTv();
             if (vod != null) {
@@ -1645,75 +1621,11 @@ public class TmdbUIAdapter {
             });
             service.enrichTmdbPageRatingsAsync(loadedPages.getTmdb(), enriched -> applyPersonalTmdbRatingEnrichment(enriched, generation, vod, item, service));
         });
-        loadPersonalAiRecommendationsAsync(vod, item, generation);
     }
 
-    private void loadPersonalAiRecommendationsAsync(Vod vod, TmdbItem item, int generation) {
-        if (sourceOnly) return;
-        if (vod == null || !Setting.isPersonalRecommendation() || personalAiLoading) return;
-        personalAiLoading = true;
-        backgroundTasks.submit(() -> {
-            long start = System.currentTimeMillis();
-            PersonalRecommendationService service = new PersonalRecommendationService(tmdbService, tmdbConfig);
-            AiRecommendationService.CachedPage cached = service.loadCachedAiPage(vod, item, PersonalRecommendationService.DEFAULT_PAGE_SIZE);
-            if (cached.hasItems()) {
-                SpiderDebug.log("tmdb", "personal ai cache hit exact=%s resolved=%s count=%d title=%s", cached.isExact(), cached.isResolved(), cached.getPage().getItems().size(), item == null ? "" : item.getTitle());
-                applyPersonalAiPage(cached.getPage(), generation, false, false);
-            }
-            PersonalRecommendationService.RecommendationPage page = cached.getPage();
-            String mode = "cache";
-            try {
-                if (!cached.hasItems() || !cached.isExact() || !cached.isResolved()) {
-                    mode = cached.isExact() ? "resolve-cache" : "refresh";
-                    page = cached.isExact()
-                            ? service.resolveCachedAiPage(vod, item, PersonalRecommendationService.DEFAULT_PAGE_SIZE)
-                            : service.refreshAiPage(vod, item, PersonalRecommendationService.DEFAULT_PAGE_SIZE);
-                }
-            } catch (Throwable e) {
-                SpiderDebug.log("tmdb", "initial personal ai recommendations failed error=%s", e.getMessage());
-                page = PersonalRecommendationService.RecommendationPage.empty("");
-            }
-            PersonalRecommendationService.RecommendationPage loadedPage = page;
-            SpiderDebug.log("tmdb", "personal ai recommendations async mode=%s cost=%dms count=%d title=%s", mode, System.currentTimeMillis() - start, loadedPage.getItems().size(), item == null ? "" : item.getTitle());
-            applyPersonalAiPage(loadedPage, generation, !cached.hasItems(), true);
-            service.enrichTmdbPageRatingsAsync(loadedPage, enriched -> applyPersonalAiRatingEnrichment(enriched, generation));
-        });
-    }
 
-    private void applyPersonalAiRatingEnrichment(PersonalRecommendationService.RecommendationPage enriched, int generation) {
-        activity.runOnUiThread(() -> {
-            if (!isCurrentGeneration(generation) || enriched == null || !mergeRecommendationRatings(personalAiRecommendations, enriched.getItems())) return;
-            if (personalAiPage != null) personalAiPage = personalAiPage.withItems(personalAiRecommendations);
-            notifyPersonalAiRecommendationsUpdated();
-        });
-    }
 
-    private void applyPersonalAiPage(PersonalRecommendationService.RecommendationPage page, int generation, boolean allowEmpty, boolean finishLoading) {
-        activity.runOnUiThread(() -> {
-            if (!isCurrentGeneration(generation)) {
-                if (finishLoading) personalAiLoading = false;
-                return;
-            }
-            if (page == null) {
-                if (finishLoading) personalAiLoading = false;
-                return;
-            }
-            List<TmdbItem> items = page.getItems();
-            if (!allowEmpty && items.isEmpty()) {
-                if (finishLoading) personalAiLoading = false;
-                return;
-            }
-            boolean changed = !TmdbRecommendationRows.sameDisplayList(personalAiRecommendations, items);
-            personalAiPage = page;
-            personalAiRecommendations = items;
-            if (changed) notifyPersonalAiRecommendationsUpdated();
-            if (finishLoading) personalAiLoading = false;
-        });
-    }
 
-    private void notifyPersonalAiRecommendationsUpdated() {
-        if (personalAiUpdateListener != null) personalAiUpdateListener.onPersonalAiRecommendationsUpdated();
-    }
 
     private void finishEpisodeMetadataLoad(Vod vod, int generation, int metadataGeneration, Integer selectedSeason) {
         if (!isCurrentEpisodeMetadataRequest(generation, metadataGeneration, selectedSeason)) return;
@@ -2519,9 +2431,6 @@ public class TmdbUIAdapter {
         return personalDoubanPage != null && personalDoubanPage.hasMore();
     }
 
-    public boolean hasMorePersonalAiRecommendations() {
-        return personalAiPage != null && personalAiPage.hasMore();
-    }
 
     public void loadMoreRecommendations(LoadMoreCallback callback) {
         if (sourceOnly) {
@@ -2569,9 +2478,6 @@ public class TmdbUIAdapter {
         loadMorePersonalRecommendations(false, callback);
     }
 
-    public void loadMorePersonalAiRecommendations(LoadMoreCallback callback) {
-        if (callback != null) callback.onLoaded(false);
-    }
 
     public void refreshPersonalRecommendations(LoadMoreCallback callback) {
         if (sourceOnly) {
@@ -2587,26 +2493,21 @@ public class TmdbUIAdapter {
         backgroundTasks.submit(() -> {
             boolean changed = false;
             PersonalRecommendationService.RecommendationPages pages = PersonalRecommendationService.RecommendationPages.empty();
-            boolean aiChanged = false;
             PersonalRecommendationService service = new PersonalRecommendationService(tmdbService, tmdbConfig);
             try {
                 String tmdbFingerprint = service.historyFingerprint(vod, true);
                 String doubanFingerprint = service.historyFingerprint(vod, false);
-                String aiFingerprint = service.aiFingerprint(vod, tmdbItem);
                 boolean sameTmdb = personalTmdbPage != null && personalTmdbPage.getHistoryFingerprint().equals(tmdbFingerprint);
                 boolean sameDouban = personalDoubanPage != null && personalDoubanPage.getHistoryFingerprint().equals(doubanFingerprint);
-                boolean sameAi = personalAiPage != null && personalAiPage.getHistoryFingerprint().equals(aiFingerprint);
                 if (!sameTmdb || !sameDouban) {
                     pages = service.loadPage(vod, tmdbItem, tmdbDetail, 0, PersonalRecommendationService.DEFAULT_PAGE_SIZE);
                     changed = true;
                 }
-                aiChanged = !sameAi;
             } catch (Throwable e) {
                 SpiderDebug.log("tmdb", "refresh personal recommendations failed error=%s", e.getMessage());
             }
             PersonalRecommendationService.RecommendationPages loadedPages = pages;
             boolean hasChanged = changed;
-            boolean hasAiChanged = aiChanged;
             activity.runOnUiThread(() -> {
                 if (!isCurrentGeneration(generation)) return;
                 personalRefreshLoading = false;
@@ -2617,7 +2518,6 @@ public class TmdbUIAdapter {
                     personalDoubanRecommendations = personalDoubanPage.getItems();
                 }
                 if (callback != null) callback.onLoaded(hasChanged);
-                if (hasAiChanged) loadPersonalAiRecommendationsAsync(vod, tmdbItem, generation);
             });
             if (hasChanged) service.enrichTmdbPageRatingsAsync(loadedPages.getTmdb(), enriched -> applyPersonalTmdbRatingEnrichment(enriched, generation, vod, tmdbItem, service));
         });
