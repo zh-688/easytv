@@ -505,7 +505,7 @@ public final class ChoiceDialog extends DialogFragment {
         boolean on = itemSelected(position);
         boolean focused = button.isFocused();
         int text = focused ? tokens.colorOnPrimary() : on ? tokens.colorOnPrimaryContainer() : tokens.colorOnSurface();
-        int bg = focused ? tokens.colorPrimary() : on ? tokens.colorPrimaryContainer() : tokens.colorSurfaceContainer();
+        int bg = focused ? LightDialog.dialogAccentColor() : on ? tokens.colorPrimaryContainer() : LightDialog.blend(tokens.colorSurfaceContainer(), tokens.colorPrimaryContainer(), 0.35f);
         int stroke = focused ? tokens.colorOnPrimary() : on ? tokens.colorPrimary() : tokens.colorOutline();
         button.setTextColor(ColorStateList.valueOf(text));
         button.setBackgroundTintList(ColorStateList.valueOf(bg));
@@ -594,10 +594,8 @@ public final class ChoiceDialog extends DialogFragment {
         button.setCornerRadius(dp(6));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
-        button.setTextColor(ContextCompat.getColorStateList(requireContext(), primary ? R.color.dialog_primary_button_text : R.color.dialog_outlined_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), primary ? R.color.dialog_primary_button_bg : R.color.dialog_outlined_button_bg));
-        button.setStrokeColor(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_stroke));
-        button.setStrokeWidth(primary ? 0 : dp(1));
+        LightDialog.applyButtonColors(button, primary);
+        if (!primary) button.setStrokeWidth(dp(1));
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = compact ? new LinearLayout.LayoutParams(0, dp(40), 1) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
         params.leftMargin = first ? 0 : dp(compact ? 6 : 12);

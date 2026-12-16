@@ -32,6 +32,44 @@
 
     </com.google.android.material.appbar.MaterialToolbar>
 
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:id="@+id/scopeSegmented"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_search_scope_segmented"
+        android:orientation="horizontal"
+        android:padding="4dp">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/scopeAll"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/selector_search_scope_segment"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="@string/search_scope_all"
+            android:textColor="@color/selector_search_scope_segment_text"
+            android:textSize="15sp" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/scopeCurrent"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/selector_search_scope_segment"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:text="@string/search_scope_current"
+            android:textColor="@color/selector_search_scope_segment_text"
+            android:textSize="15sp" />
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
+
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"

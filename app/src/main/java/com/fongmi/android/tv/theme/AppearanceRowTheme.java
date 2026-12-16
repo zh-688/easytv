@@ -62,7 +62,7 @@ public final class AppearanceRowTheme {
         states.addState(new int[]{android.R.attr.state_pressed},
                 shape(context, safe.colorPrimaryContainer(), safe.colorPrimary(), 2));
         states.addState(new int[]{},
-                shape(context, safe.colorSurfaceContainerHigh(), safe.colorOutlineVariant(), 1));
+                shape(context, blend(safe.colorSurfaceContainerHighest(), safe.colorPrimaryContainer(), 0.35f), safe.colorOutlineVariant(), 1));
         return states;
     }
 
@@ -88,4 +88,14 @@ public final class AppearanceRowTheme {
         if (strokeDp > 0) drawable.setStroke(Math.max(1, Math.round(strokeDp * density)), stroke);
         return drawable;
     }
+
+    private static int blend(int base, int tint, float ratio) {
+        float r = Math.max(0f, Math.min(1f, ratio));
+        int red = Math.round(android.graphics.Color.red(base) * (1 - r) + android.graphics.Color.red(tint) * r);
+        int green = Math.round(android.graphics.Color.green(base) * (1 - r) + android.graphics.Color.green(tint) * r);
+        int blue = Math.round(android.graphics.Color.blue(base) * (1 - r) + android.graphics.Color.blue(tint) * r);
+        return android.graphics.Color.rgb(red, green, blue);
+    }
+
 }
+

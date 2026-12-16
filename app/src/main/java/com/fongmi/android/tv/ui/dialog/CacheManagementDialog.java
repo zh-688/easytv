@@ -7,7 +7,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.KeyEvent;
-import android.util.TypedValue;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -41,6 +40,8 @@ import com.fongmi.android.tv.cache.CacheScheduler;
 import com.fongmi.android.tv.cache.CacheSnapshot;
 import com.fongmi.android.tv.databinding.DialogCacheManagementBinding;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.theme.ThemeController;
+import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.Notify;
@@ -170,6 +171,15 @@ public class CacheManagementDialog extends DialogFragment {
     }
 
     protected void initView() {
+        // 静态按钮与模块行按钮共用 LightDialog 主/次配色（强调色跟壁纸），
+        // 不再是 Material 默认灰底 + 蓝字。关闭是主按钮，其余次按钮描边式。
+        for (MaterialButton button : new MaterialButton[]{binding.autoCleanup, binding.retention,
+                binding.totalLimit, binding.cleanupLight, binding.cleanupStandard,
+                binding.cleanupDeep, binding.cancel, binding.refresh}) {
+            LightDialog.applyButtonColors(button, false);
+            button.setStrokeWidth(ResUtil.dp2px(1));
+        }
+        LightDialog.applyButtonColors(binding.close, true);
         renderModules(null);
         refresh(false);
     }
@@ -226,11 +236,13 @@ public class CacheManagementDialog extends DialogFragment {
         // Custom Dialog: the window IS the panel, so it must paint its own themed surface.
         // MaterialAlertDialog would keep a wrap_content inner panel (~60% height) regardless of
         // the window size, which is what made the earlier TV dialog look too small.
+        // 与其他设置弹窗同一套面板：语义 surface 向壁纸色染色（LightDialog.dialogSurfaceColor），
+        // 不再是与壁纸无关的纯白/纯灰板；圆角与 LightDialog.shell 一致。
         GradientDrawable surface = new GradientDrawable();
         surface.setShape(GradientDrawable.RECTANGLE);
-        surface.setColor(themeColor(android.R.attr.colorBackground, 0xFF1E1B22));
-        surface.setCornerRadius(ResUtil.dp2px(20));
-        surface.setStroke(ResUtil.dp2px(1), 0x33FFFFFF);
+        surface.setColor(LightDialog.dialogSurfaceColor());
+        surface.setCornerRadius(ResUtil.dp2px(22));
+        surface.setStroke(ResUtil.dp2px(1), ThemeController.current().colorOutlineVariant());
         binding.getRoot().setBackground(surface);
     }
 
@@ -520,29 +532,53 @@ public class CacheManagementDialog extends DialogFragment {
 
     private void addRow(CacheModuleId id, @Nullable CacheMeasurement measurement, long totalBytes) {
         boolean mobile = Util.isMobile();
+        ThemeTokens tokens = ThemeController.current();
         LinearLayout row = new LinearLayout(requireContext());
         row.setOrientation(mobile ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        int padding = mobile ? ResUtil.dp2px(8) : 10;
-        row.setPadding(0, padding, 0, padding);
+        // 模块行做成与外观/选择弹窗同语言的染色卡片行，而不是裸文字堆在面板上。
+        GradientDrawable card = new GradientDrawable();
+        card.setShape(GradientDrawable.RECTANGLE);
+        card.setColor(LightDialog.blend(tokens.colorSurfaceContainer(), tokens.colorPrimaryContainer(), 0.35f));
+        card.setCornerRadius(ResUtil.dp2px(16));
+        card.setStroke(ResUtil.dp2px(1), tokens.colorOutlineVariant());
+        row.setBackground(card);
+        row.setPadding(ResUtil.dp2px(14), ResUtil.dp2px(12), ResUtil.dp2px(14), ResUtil.dp2px(12));
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowParams.bottomMargin = ResUtil.dp2px(10);
+        row.setLayoutParams(rowParams);
         LinearLayout detailColumn = new LinearLayout(requireContext());
         detailColumn.setOrientation(LinearLayout.VERTICAL);
-        String title = getModuleName(id);
-        if (measurement != null) title += "  " + CacheFormat.percent(measurement.bytes(), totalBytes);
-        detailColumn.addView(text(title, 18, themeColor(android.R.attr.textColorPrimary, 0xFF1F1F1F)));
+        // 名称左、占比右对齐，扫读时百分比成一列。
+        LinearLayout titleRow = new LinearLayout(requireContext());
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.TextView name = text(getModuleName(id), 16, tokens.colorOnSurface());
+        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        titleRow.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (measurement != null) {
+            titleRow.addView(text(CacheFormat.percent(measurement.bytes(), totalBytes), 14, tokens.colorOnSurfaceVariant()));
+        }
+        detailColumn.addView(titleRow);
         String detail;
         if (measurement == null) detail = getString(R.string.cache_management_scanning);
         else detail = getString(R.string.cache_management_module_detail,
                 FileUtil.byteCountToDisplaySize(measurement.bytes()),
                 measurement.fileCount(),
                 formatTime(measurement.newestModifiedMs()));
-        detailColumn.addView(text(detail, 14, themeColor(android.R.attr.textColorSecondary, 0xFF5F6368)));
+        android.widget.TextView detailView = text(detail, 13, tokens.colorOnSurfaceVariant());
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailParams.topMargin = ResUtil.dp2px(2);
+        detailColumn.addView(detailView, detailParams);
         if (mobile) {
             // Phone text must not compete with two minimum-width action buttons.
             row.addView(detailColumn, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             LinearLayout actions = new LinearLayout(requireContext());
             actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setPadding(0, ResUtil.dp2px(10), 0, 0);
             MaterialButton[] buttons = {moduleButton(id), limitButton(id)};
             for (int index = 0; index < buttons.length; index++) {
                 MaterialButton button = buttons[index];
@@ -575,7 +611,8 @@ public class CacheManagementDialog extends DialogFragment {
         button.setMinWidth(ResUtil.dp2px(96));
         button.setMinimumHeight(ResUtil.dp2px(44));
         button.setTextSize(14);
-        applyFocusRing(button, R.color.focus_ring_primary);
+        LightDialog.applyButtonColors(button, false);
+        button.setStrokeWidth(ResUtil.dp2px(1));
         button.setText(R.string.cache_limit_button);
         button.setEnabled(supportsLimit(id));
         if (supportsLimit(id)) {
@@ -632,26 +669,6 @@ public class CacheManagementDialog extends DialogFragment {
         worker.start();
     }
 
-    /**
-     * 焦点环走 MaterialButton 自带的描边通道，而不是 foreground `<shape>`。
-     *
-     * <p>原因（2026-10-10 实测）：按钮的圆角由 {@code ShapeAppearance.M3.Comp.Button.Small.
-     * Container.Shape.Round} → {@code Corner.Full} 决定，是 <b>50%</b>（52dp 高按钮 = 26dp 胶囊），
-     * 而 foreground 环写的是固定 dp，两者在几何上无法对齐：实测 foreground 环的外边界
-     * （声明 28dp + w/2）画在按钮 padding 盒（72/30/72/30）上，而按钮填充又被 4dp inset，
-     * 圆角与盒位都不一致。改用 {@code app:strokeColor}/{@code app:strokeWidth} 后，Material
-     * 用同一个 {@code ShapeAppearanceModel} 同时画填充与描边，几何天然一致。
-     *
-     * <p>环色按仓库既有规则取「焦点态实际填充色的配对 on-色」：tonal（secondaryContainer）
-     * 用 {@code focus_ring_secondary}，outlined/text（无容器填充）用 {@code focus_ring_primary}。
-     * 两者都由主题解析器从用户 seed 生成并做过对比度校验（浅色表 primary 对 secondaryContainer
-     * 4.91:1、on_secondary_container 对 secondaryContainer 13.18:1；夜间表 5.44:1 / 7.24:1）。
-     */
-    private void applyFocusRing(MaterialButton button, int strokeColorRes) {
-        button.setStrokeColor(androidx.core.content.ContextCompat.getColorStateList(requireContext(), strokeColorRes));
-        button.setStrokeWidth(requireContext().getResources().getDimensionPixelSize(R.dimen.webhtv_focus_ring_width));
-    }
-
     private MaterialButton moduleButton(CacheModuleId id) {
         MaterialButton button = new MaterialButton(requireContext(), null,
                 com.google.android.material.R.attr.materialButtonTonalStyle);
@@ -659,7 +676,8 @@ public class CacheManagementDialog extends DialogFragment {
         button.setMinWidth(ResUtil.dp2px(112));
         button.setMinimumHeight(ResUtil.dp2px(44));
         button.setTextSize(14);
-        applyFocusRing(button, R.color.focus_ring_secondary);
+        LightDialog.applyButtonColors(button, false);
+        button.setStrokeWidth(ResUtil.dp2px(1));
         // Read the restriction from the registry instead of hardcoding one module: an entry that
         // declares allowManualCleanup=false must not be offered as directly cleanable.
         boolean restricted = !CachePolicyEngine.manualCleanupAllowed(id, requireContext().getCacheDir());
@@ -717,19 +735,6 @@ public class CacheManagementDialog extends DialogFragment {
         if (view == null) return;
         view.setNextFocusUpId(up == null ? View.NO_ID : up.getId());
         view.setNextFocusDownId(down == null ? View.NO_ID : down.getId());
-    }
-
-    private int themeColor(int attribute, int fallback) {
-        TypedValue value = new TypedValue();
-        if (requireContext().getTheme().resolveAttribute(attribute, value, true)) {
-            if (value.type >= TypedValue.TYPE_FIRST_COLOR_INT && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
-                return value.data;
-            }
-            if (value.resourceId != 0) {
-                return androidx.core.content.ContextCompat.getColor(requireContext(), value.resourceId);
-            }
-        }
-        return fallback;
     }
 
     private android.widget.TextView text(CharSequence value, int size, int color) {

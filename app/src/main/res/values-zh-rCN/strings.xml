@@ -1865,6 +1865,7 @@
     <string name="search_scope_current">当前站</string>
     <string name="search_scope_current_hint">当前站：%1$s</string>
     <string name="search_scope_group_hint">分组：%1$s</string>
+    <string name="search_scope_group">分组</string>
     <string name="search_result_all">%1$s 的搜索结果</string>
     <string name="search_result_current">当前站搜索：%1$s</string>
     <string name="search_result_group">%1$s 搜索：%2$s</string>
@@ -3186,4 +3187,11 @@
     <string name="control_other">其它</string>
     <string name="app_keep">我的收藏</string>
     <string name="app_history">最近观看</string>
+    <string name="control_track">轨道</string>
+    <string name="control_speed">倍速</string>
+    <string name="control_scale">缩放</string>
+    <string name="control_episode_column">长标题列数</string>
+    <string name="control_episode_column_single">单列</string>
+    <string name="control_episode_column_double">双列</string>
+    <string name="control_compact_episode_title">精简标题</string>
 </resources>

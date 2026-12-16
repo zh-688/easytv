@@ -26,10 +26,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 @Root(strict = false)
 public class Vod implements Parcelable, Diffable<Vod> {
+
+    // 部分站源把未填充的格式化占位符（如 %s、%d、%1$s）原样塞进简介/演职员字段。
+    // 只删独立成词的占位符：前面不能是字母数字下划线或 %（保住 %%s 转义和 a%s 这类文本），
+    // 后面不能是字母数字下划线；100%、100% 好评这类正常百分号不受影响。
+    private static final Pattern FORMAT_PLACEHOLDER = Pattern.compile("(?<![0-9A-Za-z_%])%(?:\\d+\\$)?[sSdDifF](?![0-9A-Za-z_])");
 
     @Element(name = "id", required = false)
     @SerializedName("vod_id")
@@ -182,7 +188,7 @@ public class Vod implements Parcelable, Diffable<Vod> {
     }
 
     public String getDirector() {
-        return TextUtils.isEmpty(vodDirector) ? "" : vodDirector.trim();
+        return TextUtils.isEmpty(vodDirector) ? "" : stripPlaceholders(vodDirector.trim());
     }
 
     public void setDirector(String vodDirector) {
@@ -190,7 +196,7 @@ public class Vod implements Parcelable, Diffable<Vod> {
     }
 
     public String getActor() {
-        return TextUtils.isEmpty(vodActor) ? "" : vodActor.trim();
+        return TextUtils.isEmpty(vodActor) ? "" : stripPlaceholders(vodActor.trim());
     }
 
     public void setActor(String vodActor) {
@@ -198,7 +204,15 @@ public class Vod implements Parcelable, Diffable<Vod> {
     }
 
     public String getContent() {
-        return TextUtils.isEmpty(vodContent) ? "" : Util.clean(vodContent);
+        return TextUtils.isEmpty(vodContent) ? "" : stripPlaceholders(Util.clean(vodContent));
+    }
+
+    static String stripPlaceholders(String text) {
+        if (text == null || !text.contains("%")) return text == null ? "" : text;
+        String stripped = FORMAT_PLACEHOLDER.matcher(text).replaceAll("");
+        if (stripped.equals(text)) return text;
+        // 占位符删掉后收拾残局：合并多余空格、去掉开头残留的分隔符（如「%s，张三」）。
+        return stripped.replaceAll("[ \\t]{2,}", " ").replaceAll("^[\\s,，、;；/]+", "").trim();
     }
 
     public void setContent(String vodContent) {

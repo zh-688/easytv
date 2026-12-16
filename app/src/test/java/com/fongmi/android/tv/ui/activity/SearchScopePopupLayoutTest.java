@@ -54,26 +54,30 @@ public class SearchScopePopupLayoutTest {
     }
 
     /**
-     * 手机版两个搜索下拉面板必须与 item 文字来自同一张主题表。
+     * 手机版两个搜索下拉面板与字幕搜索同一套深色半透明语言。
      *
      * <p>面板过去写死 {@code Color.WHITE}，而 item 文字取
      * {@code ThemeController.current().colorOnSurface()}；深色模式该角色是近白色
      * {@code #E2E2E9}，压在写死白底上实测 <b>1.29:1</b>，即用户报告的「深色模式搜索界面的
-     * 分组下拉界面看不清文字」。面板改用 {@code colorSurfaceContainer} 后昼夜两表均为
-     * 12.14:1 / 14.73:1，且主题解析器另有 onSurface 对 surfaceContainer 的 ≥4.5:1 门。
+     * 分组下拉界面看不清文字」。之后改用语义容器色虽可读，但浅色主题下仍是压在
+     * 壁纸上的浅色实底板，与全 App 的深色药丸 UI 不统一；现统一为
+     * {@code bg_subtitle_search_panel} 的深色半透明 {@code #E62B2B30} + 白字 +
+     * {@code selector_track_pill} 药丸行，浅/深主题下都可读。
      */
     @Test
-    public void mobileScopePopupsTakeTheirSurfaceFromThePalette() throws Exception {
+    public void mobileScopePopupsUseDarkPillLanguage() throws Exception {
         String search = read(mainSrcDir().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "fragment", "SearchFragment.java")));
         String collect = read(mainSrcDir().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "fragment", "phone", "CollectFragmentPhone.java")));
 
         for (String source : new String[]{search, collect}) {
             assertFalse("search scope popups must not paint an opaque white panel",
                     source.contains("drawable.setColor(Color.WHITE)"));
-            assertTrue("the popup surface must come from the semantic container role",
-                    source.contains("drawable.setColor(ThemeController.current().colorSurfaceContainer())"));
-            assertTrue("the popup item text must come from the matching semantic role",
-                    source.contains("view.setTextColor(ThemeController.current().colorOnSurface())"));
+            assertTrue("the popup surface must use the dark translucent panel color",
+                    source.contains("drawable.setColor(0xE62B2B30)"));
+            assertTrue("the popup item text must be white on the dark panel",
+                    source.contains("view.setTextColor(Color.WHITE)"));
+            assertTrue("the popup items must use the shared pill selector",
+                    source.contains("R.drawable.selector_track_pill"));
         }
     }
 

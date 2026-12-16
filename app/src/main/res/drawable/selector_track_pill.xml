@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pill rows matching bg_subtitle_search_pill. Focus branch first and
+     visually distinct from selected so TV remote focus stays readable;
+     selected = lighter pill + bright stroke (plus check in adapter). -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <selector>
+            <item android:state_focused="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="24dp" />
+                    <solid android:color="#FF3E5F8A" />
+                    <stroke android:width="2dp" android:color="#E6FFFFFF" />
+                    <padding android:left="15dp" android:top="11dp" android:right="15dp" android:bottom="11dp" />
+                </shape>
+            </item>
+            <item android:state_activated="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="24dp" />
+                    <solid android:color="#FF4E4E57" />
+                    <stroke android:width="1dp" android:color="#99FFFFFF" />
+                    <padding android:left="16dp" android:top="12dp" android:right="16dp" android:bottom="12dp" />
+                </shape>
+            </item>
+            <item android:state_pressed="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="24dp" />
+                    <solid android:color="#FF45454D" />
+                    <padding android:left="16dp" android:top="12dp" android:right="16dp" android:bottom="12dp" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="24dp" />
+                    <solid android:color="#FF3A3A40" />
+                    <padding android:left="16dp" android:top="12dp" android:right="16dp" android:bottom="12dp" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

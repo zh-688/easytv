@@ -80,7 +80,8 @@ public class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.ViewHolder> 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Track item = mItems.get(position);
-        holder.text.setText(item.getName());
+        // Same selected marker as the subtitle source picker: pill + check.
+        holder.text.setText(item.isSelected() ? item.getName() + "  \u2713" : item.getName());
         holder.text.setActivated(item.isSelected());
     }
 

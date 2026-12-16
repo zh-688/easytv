@@ -10,12 +10,18 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.R;
@@ -134,8 +140,30 @@ public final class SubtitleManualSearchDialog {
         filterBtn.setColorFilter(Color.WHITE);
         panel.addView(filterBtn, new LinearLayout.LayoutParams(44 * dp, 44 * dp));
 
+        // Full-height wrapper with the bar pinned to its bottom. The window
+        // itself never resizes for the keyboard (ADJUST_NOTHING): with
+        // ADJUST_RESIZE on a bottom-gravity WRAP_CONTENT dialog, the system
+        // re-anchors and re-measures the window in steps as the IME inset
+        // animates (IME height, then nav-bar inset, then AlertDialog max
+        // height), which is the up/down bounce seen on device. Instead the
+        // wrapper's bottom padding follows the IME inset animation frame by
+        // frame, so the bar rides the keyboard in one smooth motion.
+        FrameLayout wrapper = new FrameLayout(activity);
+        panel.setClickable(true);
+        FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        panelLp.gravity = Gravity.BOTTOM;
+        // Shorten the bar: full-bleed edge-to-edge looked too long in
+        // landscape. Side margins keep it floating/centered like the track
+        // panels; portrait keeps a small margin so inputs still fit.
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        boolean landscape = metrics.widthPixels > metrics.heightPixels;
+        int sideMargin = Math.round((landscape ? 56 : 16) * density);
+        int bottomMargin = Math.round(12 * density);
+        panelLp.setMargins(sideMargin, 0, sideMargin, bottomMargin);
+        wrapper.addView(panel, panelLp);
         AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
-                .setView(panel)
+                .setView(wrapper)
                 .create();
         // Configure the window BEFORE show(): showing first renders one frame
         // centered with the default dialog enter animation, then the gravity
@@ -145,15 +173,45 @@ public final class SubtitleManualSearchDialog {
             window.setBackgroundDrawableResource(android.R.color.transparent);
             WindowManager.LayoutParams lp = window.getAttributes();
             lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             lp.gravity = Gravity.BOTTOM;
             lp.windowAnimations = 0;
             window.setAttributes(lp);
             window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            WindowCompat.setDecorFitsSystemWindows(window, false);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         }
-        input.requestFocus();
+        ViewCompat.setOnApplyWindowInsetsListener(wrapper, (view, insets) -> {
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+            view.setPadding(0, 0, 0, Math.max(ime.bottom, nav.bottom));
+            return insets;
+        });
+        ViewCompat.setWindowInsetsAnimationCallback(wrapper,
+                new WindowInsetsAnimationCompat.Callback(WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_STOP) {
+                    @Override
+                    public WindowInsetsCompat onProgress(WindowInsetsCompat insets,
+                                                         java.util.List<WindowInsetsAnimationCompat> runningAnimations) {
+                        Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                        Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+                        wrapper.setPadding(0, 0, 0, Math.max(ime.bottom, nav.bottom));
+                        return insets;
+                    }
+                });
+        wrapper.setOnClickListener(view -> dialog.dismiss());
         dialog.show();
+        // Focus + raise the keyboard once, after the window is laid out.
+        // requestFocus() before show() is dropped (view unattached), so the
+        // dialog auto-focused after show and the IME restarted — another
+        // bounce. STATE_HIDDEN above keeps the system from raising it first.
+        wrapper.post(() -> {
+            input.requestFocus();
+            if (window != null) {
+                WindowCompat.getInsetsController(window, window.getDecorView())
+                        .show(WindowInsetsCompat.Type.ime());
+            }
+        });
         Runnable doSearch = () -> {
             String keyword = input.getText() == null ? "" : input.getText().toString().trim();
             if (TextUtils.isEmpty(keyword)) return;
@@ -169,9 +227,7 @@ public final class SubtitleManualSearchDialog {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) doSearch.run();
             return true;
         });
-        // No Util.showKeyboard() here: SOFT_INPUT_STATE_ALWAYS_VISIBLE already
-        // raises the IME once; the extra delayed showSoftInput restarted the
-        // keyboard inset animation and made the bottom bar bounce.
+        // Keyboard is raised exactly once in the wrapper.post() above.
     }
 
     private static void search(FragmentActivity activity, SubtitlePlaybackSession session, SubtitlePlaybackSession.Host host, String keyword) {

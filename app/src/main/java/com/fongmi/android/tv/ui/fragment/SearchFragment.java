@@ -40,7 +40,6 @@ import com.fongmi.android.tv.bean.Word;
 import com.fongmi.android.tv.databinding.FragmentSearchBinding;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.setting.SiteGroupOrderStore;
 import com.fongmi.android.tv.ui.adapter.HotWordAdapter;
 import com.fongmi.android.tv.ui.adapter.RecordAdapter;
@@ -53,6 +52,7 @@ import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.SearchSuggest;
 import com.fongmi.android.tv.utils.Util;
 import com.github.catvod.net.OkHttp;
+import com.github.catvod.utils.Prefers;
 import com.google.android.flexbox.FlexDirection;
 import com.google.android.flexbox.FlexboxLayoutManager;
 import com.google.android.material.textview.MaterialTextView;
@@ -69,9 +69,10 @@ import okhttp3.Response;
 
 public class SearchFragment extends BaseFragment implements MenuProvider, WordAdapter.OnClickListener, RecordAdapter.OnClickListener {
 
-    private static final int MENU_SCOPE_ALL = 1;
-    private static final int MENU_SCOPE_CURRENT = 2;
-    private static final int MENU_SCOPE_GROUP_OFFSET = 100;
+    private static final String PREF_SCOPE = "search_scope_mode";
+    private static final String SCOPE_ALL = "all";
+    private static final String SCOPE_CURRENT = "current";
+    private static final String SCOPE_GROUP_PREFIX = "group:";
     private static final int SCOPE_POPUP_ITEM_HEIGHT = 44;
     private static final int SCOPE_POPUP_MAX_ITEMS = 8;
     private static final int HOT_LIMIT = 10;
@@ -153,11 +154,46 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
 
     @Override
     protected void initView() {
-        mCurrentSite = !TextUtils.isEmpty(getSiteKey());
-        mGroup = "";
+        restoreScope();
         setRecyclerView();
         checkKeyword();
         search();
+    }
+
+    // 范围持久化：全部/当前站走搜索框下的分段开关一键切换，分组仍走右上角下拉。
+    // 从详情页带 siteKey 进来是明确意图，优先当前站且不覆盖已保存的偏好；
+    // 恢复的当前站/分组若在当前配置里已不可用（站点不可搜索、分组消失），回退全部。
+    private void restoreScope() {
+        mCurrentSite = false;
+        mGroup = "";
+        if (!TextUtils.isEmpty(getSiteKey())) {
+            mCurrentSite = true;
+        } else {
+            String saved = Prefers.getString(PREF_SCOPE, SCOPE_ALL);
+            if (SCOPE_CURRENT.equals(saved)) {
+                Site site = getHome();
+                if (!site.isEmpty() && site.isSearchable()) mCurrentSite = true;
+            } else if (saved != null && saved.startsWith(SCOPE_GROUP_PREFIX)) {
+                String group = saved.substring(SCOPE_GROUP_PREFIX.length());
+                if (Site.getGroups(VodConfig.get().getSites()).contains(group)) mGroup = group;
+            }
+        }
+        updateScopeUi();
+    }
+
+    private void updateScopeUi() {
+        if (mBinding == null) return;
+        boolean group = !mCurrentSite && !TextUtils.isEmpty(mGroup);
+        mBinding.scopeAll.setActivated(!mCurrentSite && !group);
+        mBinding.scopeCurrent.setActivated(mCurrentSite);
+    }
+
+    private void applyScope(boolean current, String group) {
+        mCurrentSite = current;
+        mGroup = group == null ? "" : group;
+        Prefers.put(PREF_SCOPE, mCurrentSite ? SCOPE_CURRENT : TextUtils.isEmpty(mGroup) ? SCOPE_ALL : SCOPE_GROUP_PREFIX + mGroup);
+        updateScopeUi();
+        requireActivity().invalidateOptionsMenu();
     }
 
     private void setRecyclerView() {
@@ -184,6 +220,16 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
 
     @Override
     protected void initEvent() {
+        mBinding.scopeAll.setOnClickListener(v -> applyScope(false, ""));
+        mBinding.scopeCurrent.setOnClickListener(v -> {
+            Site site = getHome();
+            if (site.isEmpty() || !site.isSearchable()) {
+                Notify.show(R.string.detail_site_not_searchable);
+                return;
+            }
+            applyScope(true, "");
+            Notify.show(getString(R.string.search_scope_current_hint, site.getDisplayName()));
+        });
         mBinding.keyword.setOnEditorActionListener((textView, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) search();
             return true;
@@ -347,19 +393,19 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     private void onScope() {
         View anchor = mBinding.toolbar.findViewById(R.id.action_scope);
         if (anchor == null) return;
+        // 全部/当前站已移到分段开关，下拉只剩站点分组；切回全部点分段开关即可。
         List<String> groups = SiteGroupOrderStore.sort(Site.getGroups(VodConfig.get().getSites()));
+        if (groups.isEmpty()) return;
         int width = getScopePopupWidth(groups);
-        int height = getScopePopupHeight(groups.size() + 2);
+        int height = getScopePopupHeight(groups.size());
         ScrollView scroll = new ScrollView(requireContext());
         scroll.setBackground(getScopePopupBackground());
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayoutCompat content = new LinearLayoutCompat(requireContext());
         content.setOrientation(LinearLayoutCompat.VERTICAL);
-        content.setPadding(0, ResUtil.dp2px(6), 0, ResUtil.dp2px(6));
+        content.setPadding(ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6));
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        addScopePopupItem(content, getString(R.string.search_scope_all), MENU_SCOPE_ALL, groups);
-        addScopePopupItem(content, getString(R.string.search_scope_current), MENU_SCOPE_CURRENT, groups);
-        for (int i = 0; i < groups.size(); i++) addScopePopupItem(content, groups.get(i), MENU_SCOPE_GROUP_OFFSET + i, groups);
+        for (String group : groups) addScopePopupItem(content, group);
         scopePopup = new PopupWindow(scroll, width, height, true);
         scopePopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         scopePopup.setOutsideTouchable(true);
@@ -368,20 +414,20 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     }
 
     private GradientDrawable getScopePopupBackground() {
-        // 面板不能再写死 Color.WHITE：item 文字取主题的 colorOnSurface，深色模式下那是近白色
-        // (#E2E2E9)，压在写死的白底上实测只有 1.29:1，就是用户报告的「深色模式搜索界面
-        // 的分组下拉界面看不清文字」。面板改用 M3 菜单容器角色 colorSurfaceContainer，与 item
-        // 文字来自同一张日夜表，ThemeResolver 另有一道 onSurface/surfaceContainer ≥ 4.5:1 的门。
+        // 与字幕搜索面板同一套深色半透明语言（bg_subtitle_search_panel 的
+        // #E62B2B30 + 白描边），不再是压在壁纸上的白色/浅色实底板；
+        // item 文字固定白色，深色面板上浅/深主题都可读。
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(ThemeController.current().colorSurfaceContainer());
-        drawable.setCornerRadius(ResUtil.dp2px(6));
+        drawable.setColor(0xE62B2B30);
+        drawable.setCornerRadius(ResUtil.dp2px(20));
+        drawable.setStroke(ResUtil.dp2px(1), 0x33FFFFFF);
         return drawable;
     }
 
     private int getScopePopupWidth(List<String> groups) {
-        int width = Math.max(ResUtil.getTextWidth(getString(R.string.search_scope_all), 16), ResUtil.getTextWidth(getString(R.string.search_scope_current), 16));
-        for (String group : groups) width = Math.max(width, ResUtil.getTextWidth(group, 16));
-        int contentWidth = width + ResUtil.dp2px(36);
+        int width = 0;
+        for (String group : groups) width = Math.max(width, ResUtil.getTextWidth(group + " ✓", 15));
+        int contentWidth = width + ResUtil.dp2px(48);
         int maxWidth = ResUtil.getScreenWidth(requireContext()) - ResUtil.dp2px(32);
         return Math.min(contentWidth, maxWidth);
     }
@@ -394,51 +440,28 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         return Math.min(contentHeight, Math.max(itemHeight + padding, maxHeight));
     }
 
-    private void addScopePopupItem(LinearLayoutCompat content, String text, int itemId, List<String> groups) {
+    private void addScopePopupItem(LinearLayoutCompat content, String group) {
+        boolean selected = !mCurrentSite && group.equals(mGroup);
         MaterialTextView view = new MaterialTextView(requireContext());
-        view.setText(text);
+        view.setText(selected ? group + " ✓" : group);
         view.setSingleLine(true);
         view.setGravity(Gravity.CENTER_VERTICAL);
         view.setIncludeFontPadding(false);
-        view.setTextColor(ThemeController.current().colorOnSurface());
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        view.setPadding(ResUtil.dp2px(18), 0, ResUtil.dp2px(18), 0);
-        view.setBackgroundResource(getSelectableItemBackground());
+        view.setTextColor(Color.WHITE);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        view.setPadding(ResUtil.dp2px(16), 0, ResUtil.dp2px(16), 0);
+        // 药丸行与轨道/字幕来源选择一致：选中更亮+描边，未选中同色药丸底。
+        view.setBackgroundResource(R.drawable.selector_track_pill);
+        view.setActivated(selected);
         view.setOnClickListener(v -> {
             if (scopePopup != null) scopePopup.dismiss();
-            onScopeSelected(itemId, groups);
+            applyScope(false, group);
+            Notify.show(getString(R.string.search_scope_group_hint, group));
         });
-        content.addView(view, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(SCOPE_POPUP_ITEM_HEIGHT)));
-    }
-
-    private int getSelectableItemBackground() {
-        TypedValue value = new TypedValue();
-        requireContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
-        return value.resourceId;
-    }
-
-    private boolean onScopeSelected(int itemId, List<String> groups) {
-        if (itemId == MENU_SCOPE_ALL) {
-            mCurrentSite = false;
-            mGroup = "";
-        } else if (itemId == MENU_SCOPE_CURRENT) {
-            Site site = getHome();
-            if (site.isEmpty() || !site.isSearchable()) {
-                Notify.show(R.string.detail_site_not_searchable);
-                return true;
-            }
-            mCurrentSite = true;
-            mGroup = "";
-            Notify.show(getString(R.string.search_scope_current_hint, site.getDisplayName()));
-        } else if (itemId >= MENU_SCOPE_GROUP_OFFSET) {
-            int index = itemId - MENU_SCOPE_GROUP_OFFSET;
-            if (index < 0 || index >= groups.size()) return true;
-            mCurrentSite = false;
-            mGroup = groups.get(index);
-            Notify.show(getString(R.string.search_scope_group_hint, mGroup));
-        }
-        requireActivity().invalidateOptionsMenu();
-        return true;
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(SCOPE_POPUP_ITEM_HEIGHT));
+        params.topMargin = ResUtil.dp2px(2);
+        params.bottomMargin = ResUtil.dp2px(2);
+        content.addView(view, params);
     }
 
     private interface HotSaver {
@@ -469,7 +492,11 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         MenuItem reset = menu.findItem(R.id.action_reset);
         if (reset != null) reset.setVisible(!empty());
         MenuItem scope = menu.findItem(R.id.action_scope);
-        if (scope != null) scope.setTitle(mCurrentSite ? getString(R.string.search_scope_current) : TextUtils.isEmpty(mGroup) ? getString(R.string.search_scope_all) : mGroup);
+        if (scope != null) {
+            // 全部/当前站在分段开关上，工具栏只留分组入口；无分组时不占位。
+            scope.setVisible(!Site.getGroups(VodConfig.get().getSites()).isEmpty());
+            scope.setTitle(!mCurrentSite && !TextUtils.isEmpty(mGroup) ? mGroup : getString(R.string.search_scope_group));
+        }
     }
 
     @Override

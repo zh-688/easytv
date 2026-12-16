@@ -90,8 +90,12 @@ public class DialogGlassChipStyleTest {
                         + ", below the 4.5:1 body-text floor",
                 textRatio >= 4.5);
 
-        assertTrue("subtitle rows must use the shared chip background and text selectors",
-                usesSharedSelectors(track));
+        // Track rows moved to the subtitle-search pill language
+        // (selector_track_pill, focus branch first, white text); title and
+        // danmaku rows still use the shared glass chip selectors.
+        assertTrue("track rows must use the track pill background and text selectors",
+                track.contains("android:background=\"@drawable/selector_track_pill\"")
+                        && track.contains("android:textColor=\"@color/selector_track_pill_text\""));
         assertTrue("title rows must use the shared chip background and text selectors",
                 usesSharedSelectors(title));
         assertTrue("danmaku rows must use the shared chip background and text selectors",

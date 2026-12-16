@@ -2745,6 +2745,7 @@
     <string name="search_scope_current">當前站</string>
     <string name="search_scope_current_hint">當前站：%1$s</string>
     <string name="search_scope_group_hint">分組：%1$s</string>
+    <string name="search_scope_group">分組</string>
     <string name="search_result_all">%1$s 的搜索結果</string>
     <string name="search_result_current">當前站搜索：%1$s</string>
     <string name="search_result_group">%1$s 搜索：%2$s</string>
@@ -3091,4 +3092,11 @@
     <string name="control_other">其它</string>
     <string name="app_keep">我的收藏</string>
     <string name="app_history">最近觀看</string>
+    <string name="control_track">軌道</string>
+    <string name="control_speed">倍速</string>
+    <string name="control_scale">縮放</string>
+    <string name="control_episode_column">長標題列數</string>
+    <string name="control_episode_column_single">單列</string>
+    <string name="control_episode_column_double">雙列</string>
+    <string name="control_compact_episode_title">精簡標題</string>
 </resources>

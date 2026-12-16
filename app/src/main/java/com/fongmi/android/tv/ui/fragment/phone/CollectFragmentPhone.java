@@ -42,7 +42,6 @@ import com.fongmi.android.tv.databinding.FragmentCollectBinding;
 import com.fongmi.android.tv.model.SearchProgress;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.setting.SiteGroupOrderStore;
 import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.ui.activity.HistoryResumeCoordinator;
@@ -626,7 +625,7 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayoutCompat content = new LinearLayoutCompat(requireContext());
         content.setOrientation(LinearLayoutCompat.VERTICAL);
-        content.setPadding(0, ResUtil.dp2px(6), 0, ResUtil.dp2px(6));
+        content.setPadding(ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6), ResUtil.dp2px(6));
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addGroupPopupItem(content, getString(com.fongmi.android.tv.R.string.search_scope_all), MENU_GROUP_ALL);
         for (int i = 0; i < mGroups.size(); i++) addGroupPopupItem(content, mGroups.get(i), MENU_GROUP_OFFSET + i);
@@ -638,19 +637,20 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
     }
 
     private GradientDrawable getGroupPopupBackground() {
-        // 同 SearchFragment.getScopePopupBackground()：面板写死 Color.WHITE 时，深色模式下
-        // 近白字的 colorOnSurface 压在白底上只有 1.29:1，分组下拉根本看不清。
-        // 面板与 item 文字改用同一张表（M3 菜单容器 colorSurfaceContainer）。
+        // 同 SearchFragment.getScopePopupBackground()：深色半透明面板
+        // （bg_subtitle_search_panel 的 #E62B2B30 + 白描边）+ 白字，
+        // 与搜索页下拉、字幕搜索同一套语言，不再是浅色实底板。
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(ThemeController.current().colorSurfaceContainer());
-        drawable.setCornerRadius(ResUtil.dp2px(6));
+        drawable.setColor(0xE62B2B30);
+        drawable.setCornerRadius(ResUtil.dp2px(20));
+        drawable.setStroke(ResUtil.dp2px(1), 0x33FFFFFF);
         return drawable;
     }
 
     private int getGroupPopupWidth() {
-        int width = ResUtil.getTextWidth(getString(com.fongmi.android.tv.R.string.search_scope_all), 16);
-        for (String group : mGroups) width = Math.max(width, ResUtil.getTextWidth(group, 16));
-        int contentWidth = width + ResUtil.dp2px(36);
+        int width = ResUtil.getTextWidth(getString(com.fongmi.android.tv.R.string.search_scope_all) + " ✓", 15);
+        for (String group : mGroups) width = Math.max(width, ResUtil.getTextWidth(group + " ✓", 15));
+        int contentWidth = width + ResUtil.dp2px(48);
         int maxWidth = ResUtil.getScreenWidth(requireContext()) - ResUtil.dp2px(32);
         return Math.min(contentWidth, maxWidth);
     }
@@ -664,26 +664,27 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
     }
 
     private void addGroupPopupItem(LinearLayoutCompat content, String text, int itemId) {
+        boolean selected = itemId == MENU_GROUP_ALL ? TextUtils.isEmpty(mFilterGroup)
+                : itemId - MENU_GROUP_OFFSET >= 0 && itemId - MENU_GROUP_OFFSET < mGroups.size()
+                && mGroups.get(itemId - MENU_GROUP_OFFSET).equals(mFilterGroup);
         MaterialTextView view = new MaterialTextView(requireContext());
-        view.setText(text);
+        view.setText(selected ? text + " ✓" : text);
         view.setSingleLine(true);
         view.setGravity(Gravity.CENTER_VERTICAL);
         view.setIncludeFontPadding(false);
-        view.setTextColor(ThemeController.current().colorOnSurface());
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        view.setPadding(ResUtil.dp2px(18), 0, ResUtil.dp2px(18), 0);
-        view.setBackgroundResource(getSelectableItemBackground());
+        view.setTextColor(Color.WHITE);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        view.setPadding(ResUtil.dp2px(16), 0, ResUtil.dp2px(16), 0);
+        view.setBackgroundResource(R.drawable.selector_track_pill);
+        view.setActivated(selected);
         view.setOnClickListener(v -> {
             if (groupPopup != null) groupPopup.dismiss();
             onGroupFilterSelected(itemId);
         });
-        content.addView(view, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(GROUP_POPUP_ITEM_HEIGHT)));
-    }
-
-    private int getSelectableItemBackground() {
-        TypedValue value = new TypedValue();
-        requireContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
-        return value.resourceId;
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(GROUP_POPUP_ITEM_HEIGHT));
+        params.topMargin = ResUtil.dp2px(2);
+        params.bottomMargin = ResUtil.dp2px(2);
+        content.addView(view, params);
     }
 
     private boolean onGroupFilterSelected(int itemId) {

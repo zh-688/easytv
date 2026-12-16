@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -21,7 +22,9 @@ import androidx.core.content.ContextCompat;
 import androidx.core.widget.TextViewCompat;
 
 import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.ThemeController;
+import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.theme.ThemeEditorUi;
 import com.fongmi.android.tv.ui.helper.TouchOptimizationHelper;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -75,7 +78,67 @@ public final class LightDialog {
      * rewrite can still find the role).
      */
     public static Drawable shell(Context context) {
-        return ThemeEditorUi.shape(context, ThemeController.current().colorSurfaceContainerHigh(), 0, 0, 22);
+        return ThemeEditorUi.shape(context, dialogSurfaceColor(), 0, 0, 22);
+    }
+
+    /**
+     * 弹窗面板色：语义 surface 向壁纸色（无壁纸色时向 primaryContainer）染色，
+     * 再带一点透明度，与设置页「壁纸 + 半透行」同一色系，而不是一块纯白/纯灰板。
+     * 浅色模式仍是浅色染色面板（黑字可读），深色模式是深色染色面板（白字可读）；
+     * 主题色彩开启时 current() 已含 seed 染色，这里再叠壁纸色只会更贴壁纸。
+     */
+    public static int dialogSurfaceColor() {
+        ThemeTokens tokens = ThemeController.current();
+        int surface = tokens.colorSurfaceContainerHigh();
+        int wall = Setting.getWallColor();
+        int tint = wall != 0 ? wall : tokens.colorPrimaryContainer();
+        boolean light = luminance(surface) > 0.5f;
+        int blended = blend(surface, tint, light ? 0.30f : 0.24f);
+        return ThemeEditorUi.withAlpha(blended, 0.96f);
+    }
+
+    /** 弹窗主按钮强调色：primary 向壁纸色靠一半，壁纸紫时按钮不再是突兀的蓝。 */
+    public static int dialogAccentColor() {
+        ThemeTokens tokens = ThemeController.current();
+        int wall = Setting.getWallColor();
+        int accent = wall != 0 ? blend(tokens.colorPrimary(), wall, 0.5f) : tokens.colorPrimary();
+        // 壁纸色太浅时压暗，保证白字按钮可读。
+        return luminance(accent) > 0.55f ? blend(accent, Color.BLACK, 0.4f) : accent;
+    }
+
+    /** 主/次按钮统一配色（LightDialog 与 ChoiceDialog 共用），聚焦态保持原对比设计。 */
+    public static void applyButtonColors(MaterialButton button, boolean primary) {
+        ThemeTokens tokens = ThemeController.current();
+        int[][] states = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {-android.R.attr.state_enabled}, {}};
+        if (primary) {
+            button.setBackgroundTintList(new ColorStateList(states, new int[]{
+                    tokens.colorPrimaryContainer(), tokens.colorPrimaryContainer(),
+                    tokens.colorSurfaceContainerHighest(), dialogAccentColor()}));
+            button.setTextColor(new ColorStateList(states, new int[]{
+                    tokens.colorOnPrimaryContainer(), tokens.colorOnPrimaryContainer(),
+                    tokens.colorOnSurfaceVariant(), tokens.colorOnPrimary()}));
+            button.setStrokeWidth(0);
+        } else {
+            button.setBackgroundTintList(new ColorStateList(states, new int[]{
+                    tokens.colorPrimaryContainer(), tokens.colorPrimaryContainer(),
+                    Color.TRANSPARENT, Color.TRANSPARENT}));
+            button.setTextColor(new ColorStateList(states, new int[]{
+                    tokens.colorOnPrimaryContainer(), tokens.colorOnPrimaryContainer(),
+                    tokens.colorOnSurfaceVariant(), tokens.colorOnSurface()}));
+            button.setStrokeColor(ColorStateList.valueOf(tokens.colorOutlineVariant()));
+        }
+    }
+
+    static int blend(int base, int tint, float ratio) {
+        float r = Math.max(0f, Math.min(1f, ratio));
+        int red = Math.round(Color.red(base) * (1 - r) + Color.red(tint) * r);
+        int green = Math.round(Color.green(base) * (1 - r) + Color.green(tint) * r);
+        int blue = Math.round(Color.blue(base) * (1 - r) + Color.blue(tint) * r);
+        return Color.rgb(red, green, blue);
+    }
+
+    private static float luminance(int color) {
+        return (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f;
     }
 
     static int resolveAlertWidth(int screenWidth, int screenHeight) {
@@ -246,10 +309,8 @@ public final class LightDialog {
         button.setCornerRadius(ResUtil.dp2px(6));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
-        button.setTextColor(ContextCompat.getColorStateList(context, primary ? R.color.dialog_primary_button_text : R.color.dialog_outlined_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(context, primary ? R.color.dialog_primary_button_bg : R.color.dialog_outlined_button_bg));
-        button.setStrokeColor(ContextCompat.getColorStateList(context, R.color.dialog_outlined_button_stroke));
-        button.setStrokeWidth(primary ? 0 : ResUtil.dp2px(1));
+        applyButtonColors(button, primary);
+        if (!primary) button.setStrokeWidth(ResUtil.dp2px(1));
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ResUtil.dp2px(compact ? 36 : 40));
         params.leftMargin = first ? 0 : ResUtil.dp2px(compact ? 6 : 12);

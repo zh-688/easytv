@@ -220,8 +220,8 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     private void onSearch(View view) {
         if (searchAction == null) return;
-        App.post(searchAction::run, 100);
         dismiss();
+        App.post(searchAction::run, 100);
     }
 
     private void onAiTranslate(View view) {
