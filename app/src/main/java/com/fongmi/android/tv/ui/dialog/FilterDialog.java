@@ -10,6 +10,8 @@ import com.fongmi.android.tv.impl.FilterListener;
 import com.fongmi.android.tv.ui.adapter.FilterAdapter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import com.fongmi.android.tv.utils.ResUtil;
+
 import java.util.List;
 
 /** 筛选：居中浅色卡片（与站点选择器同风格），不再是底部面板。 */
@@ -52,7 +54,9 @@ public class FilterDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
-        binding.recycler.setHasFixedSize(true);
+        // 上下滚动，尽量多显示：最高占屏高 78%。
+        binding.recycler.setMaxHeight(ResUtil.getScreenHeight(requireContext()) * 78 / 100);
+        binding.recycler.setHasFixedSize(false);
         binding.recycler.setAdapter(new FilterAdapter(listener, filter));
     }
 }

@@ -11,6 +11,10 @@ import com.fongmi.android.tv.databinding.AdapterFilterPhoneBinding;
 import com.fongmi.android.tv.impl.FilterListener;
 import com.fongmi.android.tv.bean.Value;
 
+import com.google.android.flexbox.FlexDirection;
+import com.google.android.flexbox.FlexWrap;
+import com.google.android.flexbox.FlexboxLayoutManager;
+
 import java.util.List;
 
 public class FilterAdapter extends RecyclerView.Adapter<FilterAdapter.ViewHolder> {
@@ -37,7 +41,12 @@ public class FilterAdapter extends RecyclerView.Adapter<FilterAdapter.ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Filter item = mItems.get(position);
-        holder.binding.recycler.setHasFixedSize(true);
+        // 筛选组内芯片换行排布，外层上下滚动（不再左右滑）。
+        FlexboxLayoutManager manager = new FlexboxLayoutManager(holder.binding.recycler.getContext(), FlexDirection.ROW);
+        manager.setFlexWrap(FlexWrap.WRAP);
+        holder.binding.recycler.setLayoutManager(manager);
+        holder.binding.recycler.setNestedScrollingEnabled(false);
+        holder.binding.recycler.setHasFixedSize(false);
         holder.binding.recycler.setItemAnimator(null);
         holder.binding.recycler.setAdapter(new ValueAdapter(listener, item));
     }

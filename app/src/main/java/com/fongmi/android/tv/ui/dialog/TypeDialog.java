@@ -55,7 +55,7 @@ public class TypeDialog extends BaseAlertDialog implements TypeAdapterPhone.OnCl
 
     @Override
     protected void initView() {
-        int ratio = ResUtil.isLand(requireContext()) ? 70 : 62;
+        int ratio = ResUtil.isLand(requireContext()) ? 78 : 72;
         binding.recycler.setMaxHeight(ResUtil.getScreenHeight(requireContext()) * ratio / 100);
         binding.recycler.setHasFixedSize(false);
         binding.recycler.setItemAnimator(null);

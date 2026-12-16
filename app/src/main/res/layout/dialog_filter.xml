@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.fongmi.android.tv.ui.custom.CustomRecyclerView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:tag="webhtv:ignore"
     android:id="@+id/recycler"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -10,5 +11,5 @@
     android:overScrollMode="never"
     android:paddingHorizontal="20dp"
     android:paddingVertical="20dp"
-    app:maxHeight="480dp"
+    app:maxHeight="640dp"
     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />

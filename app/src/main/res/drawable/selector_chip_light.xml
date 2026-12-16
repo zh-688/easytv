@@ -6,21 +6,21 @@
             <item android:state_selected="true">
                 <shape android:shape="rectangle">
                     <corners android:radius="999dp" />
-                    <solid android:color="@color/webhtv_color_primary" />
+                    <solid android:color="#6D4FC2" />
                 </shape>
             </item>
             <item android:state_pressed="true">
                 <shape android:shape="rectangle">
                     <corners android:radius="999dp" />
-                    <solid android:color="@color/webhtv_color_primary_container" />
-                    <stroke android:width="1dp" android:color="@color/webhtv_color_outline" />
+                    <solid android:color="#E9E0FA" />
+                    <stroke android:width="1dp" android:color="#8B7BB8" />
                 </shape>
             </item>
             <item>
                 <shape android:shape="rectangle">
                     <corners android:radius="999dp" />
-                    <solid android:color="@color/webhtv_color_surface_container_lowest" />
-                    <stroke android:width="1dp" android:color="@color/webhtv_color_outline_variant" />
+                    <solid android:color="#FFFFFF" />
+                    <stroke android:width="1dp" android:color="#C9BEDD" />
                 </shape>
             </item>
         </selector>
