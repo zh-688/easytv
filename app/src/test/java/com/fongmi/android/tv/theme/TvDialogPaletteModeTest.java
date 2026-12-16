@@ -71,9 +71,9 @@ public class TvDialogPaletteModeTest {
             // 弹窗随深浅模式：深色下 shell 是深梅面板（与前景同为深色表），不再等于 token 原值。
             int shell = fill(LightDialog.shell(host.get()));
             assertTrue("the dialog shell must be dark in night mode",
-                    android.graphics.Color.red(shell) < 0x60
-                            && android.graphics.Color.green(shell) < 0x60
-                            && android.graphics.Color.blue(shell) < 0x80);
+                    ((shell >> 16) & 0xFF) < 0x60
+                            && ((shell >> 8) & 0xFF) < 0x60
+                            && (shell & 0xFF) < 0x80);
         }
     }
 
