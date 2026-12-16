@@ -964,39 +964,8 @@
                             android:paddingEnd="8dp"
                             android:visibility="gone" />
 
-                        <TextView
-                            android:id="@+id/personalAiTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="20dp"
-                            android:text="@string/tmdb_personal_recommendations_ai_label"
-                            android:textColor="@android:color/white"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:visibility="gone" />
 
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/personalAiList"
-                            android:layout_width="match_parent"
-                            android:layout_height="262dp"
-                            android:layout_marginTop="12dp"
-                            android:clipToPadding="false"
-                            android:paddingEnd="8dp"
-                            android:visibility="gone" />
 
-                        <TextView
-                            android:id="@+id/personalAiReason"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:layout_marginBottom="16dp"
-                            android:ellipsize="end"
-                            android:includeFontPadding="false"
-                            android:lineSpacingExtra="2dp"
-                            android:maxLines="2"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="13sp"
-                            android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/externalLinksTitle"
@@ -1520,12 +1489,6 @@
                             android:text="@string/danmaku"
                             android:visibility="gone" />
 
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/playerAdFeedback"
-                            style="@style/Control"
-                            android:layout_marginEnd="8dp"
-                            android:text="@string/play_ad_feedback"
-                            android:visibility="gone" />
 
                         <com.google.android.material.textview.MaterialTextView
                             android:id="@+id/playerChapter"
