@@ -151,9 +151,9 @@ public final class SubtitleMatchService {
             SubtitleContext context = contextBuilder.build(request);
             result = matchContext(request, context, "auto");
             if (result.getStatus() == com.fongmi.android.tv.subtitle.model.SubtitleMatchStatus.NO_MATCH) {
-                SubtitleContext fallback = contextBuilder.buildWithAiFallback(request);
-                Log.i(TAG, "auto ai fallback title=" + fallback.getCanonicalTitle() + " sourceTitle=" + context.getCanonicalTitle());
-                result = matchContext(request, fallback, "auto ai");
+                SubtitleContext fallback = contextBuilder.buildFallback(request);
+                Log.i(TAG, "auto fallback title=" + fallback.getCanonicalTitle() + " sourceTitle=" + context.getCanonicalTitle());
+                result = matchContext(request, fallback, "auto fallback");
             }
         } catch (Throwable e) {
             Log.w(TAG, "auto error " + e.getMessage(), e);

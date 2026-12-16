@@ -91,6 +91,11 @@ public class ManageService extends Service {
         return Server.get().getAddress(false) + PATH;
     }
 
+    /** 本机展示/打开用的地址：局域网未开启时服务只绑回环，连自己的局域网 IP 也会被拒绝。 */
+    public static String getDisplayUrl() {
+        return Server.get().isLanBound() ? getLanUrl() : getLocalUrl();
+    }
+
     public static long getLastAccess() {
         return lastAccess;
     }
@@ -378,7 +383,7 @@ public class ManageService extends Service {
         return new NotificationCompat.Builder(this, Notify.DEFAULT)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(getString(R.string.manage_page_notification_title))
-                .setContentText(getLanUrl())
+                .setContentText(getDisplayUrl())
                 .setContentIntent(openIntent())
                 .setOngoing(true)
                 .setSilent(true)
@@ -387,7 +392,7 @@ public class ManageService extends Service {
     }
 
     private PendingIntent openIntent() {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(getLanUrl())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(getDisplayUrl())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 

@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fongmi.android.tv.api.config.VodConfig;
-import com.fongmi.android.tv.bean.AiConfig;
 import com.fongmi.android.tv.bean.AudioConfig;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.ShortDramaConfig;
@@ -119,23 +118,22 @@ public class PersonalRecommendationService {
     public Recommendations load(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, @Nullable JsonObject currentDetail) {
         if (!Setting.isPersonalRecommendation()) return Recommendations.empty();
         RecommendationPages pages = loadPage(currentVod, currentItem, currentDetail, 0, DEFAULT_PAGE_SIZE);
-        RecommendationPage ai = loadAiPage(currentVod, currentItem, DEFAULT_PAGE_SIZE);
-        return new Recommendations(pages.getTmdb().getItems(), pages.getDouban().getItems(), ai.getItems());
+        return new Recommendations(pages.getTmdb().getItems(), pages.getDouban().getItems());
     }
 
     public RecommendationPages loadPage(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, @Nullable JsonObject currentDetail, int offset, int pageSize) {
         if (!Setting.isPersonalRecommendation() || Thread.currentThread().isInterrupted()) return RecommendationPages.empty();
         RecommendationPage tmdb = loadCachedOrRefreshTmdbPage(currentVod, currentItem, currentDetail, offset, pageSize);
-        if (Thread.currentThread().isInterrupted()) return new RecommendationPages(tmdb, RecommendationPage.empty(""), RecommendationPage.empty(""));
+        if (Thread.currentThread().isInterrupted()) return new RecommendationPages(tmdb, RecommendationPage.empty(""));
         RecommendationPage douban = loadCachedOrRefreshDoubanPage(currentVod, offset, pageSize);
-        return new RecommendationPages(tmdb, douban, RecommendationPage.empty(aiFingerprint(currentVod, currentItem)));
+        return new RecommendationPages(tmdb, douban);
     }
 
     public RecommendationPages loadIndependentPages(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, @Nullable JsonObject currentDetail, int offset, int pageSize) {
         if (!Setting.isPersonalRecommendation() || Thread.currentThread().isInterrupted()) return RecommendationPages.empty();
         RecommendationPage tmdb = loadCachedOrRefreshTmdbPage(currentVod, currentItem, currentDetail, offset, pageSize);
         RecommendationPage douban = loadCachedOrRefreshDoubanPage(currentVod, offset, pageSize);
-        return new RecommendationPages(tmdb, douban, RecommendationPage.empty(aiFingerprint(currentVod, currentItem)));
+        return new RecommendationPages(tmdb, douban);
     }
 
     public List<TmdbItem> loadTmdb(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, @Nullable JsonObject currentDetail) {
@@ -244,30 +242,10 @@ public class PersonalRecommendationService {
         writePage(CACHE_SOURCE_DOUBAN, doubanCacheKey(currentVod), doubanFingerprint(currentVod), page);
     }
 
-    public RecommendationPage loadAiPage(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, int pageSize) {
-        String currentTitle = currentTitle(currentVod, currentItem);
-        return new AiRecommendationService(tmdbService, tmdbConfig).load(currentVod, currentTitle, aiHistoryFingerprint(currentTitle), pageSize);
-    }
 
-    public AiRecommendationService.CachedPage loadCachedAiPage(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, int pageSize) {
-        String currentTitle = currentTitle(currentVod, currentItem);
-        return new AiRecommendationService(tmdbService, tmdbConfig).loadCached(currentTitle, aiHistoryFingerprint(currentTitle), pageSize);
-    }
 
-    public RecommendationPage resolveCachedAiPage(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, int pageSize) {
-        String currentTitle = currentTitle(currentVod, currentItem);
-        return new AiRecommendationService(tmdbService, tmdbConfig).resolveCached(currentTitle, aiHistoryFingerprint(currentTitle), pageSize);
-    }
 
-    public RecommendationPage refreshAiPage(@Nullable Vod currentVod, @Nullable TmdbItem currentItem, int pageSize) {
-        String currentTitle = currentTitle(currentVod, currentItem);
-        return new AiRecommendationService(tmdbService, tmdbConfig).refresh(currentVod, currentTitle, aiHistoryFingerprint(currentTitle), pageSize);
-    }
 
-    public String aiFingerprint(@Nullable Vod currentVod, @Nullable TmdbItem currentItem) {
-        String currentTitle = currentTitle(currentVod, currentItem);
-        return AiRecommendationService.fingerprint(currentTitle, aiHistoryFingerprint(currentTitle), SettingSource.current().getString(SettingKeys.KEYWORD, ""), AiConfig.objectFrom(SettingSource.current().getString(SettingKeys.AI_CONFIG, "")));
-    }
 
     public String tmdbFingerprint(@Nullable Vod currentVod) {
         List<String> seeds = historySeeds(currentTitle(currentVod, null), Integer.MAX_VALUE, true);
@@ -279,10 +257,6 @@ public class PersonalRecommendationService {
         return recommendationFingerprint(seeds);
     }
 
-    private String aiHistoryFingerprint(String currentTitle) {
-        return AiRecommendationService.historyMetadataFingerprint(safeHistory(), currentTitle)
-                + "|feedback:" + RecommendationFeedbackStore.fingerprint();
-    }
 
     public String historyFingerprint(@Nullable Vod currentVod, boolean tmdbTarget) {
         String currentTitle = currentTitle(currentVod, null);
@@ -1570,16 +1544,14 @@ public class PersonalRecommendationService {
 
         private final RecommendationPage tmdb;
         private final RecommendationPage douban;
-        private final RecommendationPage ai;
 
-        RecommendationPages(RecommendationPage tmdb, RecommendationPage douban, RecommendationPage ai) {
+        RecommendationPages(RecommendationPage tmdb, RecommendationPage douban) {
             this.tmdb = tmdb == null ? RecommendationPage.empty("") : tmdb;
             this.douban = douban == null ? RecommendationPage.empty("") : douban;
-            this.ai = ai == null ? RecommendationPage.empty("") : ai;
         }
 
         public static RecommendationPages empty() {
-            return new RecommendationPages(RecommendationPage.empty(""), RecommendationPage.empty(""), RecommendationPage.empty(""));
+            return new RecommendationPages(RecommendationPage.empty(""), RecommendationPage.empty(""));
         }
 
         public RecommendationPage getTmdb() {
@@ -1590,25 +1562,20 @@ public class PersonalRecommendationService {
             return douban;
         }
 
-        public RecommendationPage getAi() {
-            return ai;
-        }
     }
 
     public static final class Recommendations {
 
         private final List<TmdbItem> tmdb;
         private final List<TmdbItem> douban;
-        private final List<TmdbItem> ai;
 
-        Recommendations(List<TmdbItem> tmdb, List<TmdbItem> douban, List<TmdbItem> ai) {
+        Recommendations(List<TmdbItem> tmdb, List<TmdbItem> douban) {
             this.tmdb = tmdb == null ? new ArrayList<>() : tmdb;
             this.douban = douban == null ? new ArrayList<>() : douban;
-            this.ai = ai == null ? new ArrayList<>() : ai;
         }
 
         static Recommendations empty() {
-            return new Recommendations(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+            return new Recommendations(new ArrayList<>(), new ArrayList<>());
         }
 
         public List<TmdbItem> getTmdb() {
@@ -1619,12 +1586,9 @@ public class PersonalRecommendationService {
             return douban;
         }
 
-        public List<TmdbItem> getAi() {
-            return ai;
-        }
 
         public boolean isEmpty() {
-            return tmdb.isEmpty() && douban.isEmpty() && ai.isEmpty();
+            return tmdb.isEmpty() && douban.isEmpty();
         }
     }
 

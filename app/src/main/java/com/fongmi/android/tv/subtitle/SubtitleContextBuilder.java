@@ -29,11 +29,11 @@ public final class SubtitleContextBuilder {
         return build(request, false);
     }
 
-    public SubtitleContext buildWithAiFallback(SubtitleRequest request) {
+    public SubtitleContext buildFallback(SubtitleRequest request) {
         return build(request, true);
     }
 
-    private SubtitleContext build(SubtitleRequest request, boolean forceAi) {
+    private SubtitleContext build(SubtitleRequest request, boolean fallback) {
         ResolvedMediaIdentity identity = resolver.resolve(request);
         MediaTitleRequest titleRequest = MediaTitleRequest.builder()
                 .siteKey(request.getSiteKey())
@@ -43,11 +43,10 @@ public final class SubtitleContextBuilder {
                 .vodYear(request.getVodYear())
                 .episodeName(request.getEpisodeName())
                 .source(MediaTitleLearningExample.SOURCE_SUBTITLE_AUTO)
-                .allowAi(true)
                 .build();
         MediaTitleResolver titleResolver = new MediaTitleResolver();
-        MediaTitleResolution titleResolution = forceAi ? titleResolver.resolveWithAiFallback(titleRequest) : titleResolver.resolve(titleRequest);
-        String canonicalTitle = forceAi && !identity.hasTmdbIdentity() && !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : !SubtitleStrings.isEmpty(identity.getCanonicalTitle()) ? identity.getCanonicalTitle() : !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : parser.cleanTitle(request.getVodName());
+        MediaTitleResolution titleResolution = fallback ? titleResolver.resolveFallback(titleRequest) : titleResolver.resolve(titleRequest);
+        String canonicalTitle = fallback && !identity.hasTmdbIdentity() && !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : !SubtitleStrings.isEmpty(identity.getCanonicalTitle()) ? identity.getCanonicalTitle() : !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : parser.cleanTitle(request.getVodName());
         String originalTitle = identity.getOriginalTitle();
         int year = identity.getYear() > 0 ? identity.getYear() : parser.firstYear(request.getVodYear());
         int seasonNumber = identity.getSeasonNumber() > 0 ? identity.getSeasonNumber() : request.getSeasonNumber();

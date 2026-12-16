@@ -19,7 +19,6 @@ import androidx.core.content.ContextCompat;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
-import com.fongmi.android.tv.bean.AiConfig;
 import com.fongmi.android.tv.bean.AudioConfig;
 import com.fongmi.android.tv.bean.DanmakuMatchCache;
 import com.fongmi.android.tv.bean.ShortDramaConfig;
@@ -382,6 +381,21 @@ public class Setting {
 
     public static void putNsdDiscovery(boolean enabled) {
         SettingSource.current().put("nsd_discovery", enabled);
+    }
+
+    /**
+     * 局域网管理访问：本地 HTTP 服务（Nano）是否听全部网卡。默认关 = 只绑 127.0.0.1，
+     * 本机 file:// 本地包、/proxy、/file 等回环用途不受影响；开启后其他设备才能连
+     * 管理页、推送二维码、投屏取文件、同步/推送、调试日志的局域网地址。
+     * 端点无鉴权，开启即同网段任何设备可读写文件与配置，所以默认关、显式 opt-in。
+     * 键名 "server_lan" 与 server.Server 读取的是同一个键，改名必须两处一起改。
+     */
+    public static boolean isServerLan() {
+        return SettingSource.current().getBoolean("server_lan", false);
+    }
+
+    public static void putServerLan(boolean enabled) {
+        SettingSource.current().put("server_lan", enabled);
     }
 
     public static boolean isTouchOptimized() {
@@ -953,33 +967,12 @@ public class Setting {
         return com.fongmi.android.tv.bean.TmdbConfig.objectFrom(getTmdbConfig()).isSiteEnabled(key, name);
     }
 
-    public static String getAiConfig() {
-        return Prefers.getString("ai_config");
-    }
 
-    public static void putAiConfig(String value) {
-        Prefers.put("ai_config", value);
-    }
 
-    public static boolean isAiConfigReady() {
-        return AiConfig.objectFrom(getAiConfig()).isReady();
-    }
 
-    public static boolean isAiTitleExtraction() {
-        return Prefers.getBoolean("ai_title_extraction", false);
-    }
 
-    public static void putAiTitleExtraction(boolean enabled) {
-        Prefers.put("ai_title_extraction", enabled);
-    }
 
-    public static boolean isAiAdDetection() {
-        return Prefers.getBoolean("ai_ad_detection", false);
-    }
 
-    public static void putAiAdDetection(boolean enabled) {
-        Prefers.put("ai_ad_detection", enabled);
-    }
 
     public static synchronized TmdbMatchCache getTmdbMatchCache() {
         return TmdbMatchCache.objectFrom(AppCache.get(AppCache.KEY_TMDB_MATCH));
@@ -1087,21 +1080,13 @@ public class Setting {
     }
 
     public static boolean isPersonalRecommendation() {
-        if (Prefers.getPrefers().contains("personal_recommendation")) return Prefers.getBoolean("personal_recommendation", false);
-        return Prefers.getBoolean("ai_recommendation", false);
+        return Prefers.getBoolean("personal_recommendation", false);
     }
 
     public static void putPersonalRecommendation(boolean enabled) {
         Prefers.put("personal_recommendation", enabled);
-        Prefers.put("ai_recommendation", enabled);
     }
 
-    @Deprecated
-    public static boolean isAiRecommendation() {
-        return isPersonalRecommendation();
-    }
-
-    @Deprecated
     private static int clampTmdbMatchMode(int mode) {
         if (mode == TMDB_MATCH_STRICT || mode == TMDB_MATCH_SMART || mode == TMDB_MATCH_STRICT_DIALOG || mode == TMDB_MATCH_SMART_DIALOG) return mode;
         return TMDB_MATCH_SMART;
@@ -1452,29 +1437,11 @@ public class Setting {
         putSubtitleSourceEnvironment(root.size() == 0 ? "" : root.toString());
     }
 
-    public static int getSubtitleAiMaxConcurrency() {
-        return clampSubtitleAiMaxConcurrency(Prefers.getInt("subtitle_ai_max_concurrency", 2));
-    }
 
-    public static void putSubtitleAiMaxConcurrency(int value) {
-        Prefers.put("subtitle_ai_max_concurrency", clampSubtitleAiMaxConcurrency(value));
-    }
 
-    public static int getSubtitleAiChunkCount() {
-        return clampSubtitleAiChunkCount(Prefers.getInt("subtitle_ai_chunk_count", 2));
-    }
 
-    public static void putSubtitleAiChunkCount(int value) {
-        Prefers.put("subtitle_ai_chunk_count", clampSubtitleAiChunkCount(value));
-    }
 
-    private static int clampSubtitleAiMaxConcurrency(int value) {
-        return Math.max(1, Math.min(value, 8));
-    }
 
-    private static int clampSubtitleAiChunkCount(int value) {
-        return Math.max(1, Math.min(value, 32));
-    }
 
     public static int getIntroSkipMode() {
         return Prefers.getInt("intro_skip_mode", INTRO_SKIP_OFF);

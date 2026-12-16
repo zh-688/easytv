@@ -1,6 +1,5 @@
 package com.fongmi.android.tv.server;
 
-import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.bean.Device;
 import com.fongmi.android.tv.server.impl.Process;
 import com.fongmi.android.tv.server.process.Action;
@@ -38,8 +37,15 @@ public class Nano extends NanoHTTPD {
 
     private List<Process> process;
 
-    public Nano(int port) {
-        super(port);
+    /**
+     * @param hostname 绑定地址：{@code "127.0.0.1"} 只听回环（默认，局域网连不进来）；
+     *                 {@code null} 是 NanoHTTPD 的通配绑定，听全部网卡（局域网管理开启时）。
+     *                 本服务全部端点都没有鉴权（/manage/*、/upload、/delFile、/action、
+     *                 /debug/*、/proxy、/file…），绑定范围就是唯一的访问控制，
+     *                 所以默认必须回环，通配只能来自用户在增强设置里显式开启。
+     */
+    public Nano(String hostname, int port) {
+        super(hostname, port);
         addProcess();
     }
 
@@ -87,7 +93,6 @@ public class Nano extends NanoHTTPD {
         Map<String, String> files = new HashMap<>();
         if (session.getMethod() == Method.POST && shouldParseBody(url)) parse(session, files);
         if (shouldLogRequest(url)) SpiderDebug.log("server", "%s %s params=%s", session.getMethod(), url, session.getParms());
-        if (url.startsWith("/tvbus")) return ok(LiveConfig.getResp());
         if (url.startsWith("/device")) return ok(Device.get().toString());
         // 实验室模板从外部目录下载脚本；未放置离线包时退回内置版本，不覆盖用户脚本。
         if ("/file/WebHTV/EnvFiles/T4Proxy.js".equals(url)
