@@ -88,6 +88,7 @@ public class SettingEnhanceActivity extends BaseActivity {
         mBinding.audioSource.setOnClickListener(this::setAudioSource);
         mBinding.shortDramaSource.setOnClickListener(this::setShortDramaSource);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
+        mBinding.nsdDiscovery.setOnClickListener(this::setNsdDiscovery);
         mBinding.siteHealthSort.setOnClickListener(view -> SiteHealthDialog.show(this, this::setText));
         mBinding.siteHealthSort.setOnLongClickListener(this::clearSiteHealth);
         mBinding.webHomeExtension.setOnClickListener(view -> WebHomeExtensionDialog.show(this, this::setText));
@@ -136,6 +137,7 @@ public class SettingEnhanceActivity extends BaseActivity {
                 mBinding.shortDramaSource,
                 mBinding.siteHealthSort,
                 mBinding.debugLog,
+                mBinding.nsdDiscovery,
                 mBinding.playbackWebhook,
                 mBinding.pluginManager
         };
@@ -150,6 +152,7 @@ public class SettingEnhanceActivity extends BaseActivity {
         safeSet("audioSource", mBinding.audioSourceText, () -> getSwitch(!AudioConfig.objectFrom(Setting.getAudioConfig()).getDisplayRules().isEmpty()));
         safeSet("shortDramaSource", mBinding.shortDramaSourceText, () -> getSwitch(!ShortDramaConfig.objectFrom(Setting.getShortDramaConfig()).getDisplayRules().isEmpty()));
         safeSet("debugLog", mBinding.debugLogText, () -> getSwitch(Setting.isDebugLog()));
+        safeSet("nsdDiscovery", mBinding.nsdDiscoveryText, () -> getSwitch(Setting.isNsdDiscovery()));
         safeSet("siteHealthSort", mBinding.siteHealthSortText, this::getSiteHealthText);
         safeSet("webHomeExtension", mBinding.webHomeExtensionText, () -> {
             WebHomeExtensionRegistry.Snapshot webHomeExtension = WebHomeExtensionRegistry.get().snapshot();
@@ -272,8 +275,16 @@ public class SettingEnhanceActivity extends BaseActivity {
     private void setDebugLog(View view) {
         Setting.putDebugLog(!Setting.isDebugLog());
         setSummary(mBinding.debugLogText, getSwitch(Setting.isDebugLog()));
+        setSummary(mBinding.nsdDiscoveryText, getSwitch(Setting.isNsdDiscovery()));
         if (!Setting.isDebugLog()) return;
         DebugLogDialog.show(this);
+    }
+
+    private void setNsdDiscovery(View view) {
+        Setting.putNsdDiscovery(!Setting.isNsdDiscovery());
+        setSummary(mBinding.nsdDiscoveryText, getSwitch(Setting.isNsdDiscovery()));
+        if (Setting.isNsdDiscovery()) com.fongmi.android.tv.utils.NsdDeviceDiscovery.register();
+        else com.fongmi.android.tv.utils.NsdDeviceDiscovery.unregister();
     }
 
     private void setSiteName(View view) {

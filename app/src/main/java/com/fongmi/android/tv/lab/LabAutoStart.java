@@ -16,6 +16,7 @@ public final class LabAutoStart {
 
     public static void start(Context context) {
         if (!STARTED.compareAndSet(false, true)) return;
+        if (!LabConfig.get().hasAutoStartConfig()) return;
         new Thread(() -> {
             try {
                 Thread.sleep(3000);

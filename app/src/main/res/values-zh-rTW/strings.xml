@@ -281,6 +281,7 @@
     <string name="repo_github">GitHub 倉庫</string>
     <string name="repo_cnb">CNB 倉庫</string>
     <string name="setting_debug_log">調試日誌</string>
+    <string name="setting_nsd_discovery">設備發現廣播</string>
     <string name="setting_manage_page">管理頁面</string>
     <string name="setting_remote_trust">遠程託管</string>
     <string name="setting_git_cloud">Git 雲盤</string>

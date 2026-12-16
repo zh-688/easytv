@@ -375,6 +375,15 @@ public class Setting {
         SettingSource.current().put("incognito", incognito);
     }
 
+    /** NSD 设备发现广播（让其他设备在局域网发现本机做同步/推送），默认关省电。 */
+    public static boolean isNsdDiscovery() {
+        return SettingSource.current().getBoolean("nsd_discovery", false);
+    }
+
+    public static void putNsdDiscovery(boolean enabled) {
+        SettingSource.current().put("nsd_discovery", enabled);
+    }
+
     public static boolean isTouchOptimized() {
         return DeviceModePolicy.current().isTv() && Prefers.getBoolean("touch_optimized");
     }

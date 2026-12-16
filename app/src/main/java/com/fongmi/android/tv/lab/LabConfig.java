@@ -196,6 +196,26 @@ public final class LabConfig {
         });
     }
 
+    /** 是否存在可能带自启项的 Lab 配置；没有就跳过开机自启全流程（模板文件不算）。 */
+    public boolean hasAutoStartConfig() {
+        if (!TextUtils.isEmpty(getUrl()) || !TextUtils.isEmpty(getLocalPath())
+                || !TextUtils.isEmpty(getRootOverride())
+                || !TextUtils.isEmpty(sp().getString(KEY_IMPORTED, ""))) return true;
+        for (String candidate : localCandidates()) {
+            // 内置模板落地文件自带 auto_execute 示例，不算用户配置，只看 Download 里的手放配置。
+            if (!candidate.contains("Download")) continue;
+            try {
+                File file = new File(candidate);
+                if (!file.exists() || file.length() == 0 || file.length() > 1024 * 1024) continue;
+                String text = new String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+                if (text.contains("\"auto_install\": true") || text.contains("\"auto_install\":true")
+                        || text.contains("\"auto_execute\": true") || text.contains("\"auto_execute\":true")) return true;
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
     public LabModels.LabRoot loadSync() throws IOException {
         int source = getSource();
         LabModels.LabRoot root = null;

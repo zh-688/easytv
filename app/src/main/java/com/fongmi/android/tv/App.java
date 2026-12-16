@@ -393,7 +393,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         startMultiThreadProxy();
         PlaybackRemoteSyncer.start();
         RemoteAgent.get().start();
-        NsdDeviceDiscovery.register();
+        if (com.fongmi.android.tv.setting.Setting.isNsdDiscovery()) NsdDeviceDiscovery.register();
         com.fongmi.android.tv.lab.LabAutoStart.start(this);
         SpiderDebug.log("startup", "background services ready cost=%sms", System.currentTimeMillis() - time);
     }

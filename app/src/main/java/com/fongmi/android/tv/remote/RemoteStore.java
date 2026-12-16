@@ -35,6 +35,8 @@ public final class RemoteStore {
 
     private static RemoteStoreFile cache;
     private static boolean loaded;
+    private static long loadedFileModified = -1;
+    private static long loadedFileLength = -1;
 
     private RemoteStore() {
     }
@@ -45,6 +47,12 @@ public final class RemoteStore {
     }
 
     public static synchronized void reloadFromFile() {
+        if (loaded && Setting.hasFileAccess()) {
+            File current = file();
+            long modified = current.exists() ? current.lastModified() : 0;
+            long length = current.exists() ? current.length() : 0;
+            if (modified == loadedFileModified && length == loadedFileLength) return;
+        }
         loaded = true;
         RemoteStoreFile store = null;
         if (Setting.hasFileAccess()) {
@@ -60,6 +68,9 @@ public final class RemoteStore {
         }
         if (store == null) store = parse(Prefers.getString(KEY_STORE));
         cache = ensure(store);
+        File current = file();
+        loadedFileModified = current.exists() ? current.lastModified() : 0;
+        loadedFileLength = current.exists() ? current.length() : 0;
     }
 
     public static synchronized void save(RemoteStoreFile store) {
