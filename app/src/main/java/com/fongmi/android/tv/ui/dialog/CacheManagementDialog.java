@@ -240,7 +240,7 @@ public class CacheManagementDialog extends DialogFragment {
         // 不再是与壁纸无关的纯白/纯灰板；圆角与 LightDialog.shell 一致。
         GradientDrawable surface = new GradientDrawable();
         surface.setShape(GradientDrawable.RECTANGLE);
-        surface.setColor(LightDialog.dialogSurfaceColor());
+        surface.setColor(LightDialog.dialogSurfaceColor(requireContext()));
         surface.setCornerRadius(ResUtil.dp2px(22));
         surface.setStroke(ResUtil.dp2px(1), ThemeController.current().colorOutlineVariant());
         binding.getRoot().setBackground(surface);
@@ -539,7 +539,7 @@ public class CacheManagementDialog extends DialogFragment {
         // 模块行做成与外观/选择弹窗同语言的染色卡片行，而不是裸文字堆在面板上。
         GradientDrawable card = new GradientDrawable();
         card.setShape(GradientDrawable.RECTANGLE);
-        card.setColor(LightDialog.ROW);
+        card.setColor(LightDialog.row(requireContext()));
         card.setCornerRadius(ResUtil.dp2px(16));
         card.setStroke(ResUtil.dp2px(1), tokens.colorOutlineVariant());
         row.setBackground(card);
@@ -554,11 +554,11 @@ public class CacheManagementDialog extends DialogFragment {
         LinearLayout titleRow = new LinearLayout(requireContext());
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        android.widget.TextView name = text(getModuleName(id), 16, LightDialog.TEXT);
+        android.widget.TextView name = text(getModuleName(id), 16, LightDialog.text(requireContext()));
         name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         titleRow.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (measurement != null) {
-            titleRow.addView(text(CacheFormat.percent(measurement.bytes(), totalBytes), 14, LightDialog.TEXT_SECONDARY));
+            titleRow.addView(text(CacheFormat.percent(measurement.bytes(), totalBytes), 14, LightDialog.textSecondary(requireContext())));
         }
         detailColumn.addView(titleRow);
         String detail;
@@ -567,7 +567,7 @@ public class CacheManagementDialog extends DialogFragment {
                 FileUtil.byteCountToDisplaySize(measurement.bytes()),
                 measurement.fileCount(),
                 formatTime(measurement.newestModifiedMs()));
-        android.widget.TextView detailView = text(detail, 13, LightDialog.TEXT_SECONDARY);
+        android.widget.TextView detailView = text(detail, 13, LightDialog.textSecondary(requireContext()));
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         detailParams.topMargin = ResUtil.dp2px(2);

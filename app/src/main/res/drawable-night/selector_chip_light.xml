@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分类/筛选芯片深色版：深梅行 + 紫描边，选中紫实心。 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33C9B4FF">
+    <item>
+        <selector>
+            <item android:state_selected="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="999dp" />
+                    <solid android:color="#6D4FC2" />
+                </shape>
+            </item>
+            <item android:state_pressed="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="999dp" />
+                    <solid android:color="#4A3D66" />
+                    <stroke android:width="1dp" android:color="#C9B4FF" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="999dp" />
+                    <solid android:color="#352E47" />
+                    <stroke android:width="1dp" android:color="#5A4A7D" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

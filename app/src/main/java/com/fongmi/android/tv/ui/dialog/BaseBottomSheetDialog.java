@@ -58,8 +58,8 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         initView();
-        // 全局深色面板：内容按浅色主题填的深色文字在深色底上看不见，统一深色化。
-        LightDialog.applyDarkContent(view);
+        // 底部抽屉多为播放器/直播覆盖层，固定深色玻璃不随模式变，内容恒按深色配对。
+        LightDialog.applyPlayerContent(view);
         bindDialogTheme();
         initEvent();
     }

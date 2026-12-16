@@ -134,16 +134,33 @@
         保持一致。
     -->
     <color name="tmdb_douban_rating_green">#78E08F</color>
-    <!-- 全局弹窗深色面板（字幕搜索同款）：默认/浅色主题下弹窗也走深色半透圆角面板+白字 -->
-    <color name="dialog_dark_panel">#E62B2B30</color>
-    <color name="dialog_dark_panel_solid">#2B2B30</color>
-    <color name="dialog_dark_row">#3A3A40</color>
-    <color name="dialog_dark_row_selected">#4E4E57</color>
-    <color name="dialog_dark_text">#FFFFFF</color>
-    <color name="dialog_dark_text_secondary">#B8B8C0</color>
-    <color name="dialog_dark_outline">#55555E</color>
-    <color name="dialog_dark_accent">#C9B4FF</color>
-    <color name="dialog_dark_on_accent">#381E72</color>
+    <!--
+        全局弹窗色板（名字沿用 dialog_dark_*，实际随深浅模式变换）：
+        浅色 = 浅薰衣草卡 + 白行 + 深梅字 + 紫选中（站点选择器同款）；
+        深色见 values-night/colors.xml = 深梅面板/行 + 紫描边 + 白字 + 淡紫次要。
+    -->
+    <color name="dialog_dark_panel">#E6F4F0FB</color>
+    <color name="dialog_dark_panel_solid">#F4F0FB</color>
+    <color name="dialog_dark_row">#FFFFFF</color>
+    <color name="dialog_dark_row_selected">#E9E1F7</color>
+    <color name="dialog_dark_text">#2E1B57</color>
+    <color name="dialog_dark_text_secondary">#6B5B8E</color>
+    <color name="dialog_dark_outline">#C9BCE0</color>
+    <color name="dialog_dark_accent">#6D4FC2</color>
+    <color name="dialog_dark_on_accent">#FFFFFF</color>
+    <!--
+        播放器/直播底部抽屉固定深色：压在视频画面上，不随深浅模式变，
+        与字幕搜索/轨道面板同一套深色玻璃语言。
+    -->
+    <color name="player_panel">#E62B2B30</color>
+    <color name="player_panel_solid">#2B2B30</color>
+    <color name="player_row">#3A3A40</color>
+    <color name="player_row_selected">#4E4E57</color>
+    <color name="player_text">#FFFFFF</color>
+    <color name="player_text_secondary">#B8B8C0</color>
+    <color name="player_outline">#55555E</color>
+    <color name="player_accent">#C9B4FF</color>
+    <color name="player_on_accent">#381E72</color>
     <!--
         默认主题玻璃卡族：壁纸恒为深色（与 dialog_dark_* 同理），行/芯片/海报标题带
         统一深梅玻璃 + 细白描边，替代旧的黑 15% 灰洗。固定值不随明暗表变；

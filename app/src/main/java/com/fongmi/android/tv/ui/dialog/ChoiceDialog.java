@@ -390,7 +390,7 @@ public final class ChoiceDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         ThemeTokens tokens = ThemeController.current();
-        root.setBackground(ThemeEditorUi.shape(requireContext(), LightDialog.dialogSurfaceColor(), 0, 0, 22));
+        root.setBackground(ThemeEditorUi.shape(requireContext(), LightDialog.dialogSurfaceColor(requireContext()), 0, 0, 22));
         int vertical = dp(24);
         int horizontal = dp(actionCount() >= 3 ? 18 : 24);
         root.setPadding(horizontal, vertical, horizontal, vertical);
@@ -401,7 +401,7 @@ public final class ChoiceDialog extends DialogFragment {
         // the TV flavour compiles to the dark table (#2A2F34). A fixed #202124 title was
         // therefore invisible there - measured 1.00:1 on device - while the very same
         // AppearanceDialog rows were being opened from this dialog. Use the active palette.
-        titleView.setTextColor(LightDialog.TEXT);
+        titleView.setTextColor(LightDialog.text(requireContext()));
         titleView.setTextSize(18);
         titleView.setGravity(Gravity.CENTER_VERTICAL);
         titleView.setSingleLine(false);
@@ -417,7 +417,7 @@ public final class ChoiceDialog extends DialogFragment {
         MaterialTextView messageView = new MaterialTextView(requireContext());
         messageView.setText(message);
         // Same panel, same reason as the title above.
-        messageView.setTextColor(LightDialog.TEXT_SECONDARY);
+        messageView.setTextColor(LightDialog.textSecondary(requireContext()));
         messageView.setTextSize(14);
         messageView.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -493,16 +493,16 @@ public final class ChoiceDialog extends DialogFragment {
     private void styleItem(MaterialButton button, int position) {
         ThemeTokens tokens = ThemeController.current();
         if (!itemEnabled(position)) {
-            button.setTextColor(ColorStateList.valueOf(ThemeEditorUi.withAlpha(LightDialog.TEXT_SECONDARY, 0.45f)));
-            button.setBackgroundTintList(ColorStateList.valueOf(LightDialog.ROW));
-            button.setStrokeColor(ColorStateList.valueOf(LightDialog.OUTLINE));
+            button.setTextColor(ColorStateList.valueOf(ThemeEditorUi.withAlpha(LightDialog.textSecondary(requireContext()), 0.45f)));
+            button.setBackgroundTintList(ColorStateList.valueOf(LightDialog.row(requireContext())));
+            button.setStrokeColor(ColorStateList.valueOf(LightDialog.outline(requireContext())));
             return;
         }
         boolean on = itemSelected(position);
         boolean focused = button.isFocused();
-        int text = LightDialog.TEXT;
-        int bg = focused ? LightDialog.dialogAccentColor() : on ? LightDialog.ROW_SELECTED : LightDialog.ROW;
-        int stroke = focused || on ? LightDialog.TEXT : LightDialog.OUTLINE;
+        int text = LightDialog.text(requireContext());
+        int bg = focused ? LightDialog.dialogAccentColor(requireContext()) : on ? LightDialog.rowSelected(requireContext()) : LightDialog.row(requireContext());
+        int stroke = focused || on ? LightDialog.text(requireContext()) : LightDialog.outline(requireContext());
         button.setTextColor(ColorStateList.valueOf(text));
         button.setBackgroundTintList(ColorStateList.valueOf(bg));
         button.setStrokeColor(ColorStateList.valueOf(stroke));

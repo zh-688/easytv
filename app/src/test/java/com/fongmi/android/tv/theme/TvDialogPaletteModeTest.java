@@ -68,8 +68,12 @@ public class TvDialogPaletteModeTest {
             int inflated = ContextCompat.getColor(host.get(), R.color.webhtv_color_surface_container_high);
             assertEquals("fixture: the TV activity must inflate the dark table",
                     ThemeTokens.dark().colorSurfaceContainerHigh(), inflated);
-            assertEquals("the dialog shell must come from the table its foregrounds come from",
-                    inflated, fill(LightDialog.shell(host.get())));
+            // 弹窗随深浅模式：深色下 shell 是深梅面板（与前景同为深色表），不再等于 token 原值。
+            int shell = fill(LightDialog.shell(host.get()));
+            assertTrue("the dialog shell must be dark in night mode",
+                    android.graphics.Color.red(shell) < 0x60
+                            && android.graphics.Color.green(shell) < 0x60
+                            && android.graphics.Color.blue(shell) < 0x80);
         }
     }
 

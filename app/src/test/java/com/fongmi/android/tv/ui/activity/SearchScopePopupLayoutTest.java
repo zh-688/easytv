@@ -65,19 +65,19 @@ public class SearchScopePopupLayoutTest {
      * {@code selector_track_pill} 药丸行，浅/深主题下都可读。
      */
     @Test
-    public void mobileScopePopupsUseDarkPillLanguage() throws Exception {
+    public void mobileScopePopupsFollowLightDarkMode() throws Exception {
         String search = read(mainSrcDir().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "fragment", "SearchFragment.java")));
         String collect = read(mainSrcDir().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "fragment", "phone", "CollectFragmentPhone.java")));
 
         for (String source : new String[]{search, collect}) {
             assertFalse("search scope popups must not paint an opaque white panel",
                     source.contains("drawable.setColor(Color.WHITE)"));
-            assertTrue("the popup surface must use the dark translucent panel color",
-                    source.contains("drawable.setColor(0xE62B2B30)"));
-            assertTrue("the popup item text must be white on the dark panel",
-                    source.contains("view.setTextColor(Color.WHITE)"));
-            assertTrue("the popup items must use the shared pill selector",
-                    source.contains("R.drawable.selector_track_pill"));
+            assertTrue("the popup surface must follow light/dark mode",
+                    source.contains("LightDialog.dialogSurfaceColor(requireContext())"));
+            assertTrue("the popup item text must follow light/dark mode",
+                    source.contains("view.setTextColor(LightDialog.text(requireContext()))"));
+            assertTrue("the popup items must use the mode-aware pill selector",
+                    source.contains("R.drawable.selector_dialog_pill"));
         }
     }
 

@@ -50,6 +50,7 @@ import com.fongmi.android.tv.ui.adapter.phone.CollectAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.phone.SearchAdapterPhone;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomScrollerPhone;
+import com.fongmi.android.tv.ui.dialog.LightDialog;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.SearchGridLayout;
@@ -637,13 +638,11 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
     }
 
     private GradientDrawable getGroupPopupBackground() {
-        // 同 SearchFragment.getScopePopupBackground()：深色半透明面板
-        // （bg_subtitle_search_panel 的 #E62B2B30 + 白描边）+ 白字，
-        // 与搜索页下拉、字幕搜索同一套语言，不再是浅色实底板。
+        // 同 SearchFragment.getScopePopupBackground()：下拉随深浅模式。
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(0xE62B2B30);
+        drawable.setColor(LightDialog.dialogSurfaceColor(requireContext()));
         drawable.setCornerRadius(ResUtil.dp2px(20));
-        drawable.setStroke(ResUtil.dp2px(1), 0x33FFFFFF);
+        drawable.setStroke(ResUtil.dp2px(1), LightDialog.outline(requireContext()));
         return drawable;
     }
 
@@ -672,10 +671,10 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
         view.setSingleLine(true);
         view.setGravity(Gravity.CENTER_VERTICAL);
         view.setIncludeFontPadding(false);
-        view.setTextColor(Color.WHITE);
+        view.setTextColor(LightDialog.text(requireContext()));
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         view.setPadding(ResUtil.dp2px(16), 0, ResUtil.dp2px(16), 0);
-        view.setBackgroundResource(R.drawable.selector_track_pill);
+        view.setBackgroundResource(R.drawable.selector_dialog_pill);
         view.setActivated(selected);
         view.setOnClickListener(v -> {
             if (groupPopup != null) groupPopup.dismiss();

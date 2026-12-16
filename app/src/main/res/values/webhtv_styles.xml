@@ -261,24 +261,24 @@
     </style>
 
     <style name="Widget.WebHTV.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="backgroundTint">@color/dialog_dark_panel</item>
+        <item name="backgroundTint">@color/player_panel</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.WebHTV.ExtraLarge</item>
     </style>
 
     <style name="ThemeOverlay.WebHTV.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <item name="colorSurface">@color/dialog_dark_panel_solid</item>
-        <item name="colorOnSurface">@color/dialog_dark_text</item>
-        <item name="colorOnSurfaceVariant">@color/dialog_dark_text_secondary</item>
-        <item name="colorPrimary">@color/dialog_dark_accent</item>
-        <item name="colorOnPrimary">@color/dialog_dark_on_accent</item>
-        <item name="colorSurfaceContainer">@color/dialog_dark_row</item>
-        <item name="colorSurfaceContainerHigh">@color/dialog_dark_panel_solid</item>
-        <item name="colorSurfaceContainerHighest">@color/dialog_dark_row_selected</item>
-        <item name="colorOutline">@color/dialog_dark_outline</item>
-        <item name="colorOutlineVariant">@color/dialog_dark_outline</item>
-        <item name="android:textColorPrimary">@color/dialog_dark_text</item>
-        <item name="android:textColorSecondary">@color/dialog_dark_text_secondary</item>
-        <item name="android:textColorHint">@color/dialog_dark_text_secondary</item>
+        <item name="colorSurface">@color/player_panel_solid</item>
+        <item name="colorOnSurface">@color/player_text</item>
+        <item name="colorOnSurfaceVariant">@color/player_text_secondary</item>
+        <item name="colorPrimary">@color/player_accent</item>
+        <item name="colorOnPrimary">@color/player_on_accent</item>
+        <item name="colorSurfaceContainer">@color/player_row</item>
+        <item name="colorSurfaceContainerHigh">@color/player_panel_solid</item>
+        <item name="colorSurfaceContainerHighest">@color/player_row_selected</item>
+        <item name="colorOutline">@color/player_outline</item>
+        <item name="colorOutlineVariant">@color/player_outline</item>
+        <item name="android:textColorPrimary">@color/player_text</item>
+        <item name="android:textColorSecondary">@color/player_text_secondary</item>
+        <item name="android:textColorHint">@color/player_text_secondary</item>
         <item name="bottomSheetStyle">@style/Widget.WebHTV.BottomSheet</item>
         <item name="tvFocusRing">@color/tv_item_focus_ring</item>
         <item name="tvCurrentRing">@color/tv_item_current_ring</item>

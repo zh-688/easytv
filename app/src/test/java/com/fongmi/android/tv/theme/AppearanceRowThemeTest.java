@@ -113,6 +113,9 @@ public class AppearanceRowThemeTest {
         assertTrue(source.contains("0xFF352E47"));
         assertTrue(source.contains("0xFFFFFFFF"));
         assertTrue(source.contains("0xFFCFC4E8"));
+        // 随深浅模式：浅色白行+深梅字分支必须在。
+        assertTrue(source.contains("ThemeController.isNight"));
+        assertTrue(source.contains("0xFF2E1B57"));
         assertFalse("the row renderer must not hard-code a light fill", source.contains("#F8F9FA"));
         assertFalse(source.contains("#DADCE0"));
         assertFalse(source.contains("#E8F0FE"));
