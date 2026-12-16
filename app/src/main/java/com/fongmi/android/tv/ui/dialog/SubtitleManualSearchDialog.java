@@ -138,15 +138,16 @@ public final class SubtitleManualSearchDialog {
         // frame, so the bar rides the keyboard in one smooth motion.
         FrameLayout wrapper = new FrameLayout(activity);
         panel.setClickable(true);
+        // Exact same width as the track panel and the source picker
+        // (BottomPanelWidth), centered. Fixed width instead of side
+        // margins: the full-screen window can be wider than
+        // DisplayMetrics.widthPixels (display cutout / decorFits off),
+        // which made margin-based sizing wider than the source panel.
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        panelLp.gravity = Gravity.BOTTOM;
-        // Same width as the track panel and the source picker
-        // (BottomPanelWidth): capped/centered in landscape, 16dp side
-        // margins in portrait.
-        int sideMargin = BottomPanelWidth.sideMarginPx(activity);
+                BottomPanelWidth.widthPx(activity), ViewGroup.LayoutParams.WRAP_CONTENT);
+        panelLp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         int bottomMargin = Math.round(12 * density);
-        panelLp.setMargins(sideMargin, 0, sideMargin, bottomMargin);
+        panelLp.setMargins(0, 0, 0, bottomMargin);
         wrapper.addView(panel, panelLp);
         AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
                 .setView(wrapper)
