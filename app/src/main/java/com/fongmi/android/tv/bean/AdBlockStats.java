@@ -224,17 +224,8 @@ public class AdBlockStats {
         return 0L;
     }
 
-    public void incrementAiFeedback() {
-        this.aiRuleFeedbackCount++;
-    }
 
-    public void incrementAiSuccess() {
-        this.aiAnalysisSuccess++;
-    }
 
-    public void incrementAiFailed() {
-        this.aiAnalysisFailed++;
-    }
 
     public void reset() {
         this.totalBlocked = 0;

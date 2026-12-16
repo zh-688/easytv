@@ -47,7 +47,7 @@ public class Core {
     }
 
     public String getAuth() {
-        return !getResp().isEmpty() ? Device.localAddress() + "/tvbus" : TextUtils.isEmpty(auth) ? "" : UrlUtil.convert(auth);
+        return TextUtils.isEmpty(auth) ? "" : UrlUtil.convert(auth);
     }
 
     public String getName() {

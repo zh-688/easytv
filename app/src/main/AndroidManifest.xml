@@ -384,7 +384,6 @@
                 <data android:mimeType="video/*" />
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="text/plain" />
-                <data android:mimeType="application/x-bittorrent" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -399,17 +398,6 @@
                 <data android:scheme="https" />
                 <data android:mimeType="video/*" />
                 <data android:mimeType="audio/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="ed2k" />
-                <data android:scheme="magnet" />
-                <data android:scheme="thunder" />
-                <data android:scheme="jianpian" />
             </intent-filter>
         </activity>
 

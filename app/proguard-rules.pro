@@ -60,19 +60,6 @@
 -keeppackagenames kotlin.**
 -keep class kotlin.** { *; }
 
-# JGit — PLUGIN-06: narrowed from `-keep class org.eclipse.jgit.** { *; }`.
-# JGitDriveEngine only uses Git/Status/ObjectId/CredentialsProvider directly;
-# transport implementations are resolved by JGit via reflection, so keep that
-# package and let R8 shrink the rest (saves ~1MB of dex).
--dontwarn java.lang.ProcessHandle
--dontwarn java.lang.management.ManagementFactory
--dontwarn org.eclipse.jgit.**
--keep class org.eclipse.jgit.api.** { *; }
--keep class org.eclipse.jgit.transport.** { *; }
--keep class org.eclipse.jgit.lib.ObjectId { *; }
--keeppackagenames org.slf4j.**
--keep class org.slf4j.** { *; }
-
 # CatVod
 -keep class com.github.catvod.Proxy { *; }
 -keep class com.github.catvod.crawler.** { *; }
@@ -82,9 +69,6 @@
 # com.fongmi.chaquo.Loader and com.fongmi.chaquo.Spider by their literal class
 # names via reflection, so R8 must not shrink or rename them in release builds.
 -keep class com.fongmi.chaquo.** { *; }
-
-# Jianpian
--keep class com.p2p.** { *; }
 
 # JUPnP — PLUGIN-06: narrowed from `-keep class org.jupnp.** { *; }`.
 # DLNA uses AndroidUpnpService/Registry/AVTransport/DIDLParser; JUPnP also
@@ -136,28 +120,7 @@
 # Nano
 -keep class fi.iki.elonen.** { *; }
 
-# NewPipeExtractor
--keep class javax.script.** { *; }
--keep class jdk.dynalink.** { *; }
--keep class org.mozilla.javascript.* { *; }
--keep class org.mozilla.javascript.** { *; }
--keep class org.mozilla.javascript.engine.** { *; }
--keep class org.mozilla.classfile.ClassFileWriter
--keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
--keep class org.schabi.newpipe.extractor.services.youtube.protos.** { *; }
--dontwarn org.mozilla.javascript.JavaToJSONConverters
--dontwarn org.mozilla.javascript.tools.**
--dontwarn com.google.re2j.**
--dontwarn javax.script.**
--dontwarn jdk.dynalink.**
-
 # PLUGIN-05: Sardine/WebDAV removed with the catvod dependency.
-
-# TVBus
--keep class com.tvbus.engine.** { *; }
-
-# XunLei
--keep class com.xunlei.downloadlib.** { *; }
 
 # Zxing
 -keep class com.google.zxing.** { *; }

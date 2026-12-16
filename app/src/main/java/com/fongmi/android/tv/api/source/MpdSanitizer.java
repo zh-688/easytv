@@ -37,22 +37,6 @@ public final class MpdSanitizer {
         }
     }
 
-    public static boolean hasLimitedYoutubeAudio(String url) {
-        if (url == null || !url.startsWith("data:application/dash+xml;base64,")) return false;
-        try {
-            String xml = new String(Base64.decode(url.substring(url.indexOf(',') + 1), Base64.DEFAULT), StandardCharsets.UTF_8);
-            Matcher matcher = ADAPTATION_SET.matcher(xml);
-            while (matcher.find()) {
-                String set = matcher.group();
-                if (!set.contains("contentType='audio'") && !set.contains("contentType=\"audio\"")) continue;
-                if (containsClient(set, "ANDROID_VR")) return false;
-                if (containsClient(set, "ANDROID")) return true;
-            }
-        } catch (Exception ignored) {
-        }
-        return false;
-    }
-
     public static String sanitize(String url) {
         if (!isBase64Mpd(url)) return url;
         int comma = url.indexOf(',');

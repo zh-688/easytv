@@ -182,31 +182,7 @@ public class AdBlockStatsStore {
         return new SiteIdentity(fn.siteKey(fallbackDomain), fn.siteName(fallbackDomain), fn.siteDomain(fallbackDomain));
     }
 
-    /**
-     * 记录一次 AI 反馈
-     */
-    public static void recordFeedback(String siteKey) {
-        executor.execute(() -> {
-            AdBlockStats stats = load();
-            stats.incrementAiFeedback();
-            save(stats);
-        });
-    }
 
-    /**
-     * 记录一次 AI 分析结果
-     */
-    public static void recordAiAnalysis(boolean success) {
-        executor.execute(() -> {
-            AdBlockStats stats = load();
-            if (success) {
-                stats.incrementAiSuccess();
-            } else {
-                stats.incrementAiFailed();
-            }
-            save(stats);
-        });
-    }
 
     /**
      * 获取统计数据

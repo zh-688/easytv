@@ -128,8 +128,7 @@ android {
             useLegacyPackaging = true
             excludes += ["**/libexo_dovi_renderer.so", "**/libexo_ass.so",
                          "**/libavcodec.so", "**/libavutil.so", "**/libswresample.so",
-                         "**/libswscale.so", "**/libmedia3ext.so",
-                         "**/libxl_thunder_sdk.so", "**/libxl_stat.so", "**/libjpa.so"]
+                         "**/libswscale.so", "**/libmedia3ext.so"]
         }
     }
 
@@ -227,7 +226,6 @@ dependencies {
     implementation project(':nodejs')
     implementation project(':quickjs')
     implementation project(':update')
-    implementation project(':gitcloud')
     implementation project(':tts')
     implementation project(':cache')
     // quickjs 模块用 implementation 引入 wrapper，不会向 app 传递；
@@ -257,12 +255,10 @@ dependencies {
     implementation libs.eventbus
     implementation libs.flexbox
     implementation libs.tukaani.xz
-    implementation libs.jgit
     implementation libs.lottie
     implementation libs.material
     implementation libs.materialdesigncolors
     implementation libs.nanohttpd
-    implementation libs.newpipeextractor
     implementation libs.permissionx
     implementation libs.simple.xml
     implementation libs.textdrawable
