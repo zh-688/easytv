@@ -40,7 +40,7 @@ public class UpdateChannelTest {
 
     @Test
     public void releaseWorkflowPublishesManifestsToFixedChannelRelease() throws Exception {
-        String workflow = read(findRepoPath().resolve(Path.of(".github", "workflows", "android-release.yml")));
+        String workflow = read(findRepoPath().resolve(Path.of(".github", "workflows", "android-release-arm64.yml")));
         String publishStep = between(workflow, "- name: Publish update channel manifests", "- name: Sync to CNB");
 
         assertTrue("The workflow should reserve a fixed release tag for channel manifests",
@@ -64,7 +64,7 @@ public class UpdateChannelTest {
 
     @Test
     public void releaseWorkflowSerializesUpdatesToTheSharedChannelRelease() throws Exception {
-        String workflow = read(findRepoPath().resolve(Path.of(".github", "workflows", "android-release.yml")));
+        String workflow = read(findRepoPath().resolve(Path.of(".github", "workflows", "android-release-arm64.yml")));
 
         assertTrue("Stable and beta workflows must not update the shared release concurrently",
                 workflow.contains("concurrency:\n  group: android-release-update-channel\n  cancel-in-progress: false"));
@@ -72,7 +72,7 @@ public class UpdateChannelTest {
 
     @Test
     public void releaseWorkflowCanRepairAnExistingReleaseOnRetry() throws Exception {
-        String workflow = read(findRepoPath().resolve(Path.of(".github", "workflows", "android-release.yml")));
+        String workflow = read(findRepoPath().resolve(Path.of(".github", "workflows", "android-release-arm64.yml")));
         String resolveStep = between(workflow, "- name: Resolve release tag", "\n  test:");
         String releaseStep = between(workflow, "- name: Create GitHub Release", "- name: Publish update channel manifests");
 
