@@ -1,32 +1,22 @@
 package com.fongmi.android.tv.ui.dialog;
 
-import android.app.Dialog;
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
-import android.widget.FrameLayout;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.core.view.WindowCompat;
 import androidx.fragment.app.Fragment;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.databinding.DialogTypeBinding;
-import com.fongmi.android.tv.ui.adapter.phone.TypeAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.TypeDialogAdapter;
+import com.fongmi.android.tv.ui.adapter.phone.TypeAdapterPhone;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.flexbox.FlexDirection;
 import com.google.android.flexbox.FlexWrap;
 import com.google.android.flexbox.FlexboxLayoutManager;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 
-public class TypeDialog extends BaseBottomSheetDialog implements TypeAdapterPhone.OnClickListener {
+/** 分类展开：居中浅色卡片（与站点选择器同风格），不再是底部面板。 */
+public class TypeDialog extends BaseAlertDialog implements TypeAdapterPhone.OnClickListener {
 
     private DialogTypeBinding binding;
     private TypeAdapterPhone.OnClickListener listener;
@@ -48,45 +38,24 @@ public class TypeDialog extends BaseBottomSheetDialog implements TypeAdapterPhon
     }
 
     @Override
-    protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogTypeBinding.inflate(inflater, container, false);
+    protected ViewBinding getBinding() {
+        return binding = DialogTypeBinding.inflate(getLayoutInflater());
     }
 
-    @NonNull
     @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        Dialog dialog = super.onCreateDialog(savedInstanceState);
-        configureWindow(dialog.getWindow());
-        return dialog;
+    protected MaterialAlertDialogBuilder getBuilder() {
+        return builder().setView(getBinding().getRoot());
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        if (getDialog() != null) configureWindow(getDialog().getWindow());
-    }
-
-    @Override
-    protected boolean transparent() {
-        return true;
-    }
-
-    @Override
-    protected boolean stableOverlay() {
-        return true;
-    }
-
-    @Override
-    protected void setBehavior(BottomSheetDialog dialog) {
-        super.setBehavior(dialog);
-        configureWindow(dialog.getWindow());
-        FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (sheet != null) sheet.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        setWidth(0.92f);
     }
 
     @Override
     protected void initView() {
-        int ratio = ResUtil.isLand(requireContext()) ? 46 : 58;
+        int ratio = ResUtil.isLand(requireContext()) ? 70 : 62;
         binding.recycler.setMaxHeight(ResUtil.getScreenHeight(requireContext()) * ratio / 100);
         binding.recycler.setHasFixedSize(false);
         binding.recycler.setItemAnimator(null);
@@ -100,15 +69,5 @@ public class TypeDialog extends BaseBottomSheetDialog implements TypeAdapterPhon
     public void onItemClick(int position, Class item) {
         dismiss();
         listener.onItemClick(position, item);
-    }
-
-    private void configureWindow(Window window) {
-        if (window == null) return;
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND | WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.dimAmount = 0f;
-        window.setAttributes(params);
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
-        WindowCompat.setDecorFitsSystemWindows(window, true);
     }
 }

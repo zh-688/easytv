@@ -338,16 +338,21 @@ public class DialogGlassChipStyleTest {
     }
 
     @Test
-    public void mobileCategoryAndFilterDialogsShareTheControlSheetStyle() throws Exception {
+    public void mobileCategoryAndFilterDialogsShareTheCenterCardStyle() throws Exception {
         String category = readMobileResource("layout", "adapter_type_dialog.xml");
         String filter = readMobileResource("layout", "adapter_value.xml");
 
-        assertTrue("category rows must use the mobile control-sheet selectors",
-                usesControlSheetSelectors(category));
-        assertTrue("filter rows must use the same mobile control-sheet selectors",
-                usesControlSheetSelectors(filter));
-        assertTrue("filter rows must preserve a stable 34dp touch target",
-                filter.contains("android:layout_height=\"34dp\""));
+        assertTrue("category chips must use the light center-card selectors",
+                usesChipLightSelectors(category));
+        assertTrue("filter chips must use the same light center-card selectors",
+                usesChipLightSelectors(filter));
+        assertTrue("filter chips must preserve a stable 42dp touch target",
+                filter.contains("android:layout_height=\"42dp\""));
+    }
+
+    private static boolean usesChipLightSelectors(String layout) {
+        return layout.contains("android:background=\"@drawable/selector_chip_light\"")
+                && layout.contains("android:textColor=\"@color/selector_chip_light_text\"");
     }
 
     private static boolean usesSharedSelectors(String layout) {
