@@ -48,8 +48,8 @@ public class DialogSafeAreaTest {
     @Test
     public void everyScreenSizedDialogAsksTheSharedHelper() throws Exception {
         String[] dialogs = {
-                "AiRecommendationInfoDialog", "CacheManagementDialog", "CodecCapabilityDialog",
-                "GitCloudDialog", "GroupRuleDialog", "LoginStateLearnDialog", "LoginStatePathDialog",
+                "RecommendationInfoDialog", "CacheManagementDialog", "CodecCapabilityDialog",
+                "GroupRuleDialog", "LoginStateLearnDialog", "LoginStatePathDialog",
                 "ManagePageDialog", "MpvConfigDialog", "MpvConfigEditorDialog", "MpvCustomButtonDialog",
                 "MultiThreadProxyDialog", "PanNetworkDiagnosticDialog", "PlaybackPerformanceDialog",
                 "PlaybackPerformanceModal", "PlaybackRemoteSyncDialog", "PlaybackWebhookDialog",

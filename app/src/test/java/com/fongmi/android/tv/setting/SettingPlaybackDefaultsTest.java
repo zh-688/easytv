@@ -19,13 +19,6 @@ public class SettingPlaybackDefaultsTest {
         assertTrue(source.contains("Prefers.getBoolean(\"subtitle_auto_match\", false)"));
     }
 
-    @Test
-    public void subtitleAiConcurrencyDefaultsToTwo() throws Exception {
-        String source = read(sourcePath().resolve(Path.of("com", "fongmi", "android", "tv", "setting", "Setting.java")));
-
-        assertTrue(source.contains("Prefers.getInt(\"subtitle_ai_max_concurrency\", 2)"));
-        assertTrue(source.contains("Prefers.getInt(\"subtitle_ai_chunk_count\", 2)"));
-    }
 
     @Test
     public void tmdbSettingsLiveUnderDedicatedSettings() throws Exception {
@@ -140,7 +133,7 @@ public class SettingPlaybackDefaultsTest {
         String mobilePlayer = read(root.resolve(Path.of("src",  "main", "res", "layout", "fragment_setting_player.xml")));
         String leanbackPlayer = read(root.resolve(Path.of("src",  "main", "res", "layout", "activity_setting_player.xml")));
 
-        for (String id : new String[]{"adblock", "aiAdDetection", "adRuleManage", "adBlockStats",
+        for (String id : new String[]{"adblock", "adRuleManage", "adBlockStats",
                 "autoSkipIntroOutro"}) {
             assertTrue(id, mobileAd.contains("@+id/" + id));
             assertTrue(id, leanbackAd.contains("@+id/" + id));

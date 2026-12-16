@@ -28,18 +28,6 @@ public class RecommendationPresentationIntegrationTest {
                         && !service.substring(loadFromTmdb, loadFromDouban).contains("enrichTmdbPageRatings("));
     }
 
-    @Test
-    public void cachedAiRowsReceiveTheSameAsynchronousDoubanEnrichmentAfterFirstDisplay() throws Exception {
-        String adapter = read(findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "helper", "TmdbUIAdapter.java")));
-        String detail = read(findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java")));
-
-        assertTrue("Shared AI recommendation pages should update cached source ratings asynchronously",
-                adapter.contains("service.enrichTmdbPageRatingsAsync(")
-                        && adapter.contains("applyPersonalAiRatingEnrichment(enriched, generation)"));
-        assertTrue("Standalone AI recommendation pages should update cached source ratings asynchronously",
-                detail.contains("service.enrichTmdbPageRatingsAsync(")
-                        && detail.contains("applyTmdbRatingEnrichment(bundle, personalAiItems, enrichedAi, generation)"));
-    }
 
     @Test
     public void everyRecommendationCardKeepsTmdbAndDoubanSlotsAligned() throws Exception {

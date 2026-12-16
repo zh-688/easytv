@@ -52,7 +52,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         resetFailures();
         run("defaultPosterRailLeavesRoomForTheFullRoundedPosterCard", this::check__defaultPosterRailLeavesRoomForTheFullRoundedPosterCard); run("cinemaPosterRailLeavesRoomForTheFullRoundedPosterCard", this::check__cinemaPosterRailLeavesRoomForTheFullRoundedPosterCard); run("cinemaPhotoRailMatchesItsCardHeightSoFollowingRailsKeepTheSharedSectionGap", this::check__cinemaPhotoRailMatchesItsCardHeightSoFollowingRailsKeepTheSharedSectionGap);
         run("fusionDetailBackdropDrawsBehindSystemBars", this::check__fusionDetailBackdropDrawsBehindSystemBars); run("themeActionButtonsHaveFallbackTextBeforeRuntimeThemeRefresh", this::check__themeActionButtonsHaveFallbackTextBeforeRuntimeThemeRefresh); run("playbackPageHidesThemeActionsWhileEnhancedDetailKeepsThem", this::check__playbackPageHidesThemeActionsWhileEnhancedDetailKeepsThem);
-        run("fusionDetailBackdropCropsToFillScreen", this::check__fusionDetailBackdropCropsToFillScreen); run("profileBackdropKeepsHistoricalTransparencyOverPosterArt", this::check__profileBackdropKeepsHistoricalTransparencyOverPosterArt); run("earlyPersonalAiCacheRendersBeforeAsynchronousRatingEnrichment", this::check__earlyPersonalAiCacheRendersBeforeAsynchronousRatingEnrichment);
+        run("fusionDetailBackdropCropsToFillScreen", this::check__fusionDetailBackdropCropsToFillScreen); run("profileBackdropKeepsHistoricalTransparencyOverPosterArt", this::check__profileBackdropKeepsHistoricalTransparencyOverPosterArt);
         run("standaloneOmdbRatingUsesSharedLifecycleScopedClient", this::check__standaloneOmdbRatingUsesSharedLifecycleScopedClient); run("compactCinemaDetailKeepsPosterVisible", this::check__compactCinemaDetailKeepsPosterVisible); run("lightActionButtonsStayReadableOnBackdropAndPanels", this::check__lightActionButtonsStayReadableOnBackdropAndPanels);
         run("detailRatingChipsKeepReadableBrandColorsAfterThemeTint", this::check__detailRatingChipsKeepReadableBrandColorsAfterThemeTint); run("mobileLegacyDetailPhotoCardsOpenOnFirstTapAcrossDetailFlows", this::check__mobileLegacyDetailPhotoCardsOpenOnFirstTapAcrossDetailFlows);
         // 本组已全绿；用 0 条预期把「不许新坏」钉住。
@@ -65,7 +65,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
     public void tmdbMatch() throws Exception {
         resetFailures();
         run("directPlayClearThemeUsesCompactSharedTmdbSectionGap", this::check__directPlayClearThemeUsesCompactSharedTmdbSectionGap); run("automaticTmdbMatchUsesResolvedMediaTitleBeforeSearching", this::check__automaticTmdbMatchUsesResolvedMediaTitleBeforeSearching); run("searchResultKeywordFlowsIntoBothTmdbAutoMatchPaths", this::check__searchResultKeywordFlowsIntoBothTmdbAutoMatchPaths);
-        run("independentTmdbDetailUsesSearchKeywordAfterCardNameAndBeforeCleanedAiFallback", this::check__independentTmdbDetailUsesSearchKeywordAfterCardNameAndBeforeCleanedAiFallback); run("automaticTmdbMatchSkipsStaleCacheWhenParsedTitleDiffers", this::check__automaticTmdbMatchSkipsStaleCacheWhenParsedTitleDiffers); run("playbackTmdbItemKeepsMatchedTitleForNativeEnhancedHeader", this::check__playbackTmdbItemKeepsMatchedTitleForNativeEnhancedHeader);
+        run("independentTmdbDetailUsesSearchKeywordAfterCardNameAndBeforeCleanedFallback", this::check__independentTmdbDetailUsesSearchKeywordAfterCardNameAndBeforeCleanedFallback); run("automaticTmdbMatchSkipsStaleCacheWhenParsedTitleDiffers", this::check__automaticTmdbMatchSkipsStaleCacheWhenParsedTitleDiffers); run("playbackTmdbItemKeepsMatchedTitleForNativeEnhancedHeader", this::check__playbackTmdbItemKeepsMatchedTitleForNativeEnhancedHeader);
         run("tmdbDetailNormalizesCachedTitleBeforeNativeEnhancedPlayback", this::check__tmdbDetailNormalizesCachedTitleBeforeNativeEnhancedPlayback); run("manualTmdbReplacementUsesCompleteResultRefreshPipeline", this::check__manualTmdbReplacementUsesCompleteResultRefreshPipeline); run("tmdbHistoryReloadReappliesUntouchedPlaybackSelection", this::check__tmdbHistoryReloadReappliesUntouchedPlaybackSelection);
         run("tvDetailActionButtonsUseUnifiedSourceKeepTmdbThemeOrder", this::check__tvDetailActionButtonsUseUnifiedSourceKeepTmdbThemeOrder); run("unmatchedTmdbDetailUsesAppWallpaperBackdrop", this::check__unmatchedTmdbDetailUsesAppWallpaperBackdrop); run("detailLoadsUseLifecycleScopeAndSeparateTmdbExecutor", this::check__detailLoadsUseLifecycleScopeAndSeparateTmdbExecutor);
         run("standaloneDetailAppliesInitialTmdbResultInSinglePass", this::check__standaloneDetailAppliesInitialTmdbResultInSinglePass); run("tmdbArtworkRowsSeparateBackdropsAndPostersWhileSlidesRemainResponsive", this::check__tmdbArtworkRowsSeparateBackdropsAndPostersWhileSlidesRemainResponsive); run("mobileTmdbPhotoViewersKeepCurrentOrientationUntilUserRotates", this::check__mobileTmdbPhotoViewersKeepCurrentOrientationUntilUserRotates);
@@ -93,7 +93,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
     public void inline() throws Exception {
         resetFailures();
         run("fusionInlinePlayerButtonsUsePlayerButtonSettings", this::check__fusionInlinePlayerButtonsUsePlayerButtonSettings); run("fusionInlineSettingsButtonOpensFullPlayerControls", this::check__fusionInlineSettingsButtonOpensFullPlayerControls); run("inlinePlayerLayoutsExposeOnlySupportedActionsInStableOrder", this::check__inlinePlayerLayoutsExposeOnlySupportedActionsInStableOrder);
-        run("inlinePlayerExposesAdFeedbackAcrossDetailPlaybackModes", this::check__inlinePlayerExposesAdFeedbackAcrossDetailPlaybackModes); run("inlineQuickSearchReflectionTargetsExistInBothFlavors", this::check__inlineQuickSearchReflectionTargetsExistInBothFlavors); run("inlineQuickSearchReflectionTargetsSurviveMinification", this::check__inlineQuickSearchReflectionTargetsSurviveMinification);
+        run("inlineQuickSearchReflectionTargetsExistInBothFlavors", this::check__inlineQuickSearchReflectionTargetsExistInBothFlavors); run("inlineQuickSearchReflectionTargetsSurviveMinification", this::check__inlineQuickSearchReflectionTargetsSurviveMinification);
         run("inlinePlaybackPublishesViewingRecordLifecycle", this::check__inlinePlaybackPublishesViewingRecordLifecycle); run("inlinePlaybackReconnectRestoresExistingResultBeforeRetryingSourceResolution", this::check__inlinePlaybackReconnectRestoresExistingResultBeforeRetryingSourceResolution); run("inlinePlaybackDoesNotResolveSourceAgainWhileServiceReconnects", this::check__inlinePlaybackDoesNotResolveSourceAgainWhileServiceReconnects);
         run("fusionInlineFullscreenConsoleMatchesNativeLeanbackStructure", this::check__fusionInlineFullscreenConsoleMatchesNativeLeanbackStructure); run("fusionInlineQualityAndVideoTrackLogicMatchesNativeLeanbackPlayer", this::check__fusionInlineQualityAndVideoTrackLogicMatchesNativeLeanbackPlayer); run("fusionInlineLutQuickFocusMatchesNativeLeanbackPlayer", this::check__fusionInlineLutQuickFocusMatchesNativeLeanbackPlayer);
         run("mobileFusionInlinePlayerActionLayoutExposesConfigContainer", this::check__mobileFusionInlinePlayerActionLayoutExposesConfigContainer); run("inlineControlsRemainAvailableBeforePlaybackStartsOrWhileLoading", this::check__inlineControlsRemainAvailableBeforePlaybackStartsOrWhileLoading); run("inlineGesturesStayInteractiveBeforePlaybackStarts", this::check__inlineGesturesStayInteractiveBeforePlaybackStarts);
@@ -122,7 +122,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
     @Test
     public void misc() throws Exception {
         resetFailures();
-        run("detailLoadsPersonalAiCacheBeforeSlowMediaBlocksFinish", this::check__detailLoadsPersonalAiCacheBeforeSlowMediaBlocksFinish); run("keepStateShowsAddedLabelWhenAlreadyKept", this::check__keepStateShowsAddedLabelWhenAlreadyKept); run("leanbackDetailOverviewRendersAsPlainFullText", this::check__leanbackDetailOverviewRendersAsPlainFullText);
+        run("keepStateShowsAddedLabelWhenAlreadyKept", this::check__keepStateShowsAddedLabelWhenAlreadyKept); run("leanbackDetailOverviewRendersAsPlainFullText", this::check__leanbackDetailOverviewRendersAsPlainFullText);
         run("metaChipPaddingIsDensityIndependentAndMatchesTheVideoItemShape", this::check__metaChipPaddingIsDensityIndependentAndMatchesTheVideoItemShape);
         // 本组已全绿；用 0 条预期把「不许新坏」钉住。
         assertFailureInventory(0);
@@ -133,7 +133,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
     @Test
     public void focus() throws Exception {
         resetFailures();
-        run("fusionDetailShowsFocusedPersonalAiReason", this::check__fusionDetailShowsFocusedPersonalAiReason); run("detailPhotoCardsUseUnifiedMaterialFocusStrokeAndAlignedCorners", this::check__detailPhotoCardsUseUnifiedMaterialFocusStrokeAndAlignedCorners); run("detailFocusableButtonGroupsUseExplicitDpadNavigation", this::check__detailFocusableButtonGroupsUseExplicitDpadNavigation);
+        run("detailPhotoCardsUseUnifiedMaterialFocusStrokeAndAlignedCorners", this::check__detailPhotoCardsUseUnifiedMaterialFocusStrokeAndAlignedCorners); run("detailFocusableButtonGroupsUseExplicitDpadNavigation", this::check__detailFocusableButtonGroupsUseExplicitDpadNavigation);
         run("detailExternalLinkFirstRowDpadUpReturnsToRecommendationCardRow", this::check__detailExternalLinkFirstRowDpadUpReturnsToRecommendationCardRow); run("fusionPlayerSpacerOnlyAcceptsFocusOnLeanback", this::check__fusionPlayerSpacerOnlyAcceptsFocusOnLeanback); run("fusionFocusBridgeDoesNotShipTemporaryDebugLogs", this::check__fusionFocusBridgeDoesNotShipTemporaryDebugLogs);
         assertFailureInventory(0);
         assertAllPassed();
@@ -1398,7 +1398,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
     private void check__automaticSeasonChoiceRestoresUnboundEpisodeResolution() throws Exception {
         String source = readJava("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java");
         String seasonChoice = source.substring(source.indexOf("public void onSeason(int seasonNumber)"),
-                source.indexOf("private void analyzeTmdbSeasonWithAi"));
+                source.indexOf("private void clearTmdbSeasonBinding"));
         String clear = source.substring(source.indexOf("private void clearTmdbSeasonBinding"),
                 source.indexOf("private String selectedSeasonFlagKey"));
 
@@ -1567,23 +1567,6 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         assertTrue("Profile detail must reapply its translucent chrome after the global Material theme pass",
                 source.indexOf("binding.root.post(this::applyDetailTheme);", initPage) > initPage);
     }
-    private void check__earlyPersonalAiCacheRendersBeforeAsynchronousRatingEnrichment() throws Exception {
-        Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        int method = source.indexOf("private void loadTmdbPersonalAiCache(TmdbBundle bundle");
-        int nextMethod = source.indexOf("private void loadTmdbPersonalAi(TmdbBundle bundle", method);
-        String body = source.substring(method, nextMethod);
-        int cachedApply = body.indexOf("applyTmdbPersonalAi(bundle, cachedAi, generation, false);");
-        int enrich = body.indexOf("service.enrichTmdbPageRatingsAsync(cached.getPage(), enrichedPage -> {");
-        int enrichedItems = body.indexOf("TmdbRecommendationRows.personalAi(enrichedPage.getItems()", enrich);
-        int enrichedApply = body.indexOf("applyTmdbRatingEnrichment(bundle, personalAiItems, enrichedAi, generation);", enrichedItems);
-
-        assertTrue(sourcePath + " is missing early personal AI cache loading", method >= 0 && nextMethod > method);
-        assertTrue("cached AI cards must render immediately before rating enrichment",
-                cachedApply >= 0 && enrich > cachedApply);
-        assertTrue("cached AI rating enrichment must merge into the visible row without restoring hidden cards",
-                enrichedItems > enrich && enrichedApply > enrichedItems);
-    }
     private void check__standaloneOmdbRatingUsesSharedLifecycleScopedClient() throws Exception {
         Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
         String source = Files.readString(sourcePath, StandardCharsets.UTF_8);
@@ -1708,8 +1691,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
                         && refresh.contains("binding.creatorTitle, hasPhotos || hasPosters || hasRelatedVideos || hasCast ? sectionGapDp : 0")
                         && refresh.contains("binding.relatedTitle, hasPhotos || hasPosters || hasRelatedVideos || hasCast || hasCreators ? sectionGapDp : 0")
                         && refresh.contains("binding.personalTmdbTitle, hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos ? sectionGapDp : 0")
-                        && refresh.contains("binding.personalDoubanTitle, hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb ? sectionGapDp : 0")
-                        && refresh.contains("binding.personalAiTitle, hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb || hasPersonalDouban ? sectionGapDp : 0"));
+                        && refresh.contains("binding.personalDoubanTitle, hasPhotos || hasPosters || hasCast || hasCreators || hasRelated || hasRelatedVideos || hasPersonalTmdb ? sectionGapDp : 0"));
     }
     private void check__automaticTmdbMatchUsesResolvedMediaTitleBeforeSearching() throws Exception {
         Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
@@ -1722,7 +1704,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         assertTrue(sourcePath + " is missing loadTmdbResult", load >= 0);
         assertTrue("automatic TMDB detail matching must use resolved title candidates before search",
                 source.indexOf("AutoTmdbMatch autoMatch = searchResolvedTmdbMatch();", load) > load);
-        assertTrue("automatic TMDB detail matching must run MediaTitleResolver for ai-title diagnostics",
+        assertTrue("automatic TMDB detail matching must run MediaTitleResolver for title diagnostics",
                 helper > load && source.indexOf("MediaTitleResolver resolver = new MediaTitleResolver();", helper) > helper);
         // S1d 把查询词组装搬进 TmdbTextParsing（§2.9.4 B 类）：不变量不变（清洗过的原始标题
         // 不作兜底），但断言要读真正承载它的类。
@@ -1733,9 +1715,9 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
                         && parsing.indexOf("shouldSkipRawQuery(rawTitle, resolution)", autoQueries) > autoQueries);
         int originalSearch = source.indexOf("AutoTmdbMatch match = searchResolvedTmdbMatch(rawTitle, resolution, attempted);", helper);
         int cleaned = source.indexOf("resolver.queryCleanedTitles(request, 4)", originalSearch);
-        int aiFallback = source.indexOf("resolver.resolveWithAiFallback(aiRequest)", originalSearch);
-        assertTrue("automatic TMDB detail matching must try code-cleaned title candidates before AI fallback",
-                originalSearch > helper && cleaned > originalSearch && aiFallback > cleaned);
+        int fallback = source.indexOf("resolver.resolveFallback(request)", originalSearch);
+        assertTrue("automatic TMDB detail matching must try code-cleaned title candidates before fallback",
+                originalSearch > helper && cleaned > originalSearch && fallback > cleaned);
         // 同上：该判定已随 automaticQueries 一起进 TmdbTextParsing。
         assertTrue("automatic TMDB detail matching must accept exact same-title ties from TMDB search order",
                 parsing.contains("public static boolean shouldAcceptFirstExact("));
@@ -1763,20 +1745,20 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
             assertTrue(flavor + " must pass the search keyword into TMDB auto matching", autoMatch > keywordGetter);
         }
     }
-    private void check__independentTmdbDetailUsesSearchKeywordAfterCardNameAndBeforeCleanedAiFallback() throws Exception {
+    private void check__independentTmdbDetailUsesSearchKeywordAfterCardNameAndBeforeCleanedFallback() throws Exception {
         String source = readJava("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java");
         int getter = source.indexOf("private String getTmdbSearchKeyword()");
         int match = source.indexOf("private AutoTmdbMatch searchResolvedTmdbMatch(String rawTitle, @Nullable Vod sourceVod)");
         int card = source.indexOf("searchResolvedTmdbMatch(rawTitle, resolution, attempted)", match);
         int keyword = source.indexOf("searchResolvedTmdbMatch(rawTitle, searchKeyword,", card);
         int cleaned = source.indexOf("resolver.queryCleanedTitles(request, 4)", keyword);
-        int ai = source.indexOf("resolver.resolveWithAiFallback(aiRequest)", cleaned);
+        int fallback = source.indexOf("resolver.resolveFallback(request)", cleaned);
 
         assertTrue("independent TMDB detail must read the search keyword extra", getter >= 0 && source.indexOf("search_keyword", getter) > getter);
         assertTrue("independent TMDB detail must keep card-name matching first", match >= 0 && card > match);
         assertTrue("independent TMDB detail must try the search keyword after card-name matching", keyword > card);
         assertTrue("independent TMDB detail must clean titles after search-keyword matching", cleaned > keyword);
-        assertTrue("independent TMDB detail must keep AI as the last fallback", ai > cleaned);
+        assertTrue("independent TMDB detail must keep rule fallback as the last stage", fallback > cleaned);
     }
     private void check__automaticTmdbMatchSkipsStaleCacheWhenParsedTitleDiffers() throws Exception {
         Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
@@ -1866,8 +1848,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
                         && resetBody.contains("creatorAdapter.setItems(List.of());")
                         && resetBody.contains("relatedAdapter.setItems(List.of());")
                         && resetBody.contains("personalTmdbAdapter.setItems(List.of());")
-                        && resetBody.contains("personalDoubanAdapter.setItems(List.of());")
-                        && resetBody.contains("personalAiAdapter.setItems(List.of());"));
+                        && resetBody.contains("personalDoubanAdapter.setItems(List.of());"));
         assertFalse("manual TMDB replacement must not keep a partial duplicate binding pipeline",
                 manualBody.contains("applyTmdbBundle(bundle);") || manualBody.contains("bindPage();") || manualBody.contains("loadTmdbMediaBlocks(bundle);"));
         assertTrue("manual TMDB replacement must defer the second episode viewport rebind until the search dialog closes",
@@ -2123,8 +2104,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
                         && detailRowsBody.contains("binding.creatorList")
                         && detailRowsBody.contains("binding.relatedList")
                         && detailRowsBody.contains("binding.personalTmdbList")
-                        && detailRowsBody.contains("binding.personalDoubanList")
-                        && detailRowsBody.contains("binding.personalAiList"));
+                        && detailRowsBody.contains("binding.personalDoubanList"));
         assertTrue("TMDB horizontal row DPAD_LEFT/RIGHT should explicitly move to adjacent cards and consume first/last boundaries",
                 rowKeyBody.contains("if (!KeyUtil.isLeftKey(event) && !KeyUtil.isRightKey(event)) return false;")
                         && rowKeyBody.contains("if (!KeyUtil.isActionDown(event)) return true;")
@@ -2433,8 +2413,8 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         // c4 资源池化把这一族拆成 _tv / _phone / _tmdb 三份。
         String nativeLayout = readLeanbackLayout("view_control_vod_action_tv.xml");
         String fusionLayout = readLayout("activity_tmdb_detail.xml");
-        List<String> nativeOrder = List.of("next", "prev", "episodes", "reset", "search", "change2", "fullscreen", "player", "decode", "playParams", "panDiagnostic", "codecCapability", "speed", "scale", "actionQuality", "lut", "karaoke", "immersiveAudio", "text", "audio", "video", "opening", "ending", "danmaku", "adFeedback", "title", "cast", "timer", "repeat");
-        List<String> fusionOrder = List.of("playerNext", "playerPrev", "playerEpisodes", "playerRefresh", "playerChangeSource", "playerSearch", "playerFullscreenAction", "playerExternal", "playerDecode", "playerPlayParams", "playerMultiThreadProxy", "playerCodecCapability", "playerSpeed", "playerScale", "playerQuality", "playerLut", "playerParse", "playerDisplay", "playerTextTrack", "playerAudioTrack", "playerVideoTrack", "playerOpening", "playerEnding", "playerDanmaku", "playerAdFeedback", "playerChapter", "playerRepeat");
+        List<String> nativeOrder = List.of("next", "prev", "episodes", "reset", "search", "change2", "fullscreen", "player", "decode", "playParams", "panDiagnostic", "codecCapability", "speed", "scale", "actionQuality", "lut", "karaoke", "immersiveAudio", "text", "audio", "video", "opening", "ending", "danmaku", "title", "cast", "timer", "repeat");
+        List<String> fusionOrder = List.of("playerNext", "playerPrev", "playerEpisodes", "playerRefresh", "playerChangeSource", "playerSearch", "playerFullscreenAction", "playerExternal", "playerDecode", "playerPlayParams", "playerMultiThreadProxy", "playerCodecCapability", "playerSpeed", "playerScale", "playerQuality", "playerLut", "playerParse", "playerDisplay", "playerTextTrack", "playerAudioTrack", "playerVideoTrack", "playerOpening", "playerEnding", "playerDanmaku", "playerChapter", "playerRepeat");
 
         assertAndroidIdOrder("native leanback player control order", nativeLayout, nativeOrder);
         assertAndroidIdOrder("fusion inline player control order", fusionLayout, fusionOrder);
@@ -2453,35 +2433,6 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
 
         assertTrue("fusion inline focus chain must keep 画质 before LUT like native leanback player",
                 method >= 0 && scale > method && scale < quality && quality < lut);
-    }
-    private void check__inlinePlayerExposesAdFeedbackAcrossDetailPlaybackModes() throws Exception {
-        String layout = readLayout("activity_tmdb_detail.xml");
-        String mobileAction = readLayout("view_control_vod_action_tmdb.xml");
-        String source = readJava("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java");
-
-        assertAndroidIdHasAttribute("fusion inline ad feedback action", layout, "playerAdFeedback", "android:text=\"@string/play_ad_feedback\"");
-        assertAndroidIdHasAttribute("mobile inline ad feedback action", mobileAction, "adFeedback", "android:text=\"@string/play_ad_feedback\"");
-
-        int update = source.indexOf("private void updateInlineButtons(boolean playing)");
-        int apply = source.indexOf("applyInlinePlayerButtonSettings();", update);
-        int adFeedback = source.indexOf("PlayerButtonSetting.apply(binding.playerAdFeedback, PlayerButtonSetting.AD_FEEDBACK, inlineAdFeedback);", update);
-        assertTrue("inline ad feedback visibility must be recalculated before rebuilding the action focus chain",
-                update >= 0
-                        && adFeedback > update
-                        && source.indexOf("detailActionView(R.id.adFeedback, View.class).setVisibility(inlineAdFeedback ? View.VISIBLE : View.GONE);", update) > update
-                        && apply > adFeedback);
-        assertTrue("wide and mobile inline controls must dispatch the ad feedback action",
-                source.contains("binding.playerAdFeedback.setOnClickListener(guarded(this::onInlineAdFeedback));")
-                        && source.contains("detailActionView(R.id.adFeedback, View.class).setOnClickListener(guarded(this::onInlineAdFeedback));"));
-        assertTrue("detail inline playback must use the same HLS and AI availability gate as the native player",
-                source.contains("private boolean isInlineAdFeedbackEnabled()")
-                        && source.contains("Setting.isAiConfigReady() && SettingSource.current().getBoolean(\"adblock\", true) && Setting.isAiAdDetection()")
-                        && source.contains("PlaybackResourceClassifier.isHlsUrl(player().getUrl())"));
-        assertTrue("detail inline playback must submit AI analysis and save confirmed user rules",
-                source.contains("private void submitInlineAdFeedback()")
-                        && source.contains("new AiAdDetectionService(config).analyze(request)")
-                        && source.contains("AdRulePreviewDialog.create(result).show(this, confirmedResult ->")
-                        && source.contains("UserAdRuleStore.add(rule);"));
     }
 
     /**
@@ -3369,22 +3320,6 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         assertTrue("successful inline playback must notify the active mode controller",
                 body.contains("modeController.onPlaybackStarted();"));
     }
-    private void check__detailLoadsPersonalAiCacheBeforeSlowMediaBlocksFinish() throws Exception {
-        Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        int method = source.indexOf("private void loadTmdbMediaBlocks(TmdbBundle bundle)");
-        int bind = source.indexOf("bindTmdbSection();", method);
-        int earlyCache = source.indexOf("loadTmdbPersonalAiCache(bundle, currentVod, generation);", method);
-        int task = source.indexOf("detailTasks.submit(Task.recommendationExecutor(), () ->", method);
-        int merge = source.indexOf("relatedItems.clear();", method);
-        int fullAi = source.indexOf("loadTmdbPersonalAi(bundle, currentVod", method);
-
-        assertTrue(sourcePath + " is missing loadTmdbMediaBlocks", method >= 0);
-        assertTrue("TMDB detail must bind the loading section before early AI cache lookup", bind > method);
-        assertTrue("TMDB detail must read AI cache before slow media block loading starts", earlyCache > bind && earlyCache < task);
-        assertTrue("TMDB detail must keep the early AI row while merging slow media blocks",
-                merge > method && fullAi > merge && !source.substring(merge, fullAi).contains("personalAiItems.clear();"));
-    }
     private void check__keepStateShowsAddedLabelWhenAlreadyKept() throws Exception {
         Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
@@ -3637,51 +3572,6 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         // 子串匹配 "methodName(args)" 天然忽略它 —— 无需正则、无需截断。
         return source.contains(methodName + argsAndRest);
     }
-    private void check__fusionDetailShowsFocusedPersonalAiReason() throws Exception {
-        Path activityPath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
-        String activity = new String(Files.readAllBytes(activityPath), StandardCharsets.UTF_8);
-        Path adapterPath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "adapter", "TmdbRailAdapter.java"));
-        String adapter = new String(Files.readAllBytes(adapterPath), StandardCharsets.UTF_8);
-        Path layoutPath = findMainResPath().resolve(Path.of("layout", "activity_tmdb_detail.xml"));
-        String layout = new String(Files.readAllBytes(layoutPath), StandardCharsets.UTF_8);
-
-        int aiList = layout.indexOf("android:id=\"@+id/personalAiList\"");
-        int aiReason = layout.indexOf("android:id=\"@+id/personalAiReason\"");
-        int externalLinksTitle = layout.indexOf("android:id=\"@+id/externalLinksTitle\"");
-        int tmdbStatus = layout.indexOf("android:id=\"@+id/tmdbStatus\"");
-        assertTrue("TMDB detail must keep the AI reason directly below the smart recommendation row",
-                aiList >= 0 && aiReason > aiList && externalLinksTitle > aiReason && tmdbStatus > externalLinksTitle);
-        int aiReasonEnd = layout.indexOf("/>", aiReason);
-        String aiReasonTag = layout.substring(aiReason, aiReasonEnd);
-        assertTrue("The recommendation reason needs bottom spacing before the external-links heading",
-                aiReasonTag.contains("android:layout_marginBottom=\"16dp\"")
-                        && aiReasonTag.contains("android:includeFontPadding=\"false\""));
-        int externalLinksTitleEnd = layout.indexOf("/>", externalLinksTitle);
-        String externalLinksTitleTag = layout.substring(externalLinksTitle, externalLinksTitleEnd);
-        assertTrue("The external-links heading needs its own top spacing after the recommendation reason",
-                externalLinksTitleTag.contains("android:layout_marginTop=\"20dp\""));
-        assertTrue("TMDB detail must listen for smart recommendation card focus",
-                activity.contains("personalAiAdapter.setOnItemFocusListener(this::showAiRecommendationReason);"));
-        int reasonMethod = activity.indexOf("private void showAiRecommendationReason(TmdbItem item, boolean focused)");
-        int reasonMethodEnd = activity.indexOf("private void scrollAiRecommendationReasonIntoView()", reasonMethod);
-        String reasonBody = activity.substring(reasonMethod, reasonMethodEnd);
-        assertTrue("TMDB detail must prefer the dedicated recommendation reason and keep legacy overview fallback",
-                reasonBody.contains("item.getRecommendationReason()")
-                        && reasonBody.contains("item.getOverview()")
-                        && reasonBody.indexOf("item.getRecommendationReason()") < reasonBody.indexOf("item.getOverview()")
-                        && reasonBody.contains("binding.personalAiReason.setText(getString(R.string.ai_recommendation_reason_preview, reason));"));
-        assertTrue("TMDB detail must hide stale recommendation reasons when the smart row is absent",
-                activity.contains("showAiRecommendationReason(null, false);"));
-        assertTrue("TMDB detail must scroll the reason into view when the focused card sits near the bottom of the wide layout",
-                activity.contains("scrollAiRecommendationReasonIntoView();")
-                        && activity.contains("offsetDescendantRectToMyCoords(binding.personalAiReason, rect)")
-                        && activity.contains("binding.scroll.smoothScrollBy(0, bottomGap);"));
-        assertTrue("TMDB rail cards must report focus changes to the detail screen",
-                adapter.contains("public interface FocusListener")
-                        && adapter.contains("public void setOnItemFocusListener(FocusListener listener)")
-                        && adapter.contains("focusListener.onItemFocus(item, focused)")
-                        && adapter.contains("holder.root.hasFocus() && focusListener != null"));
-    }
     private void check__detailPhotoCardsUseUnifiedMaterialFocusStrokeAndAlignedCorners() throws Exception {
         Path layoutPath = findMainResPath().resolve(Path.of("layout", "adapter_tmdb_photo.xml"));
         Path adapterPath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "adapter", "TmdbPhotoAdapter.java"));
@@ -3780,8 +3670,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
                         && externalBody.contains("return false;")
                         && externalBody.contains("return moveDetailFocusVertically(binding.externalLinksContainer, focus, KeyUtil.isUpKey(event));"));
         assertTrue("external-link upward fallback should prefer the last visible TMDB row before the external links",
-                lastTmdbBody.indexOf("focusTmdbRecycler(binding.personalAiList)") >= 0
-                        && lastTmdbBody.indexOf("focusTmdbRecycler(binding.personalAiList)") < lastTmdbBody.indexOf("focusTmdbRecycler(binding.personalDoubanList)")
+                lastTmdbBody.indexOf("focusTmdbRecycler(binding.personalDoubanList)") >= 0
                         && lastTmdbBody.indexOf("focusTmdbRecycler(binding.personalDoubanList)") < lastTmdbBody.indexOf("focusTmdbRecycler(binding.personalTmdbList)")
                         && lastTmdbBody.indexOf("focusTmdbRecycler(binding.personalTmdbList)") < lastTmdbBody.indexOf("focusTmdbRecycler(binding.relatedList)")
                         && lastTmdbBody.indexOf("focusTmdbRecycler(binding.relatedList)") < lastTmdbBody.indexOf("focusTmdbRecycler(binding.creatorList)")

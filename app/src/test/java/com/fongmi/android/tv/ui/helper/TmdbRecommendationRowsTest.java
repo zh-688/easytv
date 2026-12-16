@@ -52,14 +52,6 @@ public class TmdbRecommendationRowsTest {
         assertEquals(List.of("重叠作品"), titles(personalTmdb));
     }
 
-    @Test
-    public void personalAi_keepsRowWhenEveryItemAlsoExistsInOtherRows() {
-        TmdbItem duplicate = item(1, "智能重叠");
-
-        List<TmdbItem> personalAi = TmdbRecommendationRows.personalAi(List.of(duplicate), List.of(duplicate), List.of(duplicate), List.of());
-
-        assertEquals(List.of("智能重叠"), titles(personalAi));
-    }
 
     @Test
     public void personalRows_removeDuplicatesInsideSameRowOnly() {

@@ -419,7 +419,7 @@ public class LeanbackForegroundContrastTest {
     public void theLightCardsAreStillLightInDayMode() throws Exception {
         loadPalette();
         for (String drawable : new String[]{
-                "selector_git_cloud_card", "selector_light_dialog_item", "selector_tmdb_search_item"}) {
+                "selector_light_dialog_item", "selector_tmdb_search_item"}) {
             assertTrue(drawable + " must keep its light day fill",
                     lightestFill(drawable) > LIGHT_SURFACE_LUMINANCE);
             assertTrue(drawable + " must have no night variant, which is why its rows follow the palette",
