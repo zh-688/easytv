@@ -68,6 +68,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        LabEdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         mBinding = ActivityLabBinding.inflate(getLayoutInflater());
         setContentView(mBinding.getRoot());

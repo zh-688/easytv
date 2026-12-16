@@ -49,6 +49,7 @@ public class LabOutputActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        LabEdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         mBinding = ActivityLabOutputBinding.inflate(getLayoutInflater());
         setContentView(mBinding.getRoot());

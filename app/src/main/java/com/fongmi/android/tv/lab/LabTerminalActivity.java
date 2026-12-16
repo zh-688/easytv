@@ -60,6 +60,7 @@ public class LabTerminalActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        LabEdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         mBinding = ActivityLabTerminalBinding.inflate(getLayoutInflater());
         setContentView(mBinding.getRoot());

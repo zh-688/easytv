@@ -6,9 +6,12 @@
         android:id="@+id/wall"
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
+    <!-- fitsSystemWindows 只加在内容层：壁纸铺满到状态栏下，工具栏让出状态栏高度，
+         与详情页 activity_lab_detail 的内层写法一致。 -->
     <androidx.appcompat.widget.LinearLayoutCompat
         xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
         android:orientation="vertical"
+        android:fitsSystemWindows="true"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
         <com.google.android.material.appbar.MaterialToolbar

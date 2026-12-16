@@ -59,6 +59,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        LabEdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         mBinding = ActivityLabDetailBinding.inflate(getLayoutInflater());
         setContentView(mBinding.getRoot());
