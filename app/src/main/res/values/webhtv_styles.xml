@@ -130,7 +130,7 @@
         <item name="colorOnErrorContainer">@color/webhtv_color_on_error_container</item>
         <item name="colorSurfaceContainer">@color/dialog_dark_row</item>
         <item name="colorSurfaceContainerHigh">@color/dialog_dark_panel_solid</item>
-        <item name="colorSurfaceContainerHighest">@color/dialog_dark_panel_solidest</item>
+        <item name="colorSurfaceContainerHighest">@color/dialog_dark_panel_solid</item>
         <item name="colorSurfaceVariant">@color/dialog_dark_row</item>
         <item name="colorOutline">@color/dialog_dark_outline</item>
         <item name="colorOutlineVariant">@color/dialog_dark_outline</item>
@@ -164,7 +164,7 @@
         <item name="colorOnErrorContainer">@color/webhtv_color_on_error_container</item>
         <item name="colorSurfaceContainer">@color/dialog_dark_row</item>
         <item name="colorSurfaceContainerHigh">@color/dialog_dark_panel_solid</item>
-        <item name="colorSurfaceContainerHighest">@color/dialog_dark_panel_solidest</item>
+        <item name="colorSurfaceContainerHighest">@color/dialog_dark_panel_solid</item>
         <item name="colorSurfaceVariant">@color/dialog_dark_row</item>
         <item name="colorOutline">@color/dialog_dark_outline</item>
         <item name="colorOutlineVariant">@color/dialog_dark_outline</item>
