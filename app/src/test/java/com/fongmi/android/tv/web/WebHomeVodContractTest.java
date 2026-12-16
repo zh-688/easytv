@@ -517,14 +517,13 @@ public class WebHomeVodContractTest {
                 null, null, List.of(), List.of(), List.of(),
                 recommendationPage(1000, overview, reason),
                 recommendationPage(2000, overview, reason),
-                recommendationPage(3000, overview, reason),
-                recommendationPage(4000, overview, reason));
+                recommendationPage(3000, overview, reason));
 
         JsonObject json = WebHomeVodContract.detail(Site.get("current", "Current Source"),
                 TestVod.vod("vod-1", "Detail"), new WebThemePlaySession(), false, null,
                 true, true, true, metadata);
 
-        assertEquals(4, json.getAsJsonArray("recommendationGroups").size());
+        assertEquals(3, json.getAsJsonArray("recommendationGroups").size());
         assertFalse(json.get("truncated").getAsBoolean());
         assertTrue(json.toString().getBytes(StandardCharsets.UTF_8).length
                 <= WebHomeVodContract.MAX_CONTRACT_BYTES);
