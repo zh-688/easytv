@@ -2,7 +2,7 @@
 
     <color name="transparent">#00000000</color>
     <color name="black">#000000</color>
-    <color name="startup_background">#4A4740</color>
+    <color name="startup_background">#5B4A7A</color>
     <color name="black_05">#0D000000</color>
     <color name="black_10">#1A000000</color>
     <color name="black_15">#26000000</color>
@@ -134,4 +134,22 @@
         保持一致。
     -->
     <color name="tmdb_douban_rating_green">#78E08F</color>
+    <!-- 全局弹窗深色面板（字幕搜索同款）：默认/浅色主题下弹窗也走深色半透圆角面板+白字 -->
+    <color name="dialog_dark_panel">#E62B2B30</color>
+    <color name="dialog_dark_panel_solid">#2B2B30</color>
+    <color name="dialog_dark_row">#3A3A40</color>
+    <color name="dialog_dark_row_selected">#4E4E57</color>
+    <color name="dialog_dark_text">#FFFFFF</color>
+    <color name="dialog_dark_text_secondary">#B8B8C0</color>
+    <color name="dialog_dark_outline">#55555E</color>
+    <color name="dialog_dark_accent">#C9B4FF</color>
+    <color name="dialog_dark_on_accent">#381E72</color>
+    <!--
+        默认主题玻璃卡族：壁纸恒为深色（与 dialog_dark_* 同理），行/芯片/海报标题带
+        统一深梅玻璃 + 细白描边，替代旧的黑 15% 灰洗。固定值不随明暗表变；
+        自定义主题的强调色（选中填充/底栏/FAB）仍走 ?attr 语义色跟随。
+    -->
+    <color name="glass_card">#665E4A8A</color>
+    <color name="glass_card_stroke">#2EFFFFFF</color>
+    <color name="glass_title_band">#405E4A8A</color>
 </resources>

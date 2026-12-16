@@ -1,14 +1,14 @@
 <resources>
     <!-- Canonical semantic defaults. Keep in sync with ThemeTokens. -->
-    <color name="webhtv_color_primary">#0B57D0</color>
+    <color name="webhtv_color_primary">#6D4FC2</color>
     <color name="webhtv_color_on_primary">#FFFFFF</color>
-    <color name="webhtv_color_primary_container">#D3E3FD</color>
-    <color name="webhtv_color_on_primary_container">#041E49</color>
-    <color name="webhtv_color_secondary">#5B5F63</color>
+    <color name="webhtv_color_primary_container">#EDE4FF</color>
+    <color name="webhtv_color_on_primary_container">#2A1458</color>
+    <color name="webhtv_color_secondary">#6B5B8F</color>
     <color name="webhtv_color_on_secondary">#FFFFFF</color>
-    <color name="webhtv_color_secondary_container">#DFE2E6</color>
-    <color name="webhtv_color_on_secondary_container">#191C1E</color>
-    <color name="webhtv_color_tertiary">#00639B</color>
+    <color name="webhtv_color_secondary_container">#E9E0FA</color>
+    <color name="webhtv_color_on_secondary_container">#2E1B57</color>
+    <color name="webhtv_color_tertiary">#8A4B7A</color>
     <color name="webhtv_color_on_tertiary">#FFFFFF</color>
     <color name="webhtv_color_error">#B3261E</color>
     <color name="webhtv_color_on_error">#FFFFFF</color>
@@ -22,38 +22,38 @@
     <color name="webhtv_color_on_warning">#FFFFFF</color>
     <color name="webhtv_color_warning_container">#FFDF9A</color>
     <color name="webhtv_color_on_warning_container">#261A00</color>
-    <color name="webhtv_color_surface">#F8FAFD</color>
-    <color name="webhtv_color_surface_dim">#D8DAE0</color>
-    <color name="webhtv_color_surface_bright">#F8FAFD</color>
+    <color name="webhtv_color_surface">#FCFAFF</color>
+    <color name="webhtv_color_surface_dim">#E4DAF2</color>
+    <color name="webhtv_color_surface_bright">#FCFAFF</color>
     <color name="webhtv_color_surface_container_lowest">#FFFFFF</color>
-    <color name="webhtv_color_surface_container_low">#F2F3F9</color>
-    <color name="webhtv_color_surface_container">#ECEEF4</color>
-    <color name="webhtv_color_surface_container_high">#E7E8EF</color>
-    <color name="webhtv_color_surface_container_highest">#E1E2E9</color>
-    <color name="webhtv_color_on_surface">#1A1C1E</color>
-    <color name="webhtv_color_on_surface_variant">#44474F</color>
+    <color name="webhtv_color_surface_container_low">#F7F3FC</color>
+    <color name="webhtv_color_surface_container">#F3EDFA</color>
+    <color name="webhtv_color_surface_container_high">#EDE5F7</color>
+    <color name="webhtv_color_surface_container_highest">#E7DCF4</color>
+    <color name="webhtv_color_on_surface">#211A2E</color>
+    <color name="webhtv_color_on_surface_variant">#4E445F</color>
     <!-- Alpha variants of webhtv_color_on_surface; keep the RGB in sync with the token. -->
-    <color name="webhtv_on_surface_20">#331A1C1E</color>
-    <color name="webhtv_on_surface_70">#B31A1C1E</color>
-    <color name="webhtv_on_surface_80">#CC1A1C1E</color>
-    <color name="webhtv_on_surface_90">#E61A1C1E</color>
-    <color name="webhtv_color_outline">#74777F</color>
-    <color name="webhtv_color_outline_variant">#C4C6CF</color>
-    <color name="webhtv_color_inverse_surface">#2F3033</color>
-    <color name="webhtv_color_inverse_on_surface">#F1F0F4</color>
-    <color name="webhtv_color_inverse_primary">#A8C7FA</color>
+    <color name="webhtv_on_surface_20">#33211A2E</color>
+    <color name="webhtv_on_surface_70">#B3211A2E</color>
+    <color name="webhtv_on_surface_80">#CC211A2E</color>
+    <color name="webhtv_on_surface_90">#E6211A2E</color>
+    <color name="webhtv_color_outline">#7A6F8C</color>
+    <color name="webhtv_color_outline_variant">#CFC4DE</color>
+    <color name="webhtv_color_inverse_surface">#332A45</color>
+    <color name="webhtv_color_inverse_on_surface">#F3EEFC</color>
+    <color name="webhtv_color_inverse_primary">#C9B4FF</color>
     <color name="webhtv_color_scrim">#52000000</color>
     <!--
-        播放页（视频层）环色。浅色表保留派生夹取后的取值：浅色 FOCUS 深蓝 #0B57D0 画在
+        播放页（视频层）环色。浅色表保留派生夹取后的取值：浅色 FOCUS 深蓝 #6D4FC2 画在
         固定深靛玻璃（#E62F315E→#CC303463）上只有 1.83:1，焦点环会看不见，所以这里不是
         调色板原色，而是 ThemeResolver 在固定玻璃宿主上夹取到 ≥3:1（WCAG 2.2 SC 1.4.11
         非文本门槛）的派生色。深色表不需要这层夹取，取与应用表面焦点环一致的近白
         （见 values-night/webhtv_tokens.xml 与 ThemeResolver.PLAYER_RING_BACKDROPS）。
     -->
-    <color name="webhtv_color_player_focus_ring">#447BF5</color>
+    <color name="webhtv_color_player_focus_ring">#B79CFF</color>
     <color name="webhtv_color_player_current_ring">#00A95A</color>
     <color name="webhtv_color_shadow">#000000</color>
-    <color name="webhtv_color_focus">#0B57D0</color>
+    <color name="webhtv_color_focus">#6D4FC2</color>
     <color name="webhtv_color_player_control">#FFFFFF</color>
     <color name="webhtv_color_player_control_muted">#CCFFFFFF</color>
     <color name="webhtv_color_player_control_active">#FFD35C</color>

@@ -15,7 +15,9 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
+import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
@@ -30,6 +32,7 @@ import com.fongmi.android.tv.ui.helper.TouchOptimizationHelper;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textview.MaterialTextView;
 
 public final class LightDialog {
@@ -67,6 +70,7 @@ public final class LightDialog {
         // binder root is registered here and re-walked by descendant-count changes.
         ThemeController.bindDialog(dialog);
         ThemeController.bindWindowBackground(background);
+        if (window.getDecorView() != null) window.getDecorView().post(() -> applyDarkContent(window.getDecorView()));
     }
 
     /**
@@ -88,13 +92,45 @@ public final class LightDialog {
      * 主题色彩开启时 current() 已含 seed 染色，这里再叠壁纸色只会更贴壁纸。
      */
     public static int dialogSurfaceColor() {
-        ThemeTokens tokens = ThemeController.current();
-        int surface = tokens.colorSurfaceContainerHigh();
+        // 全局弹窗统一字幕搜索的深色半透面板：默认/浅色主题也走深色底+白字，
+        // 只向壁纸色轻染 15% 保留一点色系，不再跟随浅色 surface。
         int wall = Setting.getWallColor();
-        int tint = wall != 0 ? wall : tokens.colorPrimaryContainer();
-        boolean light = luminance(surface) > 0.5f;
-        int blended = blend(surface, tint, light ? 0.30f : 0.24f);
+        int blended = wall != 0 ? blend(PANEL, wall, 0.15f) : PANEL;
         return ThemeEditorUi.withAlpha(blended, 0.96f);
+    }
+
+    // 字幕搜索同款深色面板色板（与 colors.xml dialog_dark_* 一致）。
+    public static final int PANEL = 0xFF2B2B30;
+    public static final int ROW = 0xFF3A3A40;
+    public static final int ROW_SELECTED = 0xFF4E4E57;
+    public static final int TEXT = Color.WHITE;
+    public static final int TEXT_SECONDARY = 0xFFB8B8C0;
+    public static final int OUTLINE = 0xFF55555E;
+
+    /**
+     * 内容树深色化：调用方按浅色主题填的深色文字/浅色卡片底，在深色面板上会看不见。
+     * 只改明显偏深的文字（→白/次要灰）与偏浅的卡片底（→行色），品牌色/状态色/图片不动，
+     * MaterialButton 有自己的 applyButtonColors 配色，跳过。
+     */
+    public static void applyDarkContent(View view) {
+        if (view == null) return;
+        if (view instanceof MaterialCardView card) {
+            int bg = card.getCardBackgroundColor().getDefaultColor();
+            if (Color.alpha(bg) > 0 && luminance(bg) > 0.55f) card.setCardBackgroundColor(ROW);
+        }
+        if (view instanceof TextView text && !(view instanceof MaterialButton)) {
+            int color = text.getCurrentTextColor();
+            if (Color.alpha(color) > 0 && luminance(color) < 0.45f) {
+                text.setTextColor(luminance(color) < 0.18f ? TEXT : TEXT_SECONDARY);
+            }
+            if (view instanceof EditText edit) {
+                int hint = edit.getCurrentHintTextColor();
+                if (Color.alpha(hint) > 0 && luminance(hint) < 0.45f) edit.setHintTextColor(TEXT_SECONDARY);
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) applyDarkContent(group.getChildAt(i));
+        }
     }
 
     /** 弹窗主按钮强调色：primary 向壁纸色靠一半，壁纸紫时按钮不再是突兀的蓝。 */
@@ -102,30 +138,26 @@ public final class LightDialog {
         ThemeTokens tokens = ThemeController.current();
         int wall = Setting.getWallColor();
         int accent = wall != 0 ? blend(tokens.colorPrimary(), wall, 0.5f) : tokens.colorPrimary();
-        // 壁纸色太浅时压暗，保证白字按钮可读。
-        return luminance(accent) > 0.55f ? blend(accent, Color.BLACK, 0.4f) : accent;
+        // 深色面板上主按钮白字：强调色太深时提亮、太浅时压暗，保证对比。
+        if (luminance(accent) < 0.25f) return blend(accent, Color.WHITE, 0.35f);
+        return luminance(accent) > 0.65f ? blend(accent, Color.BLACK, 0.35f) : accent;
     }
 
     /** 主/次按钮统一配色（LightDialog 与 ChoiceDialog 共用），聚焦态保持原对比设计。 */
     public static void applyButtonColors(MaterialButton button, boolean primary) {
-        ThemeTokens tokens = ThemeController.current();
         int[][] states = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {-android.R.attr.state_enabled}, {}};
         if (primary) {
             button.setBackgroundTintList(new ColorStateList(states, new int[]{
-                    tokens.colorPrimaryContainer(), tokens.colorPrimaryContainer(),
-                    tokens.colorSurfaceContainerHighest(), dialogAccentColor()}));
+                    ROW_SELECTED, ROW_SELECTED, ROW, dialogAccentColor()}));
             button.setTextColor(new ColorStateList(states, new int[]{
-                    tokens.colorOnPrimaryContainer(), tokens.colorOnPrimaryContainer(),
-                    tokens.colorOnSurfaceVariant(), tokens.colorOnPrimary()}));
+                    TEXT, TEXT, TEXT_SECONDARY, Color.WHITE}));
             button.setStrokeWidth(0);
         } else {
             button.setBackgroundTintList(new ColorStateList(states, new int[]{
-                    tokens.colorPrimaryContainer(), tokens.colorPrimaryContainer(),
-                    Color.TRANSPARENT, Color.TRANSPARENT}));
+                    ROW_SELECTED, ROW_SELECTED, Color.TRANSPARENT, Color.TRANSPARENT}));
             button.setTextColor(new ColorStateList(states, new int[]{
-                    tokens.colorOnPrimaryContainer(), tokens.colorOnPrimaryContainer(),
-                    tokens.colorOnSurfaceVariant(), tokens.colorOnSurface()}));
-            button.setStrokeColor(ColorStateList.valueOf(tokens.colorOutlineVariant()));
+                    TEXT, TEXT, TEXT_SECONDARY, TEXT}));
+            button.setStrokeColor(ColorStateList.valueOf(OUTLINE));
         }
     }
 
@@ -253,13 +285,14 @@ public final class LightDialog {
         if (title != null) {
             MaterialTextView titleView = new MaterialTextView(context);
             titleView.setText(title);
-            titleView.setTextColor(ThemeController.current().colorOnSurface());
+            titleView.setTextColor(TEXT);
             titleView.setTextSize(18);
             titleView.setGravity(Gravity.CENTER_VERTICAL);
             root.addView(titleView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         if (content != null) {
+            applyDarkContent(content);
             LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, fillHeight ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT);
             if (fillHeight) contentParams.weight = 1.0f;
             contentParams.topMargin = title == null ? 0 : ResUtil.dp2px(16);

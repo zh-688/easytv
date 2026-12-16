@@ -481,7 +481,8 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:textColor="@color/white"
-                            android:textSize="19sp"
+                            android:textSize="21sp"
+                            android:textStyle="bold"
                             tools:text="慶餘年第二季" />
 
                         <com.google.android.material.textview.MaterialTextView
@@ -566,7 +567,7 @@
                             style="@style/Video.ContextText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/detail_content"
+                            android:text="@string/detail_content_label"
                             android:textColor="@color/white_70"
                             android:textSize="13sp" />
 
@@ -578,7 +579,7 @@
                             android:layout_marginStart="4dp"
                             android:layout_weight="1"
                             android:ellipsize="end"
-                            android:lineSpacingExtra="3dp"
+                            android:lineSpacingExtra="4dp"
                             android:maxLines="2"
                             android:textColor="@color/white_90"
                             android:textSize="13sp"
@@ -591,7 +592,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:layout_marginEnd="16dp"
                         android:gravity="center"
                         android:orientation="horizontal">
@@ -638,7 +639,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:layout_marginEnd="12dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
@@ -650,7 +651,8 @@
                             android:layout_height="wrap_content"
                             android:text="@string/detail_flag"
                             android:textColor="@color/white"
-                            android:textSize="16sp" />
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
 
                         <View
                             android:layout_width="0dp"
@@ -683,7 +685,8 @@
                         android:textColor="@color/white"
                         android:textSize="16sp"
 
-                        tools:visibility="visible" />
+                        tools:visibility="visible"
+                            android:textStyle="bold" />
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/quality"
@@ -722,7 +725,8 @@
                             android:paddingEnd="8dp"
                             android:text="@string/detail_episode"
                             android:textColor="@color/white"
-                            android:textSize="16sp" />
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
 
                         <View
                             android:layout_width="0dp"

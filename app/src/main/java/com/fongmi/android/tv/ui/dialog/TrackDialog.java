@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -47,6 +49,8 @@ import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
@@ -149,6 +153,30 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         }
         DialogTrackPhoneBinding phone = DialogTrackPhoneBinding.inflate(inflater, container, false);
         ai = phone.ai; aiRegenerate = phone.aiRegenerate; aiStatus = phone.aiStatus; choose = phone.choose; offset = phone.offset; recycler = phone.recycler; search = phone.search; secondary = phone.secondary; subtitle = phone.subtitle; title = phone.title; root = phone.getRoot(); return binding = phone;
+    }
+
+    @Override
+    protected void setBehavior(BottomSheetDialog dialog) {
+        super.setBehavior(dialog);
+        // Phone only: same width as the subtitle search bar and source
+        // picker (BottomPanelWidth). The sheet previously relied on the
+        // Material default cap in landscape and ran edge to edge in
+        // portrait; now the cap is explicit and portrait keeps the same
+        // 16dp side margins as the other panels.
+        if (DeviceModePolicy.current().isTv() || getContext() == null) return;
+        FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet == null) return;
+        BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
+        behavior.setMaxWidth(BottomPanelWidth.maxWidthPx(getContext()));
+        if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
+            int sideMargin = BottomPanelWidth.sideMarginPx(getContext());
+            lp.leftMargin = sideMargin;
+            lp.rightMargin = sideMargin;
+            if (lp instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams coordinator) {
+                coordinator.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            }
+            sheet.setLayoutParams(lp);
+        }
     }
 
     @Override

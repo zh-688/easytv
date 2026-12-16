@@ -153,12 +153,10 @@ public final class SubtitleManualSearchDialog {
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         panelLp.gravity = Gravity.BOTTOM;
-        // Shorten the bar: full-bleed edge-to-edge looked too long in
-        // landscape. Side margins keep it floating/centered like the track
-        // panels; portrait keeps a small margin so inputs still fit.
-        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
-        boolean landscape = metrics.widthPixels > metrics.heightPixels;
-        int sideMargin = Math.round((landscape ? 56 : 16) * density);
+        // Same width as the track panel and the source picker
+        // (BottomPanelWidth): capped/centered in landscape, 16dp side
+        // margins in portrait.
+        int sideMargin = BottomPanelWidth.sideMarginPx(activity);
         int bottomMargin = Math.round(12 * density);
         panelLp.setMargins(sideMargin, 0, sideMargin, bottomMargin);
         wrapper.addView(panel, panelLp);
@@ -255,8 +253,10 @@ public final class SubtitleManualSearchDialog {
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
             WindowManager.LayoutParams lp = window.getAttributes();
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            lp.gravity = Gravity.BOTTOM;
+            // Same width as the track panel and the search bar
+            // (BottomPanelWidth), centered on the bottom edge.
+            lp.width = BottomPanelWidth.widthPx(activity);
+            lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
             lp.windowAnimations = 0;
             window.setAttributes(lp);
         }
