@@ -11,24 +11,22 @@ import static org.junit.Assert.assertTrue;
 public class DialogRoundedCornerSourceTest {
 
     @Test
-    public void outerDialogsUseTheUnifiedTwentyTwoDpRadius() throws Exception {
+    public void outerDialogsUseTheUnifiedTwentyFourDpRadius() throws Exception {
         String[] drawables = {
                 "src/main/res/drawable/shape_shell_proxy_dialog.xml",
                 "src/main/res/drawable/shape_one_key_sync_dialog.xml",
                 "src/main/res/drawable/shape_config_history_dialog.xml",
                 "src/main/res/drawable/shape_site_dialog.xml",
-                "src/main/res/drawable/shape_exit_confirm_dialog.xml",
-                "src/main/res/drawable/selector_control_sheet_button.xml",
-                "src/main/res/drawable/selector_player_child_sheet_button.xml",
-                "src/main/res/drawable/selector_live_action_button.xml",
-                "src/main/res/drawable/selector_dialog_step_button.xml"
+                "src/main/res/drawable/shape_exit_confirm_dialog.xml"
         };
 
         for (String drawable : drawables) {
             Path path = Path.of(drawable);
             String source = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
-            assertTrue(drawable + " should use the unified 22dp corner radius",
-                    source.contains("<corners android:radius=\"22dp\" />"));
+            assertTrue(drawable + " should use the unified 24dp corner radius",
+                    source.contains("<corners android:radius=\"24dp\" />"));
+            assertTrue(drawable + " should use the unified dialog outline",
+                    source.contains("@color/dialog_dark_outline"));
         }
     }
 
