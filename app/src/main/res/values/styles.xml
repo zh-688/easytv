@@ -387,4 +387,7 @@
         <item name="android:textColor">@color/dialog_dark_text</item>
         <item name="android:textSize">15sp</item>
     </style>
+    <style name="ThemeOverlay.FloatingNav" parent="">
+        <item name="colorSecondaryContainer">@color/transparent</item>
+    </style>
 </resources>
