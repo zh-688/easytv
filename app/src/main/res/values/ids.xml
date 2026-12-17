@@ -5,4 +5,6 @@
     <item name="loadHost" type="id" />
     <item name="keywordField" type="id" />
     <item name="stillCard" type="id" />
+    <item name="push_apk" type="id" />
+    <item name="push_play" type="id" />
 </resources>

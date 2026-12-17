@@ -48,6 +48,7 @@ import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.adapter.phone.TypeAdapterPhone;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.custom.ToolbarPillMenu;
 import com.fongmi.android.tv.ui.dialog.ApkPushDialog;
 import com.fongmi.android.tv.ui.dialog.ApkPushMethodDialog;
 import com.fongmi.android.tv.ui.dialog.ApkPushUrlDialog;
@@ -284,17 +285,31 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private boolean onMenuItemClick(MenuItem item) {
-        if (item.getItemId() == R.id.refresh) {
+        if (item.getItemId() == R.id.more_actions) {
+            ToolbarPillMenu.show(mBinding.toolbar, java.util.List.of(
+                    new ToolbarPillMenu.Item(R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh),
+                    new ToolbarPillMenu.Item(R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep),
+                    new ToolbarPillMenu.Item(R.id.sync, R.drawable.ic_popup_sync, R.string.setting_one_key_sync),
+                    new ToolbarPillMenu.Item(R.id.push_apk, R.drawable.ic_popup_apk, R.string.menu_push_apk),
+                    new ToolbarPillMenu.Item(R.id.push_play, R.drawable.ic_popup_push, R.string.menu_push_play),
+                    new ToolbarPillMenu.Item(R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance)),
+                    id -> onMenuAction(id));
+        } else return onMenuAction(item.getItemId());
+        return true;
+    }
+
+    private boolean onMenuAction(int id) {
+        if (id == R.id.refresh) {
             if (mWeb != null && mWeb.isVisible()) mWeb.reload();
             else homeContent();
-        } else if (item.getItemId() == R.id.keep) KeepActivity.start(requireActivity());
-        else if (item.getItemId() == R.id.search) SearchActivity.start(requireActivity());
-        else if (item.getItemId() == R.id.history) HistoryActivity.start(requireActivity());
-        else if (item.getItemId() == R.id.sync) OneKeySyncDialog.create().show(requireActivity());
-        else if (item.getItemId() == R.id.push_apk) ApkPushDialog.create().listener(this::onApkDeviceSelected).show(requireActivity());
-        else if (item.getItemId() == R.id.push_play) PushPlayDialog.create().listener(this::onPushPlayDeviceSelected).show(requireActivity());
-        else if (item.getItemId() == R.id.enhance && homeActivity() != null) homeActivity().openEnhanceFromVod();
-        else if (item.getItemId() == R.id.web_home_fullscreen) onWebHomeFullscreen();
+        } else if (id == R.id.keep) KeepActivity.start(requireActivity());
+        else if (id == R.id.search) SearchActivity.start(requireActivity());
+        else if (id == R.id.history) HistoryActivity.start(requireActivity());
+        else if (id == R.id.sync) OneKeySyncDialog.create().show(requireActivity());
+        else if (id == R.id.push_apk) ApkPushDialog.create().listener(this::onApkDeviceSelected).show(requireActivity());
+        else if (id == R.id.push_play) PushPlayDialog.create().listener(this::onPushPlayDeviceSelected).show(requireActivity());
+        else if (id == R.id.enhance && homeActivity() != null) homeActivity().openEnhanceFromVod();
+        else if (id == R.id.web_home_fullscreen) onWebHomeFullscreen();
         else return false;
         return true;
     }
