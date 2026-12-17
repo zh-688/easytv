@@ -55,13 +55,18 @@ public class SettingTmdbFragment extends BaseFragment {
     }
 
     private void setText() {
-        mBinding.tmdbSourceText.setText(getString(Setting.isTmdbReady() ? R.string.setting_configured : R.string.setting_unconfigured));
+        boolean ready = Setting.isTmdbReady();
+        mBinding.tmdbSourceText.setText(getString(ready ? R.string.setting_configured : R.string.setting_unconfigured));
+        // 未配置 TMDB 时只留配置行：其余行都依赖 TMDB 数据，摆出来只会让人点进去改了也没效果。
+        mBinding.detailInteractionMode.setVisibility(ready ? View.VISIBLE : View.GONE);
+        mBinding.tmdbMatchMode.setVisibility(ready ? View.VISIBLE : View.GONE);
+        mBinding.tmdbEpisodeFileSize.setVisibility(ready ? View.VISIBLE : View.GONE);
         mBinding.detailInteractionModeText.setText(getDetailOpenModeText());
-        mBinding.detailThemeMode.setVisibility(Setting.isTmdbMode(Setting.getDetailOpenMode()) ? View.VISIBLE : View.GONE);
+        mBinding.detailThemeMode.setVisibility(ready && Setting.isTmdbMode(Setting.getDetailOpenMode()) ? View.VISIBLE : View.GONE);
         mBinding.detailThemeModeText.setText(getDetailThemeModeText());
         mBinding.tmdbMatchModeText.setText((tmdbMatchMode = getResources().getStringArray(R.array.select_tmdb_match_mode))[Setting.getTmdbMatchMode()]);
         mBinding.tmdbEpisodeFileSizeText.setText(getSwitch(SettingSource.current().getBoolean("tmdb_episode_file_size", false)));
-        mBinding.historyAggregation.setVisibility(Setting.isTmdbReady() ? View.VISIBLE : View.GONE);
+        mBinding.historyAggregation.setVisibility(ready ? View.VISIBLE : View.GONE);
         mBinding.historyAggregationText.setText(getSwitch(Setting.isHistoryAggregationByTmdb()));
     }
 

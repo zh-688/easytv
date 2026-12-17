@@ -1397,6 +1397,7 @@
     <string name="player_video_decode">視訊軟解</string>
     <string name="player_aac_track">AAC優先</string>
     <string name="player_music_notification">音樂背景通知</string>
+    <string name="player_audio_notification">音樂/有聲書背景通知</string>
     <string name="player_audio_book_notification">有聲書背景通知</string>
     <string name="player_adblock">去廣告</string>
     <string name="player_tunnel">隧道模式</string>
@@ -2582,6 +2583,11 @@
     <string name="setting_home_vod_auto_load">默認加載點播</string>
     <string name="setting_home_site_lock">首頁源鎖定</string>
     <string name="setting_auto_backup">自動備份</string>
+    <string name="setting_auto_backup_last_time">上次備份 %1$s</string>
+    <string name="setting_auto_backup_never">從未備份</string>
+    <string name="setting_recommendation_feedback">不感興趣管理</string>
+    <string name="setting_recommendation_feedback_count">%1$d 項 · 90 天後自動恢復</string>
+    <string name="setting_recommendation_feedback_empty">暫無 · 90 天後自動恢復</string>
     <string name="setting_fullscreen_menu_key">全屏菜單鍵</string>
     <string name="setting_home_menu_key">首頁菜單鍵</string>
    <string name="setting_playback_overlay">控制欄背景漸變</string>

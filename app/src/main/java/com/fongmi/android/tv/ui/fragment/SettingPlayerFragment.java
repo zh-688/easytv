@@ -27,6 +27,7 @@ import com.fongmi.android.tv.ui.dialog.LutDialog;
 import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackPerformanceDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackStatsDialog;
+import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerButtonConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerKernelDialog;
 import com.fongmi.android.tv.ui.dialog.phone.PlayerOsdDialogPhone;
@@ -66,12 +67,13 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
 
     @Override
     protected void initView() {
-        format = new DecimalFormat("0.#");
+        format = new DecimalFormat("0.##");
         PlaybackPerformanceSetting.ensureInitialized();
         mBinding.uaText.setText(Setting.getUa());
         setPerformanceText();
         setPadLiveModeText();
         setPlayerButtonsText();
+        mBinding.playSpeedText.setText(String.format(java.util.Locale.US, "%.2f", PlayerSetting.getDefaultSpeed()));
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
         mBinding.autoPlayText.setText(getSwitch(PlayerSetting.isAutoPlay()));
         mBinding.autoChangeText.setText(getSwitch(PlayerSetting.isAutoChange()));
@@ -79,8 +81,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
         mBinding.rememberBrightnessText.setText(getSwitch(PlayerSetting.isRememberBrightness()));
         mBinding.failureFallbackText.setText((failureFallback = ResUtil.getStringArray(R.array.select_player_failure_fallback))[PlayerSetting.getFailureFallback()]);
-        mBinding.musicNotificationText.setText(getSwitch(PlayerSetting.isMusicNotification()));
-        mBinding.audioBookNotificationText.setText(getSwitch(PlayerSetting.isAudioBookNotification()));
+        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
         mBinding.caption.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
         mBinding.osdText.setText(getOsdText(osd = ResUtil.getStringArray(R.array.select_player_osd)));
         setPlaybackStatsText();
@@ -110,6 +111,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.osdMediaBadgePosition.setOnClickListener(this::onBadgePosition);
         mBinding.playerButtons.setOnClickListener(view -> PlayerButtonConfigDialog.show(this, this::setPlayerButtonsText));
         mBinding.padLive.setOnClickListener(this::setPadLiveMode);
+        mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.autoPlay.setOnClickListener(this::setAutoPlay);
         mBinding.autoChange.setOnClickListener(this::setAutoChange);
@@ -124,8 +126,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.caption.setOnClickListener(this::setCaption);
         mBinding.caption.setOnLongClickListener(this::onCaption);
         mBinding.background.setOnClickListener(this::onBackground);
-        mBinding.musicNotification.setOnClickListener(this::setMusicNotification);
-        mBinding.audioBookNotification.setOnClickListener(this::setAudioBookNotification);
+        mBinding.audioNotification.setOnClickListener(this::setAudioNotification);
     }
 
     private void onUa(View view) {
@@ -223,6 +224,14 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         return builder.length() == 0 ? getString(R.string.setting_off) : builder.toString();
     }
 
+    // 播放倍速（默认倍速，key play_speed）从个性页搬来，与长按倍速相邻；旧 key 不变。
+    private void setPlaySpeed(View view) {
+        SpeedSettingDialog.show(requireActivity(), R.string.setting_play_speed, PlayerSetting.getDefaultSpeed(), 0.5f, 5f, 0.25f, value -> {
+            PlayerSetting.putDefaultSpeed(value);
+            mBinding.playSpeedText.setText(String.format(java.util.Locale.US, "%.2f", PlayerSetting.getDefaultSpeed()));
+        });
+    }
+
     private void onSpeed(View view) {
         SpeedDialog.show(this);
     }
@@ -289,14 +298,10 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         });
     }
 
-    private void setMusicNotification(View view) {
-        PlayerSetting.putMusicNotification(!PlayerSetting.isMusicNotification());
-        mBinding.musicNotificationText.setText(getSwitch(PlayerSetting.isMusicNotification()));
-    }
-
-    private void setAudioBookNotification(View view) {
-        PlayerSetting.putAudioBookNotification(!PlayerSetting.isAudioBookNotification());
-        mBinding.audioBookNotificationText.setText(getSwitch(PlayerSetting.isAudioBookNotification()));
+    // 音乐/有声书通知合并为一行：两个旧 key 同步开关（见 PlayerSetting.putAudioNotification）。
+    private void setAudioNotification(View view) {
+        PlayerSetting.putAudioNotification(!PlayerSetting.isAudioNotification());
+        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
     }
 
     @Override

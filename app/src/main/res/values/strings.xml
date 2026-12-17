@@ -223,6 +223,8 @@
     <string name="setting_home_vod_auto_load">Auto-load VOD</string>
     <string name="setting_home_site_lock">Home source lock</string>
     <string name="setting_auto_backup">Automatic backup</string>
+    <string name="setting_auto_backup_last_time">Last backup %1$s</string>
+    <string name="setting_auto_backup_never">Never backed up</string>
     <string name="setting_fullscreen_menu_key">Fullscreen menu key</string>
     <string name="setting_home_menu_key">Home menu key</string>
    <string name="setting_playback_overlay">Control bar background gradient</string>
@@ -1446,6 +1448,7 @@
     <string name="player_video_decode">Video software decode</string>
     <string name="player_aac_track">Prefer aac track</string>
     <string name="player_music_notification">Music background notification</string>
+    <string name="player_audio_notification">Music/audiobook background notification</string>
     <string name="player_audio_book_notification">Audiobook background notification</string>
     <string name="player_adblock">Remove ads</string>
     <string name="player_tunnel">Tunnel mode</string>

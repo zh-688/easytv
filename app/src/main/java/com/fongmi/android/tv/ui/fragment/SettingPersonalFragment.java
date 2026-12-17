@@ -15,22 +15,27 @@ import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.following.FollowingScheduler;
 import com.fongmi.android.tv.following.FollowingSettings;
+import com.fongmi.android.tv.service.RecommendationFeedbackStore;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
 import com.fongmi.android.tv.setting.GroupRuleConfig;
-import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.activity.AppBrandingActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.GroupRuleDialog;
-import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
+import com.fongmi.android.tv.ui.dialog.phone.RecommendationFeedbackDialogPhone;
+import com.fongmi.android.tv.utils.AppBackup;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.Util;
+import com.github.catvod.utils.Path;
 
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 public class SettingPersonalFragment extends BaseFragment {
@@ -66,6 +71,8 @@ public class SettingPersonalFragment extends BaseFragment {
     protected void initEvent() {
         mBinding.searchThread.setOnClickListener(this::setSearchThread);
         mBinding.following.setOnClickListener(this::setFollowing);
+        mBinding.personalRecommendation.setOnClickListener(this::setPersonalRecommendation);
+        mBinding.recommendationFeedback.setOnClickListener(this::manageRecommendationFeedback);
         mBinding.navItems.setOnClickListener(this::setNavItems);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
@@ -83,7 +90,6 @@ public class SettingPersonalFragment extends BaseFragment {
             setGlobalHistory(view);
         });
         mBinding.interfaceFailover.setOnClickListener(this::setInterfaceFailover);
-        mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);
         mBinding.groupRule.setOnClickListener(this::setGroupRule);
         mBinding.searchUi.setOnClickListener(this::setSearchUi);
         mBinding.searchColumn.setOnClickListener(this::setSearchColumn);
@@ -96,13 +102,17 @@ public class SettingPersonalFragment extends BaseFragment {
     private void setText() {
         mBinding.searchThreadText.setText(String.valueOf(Setting.getSearchThread()));
         mBinding.followingText.setText(getSwitch(FollowingSettings.isEnabled()));
+        mBinding.personalRecommendationText.setText(getSwitch(Setting.isPersonalRecommendation()));
+        int feedbackCount = RecommendationFeedbackStore.size();
+        mBinding.recommendationFeedbackText.setText(feedbackCount == 0
+                ? getString(R.string.setting_recommendation_feedback_empty)
+                : getString(R.string.setting_recommendation_feedback_count, feedbackCount));
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
-        mBinding.autoBackupText.setText(getSwitch(isAutoBackupEnabled()));
+        mBinding.autoBackupText.setText(getAutoBackupText());
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
         mBinding.episodeHistoryText.setText(getSwitch(Setting.isEpisodeHistory()));
         mBinding.globalHistoryText.setText((globalHistoryMode = getResources().getStringArray(R.array.select_global_history_mode))[Setting.getGlobalHistoryMode()]);
         mBinding.interfaceFailoverText.setText((interfaceFailoverMode = getResources().getStringArray(R.array.select_interface_failover_mode))[Setting.getInterfaceFailoverMode()]);
-        mBinding.playSpeedText.setText(getSpeedText(PlayerSetting.getDefaultSpeed()));
         mBinding.groupRuleText.setText(getString(R.string.setting_group_rule_summary, GroupRuleConfig.enabledCount(), GroupRuleConfig.totalCount()));
         mBinding.searchUiText.setText((searchUi = getResources().getStringArray(R.array.select_search_ui))[Setting.getSearchUi()]);
         mBinding.searchColumnText.setText(getSearchColumnText());
@@ -118,10 +128,6 @@ public class SettingPersonalFragment extends BaseFragment {
             return searchColumn[column];
         }
         return searchColumn[0];
-    }
-
-    private String getSpeedText(float speed) {
-        return String.format(Locale.US, "%.2f", speed);
     }
 
     private void setSearchThread(View view) {
@@ -150,6 +156,29 @@ public class SettingPersonalFragment extends BaseFragment {
         setText();
     }
 
+    // 个性推荐开关原在已删除的 AI 设置页，这里恢复入口：默认关（Setting 读
+    // personal_recommendation，默认 false），开启前仍走原隐私确认弹窗。
+    private void setPersonalRecommendation(View view) {
+        if (Setting.isPersonalRecommendation()) {
+            Setting.putPersonalRecommendation(false);
+            setText();
+            return;
+        }
+        new WebHtvAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.personal_recommendation_confirm_title)
+                .setMessage(R.string.personal_recommendation_confirm_message)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    Setting.putPersonalRecommendation(true);
+                    setText();
+                })
+                .show();
+    }
+
+    private void manageRecommendationFeedback(View view) {
+        RecommendationFeedbackDialogPhone.create(requireActivity()).onChanged(this::setText).show();
+    }
+
     private void setAutoBackup(View view) {
         if (isAutoBackupEnabled()) {
             Setting.putAutoBackup(false);
@@ -168,6 +197,30 @@ public class SettingPersonalFragment extends BaseFragment {
 
     private boolean isAutoBackupEnabled() {
         return AutoBackupPolicy.isEffective(Setting.isAutoBackup(), Setting.hasFileAccess());
+    }
+
+    // 自动备份默认保持关（auto_backup 默认 false）；摘要只多带上次备份时间。
+    // 没有单独的时间存储：自动/手动备份都落在 Path.tv() 目录，取其中最新
+    // 备份文件（AppBackup.isBackup）的修改时间，无文件即从未备份。
+    private String getAutoBackupText() {
+        long lastBackup = lastBackupTime();
+        String last = lastBackup <= 0
+                ? getString(R.string.setting_auto_backup_never)
+                : getString(R.string.setting_auto_backup_last_time,
+                        new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date(lastBackup)));
+        return getSwitch(isAutoBackupEnabled()) + " · " + last;
+    }
+
+    private long lastBackupTime() {
+        // 不用 Path.tv()，避免仅打开设置页就在外部存储建 TV 目录。
+        File[] files = new File(Path.root(), "TV").listFiles();
+        long latest = 0;
+        if (files != null) {
+            for (File file : files) {
+                if (AppBackup.isBackup(file)) latest = Math.max(latest, file.lastModified());
+            }
+        }
+        return latest;
     }
 
     private void setPlaybackOverlay(View view) {
@@ -195,12 +248,6 @@ public class SettingPersonalFragment extends BaseFragment {
         });
     }
 
-    private void setPlaySpeed(View view) {
-        SpeedSettingDialog.show(requireActivity(), R.string.setting_play_speed, PlayerSetting.getDefaultSpeed(), 0.5f, 5f, 0.25f, value -> {
-            PlayerSetting.putDefaultSpeed(value);
-            setText();
-        });
-    }
 
     private void setGroupRule(View view) {
         GroupRuleDialog.create(requireActivity()).onChanged(this::setText).show();

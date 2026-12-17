@@ -95,22 +95,16 @@ public class ReflectionTargetsExistTest {
     }
 
     /**
-     * {@code BasicPitchTfliteGenerator} 只在 {@code -PfullEdition=true} 的包里存在，
-     * lite 包通过 {@code Class.forName} 失败来降级，属有意设计——所以这里只断言
-     * 「当前构建若是 full 版则应能加载」，不强制要求存在。
+     * BasicPitch TFLite 生成器已摘除（模型与原生库不再打包），音高生成走纯 Java 实现，
+     * 这个类不应再出现。
      */
     @Test
-    public void fullEditionOnlyTargetIsOptional() {
-        boolean fullEdition = com.fongmi.android.tv.BuildConfig.FULL_EDITION;
-        String fqn = "com.fongmi.android.tv.player.karaoke.BasicPitchTfliteGenerator";
+    public void basicPitchTfliteGeneratorStaysGone() {
         try {
-            Class<?> cls = Class.forName(fqn);
-            assertNotNull(cls);
-        } catch (ClassNotFoundException e) {
-            if (fullEdition) {
-                fail("full 版包里必须带 " + fqn + "（KaraokeTrackRepository 会反射调用它）");
-            }
-            // lite 版缺这个类是对的：调用方按「找不到就降级到纯 Java 实现」处理。
+            Class.forName("com.fongmi.android.tv.player.karaoke.BasicPitchTfliteGenerator");
+            fail("BasicPitchTfliteGenerator 又出现了：TFLite 已摘除，不要再打包模型/原生库");
+        } catch (ClassNotFoundException expected) {
+            // 期望状态
         }
     }
 }

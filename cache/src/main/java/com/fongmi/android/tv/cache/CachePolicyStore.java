@@ -6,6 +6,8 @@ public final class CachePolicyStore {
 
     private static final String PREFIX = "cache_mgmt_";
     private static final long UNLIMITED = 0L;
+    /** 默认总量上限 1GB：只对从未存过该 key 的安装生效，已存值（含旧迁移写入的 0=不限）不被覆盖。 */
+    static final long DEFAULT_TOTAL_LIMIT_BYTES = 1024L * 1024L * 1024L;
 
     /** Design §11.3: versioned migration marker for the cache management settings. */
     static final int SCHEMA_VERSION = 1;
@@ -32,7 +34,7 @@ public final class CachePolicyStore {
                 Prefers.put(key(id), Math.max(UNLIMITED, value));
             }
             Prefers.put(PREFIX + "retention_days", clamp(Prefers.getInt(PREFIX + "retention_days", 30), 1, 3650));
-            Prefers.put(PREFIX + "total_limit_bytes", Math.max(UNLIMITED, Prefers.getLong(PREFIX + "total_limit_bytes", UNLIMITED)));
+            Prefers.put(PREFIX + "total_limit_bytes", Math.max(UNLIMITED, Prefers.getLong(PREFIX + "total_limit_bytes", DEFAULT_TOTAL_LIMIT_BYTES)));
             Prefers.put(KEY_SCHEMA_VERSION, SCHEMA_VERSION);
         } catch (Throwable ignored) {
             // Keep the old values and fall back to safe defaults; retry on the next launch.
@@ -99,7 +101,7 @@ public final class CachePolicyStore {
     }
 
     public static boolean isAutoCleanupEnabled() {
-        return Prefers.getBoolean(PREFIX + "auto_enabled", false);
+        return Prefers.getBoolean(PREFIX + "auto_enabled", true);
     }
 
     public static void putAutoCleanupEnabled(boolean enabled) {
@@ -107,7 +109,7 @@ public final class CachePolicyStore {
     }
 
     public static long getTotalLimitBytes() {
-        return Math.max(UNLIMITED, Prefers.getLong(PREFIX + "total_limit_bytes", UNLIMITED));
+        return Math.max(UNLIMITED, Prefers.getLong(PREFIX + "total_limit_bytes", DEFAULT_TOTAL_LIMIT_BYTES));
     }
 
     public static void putTotalLimitBytes(long bytes) {

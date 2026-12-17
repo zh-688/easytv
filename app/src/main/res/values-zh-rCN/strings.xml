@@ -219,6 +219,8 @@
     <string name="setting_home_vod_auto_load">默认加载点播</string>
     <string name="setting_home_site_lock">首页源锁定</string>
     <string name="setting_auto_backup">自动备份</string>
+    <string name="setting_auto_backup_last_time">上次备份 %1$s</string>
+    <string name="setting_auto_backup_never">从未备份</string>
     <string name="setting_fullscreen_menu_key">全屏菜单键</string>
     <string name="setting_home_menu_key">首页菜单键</string>
    <string name="setting_playback_overlay">控制栏背景渐变</string>
@@ -1441,6 +1443,7 @@
     <string name="player_video_decode">视频软解</string>
     <string name="player_aac_track">AAC优先</string>
     <string name="player_music_notification">音乐后台通知</string>
+    <string name="player_audio_notification">音乐/有声书后台通知</string>
     <string name="player_audio_book_notification">有声书后台通知</string>
     <string name="player_adblock">去广告</string>
     <string name="player_tunnel">隧道模式</string>

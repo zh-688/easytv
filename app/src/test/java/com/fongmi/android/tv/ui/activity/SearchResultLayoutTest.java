@@ -217,33 +217,33 @@ public class SearchResultLayoutTest {
     }
 
     @Test
-    public void personalSettingsExposePlaybackSpeedControlsOnTvAndMobile() throws Exception {
-        Path tvSourcePath = resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "activity", "SettingPersonalActivity.java"));
+    public void playerSettingsExposePlaybackSpeedControlsOnTvAndMobile() throws Exception {
+        Path tvSourcePath = resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "activity", "SettingPlayerActivity.java"));
         String tvSource = read(tvSourcePath);
-        Path tvLayoutPath = findLeanbackResPath().resolve(Path.of("layout", "activity_setting_personal.xml"));
+        Path tvLayoutPath = findLeanbackResPath().resolve(Path.of("layout", "activity_setting_player.xml"));
         String tvLayout = read(tvLayoutPath);
-        Path mobileSourcePath = resolveSidePhone(findMobileJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "fragment", "SettingPersonalFragment.java"));
+        Path mobileSourcePath = resolveSidePhone(findMobileJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "fragment", "SettingPlayerFragment.java"));
         String mobileSource = read(mobileSourcePath);
-        Path mobileLayoutPath = findMobileResPath().resolve(Path.of("layout", "fragment_setting_personal.xml"));
+        Path mobileLayoutPath = findMobileResPath().resolve(Path.of("layout", "fragment_setting_player.xml"));
         String mobileLayout = read(mobileLayoutPath);
 
-        assertTrue("TV personal settings must include playback speed entry",
+        assertTrue("TV player settings must include playback speed entry",
                 tvLayout.contains("android:id=\"@+id/playSpeed\""));
-        assertTrue("TV personal settings must open playback speed dialog",
+        assertTrue("TV player settings must open playback speed dialog",
                 tvSource.contains("mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);"));
         assertTrue("TV playback speed setting must persist the default speed",
                 tvSource.contains("PlayerSetting.putDefaultSpeed(value);"));
-        assertFalse("TV personal settings must not duplicate the existing long-press speed setting",
-                tvLayout.contains("@string/player_speed"));
+        assertTrue("TV playback speed row must sit next to the long-press speed row",
+                tvLayout.indexOf("@+id/playSpeed\"") < tvLayout.indexOf("@+id/speed\""));
 
-        assertTrue("Mobile personal settings must include playback speed entry",
+        assertTrue("Mobile player settings must include playback speed entry",
                 mobileLayout.contains("android:id=\"@+id/playSpeed\""));
-        assertTrue("Mobile personal settings must open playback speed dialog",
+        assertTrue("Mobile player settings must open playback speed dialog",
                 mobileSource.contains("mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);"));
         assertTrue("Mobile playback speed setting must persist the default speed",
                 mobileSource.contains("PlayerSetting.putDefaultSpeed(value);"));
-        assertFalse("Mobile personal settings must not duplicate the existing long-press speed setting",
-                mobileLayout.contains("@string/player_speed"));
+        assertTrue("Mobile playback speed row must sit next to the long-press speed row",
+                mobileLayout.indexOf("@+id/playSpeed\"") < mobileLayout.indexOf("@+id/speed\""));
     }
 
     @Test
