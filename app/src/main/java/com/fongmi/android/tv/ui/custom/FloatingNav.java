@@ -197,19 +197,29 @@ public final class FloatingNav {
      */
     public static void ignoreSystemBarInsets(BottomNavigationView navigation) {
         if (navigation == null) return;
-        // 选中胶囊尺寸钉成 56×48（样式里也写了同值，Material 构造时会读；
-        // 这里再钉一遍防菜单重建后回默认）。注意光钉尺寸不够：单项内容容器
-        // 上下 itemPaddingTop 边距（主题默认 12dp）把可用高卡在 36dp，
-        // 48dp 会被测量上限压扁、上下像被削平——四页布局已设
-        // itemPaddingTop=4dp 放行。圆角半径 24dp，上下弧线完整。四页都经
-        // 这里（首页/直播直接调，最近观看/收藏经 setup），尺寸一致。
-        float density = navigation.getResources().getDisplayMetrics().density;
-        int indicatorWidth = Math.round(56 * density);
-        int indicatorHeight = Math.round(48 * density);
-        if (navigation.getItemActiveIndicatorWidth() != indicatorWidth)
-            navigation.setItemActiveIndicatorWidth(indicatorWidth);
-        if (navigation.getItemActiveIndicatorHeight() != indicatorHeight)
-            navigation.setItemActiveIndicatorHeight(indicatorHeight);
+        // 选中胶囊不用 Material active indicator：纯图标（unlabeled）模式下
+        // NavigationBarItemView 把 indicator 高度强制等于宽度，56dp 宽就变成
+        // 56dp 高的圆、探出 60dp 外层胶囊，setItemActiveIndicatorHeight(48)
+        // 也被覆盖（实测截图选中胶囊 141x142px≈56x56dp）；跨窗口回来选中项
+        // 变更时 indicator 的 scale 动画还会留下残留（图2 高度只剩约 49dp、
+        // 图1 整体下移）。改走 itemBackground 的固定 56x48dp 居中 layer
+        // （selector_nav_item_bg），与单项 bounds/动画状态无关。四页都经这里
+        // （首页/直播直接调，最近观看/收藏经 setup），先把 indicator 关掉，
+        // 再清掉单项上可能残留的 scale/位移/透明度。
+        if (navigation.isItemActiveIndicatorEnabled())
+            navigation.setItemActiveIndicatorEnabled(false);
+        if (navigation.getChildCount() > 0
+                && navigation.getChildAt(0) instanceof ViewGroup menuGroup) {
+            for (int i = 0; i < menuGroup.getChildCount(); i++) {
+                View item = menuGroup.getChildAt(i);
+                item.animate().cancel();
+                if (item.getScaleX() != 1f) item.setScaleX(1f);
+                if (item.getScaleY() != 1f) item.setScaleY(1f);
+                if (item.getTranslationX() != 0f) item.setTranslationX(0f);
+                if (item.getTranslationY() != 0f) item.setTranslationY(0f);
+                if (item.getAlpha() != 1f) item.setAlpha(1f);
+            }
+        }
         if (navigation.getPaddingLeft() != 0 || navigation.getPaddingTop() != 0
                 || navigation.getPaddingRight() != 0 || navigation.getPaddingBottom() != 0)
             navigation.setPadding(0, 0, 0, 0);

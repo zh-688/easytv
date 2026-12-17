@@ -69,7 +69,10 @@ public class FragmentStateManager {
             // alpha/位移没归位，画面抽一下。取消动画并复位到完全不透明、无位移。
             fragment.getView().animate().cancel();
             fragment.getView().setAlpha(1f);
+            fragment.getView().setTranslationX(0f);
             fragment.getView().setTranslationY(0f);
+            fragment.getView().setScaleX(1f);
+            fragment.getView().setScaleY(1f);
         }
         return true;
     }

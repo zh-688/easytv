@@ -1,27 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 悬浮胶囊底栏选中椭圆：标准胶囊形（左右半圆、上下平直）。
-     单项高度由 FloatingNav 钉回胶囊的 60dp（Material 单项实测约 92dp，
-     不钉椭圆会上下探出胶囊、弧线与外层交叉）。四边均匀内缩 5dp →
-     椭圆高 50dp、圆角 25dp（=高度一半）；最左/最右项椭圆端部弧心
-     距胶囊端部 5+25=30dp，与外层胶囊 30dp 圆角同心平行。 -->
+<!-- 悬浮底栏选中胶囊：固定 56x48dp、居中绘制，不随单项 bounds 拉伸。
+     不用 Material active indicator：labelVisibilityMode=unlabeled 时
+     NavigationBarItemView.updateActiveIndicatorLayoutParams 把 indicator
+     高度强制等于宽度（56dp 宽 -> 56dp 高的圆，探出 60dp 外层胶囊），
+     setItemActiveIndicatorHeight 写 48 也被覆盖；跨窗口回来选中项变更时
+     indicator 的 scale 动画还可能留下残留形变。layer-list 定宽定高 +
+     gravity=center 与单项实际高度（约 92dp）无关，任何点击顺序不变形。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <layer-list>
-            <item android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="5dp">
+            <item
+                android:width="56dp"
+                android:height="48dp"
+                android:gravity="center">
                 <shape android:shape="rectangle">
-                    <solid android:color="#387A63B8" />
-                    <stroke android:width="1dp" android:color="#66C9B4FF" />
-                    <corners android:radius="25dp" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
-    <item android:state_pressed="true">
-        <layer-list>
-            <item android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="5dp">
-                <shape android:shape="rectangle">
-                    <solid android:color="#267A63B8" />
-                    <corners android:radius="25dp" />
+                    <solid android:color="#D9D3F7" />
+                    <corners android:radius="24dp" />
                 </shape>
             </item>
         </layer-list>
