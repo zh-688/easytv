@@ -1264,6 +1264,31 @@ public class Setting {
         Prefers.put("episode_history", episodeHistory);
     }
 
+    // 悬浮底栏显示项（影视/设置保底，恒显示）
+    public static boolean isNavHistory() {
+        return Prefers.getBoolean("nav_history", true);
+    }
+
+    public static void putNavHistory(boolean show) {
+        Prefers.put("nav_history", show);
+    }
+
+    public static boolean isNavKeep() {
+        return Prefers.getBoolean("nav_keep", true);
+    }
+
+    public static void putNavKeep(boolean show) {
+        Prefers.put("nav_keep", show);
+    }
+
+    public static boolean isNavLive() {
+        return Prefers.getBoolean("nav_live", true);
+    }
+
+    public static void putNavLive(boolean show) {
+        Prefers.put("nav_live", show);
+    }
+
     public static int getGlobalHistoryMode() {
         // Read the raw value so a legacy Boolean can be migrated without
         // mistaking an Integer 0 for Boolean false during app startup.

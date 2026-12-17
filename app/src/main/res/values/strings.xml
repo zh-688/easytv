@@ -3147,4 +3147,7 @@
     <string name="control_episode_column_double">Double</string>
     <string name="control_episode_column_single">Single</string>
     <string name="control_compact_episode_title">Compact title</string>
+    <string name="nav_history">History</string>
+    <string name="setting_nav_items">Bottom bar</string>
+    <string name="setting_nav_items_summary">%1$d shown</string>
 </resources>

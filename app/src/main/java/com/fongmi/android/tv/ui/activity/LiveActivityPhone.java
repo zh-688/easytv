@@ -421,12 +421,25 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
     }
 
     private void setNavigation() {
-        mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.live).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
+        android.view.Menu menu = mBinding.navigation.getMenu();
+        menu.clear();
+        menu.add(0, R.id.vod, 0, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
+        int order = 1;
+        if (Setting.isNavHistory()) menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
+        if (Setting.isNavKeep()) menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
+        menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
+        menu.add(0, R.id.setting, order, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
         mBinding.navigation.setSelectedItemId(R.id.live);
         mBinding.navigation.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.live) return true;
+            if (item.getItemId() == R.id.history) {
+                HistoryActivity.start(this);
+                return false;
+            }
+            if (item.getItemId() == R.id.keep) {
+                KeepActivity.start(this);
+                return false;
+            }
             int position = item.getItemId() == R.id.setting ? 1 : 0;
             startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(HomeActivity.EXTRA_NAV_POSITION, position));
             finish();

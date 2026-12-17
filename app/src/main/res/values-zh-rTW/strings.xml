@@ -3009,4 +3009,7 @@
     <string name="control_episode_column_single">單列</string>
     <string name="control_episode_column_double">雙列</string>
     <string name="control_compact_episode_title">精簡標題</string>
+    <string name="nav_history">最近觀看</string>
+    <string name="setting_nav_items">底欄顯示</string>
+    <string name="setting_nav_items_summary">顯示 %1$d 項</string>
 </resources>

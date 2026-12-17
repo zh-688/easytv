@@ -23,6 +23,7 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.activity.AppBrandingActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.GroupRuleDialog;
 import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
@@ -65,6 +66,7 @@ public class SettingPersonalFragment extends BaseFragment {
     protected void initEvent() {
         mBinding.searchThread.setOnClickListener(this::setSearchThread);
         mBinding.following.setOnClickListener(this::setFollowing);
+        mBinding.navItems.setOnClickListener(this::setNavItems);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
         mBinding.playBackToDetail.setOnClickListener(this::setPlayBackToDetail);
@@ -95,6 +97,7 @@ public class SettingPersonalFragment extends BaseFragment {
     private void setText() {
         mBinding.searchThreadText.setText(String.valueOf(Setting.getSearchThread()));
         mBinding.followingText.setText(getSwitch(FollowingSettings.isEnabled()));
+        mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
         mBinding.autoBackupText.setText(getSwitch(isAutoBackupEnabled()));
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
         mBinding.playBackToDetailText.setText(getSwitch(Setting.isPlayBackToDetail()));
@@ -128,6 +131,21 @@ public class SettingPersonalFragment extends BaseFragment {
             Setting.putSearchThread(value);
             setText();
         });
+    }
+
+    private void setNavItems(View view) {
+        // 影视/设置保底不可取消；其余勾选即时生效（回首页 onResume 重建底栏）
+        CharSequence[] items = {getString(R.string.nav_vod), getString(R.string.nav_history), getString(R.string.home_keep), getString(R.string.nav_live), getString(R.string.nav_setting)};
+        boolean[] checked = {true, Setting.isNavHistory(), Setting.isNavKeep(), Setting.isNavLive(), true};
+        ChoiceDialog.showMulti(getChildFragmentManager(), getString(R.string.setting_nav_items), items, checked,
+                (which, state) -> which != 0 && which != 4,
+                result -> {
+                    Setting.putNavHistory(result[1]);
+                    Setting.putNavKeep(result[2]);
+                    Setting.putNavLive(result[3]);
+                    ConfigEvent.common();
+                    setText();
+                });
     }
 
     private void setFollowing(View view) {

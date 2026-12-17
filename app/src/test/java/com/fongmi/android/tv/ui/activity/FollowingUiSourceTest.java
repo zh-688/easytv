@@ -70,8 +70,8 @@ public class FollowingUiSourceTest {
         String menu = read("app/src/main/res/menu/menu_nav.xml");
         String mobile = read("app/src/main/java/com/fongmi/android/tv/ui/activity/HomeActivityPhone.java");
 
-        assertTrue(menu.indexOf("@+id/live") < menu.indexOf("@+id/following"));
-        assertTrue(menu.indexOf("@+id/following") < menu.indexOf("@+id/setting"));
+        assertTrue(mobile.indexOf("R.id.live") < mobile.indexOf("R.id.following"));
+        assertTrue(mobile.indexOf("R.id.following") < mobile.indexOf("R.id.setting"));
         assertTrue(mobile.contains("FollowingSettings.isEnabled()"));
         assertTrue(mobile.contains("FollowingActivity.start(this"));
         assertTrue(mobile.contains("updateFollowingBadge()"));

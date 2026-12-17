@@ -127,8 +127,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void onResume() {
         super.onResume();
-        if (mBinding.navigation.getMenu().findItem(R.id.lab).isVisible() != LabConfig.get().getNavEntry()
-                || mBinding.navigation.getMenu().findItem(R.id.following).isVisible() != FollowingSettings.isEnabled()) setNavigation();
+        setNavigation();
         updateFollowingBadge();
     }
 
@@ -142,7 +141,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     @Override
     protected void initEvent() {
-        mBinding.navigation.findViewById(R.id.live).setOnLongClickListener(this::addShortcut);
+        View live = mBinding.navigation.findViewById(R.id.live);
+        if (live != null) live.setOnLongClickListener(this::addShortcut);
     }
 
     private void checkAction(Intent intent) {
@@ -254,11 +254,22 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     private void setNavigation() {
-        mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.lab).setVisible(LabConfig.get().getNavEntry());
-        mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
-        mBinding.navigation.getMenu().findItem(R.id.following).setVisible(FollowingSettings.isEnabled());
+        // 底栏最多 5 项，动态重建：影视/设置保底，其余按设置勾选与各自开关，
+        // 超出时优先保留最近观看/收藏/直播，追更/实验室靠后。
+        android.view.Menu menu = mBinding.navigation.getMenu();
+        mBinding.navigation.setOnItemSelectedListener(null);
+        menu.clear();
+        menu.add(0, R.id.vod, 0, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
+        int order = 1;
+        if (Setting.isNavHistory()) menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
+        if (Setting.isNavKeep()) menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
+        if (Setting.isNavLive() && LiveConfig.hasUrl() && menu.size() < 4) menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
+        if (FollowingSettings.isEnabled() && menu.size() < 4) menu.add(0, R.id.following, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
+        if (LabConfig.get().getNavEntry() && menu.size() < 4) menu.add(0, R.id.lab, order++, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
+        menu.add(0, R.id.setting, order, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+        mBinding.navigation.setOnItemSelectedListener(this);
+        View live = mBinding.navigation.findViewById(R.id.live);
+        if (live != null) live.setOnLongClickListener(this::addShortcut);
         updateFollowingBadge();
         syncNavigationSelection();
     }
@@ -328,6 +339,14 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         }
         if (item.getItemId() == R.id.vod) return changeFragment(0);
         if (item.getItemId() == R.id.live) return openLive();
+        if (item.getItemId() == R.id.history) {
+            HistoryActivity.start(this);
+            return false;
+        }
+        if (item.getItemId() == R.id.keep) {
+            KeepActivity.start(this);
+            return false;
+        }
         if (item.getItemId() == R.id.following) {
             FollowingActivity.start(this, null);
             return false;

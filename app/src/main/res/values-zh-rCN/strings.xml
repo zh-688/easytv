@@ -3105,4 +3105,7 @@
     <string name="control_episode_column_single">单列</string>
     <string name="control_episode_column_double">双列</string>
     <string name="control_compact_episode_title">精简标题</string>
+    <string name="nav_history">最近观看</string>
+    <string name="setting_nav_items">底栏显示</string>
+    <string name="setting_nav_items_summary">显示 %1$d 项</string>
 </resources>
