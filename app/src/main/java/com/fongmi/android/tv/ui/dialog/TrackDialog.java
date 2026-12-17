@@ -182,6 +182,19 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.choose.setVisibility(hasChoose() ? View.VISIBLE : View.GONE);
         this.search.setVisibility(hasSearch() ? View.VISIBLE : View.GONE);
         this.subtitle.setVisibility(hasText() ? View.VISIBLE : View.GONE);
+        // 内容高度变化（主/第二字幕切换）后 sheet 展开偏移仍按旧高度算，
+        // 底边会被推出屏幕只露顶部；下一帧按新高度重新展开定位。
+        if (root != null) root.post(this::expandSheet);
+    }
+
+    private void expandSheet() {
+        if (getDialog() == null) return;
+        FrameLayout sheet = getDialog().findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet == null) return;
+        sheet.requestLayout();
+        BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
+        behavior.setSkipCollapsed(true);
+        behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
     }
 
     private String getTitle() {
