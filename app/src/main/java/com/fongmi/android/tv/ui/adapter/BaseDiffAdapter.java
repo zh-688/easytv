@@ -195,14 +195,32 @@ public abstract class BaseDiffAdapter<T extends Diffable<T>, VH extends Recycler
         }
         lastAnimatedPosition = position;
         float density = view.getResources().getDisplayMetrics().density;
-        view.animate().cancel();
-        view.setAlpha(0f);
-        view.setTranslationY(14f * density);
-        view.animate().alpha(1f).translationY(0f)
-                .setStartDelay((position % 12) * 24L)
-                .setDuration(260)
-                .setInterpolator(new DecelerateInterpolator())
-                .start();
+        long delay = (position % 12) * 24L;
+        // 入场动画延迟到下一帧再起：attach 时机正撞页面转场/ProgressLayout 淡入，
+        // 直接 setAlpha(0)+animate 在真机上出现过动画不跑、卡在透明（最近观看只剩一项）。
+        // post 后确认仍 attach 才隐藏，并挂兜底复原，任何路径都不会留透明卡片。
+        view.post(() -> {
+            if (!view.isAttachedToWindow()) return;
+            view.animate().cancel();
+            view.setAlpha(0f);
+            view.setTranslationY(14f * density);
+            view.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(delay)
+                    .setDuration(260)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .withEndAction(() -> {
+                        view.setAlpha(1f);
+                        view.setTranslationY(0f);
+                    })
+                    .start();
+            view.postDelayed(() -> {
+                if (view.getAlpha() < 1f) {
+                    view.animate().cancel();
+                    view.setAlpha(1f);
+                    view.setTranslationY(0f);
+                }
+            }, delay + 400);
+        });
     }
 
     @Override
