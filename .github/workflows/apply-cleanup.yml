@@ -1,5 +1,6 @@
 name: Apply cleanup deletions
 # 一次性清理：删除零引用的旧开屏图/壁纸和 ic_banner 的低密度档（只留 xxxhdpi）。
+# 追加：卡拉 OK BasicPitch TFLite 模型与生成器（代码侧已摘除引用/打包，音高生成走纯 Java）。
 # 上传到 .github/workflows/ 后在 Actions 里手动运行一次即可；重复运行无副作用。
 on:
   workflow_dispatch:
@@ -21,6 +22,8 @@ jobs:
             "app/src/main/res/mipmap-hdpi/ic_banner.png"
             "app/src/main/res/mipmap-xhdpi/ic_banner.png"
             "app/src/main/res/mipmap-xxhdpi/ic_banner.png"
+            "app/src/full/assets/models/basic_pitch_nmp.tflite"
+            "app/src/full/java/com/fongmi/android/tv/player/karaoke/BasicPitchTfliteGenerator.java"
           )
           for f in "${files[@]}"; do
             if [ -f "$f" ]; then
@@ -37,7 +40,7 @@ jobs:
             echo "no changes, nothing to commit"
           else
             git diff --cached --stat
-            git commit -m "Remove orphan splash/wallpaper images and low-density TV banners"
+            git commit -m "Remove orphan splash/wallpaper images, low-density TV banners and BasicPitch TFLite model/generator"
             git push
             echo done
           fi
