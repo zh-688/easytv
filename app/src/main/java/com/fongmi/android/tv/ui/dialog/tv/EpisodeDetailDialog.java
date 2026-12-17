@@ -316,7 +316,7 @@ public class EpisodeDetailDialog {
         TextView photosLabel = view.findViewById(R.id.photosLabel);
         TextView guestsLabel = view.findViewById(R.id.guestsLabel);
 
-        int background = light ? 0xFFFFFFFF : 0xFF101214;
+        int background = light ? 0xFFE2D6F4 : 0xFF101214;
         int imageBackground = 0xFF1A1A1A;
         int primary = light ? 0xFF1A1A1A : 0xFFFFFFFF;
         int secondary = light ? 0xFF555555 : 0xFFAAAAAA;

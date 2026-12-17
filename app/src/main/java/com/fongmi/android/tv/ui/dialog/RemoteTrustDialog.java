@@ -220,7 +220,7 @@ public final class RemoteTrustDialog {
         binding.root = new LinearLayoutCompat(context);
         binding.root.setOrientation(LinearLayoutCompat.VERTICAL);
         binding.root.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
-        binding.root.setBackground(background(context, "#FFFFFF", Color.TRANSPARENT, 16));
+        binding.root.setBackground(background(context, "#E2D6F4", Color.TRANSPARENT, 16));
 
         LinearLayoutCompat header = row(context);
         MaterialTextView title = text(context, context.getString(R.string.setting_remote_trust), 18, "#202124", true);
@@ -2885,7 +2885,7 @@ public final class RemoteTrustDialog {
         LinearLayoutCompat root = new LinearLayoutCompat(context);
         root.setOrientation(LinearLayoutCompat.VERTICAL);
         root.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
-        root.setBackground(background(context, "#FFFFFF", Color.TRANSPARENT, 16));
+        root.setBackground(background(context, "#E2D6F4", Color.TRANSPARENT, 16));
         return root;
     }
 

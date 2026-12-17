@@ -57,10 +57,10 @@ public final class AppearanceRowTheme {
     public static Drawable background(Context context, ThemeTokens tokens) {
         ThemeTokens safe = tokens == null ? ThemeTokens.dark() : tokens;
         boolean night = ThemeController.isNight(context);
-        int focusFill = night ? 0xFF4A3D66 : 0xFFE9E1F7;
+        int focusFill = night ? 0xFF4A3D66 : 0xFFC9B4E8;
         int focusStroke = night ? 0xFFC9B4FF : 0xFF6D4FC2;
-        int fill = night ? 0xFF352E47 : 0xFFFFFFFF;
-        int stroke = night ? 0xFF5A4A7D : 0xFFC9BCE0;
+        int fill = night ? 0xFF352E47 : 0xB3EFE8FA;
+        int stroke = night ? 0xFF5A4A7D : 0xFFA98FD1;
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
                 shape(context, focusFill, focusStroke, 2));
@@ -82,7 +82,7 @@ public final class AppearanceRowTheme {
         if (row != null) row.setBackground(background(row.getContext(), safe));
         boolean night = row != null && ThemeController.isNight(row.getContext());
         if (title != null) title.setTextColor(night ? 0xFFFFFFFF : 0xFF2E1B57);
-        if (summary != null) summary.setTextColor(night ? 0xFFCFC4E8 : 0xFF6B5B8E);
+        if (summary != null) summary.setTextColor(night ? 0xFFCFC4E8 : 0xFF5E4A8A);
     }
 
     private static GradientDrawable shape(Context context, int fill, int stroke, int strokeDp) {

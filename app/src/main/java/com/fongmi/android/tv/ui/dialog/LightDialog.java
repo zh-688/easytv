@@ -104,21 +104,21 @@ public final class LightDialog {
     }
 
     // 弹窗双色板（与 colors.xml / values-night/colors.xml 的 dialog_dark_* 一致）：
-    // 浅色 = 浅薰衣草卡 + 白行 + 深梅字；深色 = 深梅面板/行 + 白字 + 淡紫次要。
+    // 浅色 = 薰衣草紫卡 + 半透明淡紫行 + 深梅字；深色 = 深梅面板/行 + 白字 + 淡紫次要。
     public static boolean isNight(Context context) {
         return ThemeController.isNight(context);
     }
 
     public static int panel(Context context) {
-        return isNight(context) ? 0xFF2E2742 : 0xFFF4F0FB;
+        return isNight(context) ? 0xFF2E2742 : 0xFFE2D6F4;
     }
 
     public static int row(Context context) {
-        return isNight(context) ? 0xFF352E47 : 0xFFFFFFFF;
+        return isNight(context) ? 0xFF352E47 : 0xB3EFE8FA;
     }
 
     public static int rowSelected(Context context) {
-        return isNight(context) ? 0xFF4A3D66 : 0xFFE9E1F7;
+        return isNight(context) ? 0xFF4A3D66 : 0xFFC9B4E8;
     }
 
     public static int text(Context context) {
@@ -126,11 +126,11 @@ public final class LightDialog {
     }
 
     public static int textSecondary(Context context) {
-        return isNight(context) ? 0xFFCFC4E8 : 0xFF6B5B8E;
+        return isNight(context) ? 0xFFCFC4E8 : 0xFF5E4A8A;
     }
 
     public static int outline(Context context) {
-        return isNight(context) ? 0xFF5A4A7D : 0xFFC9BCE0;
+        return isNight(context) ? 0xFF5A4A7D : 0xFFA98FD1;
     }
 
     /**

@@ -28,15 +28,15 @@ public final class PlayerSettingsRowTheme {
     }
 
     private static int rowFill(Context context) {
-        return night(context) ? 0xFF352E47 : 0xFFFFFFFF;
+        return night(context) ? 0xFF352E47 : 0xB3EFE8FA;
     }
 
     private static int rowStroke(Context context) {
-        return night(context) ? 0xFF5A4A7D : 0xFFC9BCE0;
+        return night(context) ? 0xFF5A4A7D : 0xFFA98FD1;
     }
 
     private static int focusFill(Context context) {
-        return night(context) ? 0xFF4A3D66 : 0xFFE9E1F7;
+        return night(context) ? 0xFF4A3D66 : 0xFFC9B4E8;
     }
 
     private static int accent(Context context) {

@@ -290,9 +290,9 @@ public class EpisodeDetailDialog {
         TextView photoTitle = view.findViewById(R.id.photoTitle);
         TextView guestsTitle = view.findViewById(R.id.guestsTitle);
 
-        int overlay = applyScrimOpacity(light ? 0x99F4F7FA : 0xB3000000, light);
-        int panelColor = light ? 0xFFF4F7FA : 0xFF2A2A2A;
-        int imageBg = light ? 0xFFE7EDF3 : 0xFF1A1A1A;
+        int overlay = applyScrimOpacity(light ? 0x99E2D6F4 : 0xB3000000, light);
+        int panelColor = light ? 0xFFE2D6F4 : 0xFF2A2A2A;
+        int imageBg = light ? 0xFFDACBF0 : 0xFF1A1A1A;
         int primary = light ? 0xFF12202D : 0xFFFFFFFF;
         int secondary = light ? 0x9912202D : 0xFFAAAAAA;
         int body = light ? 0xCC12202D : 0xFFDDDDDD;

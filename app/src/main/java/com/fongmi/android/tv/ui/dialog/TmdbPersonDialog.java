@@ -350,7 +350,7 @@ public class TmdbPersonDialog {
     }
 
     private int chipBackgroundColor(boolean checked, boolean focused) {
-        if (light) return checked ? 0xFF12202D : focused ? 0xFFE7EDF3 : 0xFFFFFFFF;
+        if (light) return checked ? 0xFF12202D : focused ? 0xFFDACBF0 : 0xFFEFE8FA;
         return checked ? 0xFFEAF2F8 : focused ? 0xFF2F4F6F : 0xFF1A2530;
     }
 
@@ -370,10 +370,10 @@ public class TmdbPersonDialog {
         MaterialCardView biographyCard = view.findViewById(R.id.biographyCard);
         ImageView profile = view.findViewById(R.id.profile);
         ImageView close = view.findViewById(R.id.closeBtn);
-        int overlay = applyScrimOpacity(light ? 0x99F4F7FA : 0x8F000000, light);
-        int panelColor = light ? 0xFFF4F7FA : 0xF2101821;
-        int cardColor = light ? 0xFFFFFFFF : 0x261C2833;
-        int imageBg = light ? 0xFFE7EDF3 : 0xFF25313D;
+        int overlay = applyScrimOpacity(light ? 0x99E2D6F4 : 0x8F000000, light);
+        int panelColor = light ? 0xFFE2D6F4 : 0xF2101821;
+        int cardColor = light ? 0xB3EFE8FA : 0x261C2833;
+        int imageBg = light ? 0xFFDACBF0 : 0xFF25313D;
         int stroke = light ? 0x33424B57 : 0x33FFFFFF;
         int subtleStroke = light ? 0x26424B57 : 0x1FFFFFFF;
         int primary = light ? 0xFF12202D : 0xFFFFFFFF;
