@@ -16,7 +16,6 @@ palette = "1.0.0"
 preference = "1.2.1"
 recyclerview = "1.4.0"
 room = "2.8.4"
-splashscreen = "1.2.0"
 startup = "1.2.0"
 swiperefreshlayout = "1.2.0"
 viewpager2 = "1.1.0"
@@ -45,7 +44,6 @@ jsoup = "1.22.2"
 logger = "2.2.0"
 lottie = "6.7.1"
 material = "1.14.0"
-materialdesigncolors = "1.0.0"
 media3 = "1.11.0-alpha01-fongmi"
 exoplayerHdrUtils = "0.4.0"
 nanohttpd = "2.3.1"
@@ -76,7 +74,6 @@ recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 startup = { group = "androidx.startup", name = "startup-runtime", version.ref = "startup" }
 swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefreshlayout" }
 viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref = "viewpager2" }
@@ -111,7 +108,6 @@ rtmp-client = { group = "com.github.mcxinyu", name = "LibRtmp-Client-for-Android
 logger = { group = "com.orhanobut", name = "logger", version.ref = "logger" }
 lottie = { group = "com.airbnb.android", name = "lottie", version.ref = "lottie" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
-materialdesigncolors = { group = "com.github.bassaer", name = "materialdesigncolors", version.ref = "materialdesigncolors" }
 media3-common = { group = "androidx.media3", name = "media3-common", version.ref = "media3" }
 media3-container = { group = "androidx.media3", name = "media3-container", version.ref = "media3" }
 media3-database = { group = "androidx.media3", name = "media3-database", version.ref = "media3" }

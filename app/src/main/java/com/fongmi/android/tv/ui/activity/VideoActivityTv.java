@@ -185,7 +185,7 @@ import com.fongmi.android.tv.utils.TmdbLanguagePolicy;
 import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.utils.VodDetailCache;
 import com.github.catvod.crawler.SpiderDebug;
-import com.github.bassaer.library.MDColor;
+import com.fongmi.android.tv.utils.MDColor;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.greenrobot.eventbus.Subscribe;

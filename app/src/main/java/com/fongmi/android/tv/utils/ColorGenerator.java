@@ -1,7 +1,5 @@
 package com.fongmi.android.tv.utils;
 
-import com.github.bassaer.library.MDColor;
-
 import java.util.ArrayList;
 import java.util.List;
 

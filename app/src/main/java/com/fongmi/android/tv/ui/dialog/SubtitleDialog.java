@@ -20,7 +20,7 @@ import com.fongmi.android.tv.playstate.MediaTuning;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Util;
-import com.github.bassaer.library.MDColor;
+import com.fongmi.android.tv.utils.MDColor;
 
 public final class SubtitleDialog extends BaseBottomSheetDialog {
 

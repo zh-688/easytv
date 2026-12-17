@@ -21,7 +21,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.github.bassaer.library.MDColor;
+import com.fongmi.android.tv.utils.MDColor;
 
 import java.util.List;
 

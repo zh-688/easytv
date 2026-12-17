@@ -7,7 +7,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.databinding.DialogContentBinding;
 import com.fongmi.android.tv.ui.custom.CustomMovement;
-import com.github.bassaer.library.MDColor;
+import com.fongmi.android.tv.utils.MDColor;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class ContentDialog extends BaseAlertDialog {
