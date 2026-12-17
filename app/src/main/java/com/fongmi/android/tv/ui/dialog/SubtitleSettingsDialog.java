@@ -33,15 +33,9 @@ public final class SubtitleSettingsDialog {
     public static void showPreferredLanguage(FragmentActivity activity, String[] labels, String[] values, String currentValue, ValueCallback callback) {
         if (activity == null || labels == null || values == null || labels.length == 0 || values.length == 0) return;
         int checked = indexOf(values, currentValue);
-        AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
-                .setTitle(R.string.player_subtitle_language)
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setSingleChoiceItems(labels, checked, (d, which) -> {
-                    if (which >= 0 && which < values.length && callback != null) callback.onValue(values[which]);
-                    d.dismiss();
-                })
-                .show();
-        LightDialog.apply(dialog);
+        ChoiceDialog.showSingle(activity, R.string.player_subtitle_language, labels, checked, which -> {
+            if (which >= 0 && which < values.length && callback != null) callback.onValue(values[which]);
+        });
     }
 
     public static void showSourceSummary(FragmentActivity activity, java.util.List<com.fongmi.android.tv.subtitle.provider.SubtitleProvider> providers, Runnable onSaved) {
@@ -56,13 +50,24 @@ public final class SubtitleSettingsDialog {
             return;
         }
         String[] names = new String[providers.size()];
-        for (int i = 0; i < providers.size(); i++) names[i] = providers.get(i).getName();
-        AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
-                .setTitle(R.string.player_subtitle_source)
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setItems(names, (d, which) -> showSourceEnvironment(activity, providers.get(which), onSaved))
-                .show();
-        LightDialog.apply(dialog);
+        for (int i = 0; i < providers.size(); i++) names[i] = displayName(providers.get(i));
+        ChoiceDialog.showSingle(activity, R.string.player_subtitle_source, names, -1,
+                which -> showSourceEnvironment(activity, providers.get(which), onSaved));
+    }
+
+    // 与字幕搜索来源选择一致的中文名 + 英文标识，未知源显示原 id。
+    private static String displayName(com.fongmi.android.tv.subtitle.provider.SubtitleProvider provider) {
+        String key = provider.getKey();
+        String name = provider.getName();
+        String id = TextUtils.isEmpty(key) ? name : key;
+        String chinese = switch (id == null ? "" : id) {
+            case "assrt" -> "射手网";
+            case "xunlei" -> "迅雷";
+            case "shooter" -> "射手影音";
+            default -> null;
+        };
+        if (chinese == null) return name;
+        return chinese + " " + id;
     }
 
     private static void showSourceEnvironment(FragmentActivity activity, com.fongmi.android.tv.subtitle.provider.SubtitleProvider provider, Runnable onSaved) {
@@ -93,7 +98,7 @@ public final class SubtitleSettingsDialog {
         container.setPadding(horizontal, dp(activity, 8), horizontal, 0);
         container.addView(layout);
         AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
-                .setTitle(provider.getName())
+                .setTitle(displayName(provider))
                 .setView(container)
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, null)

@@ -505,7 +505,7 @@ public final class ChoiceDialog extends DialogFragment {
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setStrokeWidth(dp(1));
-        button.setCornerRadius(dp(playerStyle ? 12 : 6));
+        button.setCornerRadius(dp(playerStyle ? 12 : 14));
         if (playerStyle) {
             button.setTextSize(14);
             button.setPadding(dp(14), 0, dp(14), 0);
@@ -660,7 +660,7 @@ public final class ChoiceDialog extends DialogFragment {
         button.setMinHeight(dp(40));
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setCornerRadius(dp(6));
+        button.setCornerRadius(dp(20));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         if (playerStyle) {

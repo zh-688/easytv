@@ -1,7 +1,6 @@
 package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
-import androidx.appcompat.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -14,9 +13,8 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
-import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.base.BaseActivity;
-import com.fongmi.android.tv.ui.dialog.LightDialog;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.TmdbSourceDialog;
 
 public class SettingTmdbActivity extends BaseActivity {
@@ -94,13 +92,10 @@ public class SettingTmdbActivity extends BaseActivity {
     }
 
     private void setDetailOpenMode(View view) {
-        AlertDialog alert = new WebHtvAlertDialogBuilder(this, R.style.Theme_WebHTV_Dialog).setTitle(R.string.setting_detail_open_mode).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(getDetailOpenModes(), getDetailOpenModeIndex(), (dialog, which) -> {
-            int mode = DETAIL_OPEN_MODES[which];
-            Setting.putDetailOpenMode(mode);
+        ChoiceDialog.showSingle(this, R.string.setting_detail_open_mode, getDetailOpenModes(), getDetailOpenModeIndex(), which -> {
+            Setting.putDetailOpenMode(DETAIL_OPEN_MODES[which]);
             setText();
-            dialog.dismiss();
-        }).show();
-        LightDialog.apply(alert);
+        });
     }
 
     private int getDetailOpenModeIndex() {
@@ -111,12 +106,10 @@ public class SettingTmdbActivity extends BaseActivity {
 
     private void setDetailThemeMode(View view) {
         if (!Setting.isTmdbMode(Setting.getDetailOpenMode())) return;
-        AlertDialog alert = new WebHtvAlertDialogBuilder(this, R.style.Theme_WebHTV_Dialog).setTitle(R.string.setting_detail_theme_mode).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(getDetailThemeModes(), getDetailThemeModeIndex(), (dialog, which) -> {
+        ChoiceDialog.showSingle(this, R.string.setting_detail_theme_mode, getDetailThemeModes(), getDetailThemeModeIndex(), which -> {
             Setting.putTmdbDetailStyle(DETAIL_THEME_MODES[which]);
             setText();
-            dialog.dismiss();
-        }).show();
-        LightDialog.apply(alert);
+        });
     }
 
     private int getDetailThemeModeIndex() {

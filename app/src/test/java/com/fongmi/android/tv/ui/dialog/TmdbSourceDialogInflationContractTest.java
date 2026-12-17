@@ -48,7 +48,7 @@ public class TmdbSourceDialogInflationContractTest {
         assertTrue("route focus wiring must preserve the route activation key handler",
                 source.indexOf("wireRouteDpadFocus(apiHostInput", source.indexOf("private void wireConfigDialogFocus")) > 0);
         assertTrue(source.contains("showRoutePicker(input, labels, title)"));
-        assertTrue(source.contains(".setSingleChoiceItems(pickerLabels, checked"));
+        assertTrue(source.contains("ChoiceDialog.showSingle(activity.getSupportFragmentManager(), title, pickerLabels, checked"));
         assertTrue(source.contains("input.setText(pickerLabels[which], false)"));
         assertTrue(source.contains("input.setKeyListener(null)"));
         assertTrue(source.contains("input.setAdapter(null)"));
@@ -84,8 +84,8 @@ public class TmdbSourceDialogInflationContractTest {
                 source.contains("apiCustomValueFor(config)"));
         assertTrue(source.contains("imageCustomValueFor(config)"));
         assertTrue(source.contains("updateRouteCustomVisibility()"));
-        assertTrue("route picker must move focus into the checked list item so TV D-pad can select options",
-                source.contains("picker.getListView().setSelection(focusIndex)"));
+        assertTrue("route picker uses ChoiceDialog, which focuses the selected item for TV D-pad",
+                source.contains("ChoiceDialog.showSingle(activity.getSupportFragmentManager(), title, pickerLabels, checked"));
     }
 
     private static String buttonBlock(String layout, String id) {

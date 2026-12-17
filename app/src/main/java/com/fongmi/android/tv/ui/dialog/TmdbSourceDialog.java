@@ -244,27 +244,16 @@ public class TmdbSourceDialog {
         int checked = -1;
         for (int i = 0; i < pickerLabels.length; i++) if (pickerLabels[i].equals(current)) checked = i;
         if (checked < 0 && !TextUtils.isEmpty(current)) checked = pickerLabels.length - 1;
-        final int focusIndex = Math.max(0, checked);
         EditText customInput = customInputFor(input);
-        AlertDialog picker = new WebHtvAlertDialogBuilder(dialogContext, R.style.Theme_WebHTV_Dialog)
-                .setTitle(title)
-                .setSingleChoiceItems(pickerLabels, checked, (dialog, which) -> {
-                    if (which == pickerLabels.length - 1) {
-                        input.setText(pickerLabels[which], false);
-                        showCustomInput(input, customInput);
-                    } else {
-                        hideCustomInput(input, customInput);
-                        input.setText(pickerLabels[which], false);
-                    }
-                    dialog.dismiss();
-                })
-                .setNegativeButton(R.string.dialog_negative, null)
-                .show();
-        picker.getListView().post(() -> {
-            if (picker.isShowing()) picker.getListView().setSelection(focusIndex);
-            if (picker.isShowing()) picker.getListView().requestFocus();
+        ChoiceDialog.showSingle(activity.getSupportFragmentManager(), title, pickerLabels, checked, which -> {
+            if (which == pickerLabels.length - 1) {
+                input.setText(pickerLabels[which], false);
+                showCustomInput(input, customInput);
+            } else {
+                hideCustomInput(input, customInput);
+                input.setText(pickerLabels[which], false);
+            }
         });
-        LightDialog.apply(picker);
     }
 
     private String[] withCustomLabel(String[] labels) {
