@@ -1,0 +1,43 @@
+name: Apply cleanup deletions
+# 一次性清理：删除零引用的旧开屏图/壁纸和 ic_banner 的低密度档（只留 xxxhdpi）。
+# 上传到 .github/workflows/ 后在 Actions 里手动运行一次即可；重复运行无副作用。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete orphan files
+        run: |
+          files=(
+            "app/src/main/res/drawable-nodpi/mobile_startup.png"
+            "app/src/main/res/drawable-nodpi/startup_logo.png"
+            "app/src/main/res/drawable-nodpi/wallpaper_3.webp"
+            "app/src/main/res/drawable-television-nodpi/wallpaper_3.webp"
+            "app/src/main/res/mipmap-mdpi/ic_banner.png"
+            "app/src/main/res/mipmap-hdpi/ic_banner.png"
+            "app/src/main/res/mipmap-xhdpi/ic_banner.png"
+            "app/src/main/res/mipmap-xxhdpi/ic_banner.png"
+          )
+          for f in "${files[@]}"; do
+            if [ -f "$f" ]; then
+              echo "delete: $f ($(stat -c%s "$f") bytes)"
+            else
+              echo "already gone: $f"
+            fi
+            git rm -q --ignore-unmatch -- "$f"
+          done
+          echo "kept: app/src/main/res/mipmap-xxxhdpi/ic_banner.png"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "no changes, nothing to commit"
+          else
+            git diff --cached --stat
+            git commit -m "Remove orphan splash/wallpaper images and low-density TV banners"
+            git push
+            echo done
+          fi
