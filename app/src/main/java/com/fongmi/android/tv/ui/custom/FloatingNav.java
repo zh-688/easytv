@@ -203,6 +203,34 @@ public final class FloatingNav {
             marginParams.rightMargin = margin;
             navigation.setLayoutParams(marginParams);
         }
+        normalizeItemHeight(navigation);
+    }
+
+    /**
+     * 把每个单项的高度钉回胶囊的 60dp。Material 单项实测约 92dp 高、居中
+     * 溢出 60dp 胶囊（真机截图量得：椭圆高约 83dp+上下内缩），itemBackground
+     * 的 bounds 随单项走，选中椭圆于是上下探出胶囊、弧线与外层胶囊交叉，
+     * 靠加大内缩救不回来。钉住单项高度后椭圆四边内缩 5dp 即高 50dp、
+     * 圆角 25dp 标准胶囊形，与外层 30dp 圆角同心。菜单重建后经
+     * {@link #applyCapsuleMargins} 调用；post 一次兜住单项尚未建好的时机。
+     */
+    private static void normalizeItemHeight(BottomNavigationView navigation) {
+        navigation.setClipChildren(true);
+        Runnable apply = () -> {
+            if (!(navigation.getChildAt(0) instanceof ViewGroup menuView)) return;
+            menuView.setClipChildren(true);
+            int height = Math.round(60 * navigation.getResources().getDisplayMetrics().density);
+            for (int i = 0; i < menuView.getChildCount(); i++) {
+                View item = menuView.getChildAt(i);
+                ViewGroup.LayoutParams lp = item.getLayoutParams();
+                if (lp != null && lp.height != height) {
+                    lp.height = height;
+                    item.setLayoutParams(lp);
+                }
+            }
+        };
+        apply.run();
+        navigation.post(apply);
     }
 
     private static boolean onSelected(Activity activity, int itemId, int currentId) {
