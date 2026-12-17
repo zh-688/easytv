@@ -59,6 +59,8 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     private ProgressLayout progressLayout;
     private Toolbar toolbarView;
     private BottomNavigationView navigation;
+    /** initView 已建过底栏：紧接着的首次 onResume 不必重建（之后返回仍要同步显隐/排序）。 */
+    private boolean navReady;
     /** 两侧适配器的公共父类型。 */
     private BaseDiffAdapter<Keep, ?> mAdapter;
     private KeepAdapterTv mTvAdapter;
@@ -66,6 +68,11 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
 
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, KeepActivity.class));
+    }
+
+    /** 底栏 tab 式进入：短淡入淡出转场（普通入口走 start，保持原转场）。 */
+    public static void startTab(Activity activity) {
+        FloatingNav.startTab(activity, new Intent(activity, KeepActivity.class));
     }
 
     @Override
@@ -97,7 +104,9 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     protected void initView(Bundle savedInstanceState) {
         if (!isTv()) {
             setSupportActionBar(toolbarView);
+            if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
             FloatingNav.setup(this, navigation, R.id.keep);
+            navReady = true;
         }
         setEmptyContent();
         setRecyclerView();
@@ -107,7 +116,12 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     @Override
     protected void onResume() {
         super.onResume();
-        // 底栏显隐/排序可能在设置里改过，回来时同步；当前项恒高亮。
+        // 首次 onResume 紧跟 initView，底栏刚建好，跳过重复重建；之后从其他页返回时
+        // 显隐/排序可能在设置里改过，仍要同步，当前项恒高亮。
+        if (navReady) {
+            navReady = false;
+            return;
+        }
         if (!isTv()) FloatingNav.setup(this, navigation, R.id.keep);
     }
 

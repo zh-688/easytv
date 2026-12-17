@@ -43,6 +43,7 @@ import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.SettingEnhanceFragment;
 import com.fongmi.android.tv.ui.fragment.SettingAdFragment;
@@ -99,6 +100,10 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.Theme_App);
+        // 首页是底栏 tab 根：打开一律短淡入淡出。预先登记是因为从最近观看/收藏
+        // CLEAR_TOP 回来时复用已有实例（只走 onNewIntent），那时再登记可能赶不上转场；
+        // 冷启动是跨任务转场，系统会忽略此登记，不受影响。
+        FloatingNav.applyTabOpenTransition(this);
         super.onCreate(savedInstanceState);
     }
 
@@ -344,11 +349,11 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         if (item.getItemId() == R.id.vod) return changeFragment(0);
         if (item.getItemId() == R.id.live) return openLive();
         if (item.getItemId() == R.id.history) {
-            HistoryActivity.start(this);
+            HistoryActivity.startTab(this);
             return false;
         }
         if (item.getItemId() == R.id.keep) {
-            KeepActivity.start(this);
+            KeepActivity.startTab(this);
             return false;
         }
         if (item.getItemId() == R.id.following) {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底栏 tab 式跳转：新页只做短淡入、无横向滑动，体感接近首页 Fragment hide/show 切换。
+     与 nav_fade_exit 成对，时长 120ms（全局页面转场是 220ms 滑入，tab 跳转用那个会显卡）。 -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="120"
+    android:fromAlpha="0.0"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:toAlpha="1.0" />

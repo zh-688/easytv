@@ -437,11 +437,11 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         mBinding.navigation.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.live) return true;
             if (item.getItemId() == R.id.history) {
-                HistoryActivity.start(this);
+                HistoryActivity.startTab(this);
                 return false;
             }
             if (item.getItemId() == R.id.keep) {
-                KeepActivity.start(this);
+                KeepActivity.startTab(this);
                 return false;
             }
             int position = item.getItemId() == R.id.setting ? 1 : 0;

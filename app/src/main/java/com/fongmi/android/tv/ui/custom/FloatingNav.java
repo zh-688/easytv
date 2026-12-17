@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.custom;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Build;
 import android.view.Menu;
 
 import com.fongmi.android.tv.R;
@@ -12,7 +13,7 @@ import com.fongmi.android.tv.lab.LabConfig;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.activity.FollowingActivity;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
-import com.fongmi.android.tv.ui.activity.HomeActivity;
+import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.LiveActivityPhone;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -25,10 +26,56 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * <p>跳转语义：影视/设置回首页对应 tab（CLEAR_TOP，本页随之出栈）；最近观看与收藏
  * 互跳时 finish 当前页，避免两页来回叠栈；直播/追更/实验室直接打开并 finish 本页，
  * 返回时回首页而不是回到已经离开的列表页。
+ *
+ * <p>tab 式跳转（首页↔最近观看/收藏、两页互跳、回影视/设置）走 120ms 短淡入淡出
+ * （{@code nav_fade_enter/exit}，无横向滑动），不用全局 220ms 滑入转场——点播/设置是
+ * 首页内 Fragment hide/show 近乎瞬时，列表页套滑入转场会明显显卡。普通入口
+ * （工具栏、空态按钮等）不带 {@link #EXTRA_TAB}，保持原转场。
  */
 public final class FloatingNav {
 
+    /** tab 式跳转标记：目标页凭它在 onCreate 阶段登记短淡入淡出（API 34+）。 */
+    public static final String EXTRA_TAB = "floating_nav_tab";
+
     private FloatingNav() {
+    }
+
+    /**
+     * 以 tab 式短淡入淡出打开目标页。API 34+ 的转场由目标页自己登记
+     * （见 {@link #applyTabOpenTransition}），这里只带标记；API 34 以下没有
+     * overrideActivityTransition，退回调用方在 startActivity 后
+     * overridePendingTransition（该方法 API 34 起已弃用，故只在旧系统走）。
+     */
+    public static void startTab(Activity activity, Intent intent) {
+        intent.putExtra(EXTRA_TAB, true);
+        activity.startActivity(intent);
+        applyPendingTabTransition(activity);
+    }
+
+    /** tab 互跳时 finish 当前页；finish 后再登记一次待定转场，覆盖 finish 的关闭动画。 */
+    public static void finishTab(Activity activity) {
+        activity.finish();
+        applyPendingTabTransition(activity);
+    }
+
+    private static void applyPendingTabTransition(Activity activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            activity.overridePendingTransition(R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+    }
+
+    /**
+     * 目标页在 onCreate 阶段调用（initView 亦在 onCreate 调用栈内）：API 34+ 登记
+     * 打开转场为短淡入淡出。只登记 OPEN，返回（CLOSE）仍走全局关闭转场；
+     * 普通入口不带 {@link #EXTRA_TAB} 时不调用，保持原转场。
+     */
+    public static void applyTabOpenTransition(Activity activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+    }
+
+    /** 本页是否由底栏 tab 跳转打开（普通入口为 false）。 */
+    public static boolean isTabEntry(Activity activity) {
+        return activity.getIntent() != null && activity.getIntent().getBooleanExtra(EXTRA_TAB, false);
     }
 
     /**
@@ -70,13 +117,13 @@ public final class FloatingNav {
     private static boolean onSelected(Activity activity, int itemId, int currentId) {
         if (itemId == currentId) return true;
         if (itemId == R.id.history) {
-            HistoryActivity.start(activity);
-            activity.finish();
+            HistoryActivity.startTab(activity);
+            finishTab(activity);
             return true;
         }
         if (itemId == R.id.keep) {
-            KeepActivity.start(activity);
-            activity.finish();
+            KeepActivity.startTab(activity);
+            finishTab(activity);
             return true;
         }
         if (itemId == R.id.live) {
@@ -95,9 +142,12 @@ public final class FloatingNav {
             return true;
         }
         int position = itemId == R.id.setting ? 1 : 0;
-        activity.startActivity(new Intent(activity, HomeActivity.class)
+        // 直达手机实现而非转发壳 HomeActivity：壳不在栈里，CLEAR_TOP 清不掉本页、
+        // 还会新建一个首页实例（整页重建正是回 tab 卡顿的一部分）；直达时 CLEAR_TOP
+        // 复用栈里已有首页、只切 Fragment，本页随之出栈。底栏只在手机端出现，不涉及 TV。
+        startTab(activity, new Intent(activity, HomeActivityPhone.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(HomeActivity.EXTRA_NAV_POSITION, position));
+                .putExtra(HomeActivityPhone.EXTRA_NAV_POSITION, position));
         return true;
     }
 }
