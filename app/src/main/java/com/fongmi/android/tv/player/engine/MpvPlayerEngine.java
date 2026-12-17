@@ -1147,7 +1147,8 @@ public class MpvPlayerEngine implements PlayerEngine {
     }
 
     private int getCacheTargetSeconds() {
-        return Math.min(60, Math.max(15, PlayerSetting.getBuffer(PlayerSetting.MPV) * 3));
+        int bufferLevel = PlayerSetting.getBuffer(PlayerSetting.MPV);
+        return bufferLevel <= 0 ? 8 : Math.min(60, Math.max(15, bufferLevel * 3));
     }
 
     public long getConfiguredForwardCacheBytes() {

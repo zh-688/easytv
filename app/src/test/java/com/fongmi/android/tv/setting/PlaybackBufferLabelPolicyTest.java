@@ -10,6 +10,8 @@ public class PlaybackBufferLabelPolicyTest {
     public void forwardBufferLabelsExposeActualTimeInsteadOfLevels() {
         assertEquals("自动 · 网络30～60秒", PlaybackPerformanceSetting.forwardBufferText(
                 PlayerSetting.EXO, PlaybackPerformanceSetting.PROFILE_AUTO, 10));
+        assertEquals("8～16秒", PlaybackPerformanceSetting.forwardBufferText(
+                PlayerSetting.EXO, PlaybackPerformanceSetting.PROFILE_CUSTOM, 0));
         assertEquals("15～30秒", PlaybackPerformanceSetting.forwardBufferText(
                 PlayerSetting.EXO, PlaybackPerformanceSetting.PROFILE_CUSTOM, 1));
         assertEquals("30～60秒", PlaybackPerformanceSetting.forwardBufferText(

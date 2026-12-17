@@ -483,7 +483,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         addHeader(getString(R.string.player_performance_common_section));
         for (PlaybackPerformanceOption option : split.common()) {
             addRow(option.id(), option.title(), optionValue(option.id()),
-                    optionAction(option.id()));
+                    optionAction(option.id(), option.title()));
         }
         String section = "";
         for (PlaybackPerformanceOption option : split.advanced()) {
@@ -492,7 +492,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                 addHeader(section);
             }
             addRow(option.id(), option.title(), optionValue(option.id()),
-                    optionAction(option.id()));
+                    optionAction(option.id(), option.title()));
         }
         // Row indices can change when a setting reveals another option.
         if (focusedOption != null) {
@@ -587,7 +587,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         };
     }
 
-    private Runnable optionAction(String id) {
+    private Runnable optionAction(String id, String title) {
         return switch (id) {
             case PlaybackPerformanceCatalog.PROFILE -> null;
             case PlaybackPerformanceCatalog.RENDER -> this::toggleRender;
@@ -599,25 +599,22 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                 PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.TUNNEL);
                 refresh();
             };
-            case PlaybackPerformanceCatalog.BUFFER_TIME -> this::cycleBuffer;
-            case PlaybackPerformanceCatalog.BUFFER_BYTES -> this::cycleBufferBytes;
-            case PlaybackPerformanceCatalog.BACK_BUFFER -> this::cycleBackBuffer;
-            case PlaybackPerformanceCatalog.PLAY_CACHE -> this::cyclePlayCache;
+            case PlaybackPerformanceCatalog.BUFFER_TIME -> () -> showBufferChoice(title);
+            case PlaybackPerformanceCatalog.BUFFER_BYTES -> () -> showBufferBytesChoice(title);
+            case PlaybackPerformanceCatalog.BACK_BUFFER -> () -> showBackBufferChoice(title);
+            case PlaybackPerformanceCatalog.PLAY_CACHE -> () -> showPlayCacheChoice(title);
             case PlaybackPerformanceCatalog.LOAD_SELECTED_TRACKS -> () -> toggle(PlaybackPerformanceSetting::isLoadOnlySelectedTracksEnabled, PlaybackPerformanceSetting::putLoadOnlySelectedTracksEnabled);
             case PlaybackPerformanceCatalog.PRELOAD -> () -> {
                 PreloadSetting.putPreload(!PreloadSetting.isPreload());
                 PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD);
                 refresh();
             };
-            case PlaybackPerformanceCatalog.PRELOAD_THREADS -> this::cyclePreloadThreads;
-            case PlaybackPerformanceCatalog.PRELOAD_SIZE -> this::cyclePreloadSize;
-            case PlaybackPerformanceCatalog.PRELOAD_TIME -> this::cyclePreloadTime;
-            case PlaybackPerformanceCatalog.PRELOAD_AHEAD -> this::cyclePreloadAhead;
+            case PlaybackPerformanceCatalog.PRELOAD_THREADS -> () -> showChoice(title, new String[]{"1 条","2 条","3 条","4 条"}, PreloadSetting.getPreloadThreads()-PreloadSetting.MIN_THREADS, i -> { PreloadSetting.putPreloadThreads(PreloadSetting.MIN_THREADS+i); PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_THREADS); });
+            case PlaybackPerformanceCatalog.PRELOAD_SIZE -> () -> showPreloadSizeChoice(title);
+            case PlaybackPerformanceCatalog.PRELOAD_TIME -> () -> showPreloadTimeChoice(title);
+            case PlaybackPerformanceCatalog.PRELOAD_AHEAD -> () -> showPreloadAheadChoice(title);
             case PlaybackPerformanceCatalog.PRELOAD_PAUSE -> this::cyclePausePreload;
-            case PlaybackPerformanceCatalog.CODEC_ASYNC -> () -> {
-                ExoPerformanceSetting.putCodecQueueMode((ExoPerformanceSetting.getCodecQueueMode() + 1) % 3);
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.CODEC_ASYNC -> () -> showChoice(title, new String[]{"自动","异步","同步"}, ExoPerformanceSetting.getCodecQueueMode(), ExoPerformanceSetting::putCodecQueueMode);
             case PlaybackPerformanceCatalog.DYNAMIC_SCHEDULING -> () -> toggle(PlaybackPerformanceSetting::isDynamicSchedulingEnabled, PlaybackPerformanceSetting::putDynamicSchedulingEnabled);
             case PlaybackPerformanceCatalog.DURATION_PROGRESS -> ExoPerformanceSetting.getCodecQueueMode() == ExoPerformanceSetting.CODEC_QUEUE_SYNC ? null : () -> toggle(PlaybackPerformanceSetting::isVideoDurationProgressEnabled, PlaybackPerformanceSetting::putVideoDurationProgressEnabled);
             case PlaybackPerformanceCatalog.LATE_DROP -> () -> toggle(PlaybackPerformanceSetting::isLateDropInputEnabled, PlaybackPerformanceSetting::putLateDropInputEnabled);
@@ -651,36 +648,20 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.PREFER_AAC -> () -> togglePlayer(id, PlayerSetting::isPreferAAC, PlayerSetting::putPreferAAC);
             case PlaybackPerformanceCatalog.AUDIO_SOFT_PREFER -> () -> togglePlayer(id, PlayerSetting::isAudioPrefer, PlayerSetting::putAudioPrefer);
             case PlaybackPerformanceCatalog.VIDEO_SOFT_PREFER -> () -> togglePlayer(id, PlayerSetting::isVideoPrefer, PlayerSetting::putVideoPrefer);
-            case PlaybackPerformanceCatalog.MPV_OUTPUT -> () -> {
-                MpvPerformanceSetting.putOutputMode((MpvPerformanceSetting.getOutputMode() + 1) % 3);
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.MPV_OUTPUT -> () -> showChoice(title, new String[]{"自动","GPU渲染","电视直出"}, MpvPerformanceSetting.getOutputMode(), MpvPerformanceSetting::putOutputMode);
             case PlaybackPerformanceCatalog.MPV_RENDER -> !isMpvVulkanAvailable() && PlayerSetting.getMpvRender() == PlayerSetting.MPV_RENDER_OPENGL ? null : () -> {
                 PlayerSetting.putMpvRender(PlayerSetting.getMpvRender() == PlayerSetting.MPV_RENDER_OPENGL ? PlayerSetting.MPV_RENDER_VULKAN : PlayerSetting.MPV_RENDER_OPENGL);
                 PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.MPV_RENDER);
                 refresh();
             };
-            case PlaybackPerformanceCatalog.MPV_VULKAN_BACKEND -> () -> {
-                MpvPerformanceSetting.putVulkanBackend(
-                        MpvPerformanceSetting.nextVulkanBackend());
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.MPV_HWDEC -> () -> {
-                MpvPerformanceSetting.putHwdecMode((MpvPerformanceSetting.getHwdecMode() + 1) % 3);
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.MPV_VULKAN_BACKEND -> () -> showChoice(title, new String[]{"direct","legacy","stable"}, MpvPerformanceSetting.getVulkanBackend()-1, i -> MpvPerformanceSetting.putVulkanBackend(i+1));
+            case PlaybackPerformanceCatalog.MPV_HWDEC -> () -> showChoice(title, new String[]{"自动回退","零拷贝优先","兼容复制"}, MpvPerformanceSetting.getHwdecMode(), MpvPerformanceSetting::putHwdecMode);
             case PlaybackPerformanceCatalog.MPV_FRAME_RATE -> () -> {
                 MpvPerformanceSetting.putFrameRateMode((MpvPerformanceSetting.getFrameRateMode() + 1) % 2);
                 refresh();
             };
-            case PlaybackPerformanceCatalog.MPV_HLS_BITRATE -> () -> {
-                MpvPerformanceSetting.putHlsBitrateMode((MpvPerformanceSetting.getHlsBitrateMode() + 1) % 4);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.MPV_REBUFFER -> () -> {
-                MpvPerformanceSetting.putRebufferMs(MpvPerformanceSetting.nextRebufferMs());
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.MPV_HLS_BITRATE -> () -> showChoice(title, new String[]{"最高码率","不超过15Mbps","不超过8Mbps","最低码率"}, MpvPerformanceSetting.getHlsBitrateMode(), MpvPerformanceSetting::putHlsBitrateMode);
+            case PlaybackPerformanceCatalog.MPV_REBUFFER -> () -> showSecondsChoice(title, new int[]{1000,2000,3000,5000,8000,10000,15000}, MpvPerformanceSetting.getRebufferMs(), MpvPerformanceSetting::putRebufferMs);
             case PlaybackPerformanceCatalog.MPV_OPTION_PRIORITY -> () -> {
                 MpvPerformanceSetting.putOptionPriority(MpvPerformanceSetting.isPerformancePriority() ? MpvPerformanceSetting.PRIORITY_CONFIG : MpvPerformanceSetting.PRIORITY_PERFORMANCE);
                 refresh();
@@ -689,74 +670,35 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                 MpvPerformanceSetting.putSyncMode((MpvPerformanceSetting.getSyncMode() + 1) % 2);
                 refresh();
             };
-            case PlaybackPerformanceCatalog.MPV_FRAME_DROP -> () -> {
-                MpvPerformanceSetting.putFrameDropMode((MpvPerformanceSetting.getFrameDropMode() + 1) % 3);
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.MPV_FRAME_DROP -> () -> showChoice(title, new String[]{"输出丢帧","关闭","解码丢帧"}, MpvPerformanceSetting.getFrameDropMode(), MpvPerformanceSetting::putFrameDropMode);
             case PlaybackPerformanceCatalog.MPV_INTERPOLATION -> () -> {
                 MpvPerformanceSetting.putInterpolation(!MpvPerformanceSetting.isInterpolation());
                 refresh();
             };
-            case PlaybackPerformanceCatalog.MPV_SOFT_TUNE -> () -> {
-                MpvPerformanceSetting.putSoftTuneMode((MpvPerformanceSetting.getSoftTuneMode() + 1) % 3);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_SCENE -> () -> {
-                IjkPerformanceSetting.putScene((IjkPerformanceSetting.getScene() + 1) % 4);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_BUFFER -> () -> {
-                cycleBufferBytes();
-            };
+            case PlaybackPerformanceCatalog.MPV_SOFT_TUNE -> () -> showChoice(title, new String[]{"关闭","温和","积极"}, MpvPerformanceSetting.getSoftTuneMode(), MpvPerformanceSetting::putSoftTuneMode);
+            case PlaybackPerformanceCatalog.IJK_SCENE -> () -> showChoice(title, new String[]{"自动","点播","直播稳定","直播低延迟"}, IjkPerformanceSetting.getScene(), IjkPerformanceSetting::putScene);
+            case PlaybackPerformanceCatalog.IJK_BUFFER -> () -> showBufferBytesChoice(title);
             case PlaybackPerformanceCatalog.IJK_PACKET_BUFFERING -> () -> {
                 IjkPerformanceSetting.putPacketBuffering(!IjkPerformanceSetting.isPacketBuffering());
                 refresh();
             };
-            case PlaybackPerformanceCatalog.IJK_WATER -> () -> {
-                IjkPerformanceSetting.putWaterMode((IjkPerformanceSetting.getWaterMode() + 1) % 3);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_PICTURE_QUEUE -> () -> {
-                int current = IjkPerformanceSetting.getPictureQueue();
-                IjkPerformanceSetting.putPictureQueue(current == 3 ? 5 : current == 5 ? 8 : 3);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_FRAME_DROP -> () -> {
-                IjkPerformanceSetting.putDropMode((IjkPerformanceSetting.getDropMode() + 1) % 3);
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.IJK_WATER -> () -> showChoice(title, new String[]{"低","标准","稳定"}, IjkPerformanceSetting.getWaterMode(), IjkPerformanceSetting::putWaterMode);
+            case PlaybackPerformanceCatalog.IJK_PICTURE_QUEUE -> () -> showChoice(title, new String[]{"3帧","5帧","8帧"}, IjkPerformanceSetting.getPictureQueue()==3?0:IjkPerformanceSetting.getPictureQueue()==5?1:2, i -> IjkPerformanceSetting.putPictureQueue(new int[]{3,5,8}[i]));
+            case PlaybackPerformanceCatalog.IJK_FRAME_DROP -> () -> showChoice(title, new String[]{"关闭","标准","积极"}, IjkPerformanceSetting.getDropMode(), IjkPerformanceSetting::putDropMode);
             case PlaybackPerformanceCatalog.IJK_ACCURATE_SEEK -> () -> {
                 IjkPerformanceSetting.putAccurateSeek(!IjkPerformanceSetting.isAccurateSeek());
                 refresh();
             };
-            case PlaybackPerformanceCatalog.IJK_PROBE -> () -> {
-                IjkPerformanceSetting.putProbeMode((IjkPerformanceSetting.getProbeMode() + 1) % 3);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_SOFT_TUNE -> () -> {
-                IjkPerformanceSetting.putSoftTuneMode((IjkPerformanceSetting.getSoftTuneMode() + 1) % 3);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_RTSP_TRANSPORT -> () -> {
-                IjkPerformanceSetting.putRtspTransport((IjkPerformanceSetting.getRtspTransport() + 1) % 3);
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.IJK_PROBE -> () -> showChoice(title, new String[]{"系统默认","快速","完整"}, IjkPerformanceSetting.getProbeMode(), IjkPerformanceSetting::putProbeMode);
+            case PlaybackPerformanceCatalog.IJK_SOFT_TUNE -> () -> showChoice(title, new String[]{"关闭","温和","积极"}, IjkPerformanceSetting.getSoftTuneMode(), IjkPerformanceSetting::putSoftTuneMode);
+            case PlaybackPerformanceCatalog.IJK_RTSP_TRANSPORT -> () -> showChoice(title, new String[]{"自动","TCP","UDP"}, IjkPerformanceSetting.getRtspTransport(), IjkPerformanceSetting::putRtspTransport);
             case PlaybackPerformanceCatalog.IJK_RECONNECT -> () -> {
                 IjkPerformanceSetting.putReconnect(!IjkPerformanceSetting.isReconnect());
                 refresh();
             };
-            case PlaybackPerformanceCatalog.EXO_FRAME_RATE -> () -> {
-                ExoPerformanceSetting.putFrameRateMode((ExoPerformanceSetting.getFrameRateMode() + 1) % 4);
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.EXO_START_BUFFER -> () -> {
-                ExoPerformanceSetting.putStartBufferMs(ExoPerformanceSetting.nextStartBufferMs());
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.EXO_REBUFFER -> () -> {
-                ExoPerformanceSetting.putRebufferMs(ExoPerformanceSetting.nextRebufferMs());
-                refresh();
-            };
+            case PlaybackPerformanceCatalog.EXO_FRAME_RATE -> () -> showChoice(title, new String[]{"关闭","仅无缝","电影强制","分辨率+刷新率"}, ExoPerformanceSetting.getFrameRateMode(), ExoPerformanceSetting::putFrameRateMode);
+            case PlaybackPerformanceCatalog.EXO_START_BUFFER -> () -> showSecondsChoice(title, new int[]{500,1000,1500,2000,3000}, ExoPerformanceSetting.getStartBufferMs(), ExoPerformanceSetting::putStartBufferMs);
+            case PlaybackPerformanceCatalog.EXO_REBUFFER -> () -> showSecondsChoice(title, new int[]{1000,2000,3000,5000,8000,10000,15000}, ExoPerformanceSetting.getRebufferMs(), ExoPerformanceSetting::putRebufferMs);
             case PlaybackPerformanceCatalog.EXO_PRIORITIZE_TIME -> () -> {
                 ExoPerformanceSetting.putPrioritizeTime(!ExoPerformanceSetting.isPrioritizeTime());
                 refresh();
@@ -844,58 +786,104 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         refresh();
     }
 
-    private void cycleBuffer() {
-        PlayerSetting.putBuffer(PlayerSetting.getBuffer() >= 10 ? 1 : PlayerSetting.getBuffer() + 1);
-        PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.BUFFER_TIME);
-        refresh();
+    /** 多档选项弹窗直选（当前值打勾），替代点一下循环一档。 */
+    private void showChoice(String title, String[] labels, int selected, java.util.function.IntConsumer apply) {
+        ChoiceDialog.showSingle(getChildFragmentManager(), title, labels,
+                Math.max(0, Math.min(selected, labels.length - 1)),
+                which -> { apply.accept(which); refresh(); });
     }
 
-    private void cycleBufferBytes() {
-        PlayerSetting.putBufferBytesOption((PlayerSetting.getBufferBytesOption() + 1) % 4);
-        PlaybackPerformanceSetting.markOverride(PlayerSetting.getPlayer() == PlayerSetting.IJK
-                ? PlaybackPerformanceCatalog.IJK_BUFFER
-                : PlaybackPerformanceCatalog.BUFFER_BYTES);
-        refresh();
+    private void showSecondsChoice(String title, int[] valuesMs, int currentMs, java.util.function.IntConsumer apply) {
+        String[] labels = new String[valuesMs.length];
+        int selected = 0;
+        for (int i = 0; i < valuesMs.length; i++) {
+            labels[i] = formatSeconds(valuesMs[i]);
+            if (valuesMs[i] == currentMs) selected = i;
+        }
+        showChoice(title, labels, selected, i -> apply.accept(valuesMs[i]));
     }
 
-    private void cycleBackBuffer() {
-        PlayerSetting.putBackBufferOption((PlayerSetting.getBackBufferOption() + 1) % 4);
-        PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.BACK_BUFFER);
-        refresh();
+    private void showBufferChoice(String title) {
+        // 档位 0 = 8～16秒（新增），1～10 与原有公式一致，旧存档不变。
+        String[] labels = new String[11];
+        for (int level = 0; level <= 10; level++) labels[level] = bufferLevelLabel(level);
+        showChoice(title, labels, Math.max(0, Math.min(PlayerSetting.getBuffer(), 10)), level -> {
+            PlayerSetting.putBuffer(level);
+            PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.BUFFER_TIME);
+        });
     }
 
-    private void cyclePlayCache() {
-        PlayerSetting.putPlayCacheOption((PlayerSetting.getPlayCacheOption() + 1) % 5);
-        PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PLAY_CACHE);
-        refresh();
+    private String bufferLevelLabel(int level) {
+        if (PlayerSetting.getPlayer() == PlayerSetting.MPV) {
+            return "目标" + (level == 0 ? 8 : Math.min(60, Math.max(15, level * 3))) + "秒";
+        }
+        if (level == 0) return "8～16秒";
+        int minMs = 15_000 + (level - 1) * 15_000 / 9;
+        return formatSeconds(minMs).replace("秒", "") + "～" + formatSeconds(minMs * 2);
     }
 
-    private void cyclePreloadThreads() {
-        int value = PreloadSetting.getPreloadThreads() + 1;
-        if (value > PreloadSetting.MAX_THREADS) value = PreloadSetting.MIN_THREADS;
-        PreloadSetting.putPreloadThreads(value);
-        PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_THREADS);
-        refresh();
+    private void showBufferBytesChoice(String title) {
+        String[] labels = PlayerSetting.getPlayer() == PlayerSetting.MPV
+                ? new String[]{"默认64MB", "64MB", "128MB", "256MB"}
+                : new String[]{"设备自适应 · 最高256MB", "64MB", "128MB", "256MB"};
+        showChoice(title, labels, PlayerSetting.getBufferBytesOption(), option -> {
+            PlayerSetting.putBufferBytesOption(option);
+            PlaybackPerformanceSetting.markOverride(PlayerSetting.getPlayer() == PlayerSetting.IJK
+                    ? PlaybackPerformanceCatalog.IJK_BUFFER
+                    : PlaybackPerformanceCatalog.BUFFER_BYTES);
+        });
     }
 
-    private void cyclePreloadSize() {
-        PreloadSetting.putPreloadSizeMb(PreloadSetting.getNextPreloadSizeMb());
-        PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_SIZE);
-        refresh();
+    private void showBackBufferChoice(String title) {
+        String[] labels = PlayerSetting.getPlayer() == PlayerSetting.MPV
+                ? new String[]{"关闭", "少量 · 至少16MB", "中等 · 至少32MB", "与前向内存相同"}
+                : new String[]{"关闭", "15秒", "30秒", "60秒"};
+        showChoice(title, labels, PlayerSetting.getBackBufferOption(), option -> {
+            PlayerSetting.putBackBufferOption(option);
+            PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.BACK_BUFFER);
+        });
     }
 
-    private void cyclePreloadTime() {
-        int value = PreloadSetting.getPreloadTimeSeconds() + PreloadSetting.STEP_TIME_SECONDS;
-        if (value > PreloadSetting.MAX_TIME_SECONDS) value = PreloadSetting.MIN_TIME_SECONDS;
-        PreloadSetting.putPreloadTimeSeconds(value);
-        PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_TIME);
-        refresh();
+    private void showPlayCacheChoice(String title) {
+        showChoice(title, new String[]{"128MB", "256MB", "512MB", "1GB", "2GB"},
+                PlayerSetting.getPlayCacheOption(), option -> {
+                    PlayerSetting.putPlayCacheOption(option);
+                    PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PLAY_CACHE);
+                });
     }
 
-    private void cyclePreloadAhead() {
-        PreloadSetting.putPreloadAheadSeconds(PreloadSetting.getNextPreloadAheadSeconds());
-        PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_AHEAD);
-        refresh();
+    private void showPreloadSizeChoice(String title) {
+        String[] labels = new String[PreloadSetting.getPreloadSizeOptionCount()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = FileUtil.byteCountToDisplaySize(PreloadSetting.getPreloadSizeMbAt(i) * 1024L * 1024L);
+        }
+        showChoice(title, labels, PreloadSetting.getPreloadSizeIndex(), i -> {
+            PreloadSetting.putPreloadSizeMb(PreloadSetting.getPreloadSizeMbAt(i));
+            PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_SIZE);
+        });
+    }
+
+    private void showPreloadTimeChoice(String title) {
+        int count = (PreloadSetting.MAX_TIME_SECONDS - PreloadSetting.MIN_TIME_SECONDS) / PreloadSetting.STEP_TIME_SECONDS + 1;
+        String[] labels = new String[count];
+        for (int i = 0; i < count; i++) labels[i] = "单次" + (PreloadSetting.MIN_TIME_SECONDS + i * PreloadSetting.STEP_TIME_SECONDS) + "秒";
+        int selected = (PreloadSetting.getPreloadTimeSeconds() - PreloadSetting.MIN_TIME_SECONDS) / PreloadSetting.STEP_TIME_SECONDS;
+        showChoice(title, labels, selected, i -> {
+            PreloadSetting.putPreloadTimeSeconds(PreloadSetting.MIN_TIME_SECONDS + i * PreloadSetting.STEP_TIME_SECONDS);
+            PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_TIME);
+        });
+    }
+
+    private void showPreloadAheadChoice(String title) {
+        String[] labels = new String[PreloadSetting.getPreloadAheadOptionCount()];
+        for (int i = 0; i < labels.length; i++) {
+            int seconds = PreloadSetting.getPreloadAheadSecondsAt(i);
+            labels[i] = seconds == PreloadSetting.WHOLE_MEDIA_AHEAD_SECONDS ? "整部影片" : seconds / 60 + " 分钟";
+        }
+        showChoice(title, labels, PreloadSetting.getPreloadAheadIndex(), i -> {
+            PreloadSetting.putPreloadAheadSeconds(PreloadSetting.getPreloadAheadSecondsAt(i));
+            PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.PRELOAD_AHEAD);
+        });
     }
 
     private void cyclePausePreload() {

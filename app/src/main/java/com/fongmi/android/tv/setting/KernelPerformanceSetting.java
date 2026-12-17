@@ -12,12 +12,12 @@ public final class KernelPerformanceSetting {
 
     public static int getBuffer(int kernel) {
         ensureMigrated();
-        return clamp(Prefers.getInt(key(kernel, "buffer"), 1), 1, 15);
+        return clamp(Prefers.getInt(key(kernel, "buffer"), 1), 0, 15);
     }
 
     public static void putBuffer(int kernel, int value) {
         ensureMigrated();
-        Prefers.put(key(kernel, "buffer"), clamp(value, 1, 15));
+        Prefers.put(key(kernel, "buffer"), clamp(value, 0, 15));
     }
 
     public static int getBufferBytesOption(int kernel) {

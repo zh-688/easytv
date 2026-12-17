@@ -872,16 +872,17 @@ public class PlaybackPerformanceSetting {
     }
 
     static String forwardBufferText(int kernel, int profile, int level) {
-        int normalized = Math.clamp(level, 1, 10);
+        int normalized = Math.clamp(level, 0, 10);
         if (kernel == PlayerSetting.EXO) {
             if (profile == PROFILE_AUTO) return "自动 · 网络30～60秒";
             if (profile == PROFILE_LIGHTWEIGHT || profile == PROFILE_COMPATIBLE) return "15～30秒";
             if (profile == PROFILE_RECOMMENDED) return "30～60秒";
+            if (normalized == 0) return "8～16秒";
             int minBufferMs = 15_000 + (normalized - 1) * 15_000 / 9;
             return secondsRangeText(minBufferMs, minBufferMs * 2);
         }
         if (kernel == PlayerSetting.MPV) {
-            int targetSeconds = Math.min(60, Math.max(15, normalized * 3));
+            int targetSeconds = normalized == 0 ? 8 : Math.min(60, Math.max(15, normalized * 3));
             return (profile == PROFILE_AUTO ? "自动 · " : "") + "目标" + targetSeconds + "秒";
         }
         return "由读包内存和水位控制";
