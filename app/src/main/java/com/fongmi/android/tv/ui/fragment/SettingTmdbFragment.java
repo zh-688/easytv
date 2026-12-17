@@ -119,8 +119,10 @@ public class SettingTmdbFragment extends BaseFragment {
     }
 
     private void setTmdbMatchMode(View view) {
-        Setting.putTmdbMatchMode((Setting.getTmdbMatchMode() + 1) % tmdbMatchMode.length);
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_tmdb_match_mode, tmdbMatchMode, Setting.getTmdbMatchMode(), which -> {
+            Setting.putTmdbMatchMode(which);
+            setText();
+        });
     }
 
     private void setTmdbEpisodeFileSize(View view) {

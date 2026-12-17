@@ -18,6 +18,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogPlaybackStatsBinding;
 import com.fongmi.android.tv.databinding.ItemPlaybackStatsToggleBinding;
 import com.fongmi.android.tv.setting.PlaybackStatsSetting;
+import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.theme.PlayerSettingsRowTheme;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -48,8 +49,9 @@ public class PlaybackStatsDialog extends BaseAlertDialog {
         dialog.show(activity.getSupportFragmentManager(), null);
     }
 
-    /** 设置行摘要：全部显示 / 显示 x/y 项，后接字号（自动或固定值）。 */
+    /** 设置行摘要：总开关开/关 + 全部显示 / 显示 x/y 项，后接字号（自动或固定值）。 */
     public static String summary(android.content.Context context) {
+        String master = context.getString(PlayerSetting.isOsdDiagnostics() ? R.string.setting_on : R.string.setting_off);
         int shown = PlaybackStatsSetting.getShownCount();
         int total = PlaybackStatsSetting.getTotalCount();
         String items = shown == total
@@ -58,7 +60,7 @@ public class PlaybackStatsDialog extends BaseAlertDialog {
         String font = PlaybackStatsSetting.isFontAuto()
                 ? context.getString(R.string.player_stats_font_auto)
                 : context.getString(R.string.player_stats_font_value, PlaybackStatsSetting.getFontSp());
-        return items + " · " + font;
+        return master + " · " + items + " · " + font;
     }
 
     @Override
@@ -100,6 +102,11 @@ public class PlaybackStatsDialog extends BaseAlertDialog {
 
     @Override
     protected void initEvent() {
+        binding.master.setOnClickListener(view -> {
+            PlayerSetting.putOsdDiagnostics(!PlayerSetting.isOsdDiagnostics());
+            refresh();
+            notifyChanged();
+        });
         binding.fontSlider.addOnChangeListener((slider, value, fromUser) -> {
             if (!fromUser) return;
             PlaybackStatsSetting.putFontSp(Math.round(value));
@@ -166,6 +173,9 @@ public class PlaybackStatsDialog extends BaseAlertDialog {
     }
 
     private void refresh() {
+        boolean master = PlayerSetting.isOsdDiagnostics();
+        binding.masterToggle.setChecked(master);
+        PlayerSettingsRowTheme.apply(binding.master, binding.masterName, null, master);
         binding.summary.setText(summary(requireContext()));
         boolean auto = PlaybackStatsSetting.isFontAuto();
         int font = auto ? PlaybackStatsSetting.FONT_DEFAULT_SP : PlaybackStatsSetting.getFontSp();

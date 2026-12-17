@@ -2388,15 +2388,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         // 插在 exo 之上、widget 之下(index 1),只压暗视频画面,不盖住控制栏
         ((ViewGroup) mBinding.video).addView(mNightModeOverlay, 1);
 
-        int defaultMode = PlayerSetting.getNightModeDefault();
-        if (defaultMode == PlayerSetting.NIGHT_MODE_ALWAYS_ON) {
-            mNightModeLevel = PlayerSetting.getNightModeLevel();
-            if (mNightModeLevel == PlayerSetting.NIGHT_MODE_OFF) {
-                mNightModeLevel = PlayerSetting.NIGHT_MODE_LOW;
-            }
-        } else {
-            mNightModeLevel = PlayerSetting.NIGHT_MODE_OFF;
-        }
+        // 与详情页一致：直接恢复上次落盘的夜间模式档位，退出播放页再进不丢失。
+        mNightModeLevel = PlayerSetting.getNightModeLevel();
         applyNightMode();
     }
 

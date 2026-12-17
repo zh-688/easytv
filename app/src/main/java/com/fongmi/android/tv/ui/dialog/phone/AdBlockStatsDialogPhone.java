@@ -200,12 +200,6 @@ public class AdBlockStatsDialogPhone {
         binding.totalBlocked.setText(String.valueOf(stats.getTotalBlocked()));
         binding.aiFeedbackCount.setText(String.valueOf(stats.getAiRuleFeedbackCount()));
 
-        int aiTotal = stats.getAiAnalysisTotal();
-        if (aiTotal > 0) {
-            binding.aiSuccessRate.setText(String.format(Locale.getDefault(), "%.1f%%", stats.getAiSuccessRate()));
-        } else {
-            binding.aiSuccessRate.setText("0%");
-        }
 
         // 站点维度统计概览与排行使用同一份快照
         List<SiteRankItem> siteRank = buildSiteRank(stats);

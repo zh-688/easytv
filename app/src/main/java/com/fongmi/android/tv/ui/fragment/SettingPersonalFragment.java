@@ -69,7 +69,6 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.navItems.setOnClickListener(this::setNavItems);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
-        mBinding.playBackToDetail.setOnClickListener(this::setPlayBackToDetail);
         mBinding.episodeHistory.setOnClickListener(this::setEpisodeHistory);
         // Require a touch sequence which starts on this row. Keep the marker through
         // ACTION_UP so the following real click can change the persisted mode.
@@ -100,7 +99,6 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
         mBinding.autoBackupText.setText(getSwitch(isAutoBackupEnabled()));
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
-        mBinding.playBackToDetailText.setText(getSwitch(Setting.isPlayBackToDetail()));
         mBinding.episodeHistoryText.setText(getSwitch(Setting.isEpisodeHistory()));
         mBinding.globalHistoryText.setText((globalHistoryMode = getResources().getStringArray(R.array.select_global_history_mode))[Setting.getGlobalHistoryMode()]);
         mBinding.interfaceFailoverText.setText((interfaceFailoverMode = getResources().getStringArray(R.array.select_interface_failover_mode))[Setting.getInterfaceFailoverMode()]);
@@ -177,25 +175,24 @@ public class SettingPersonalFragment extends BaseFragment {
         setText();
     }
 
-    private void setPlayBackToDetail(View view) {
-        Setting.putPlayBackToDetail(!Setting.isPlayBackToDetail());
-        setText();
-    }
-
     private void setEpisodeHistory(View view) {
         Setting.putEpisodeHistory(!Setting.isEpisodeHistory());
         setText();
     }
 
     private void setGlobalHistory(View view) {
-        Setting.putGlobalHistoryMode((Setting.getGlobalHistoryMode() + 1) % globalHistoryMode.length);
-        RefreshEvent.history();
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_global_history, globalHistoryMode, Setting.getGlobalHistoryMode(), which -> {
+            Setting.putGlobalHistoryMode(which);
+            RefreshEvent.history();
+            setText();
+        });
     }
 
     private void setInterfaceFailover(View view) {
-        Setting.putInterfaceFailoverMode((Setting.getInterfaceFailoverMode() + 1) % interfaceFailoverMode.length);
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_interface_failover, interfaceFailoverMode, Setting.getInterfaceFailoverMode(), which -> {
+            Setting.putInterfaceFailoverMode(which);
+            setText();
+        });
     }
 
     private void setPlaySpeed(View view) {
@@ -216,9 +213,11 @@ public class SettingPersonalFragment extends BaseFragment {
 
     private void setSearchColumn(View view) {
         int current = Setting.getSearchColumn();
-        int next = (current + 1) % searchColumn.length;
-        Setting.putSearchColumn(next);
-        setText();
+        int selected = current >= 0 && current < searchColumn.length ? current : 0;
+        ChoiceDialog.showSingle(this, R.string.setting_search_column, searchColumn, selected, which -> {
+            Setting.putSearchColumn(which);
+            setText();
+        });
     }
 
     private void setSiteColumn(View view) {
