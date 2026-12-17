@@ -2,7 +2,9 @@ package com.fongmi.android.tv.ui.custom;
 
 import static androidx.fragment.app.FragmentTransaction.TRANSIT_FRAGMENT_OPEN;
 
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -41,8 +43,20 @@ public class FragmentStateManager {
         }
         Fragment current = fm.getPrimaryNavigationFragment();
         if (current != null && current != fragment) ft.hide(current);
+        boolean switching = current != null && current != fragment;
         ft.show(fragment).setPrimaryNavigationFragment(fragment).setReorderingAllowed(true).commitNowAllowingStateLoss();
+        if (switching) animateIn(fragment.getView());
         return true;
+    }
+
+    /** 底部导航切换：新页淡入 + 轻微上浮，与页面转场同一节奏；首次进入不播，避免冷启动多一层动画。 */
+    private void animateIn(View view) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.setAlpha(0f);
+        view.setTranslationY(view.getResources().getDisplayMetrics().density * 10f);
+        view.animate().alpha(1f).translationY(0f).setDuration(220)
+                .setInterpolator(new DecelerateInterpolator()).start();
     }
 
     private String getTag(int position) {

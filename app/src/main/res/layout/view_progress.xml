@@ -15,7 +15,10 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:indeterminate="true"
-        app:indicatorColor="?attr/webhtvColorOnWallpaper" />
+        app:indicatorColor="?attr/webhtvColorOnWallpaper"
+        app:indicatorSize="44dp"
+        app:trackColor="@color/white_30"
+        app:trackThickness="4dp" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/traffic"

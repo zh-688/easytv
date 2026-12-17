@@ -85,6 +85,7 @@
         <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:navigationBarColor">@color/webhtv_color_surface</item>
         <item name="android:statusBarColor">@color/webhtv_color_surface</item>
+        <item name="android:windowAnimationStyle">@style/Animation.WebHTV.Activity</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.WebHTV.Dialog</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.WebHTV.BottomSheet</item>
         <!-- 所有 Toolbar 溢出菜单统一走弹窗设计体系（随深浅模式），

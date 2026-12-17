@@ -34,6 +34,8 @@
 
     <style name="Theme.Splash" parent="Theme.Base">
         <item name="android:windowBackground">@drawable/mobile_startup_window_background</item>
+        <!-- 启动/转发壳不走页面转场，避免与真身 Activity 的入场叠两次 -->
+        <item name="android:windowAnimationStyle">@null</item>
     </style>
 
     <style name="Theme.App" parent="Theme.Base" />
@@ -102,6 +104,14 @@
     <style name="Animation.WebHTV.Dialog" parent="@android:style/Animation.Dialog">
         <item name="android:windowEnterAnimation">@anim/dialog_enter</item>
         <item name="android:windowExitAnimation">@anim/dialog_exit</item>
+    </style>
+
+    <!-- 页面切换统一转场：打开右移入、返回右滑出，全应用 Activity 共用（Theme.WebHTV 绑定） -->
+    <style name="Animation.WebHTV.Activity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/activity_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/activity_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/activity_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/activity_close_exit</item>
     </style>
 
     <style name="Theme.WebHTV.LightDialog" parent="Theme.WebHTV.Dialog" />

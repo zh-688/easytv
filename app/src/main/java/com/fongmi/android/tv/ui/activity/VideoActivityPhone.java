@@ -297,6 +297,7 @@ public class VideoActivityPhone extends PlaybackActivity implements Clock.Callba
 private LyricsController mLyrics;
 private KaraokeController mKaraoke;
 private boolean mAudioStageVisible;
+private boolean mControlHiding;
 private boolean mAudioLightEffectAnimated;
     private KaraokeResult mPendingKaraokeResult;
 private boolean mKaraokeResultShown;
@@ -5858,7 +5859,18 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mBinding.control.back.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.top.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         syncShortDramaControlLayout(shortDrama);
-        mBinding.control.getRoot().setVisibility(View.VISIBLE);
+        View controlRoot = mBinding.control.getRoot();
+        boolean wasHidden = controlRoot.getVisibility() != View.VISIBLE || mControlHiding;
+        mControlHiding = false;
+        controlRoot.animate().cancel();
+        controlRoot.setVisibility(View.VISIBLE);
+        if (wasHidden) {
+            controlRoot.setAlpha(0f);
+            controlRoot.animate().alpha(1f).setDuration(180)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        } else {
+            controlRoot.setAlpha(1f);
+        }
         updateDiscMenuTools();
         updateCustomButtonVisibility();
         if (mOsd != null) mOsd.setControlsVisible(true);
@@ -5872,7 +5884,19 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void hideControl() {
-        mBinding.control.getRoot().setVisibility(View.GONE);
+        View controlRoot = mBinding.control.getRoot();
+        if (controlRoot.getVisibility() == View.VISIBLE && !mControlHiding) {
+            mControlHiding = true;
+            controlRoot.animate().cancel();
+            controlRoot.animate().alpha(0f).setDuration(160)
+                    .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                    .withEndAction(() -> {
+                        if (!mControlHiding) return;
+                        mControlHiding = false;
+                        controlRoot.setVisibility(View.GONE);
+                        controlRoot.setAlpha(1f);
+                    }).start();
+        }
         updateDiscMenuTools();
         updateCustomButtonVisibility();
         if (mOsd != null) mOsd.setControlsVisible(false);
@@ -9955,7 +9979,7 @@ private void checkOrientation() {
 
     @Override
     public void onSingleTap() {
-        if (isVisible(mBinding.control.getRoot())) hideControl();
+        if (isVisible(mBinding.control.getRoot()) && !mControlHiding) hideControl();
         else showControl();
     }
 

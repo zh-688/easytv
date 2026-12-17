@@ -27,6 +27,7 @@ public class ProgressLayout extends RelativeLayout {
     private List<View> mContentViews;
     private View mProgressView;
     private View mEmptyView;
+    private float mEmptyBaseTranslationY;
     private int mEmptyTitleRes;
     private int mEmptyDescriptionRes;
     private int mEmptyActionRes;
@@ -60,6 +61,7 @@ public class ProgressLayout extends RelativeLayout {
         if (mEmptyView != null) return;
         mEmptyView = ViewEmptyBinding.inflate(LayoutInflater.from(getContext())).getRoot();
         mEmptyView.setTag(TAG_PROGRESS);
+        mEmptyBaseTranslationY = mEmptyView.getTranslationY();
         mEmptyView.setVisibility(GONE);
         addView(mEmptyView, centerParams());
         applyEmptyContent();
@@ -278,7 +280,7 @@ public class ProgressLayout extends RelativeLayout {
             case PROGRESS:
                 ensureProgressView();
                 if (mEmptyView != null) mEmptyView.setVisibility(GONE);
-                mProgressView.setVisibility(VISIBLE);
+                fadeIn(mProgressView);
                 setContentVisibility(false);
                 break;
             case EMPTY:
@@ -286,14 +288,14 @@ public class ProgressLayout extends RelativeLayout {
                 // 从错误态过来时要把外观复原（插画显示、标题回到常规前景色），
                 // 所以进 EMPTY 时重新应用一次空态内容。
                 applyEmptyContent();
-                mEmptyView.setVisibility(VISIBLE);
+                fadeIn(mEmptyView);
                 if (mProgressView != null) mProgressView.setVisibility(GONE);
                 setContentVisibility(false);
                 break;
             case ERROR:
                 ensureEmptyView();
                 applyErrorContent();
-                mEmptyView.setVisibility(VISIBLE);
+                fadeIn(mEmptyView);
                 if (mProgressView != null) mProgressView.setVisibility(GONE);
                 setContentVisibility(false);
                 break;
@@ -345,7 +347,20 @@ public class ProgressLayout extends RelativeLayout {
         view.animate().cancel();
         view.setAlpha(0f);
         view.setVisibility(VISIBLE);
-        view.animate().alpha(1f).setDuration(100);
+        view.animate().alpha(1f).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator());
+    }
+
+    /** 加载/空/错误浮层淡入 + 轻微上浮，和内容淡入同一节奏，不再硬切。 */
+    private void fadeIn(View view) {
+        // 空态布局自带上移（手机 -40dp），动画终点必须回到它，不能归零
+        float density = getResources().getDisplayMetrics().density;
+        float base = view == mEmptyView ? mEmptyBaseTranslationY : 0f;
+        view.animate().cancel();
+        view.setAlpha(0f);
+        view.setTranslationY(base + 8f * density);
+        view.setVisibility(VISIBLE);
+        view.animate().alpha(1f).translationY(base).setDuration(200)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     private void hideView(View view) {
