@@ -37,9 +37,8 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import java.io.File;
-import java.io.IOException;
 
-import pl.droidsonroids.gif.GifDrawable;
+import com.bumptech.glide.Glide;
 
 public class CustomWallView extends FrameLayout implements DefaultLifecycleObserver {
 
@@ -48,7 +47,6 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     private static final int MAX_WALL_BITMAP_SIDE = 1920;
     private static final int TYPE_RES = WallMotionPolicy.TYPE_RES;
     private ViewWallBinding binding;
-    private GifDrawable drawable;
     private PlayerView video;
     private ExoPlayer player;
     private final Runnable refreshRunnable = this::refresh;
@@ -56,6 +54,7 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     private boolean motionEnabled = true;
     private boolean videoRestorePending;
     private boolean started;
+    private boolean gifLoaded;
     private String loadedKey;
 
     // 进程级壁纸缓存：各窗口（首页/收藏/最近观看）共享同一张已解码位图与取色结果，
@@ -140,10 +139,9 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
             video.setPlayer(null);
             video.setVisibility(GONE);
         }
-        if (drawable != null) {
-            drawable.stop();
-            drawable.recycle();
-            drawable = null;
+        if (gifLoaded) {
+            Glide.with(getContext()).clear(binding.image);
+            gifLoaded = false;
         }
     }
 
@@ -265,9 +263,9 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
 
     private void loadGif(File file) {
         if (!isReady()) return;
-        drawable = gif(file);
-        if (drawable != null) binding.image.setImageDrawable(drawable);
-        else loadImage();
+        // Glide 播 GIF（替代 android-gif-drawable 依赖），生命周期暂停/恢复由 Glide 跟随宿主。
+        gifLoaded = true;
+        Glide.with(getContext()).asGif().load(file).error(cache()).into(binding.image);
     }
 
     private static String fileKey(File file) {
@@ -315,14 +313,6 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
         int sampleSize = 1;
         while (bounds.outWidth / sampleSize > reqWidth || bounds.outHeight / sampleSize > reqHeight) sampleSize *= 2;
         return sampleSize;
-    }
-
-    private GifDrawable gif(File file) {
-        try {
-            return new GifDrawable(file);
-        } catch (IOException e) {
-            return null;
-        }
     }
 
     private void ensurePlayer() {
@@ -416,7 +406,6 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
-        if (drawable != null) drawable.start();
         if (videoRestorePending) {
             restoreVideo();
             return;
@@ -428,7 +417,6 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
 
     @Override
     public void onPause(@NonNull LifecycleOwner owner) {
-        if (drawable != null) drawable.pause();
         if (!hasVideo()) return;
         video.setPlayer(null);
         player.pause();
@@ -465,13 +453,11 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     public void onDestroy(@NonNull LifecycleOwner owner) {
         removeCallbacks(refreshRunnable);
         EventBus.getDefault().unregister(this);
-        if (drawable != null) drawable.recycle();
         if (video != null) removeView(video);
         if (player != null) player.release();
         observerAdded = false;
         videoRestorePending = false;
         started = false;
-        drawable = null;
         binding = null;
         player = null;
         video = null;

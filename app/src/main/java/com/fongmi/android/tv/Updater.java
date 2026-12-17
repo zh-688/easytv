@@ -261,6 +261,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
             update.apk = object.optString("apk");
             update.size = object.optLong("size");
             update.sha256 = object.optString("sha256");
+            update.packageName = object.optString("packageName", object.optString("applicationId"));
             parseDownloads(object, update);
             if (TextUtils.isEmpty(update.githubUrl)) update.githubUrl = getGithubApkUrl(update);
             update.apkUrl = getApkUrl(update, source);
@@ -438,6 +439,13 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
     }
 
     private void startUpdate(View view) {
+        // 下载前先比对包名：清单声明了包名且与本应用不符时直接提示，不白下几十 MB。
+        if (selected != null && !TextUtils.isEmpty(selected.packageName)
+                && !BuildConfig.APPLICATION_ID.equals(selected.packageName)) {
+            view.setEnabled(true);
+            Notify.show(R.string.update_download_identity);
+            return;
+        }
         downloading = true;
         canceled = false;
         routes = getRoutes(selected);

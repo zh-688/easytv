@@ -216,13 +216,13 @@ public class History implements Diffable<History>, HistoryView {
     public static List<History> getForDisplay() {
         if (!Setting.isGlobalHistoryEnabled()) return get();
         boolean aggregate = Setting.isHistoryAggregationEffective();
-        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findAll(),
+        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findRecent(),
                 aggregate ? AppDatabase.get().getTmdbSeasonProgressDao().findAll() : Collections.emptyList(), aggregate);
     }
 
     public static List<History> getAll() {
         boolean aggregate = Setting.isHistoryAggregationEffective();
-        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findAll(),
+        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findRecent(),
                 aggregate ? AppDatabase.get().getTmdbSeasonProgressDao().findAll() : Collections.emptyList(), aggregate);
     }
 
@@ -1231,6 +1231,7 @@ public class History implements Diffable<History>, HistoryView {
                 AppDatabase.get().getTrackDao().delete(previous);
             }
             AppDatabase.get().getHistoryDao().insertOrUpdate(this);
+            AppDatabase.get().getHistoryDao().trim(getCid(), 500);
             TmdbSeasonProgressStore.write(this);
             saved[0] = true;
             return null;
@@ -1259,6 +1260,7 @@ public class History implements Diffable<History>, HistoryView {
             if (originDuration > 0) duration = originDuration;
             createTime = updateTime = System.currentTimeMillis();
             AppDatabase.get().getHistoryDao().insertOrUpdate(this);
+            AppDatabase.get().getHistoryDao().trim(getCid(), 500);
             TmdbSeasonProgressStore.write(this);
             saved[0] = true;
             return null;
@@ -1291,6 +1293,7 @@ public class History implements Diffable<History>, HistoryView {
                 AppDatabase.get().getTmdbSeasonProgressDao().deleteBySource(getCid(), getKey());
             }
             AppDatabase.get().getHistoryDao().insertOrUpdate(this);
+            AppDatabase.get().getHistoryDao().trim(getCid(), 500);
             TmdbSeasonProgressStore.write(this);
             saved[0] = true;
             return null;

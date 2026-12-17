@@ -21,6 +21,7 @@ public class Update {
     public String githubUrl;
     public String error;
     public String sha256;
+    public String packageName;
     public OciArtifact oci;
     public int code;
     public long size;

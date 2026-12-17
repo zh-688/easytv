@@ -5,6 +5,8 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -90,6 +92,11 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
     private final SearchPageState mPaging;
     private PopupWindow groupPopup;
     private int collectWidth;
+    // 搜索结果逐站到达节流：攒批 200ms 合并刷新一次，避免每站都全量过滤/diff。
+    // 进度计数走独立 LiveData，不受节流影响。
+    private final List<Result> mPendingResults = new ArrayList<>();
+    private final Handler mResultHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mFlushResults = this::flushPendingResults;
 
     public CollectFragmentPhone() {
         mAllCollectItems = new ArrayList<>();
@@ -294,6 +301,8 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
     }
 
     private void search() {
+        mResultHandler.removeCallbacks(mFlushResults);
+        mPendingResults.clear();
         mSearchCompleted = false;
         mBinding.empty.setVisibility(View.GONE);
         mPaging.clear();
@@ -366,19 +375,37 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
 
     private void setCollect(Result result) {
         if (result == null || result.getList().isEmpty()) return;
+        mPendingResults.add(result);
+        if (mPendingResults.size() == 1) mResultHandler.postDelayed(mFlushResults, 200);
+    }
+
+    private void flushPendingResults() {
+        if (mPendingResults.isEmpty() || mBinding == null) return;
+        List<Result> batch = new ArrayList<>(mPendingResults);
+        mPendingResults.clear();
         String activeSiteKey = getActiveSiteKey();
-        List<Vod> items = new ArrayList<>(result.getList());
-        Collect raw = addMasterCollect(items);
-        raw.setPage(mPaging.getPage(raw.getSite().getKey()));
-        mPaging.recordInitial(raw.getSite().getKey(), result.getPageCount(), SearchPageState.pageToken(items));
-        boolean visiblePageHasItems = appendVisibleItems(raw.getSite().getKey(), items);
-        if (matchFilter(raw.getSite())) {
-            String pageSiteKey = raw.getSite().getKey();
-            applyFilters(activeSiteKey, false, () -> {
-                maybeLoadNextPage(pageSiteKey, true, visiblePageHasItems);
-                if (!pageSiteKey.equals(getActiveSiteKey())) maybeLoadSelectedPage();
-            });
+        List<String> pageSiteKeys = new ArrayList<>();
+        List<Boolean> visibleFlags = new ArrayList<>();
+        boolean anyMatch = false;
+        for (Result result : batch) {
+            List<Vod> items = new ArrayList<>(result.getList());
+            Collect raw = addMasterCollect(items);
+            raw.setPage(mPaging.getPage(raw.getSite().getKey()));
+            mPaging.recordInitial(raw.getSite().getKey(), result.getPageCount(), SearchPageState.pageToken(items));
+            boolean visiblePageHasItems = appendVisibleItems(raw.getSite().getKey(), items);
+            if (matchFilter(raw.getSite())) {
+                anyMatch = true;
+                pageSiteKeys.add(raw.getSite().getKey());
+                visibleFlags.add(visiblePageHasItems);
+            }
         }
+        if (!anyMatch) return;
+        applyFilters(activeSiteKey, false, () -> {
+            for (int i = 0; i < pageSiteKeys.size(); i++) {
+                maybeLoadNextPage(pageSiteKeys.get(i), true, visibleFlags.get(i));
+                if (!pageSiteKeys.get(i).equals(getActiveSiteKey())) maybeLoadSelectedPage();
+            }
+        });
     }
 
     private Collect addMasterCollect(List<Vod> items) {
@@ -775,6 +802,8 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
 
     @Override
     public void onDestroyView() {
+        mResultHandler.removeCallbacks(mFlushResults);
+        mPendingResults.clear();
         super.onDestroyView();
         mViewModel.stopSearch();
         mPaging.clear();

@@ -40,7 +40,6 @@ public class VodRectHolderPhone extends BaseVodHolderPhone {
         binding.remark.setVisibility(item.getRemarkVisible());
         binding.getRoot().setOnClickListener(v -> listener.onItemClick(item));
         binding.getRoot().setOnLongClickListener(v -> listener.onLongClick(item));
-        marqueeIfOverflow(binding.name);
         binding.remark.setSelected(false);
         if (size != null) ImgUtil.load(item.getName(), item.getPic(), binding.image, size[0], size[1]);
         else ImgUtil.load(item.getName(), item.getPic(), binding.image);

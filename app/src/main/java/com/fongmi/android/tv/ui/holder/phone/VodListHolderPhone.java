@@ -29,7 +29,6 @@ public class VodListHolderPhone extends BaseVodHolderPhone {
         binding.remark.setVisibility(item.getRemarkVisible());
         binding.getRoot().setOnClickListener(v -> listener.onItemClick(item));
         binding.getRoot().setOnLongClickListener(v -> listener.onLongClick(item));
-        marqueeIfOverflow(binding.name);
         binding.remark.setSelected(false);
         int side = ResUtil.dp2px(40);
         ImgUtil.load(item.getName(), item.getPic(), binding.image, side, side);

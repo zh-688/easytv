@@ -232,6 +232,15 @@ public class ProgressLayout extends RelativeLayout {
         switchState(State.PROGRESS);
     }
 
+    /** 转圈下方文案（如「正在加载 站点名…」）；传空隐藏。须在 showProgress 后或任意时刻调用。 */
+    public void setLoadingText(CharSequence text) {
+        ensureProgressView();
+        android.widget.TextView label = mProgressView.findViewById(R.id.loadingText);
+        if (label == null) return;
+        label.setText(text);
+        label.setVisibility(text == null || text.length() == 0 ? GONE : VISIBLE);
+    }
+
     public void showEmpty() {
         switchState(State.EMPTY);
     }

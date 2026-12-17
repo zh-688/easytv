@@ -30,6 +30,7 @@ import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.UiNavigationHooks;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry;
 import com.fongmi.android.tv.core.AppContext;
@@ -38,6 +39,7 @@ import com.github.catvod.bean.Header;
 import com.github.catvod.bean.Proxy;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Json;
+import com.github.catvod.utils.Path;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
@@ -207,9 +209,13 @@ public class VodConfig extends BaseConfig {
             json = Decoder.getJson(url, TAG);
         }
         TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(json);
-        checkJson(config, CatSource.normalize(url, Json.parse(ingress.getSanitizedJson())));
+        JsonObject object = CatSource.normalize(url, Json.parse(ingress.getSanitizedJson()));
+        checkJson(config, object);
         if (!isLoaded()) throw new Exception("VOD sites is empty");
         acceptSubscriptionCredential(ingress.getCandidateKey(), config);
+        // 远程接口成功后落盘缓存：接口站抽风/断网冷启动时用上次成功配置兜底。
+        // 本地 file 配置本身就在盘上，不缓存；仓库（urls）型跳过，缓存的是最终配置。
+        if (!isOriginPrivateLoad() && !object.has("urls")) saveConfigCache(config, json);
     }
 
     public void loadOriginConfig(Config origin) throws Throwable {
@@ -320,7 +326,7 @@ public class VodConfig extends BaseConfig {
 
     void onConfigFailure(Config config, Callback callback, Throwable error) {
         FailoverRound current = failoverRound;
-        String message = Notify.getError(R.string.error_config_get, error);
+        String message = configErrorMessage(error);
         // 原源私有加载绝不接管当前配置的失败切换：加载失败就是 CONFIG_LOAD_FAILED。
         if (isOriginPrivateLoad()) {
             App.post(() -> callback.error(message));
@@ -334,7 +340,7 @@ public class VodConfig extends BaseConfig {
 
         int mode = Setting.getInterfaceFailoverMode();
         if (!InterfaceFailoverPolicy.shouldFailover(mode)) {
-            App.post(() -> callback.error(message));
+            if (!tryCachedConfig(config, callback)) App.post(() -> callback.error(message));
             return;
         }
 
@@ -347,7 +353,7 @@ public class VodConfig extends BaseConfig {
             remaining.add(copyWithUrl(config, address));
         }
         if (remaining.isEmpty()) {
-            App.post(() -> callback.error(message));
+            if (!tryCachedConfig(config, callback)) App.post(() -> callback.error(message));
             return;
         }
 
@@ -529,9 +535,97 @@ public class VodConfig extends BaseConfig {
     private void finishFailure(FailoverRound round, String message) {
         if (failoverRound != round) return;
         failoverRound = null;
+        // 故障转移也全失败时，最后用上次成功缓存兜底进首页。
+        if (tryCachedConfig(round.origin, round.callback)) return;
         super.postEvent();
         ConfigEvent.vod();
         round.callback.error(errorMessage(message));
+    }
+
+    /** 错误文案区分超时/网络/HTTP/解析，用户能分清是网、接口还是格式问题。 */
+    private static String configErrorMessage(Throwable error) {
+        for (Throwable e = error; e != null; e = e.getCause()) {
+            String name = e.getClass().getSimpleName();
+            String msg = e.getMessage() == null ? "" : e.getMessage();
+            if (e instanceof java.net.SocketTimeoutException || name.contains("Timeout"))
+                return ResUtil.getString(R.string.error_config_timeout);
+            if (e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException)
+                return ResUtil.getString(R.string.error_config_network);
+            if (msg.matches(".*\\bHTTP [45]\\d\\d\\b.*") || name.contains("Http"))
+                return ResUtil.getString(R.string.error_config_http, msg);
+            if (name.contains("Json") || name.contains("Syntax") || msg.contains("sites is empty"))
+                return ResUtil.getString(R.string.error_config_parse);
+        }
+        return Notify.getError(R.string.error_config_get, error);
+    }
+
+    private static java.io.File configCacheFile() {
+        return new java.io.File(Path.files(), "vod-config-cache.json");
+    }
+
+    private static boolean isRemoteConfig(String url) {
+        return url != null && (url.startsWith("http://") || url.startsWith("https://"));
+    }
+
+    private void saveConfigCache(Config config, String json) {
+        if (config == null || !isRemoteConfig(config.getUrl()) || json == null || json.length() > 8 * 1024 * 1024) return;
+        try {
+            JsonObject cache = new JsonObject();
+            cache.addProperty("url", config.getUrl());
+            cache.addProperty("time", System.currentTimeMillis());
+            cache.addProperty("json", json);
+            java.io.File file = configCacheFile();
+            java.io.File tmp = new java.io.File(file.getParentFile(), file.getName() + ".tmp");
+            java.nio.file.Files.write(tmp.toPath(), cache.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            if (!tmp.renameTo(file)) {
+                java.nio.file.Files.copy(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                tmp.delete();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 加载失败兜底：缓存与当前接口地址一致时，用上次成功配置解析进首页并提示。
+     * 返回 true 表示已接管回调（异步解析，成功 success、失败 error），false 表示无可用缓存。
+     */
+    private boolean tryCachedConfig(Config config, Callback callback) {
+        if (config == null || callback == null || isOriginPrivateLoad() || !isRemoteConfig(config.getUrl())) return false;
+        java.io.File file = configCacheFile();
+        if (!file.isFile() || file.length() == 0 || file.length() > 16 * 1024 * 1024) return false;
+        // 同步窥探头部 url（写缓存时 url 在最前）：地址对不上就别接管回调，
+        // 让原失败流程（故障转移提示/错误文案）照常走。
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+            byte[] head = in.readNBytes(4096);
+            String text = new String(head, java.nio.charset.StandardCharsets.UTF_8);
+            if (!text.contains("\"url\":\"" + config.getUrl() + "\"")
+                    && !text.contains(normalizeConfigUrl(config.getUrl()))) return false;
+        } catch (Throwable e) {
+            return false;
+        }
+        Task.submit(() -> {
+            try {
+                JsonObject cache = Json.parse(Path.read(file));
+                if (!normalizeConfigUrl(config.getUrl()).equals(normalizeConfigUrl(Json.safeString(cache, "url"))))
+                    throw new IllegalStateException("cache url mismatch");
+                String json = Json.safeString(cache, "json");
+                if (TextUtils.isEmpty(json)) throw new IllegalStateException("cache empty");
+                clear("vod-config-cache-fallback").config(config);
+                TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(json);
+                checkJson(config, CatSource.normalize(config.getUrl(), Json.parse(ingress.getSanitizedJson())));
+                if (!isLoaded()) throw new Exception("VOD sites is empty");
+                onLoadSuccess();
+                App.post(() -> {
+                    Notify.show(R.string.config_cache_fallback);
+                    super.postEvent();
+                    ConfigEvent.vod();
+                    callback.success();
+                });
+            } catch (Throwable e) {
+                App.post(() -> callback.error(Notify.getError(R.string.error_config_get, e)));
+            }
+        });
+        return true;
     }
 
     private String errorMessage(String message) {

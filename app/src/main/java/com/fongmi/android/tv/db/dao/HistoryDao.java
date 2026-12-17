@@ -13,8 +13,16 @@ public abstract class HistoryDao extends BaseDao<History> {
     @Query("SELECT * FROM History")
     public abstract List<History> findAll();
 
-    @Query("SELECT * FROM History WHERE cid = :cid ORDER BY createTime DESC")
+    @Query("SELECT * FROM History WHERE cid = :cid ORDER BY createTime DESC LIMIT 500")
     public abstract List<History> find(int cid);
+
+    /** 全局历史展示用：最近 500 条。备份仍走 findAll() 全量，不受此限。 */
+    @Query("SELECT * FROM History ORDER BY createTime DESC LIMIT 500")
+    public abstract List<History> findRecent();
+
+    /** 写入后清理：每个配置只保留最近 limit 条，超出删最旧。收藏表不在此列。 */
+    @Query("DELETE FROM History WHERE cid = :cid AND `key` NOT IN (SELECT `key` FROM History WHERE cid = :cid ORDER BY createTime DESC LIMIT :limit)")
+    public abstract int trim(int cid, int limit);
 
     @Query("SELECT * FROM History WHERE cid = :cid")
     public abstract List<History> findAll(int cid);

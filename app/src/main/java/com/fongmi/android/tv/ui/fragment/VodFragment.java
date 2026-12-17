@@ -168,11 +168,11 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
             mBinding.type.post(this::updateTypeMoreVisible);
             return;
         }
-        // 可用宽先扣掉展开图标自己的位置（40dp + 2dp 间距），显隐切换改变
+        // 可用宽先扣掉展开图标自己的位置（44dp + 2dp 间距），显隐切换改变
         // type 宽度时判定结果不来回跳。旧判定拿整条宽度比，图标一隐藏 type
         // 变宽、scrollRange 又可能在新数据布局前量到旧值，图标就再也回不来。
         int available = mBinding.typeBar.getWidth() - mBinding.typeBar.getPaddingStart()
-                - mBinding.typeBar.getPaddingEnd() - ResUtil.dp2px(42);
+                - mBinding.typeBar.getPaddingEnd() - ResUtil.dp2px(46);
         boolean overflow = mBinding.type.computeHorizontalScrollRange() > available
                 || mBinding.type.canScrollHorizontally(1) || mBinding.type.canScrollHorizontally(-1);
         boolean visible = mAdapter.getItemCount() > 0 && overflow;
@@ -396,6 +396,12 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void showProgress() {
+        // 转圈下带站点名，慢站等待时知道在加载谁；拿不到站点名只显示「正在加载…」。
+        Site home = getHome();
+        String name = home == null ? "" : home.getName();
+        mBinding.progress.loadingText.setText(name == null || name.isEmpty()
+                ? getString(R.string.loading_plain) : getString(R.string.loading_site, name));
+        mBinding.progress.loadingText.setVisibility(View.VISIBLE);
         mBinding.progress.getRoot().setVisibility(View.VISIBLE);
     }
 

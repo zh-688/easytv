@@ -240,7 +240,6 @@ dependencies {
     implementation libs.swiperefreshlayout
     implementation libs.viewpager2
     implementation libs.webkit
-    implementation libs.android.gif.drawable
     implementation libs.bundles.glide
     implementation libs.bundles.jupnp
     implementation libs.commons.compress
@@ -248,7 +247,6 @@ dependencies {
     implementation libs.eventbus
     implementation libs.flexbox
     implementation libs.tukaani.xz
-    implementation libs.lottie
     implementation libs.material
     implementation libs.nanohttpd
     implementation libs.permissionx

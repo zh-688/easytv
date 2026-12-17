@@ -13,6 +13,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.Product;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
@@ -118,6 +119,7 @@ public class TypeFragmentPhone extends BaseFragment implements CustomScrollerPho
     @Override
     protected void initView() {
         mBinding.progressLayout.showProgress();
+        setLoadingText();
         mScroller = new CustomScrollerPhone(this);
         mExtends = getExtend();
         setRecyclerView();
@@ -159,6 +161,13 @@ public class TypeFragmentPhone extends BaseFragment implements CustomScrollerPho
         mViewModel.getAction().observe(getViewLifecycleOwner(), result -> Notify.show(result.getMsg()));
     }
 
+    private void setLoadingText() {
+        Site site = getSite();
+        String name = site == null ? "" : site.getName();
+        mBinding.progressLayout.setLoadingText(name == null || name.isEmpty()
+                ? getString(R.string.loading_plain) : getString(R.string.loading_site, name));
+    }
+
     private void getHome() {
         mAdapter.clear(() -> mViewModel.homeContent());
     }
@@ -166,7 +175,10 @@ public class TypeFragmentPhone extends BaseFragment implements CustomScrollerPho
     private void getVideo() {
         mScroller.reset();
         mAdapter.clear(() -> {
-            if (!mBinding.swipeLayout.isRefreshing()) mBinding.progressLayout.showProgress();
+            if (!mBinding.swipeLayout.isRefreshing()) {
+                mBinding.progressLayout.showProgress();
+                setLoadingText();
+            }
             if (isHome()) setAdapter(getParent().getResult());
             else getVideo(getTypeId(), "1");
         });
