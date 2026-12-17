@@ -399,7 +399,12 @@
          约 92dp 溢出 60dp 胶囊，椭圆老是探出/弧线交叉）。浅薰衣草实心大胶囊
          + 深紫图标（selector_nav 的 checked 色），外层深梅玻璃保留。宽 56dp：
          5 项时每项约 60dp+ 也不溢出邻项；高 48dp，胶囊内上下各留 6dp。 -->
-    <style name="ThemeOverlay.FloatingNav" parent="" />
+    <!-- 底栏无动画：选中 indicator 瞬间到位。Material 的 indicator 动画时长取主题
+         motionDurationLong2（默认约 500ms，滑动时拉伸形变，末项看着像被切平），
+         在底栏自己的 theme overlay 里置 0，只影响底栏，不动全局动效。 -->
+    <style name="ThemeOverlay.FloatingNav" parent="">
+        <item name="motionDurationLong2">0</item>
+    </style>
     <style name="Widget.FloatingNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:width">56dp</item>
         <item name="android:height">48dp</item>

@@ -1,19 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 底栏 tab 式跳转：对齐点播↔设置 Fragment 切换体感（FragmentStateManager.animateIn：
-     新页 alpha 0→1 + 上浮 10dp、220ms Decelerate，旧页瞬间隐藏、壁纸不变所以不闪）。
-     Activity 版做不到同窗口 hide，改为旧页保持不透明垫底（nav_fade_exit alpha 恒 1），
-     新页在其上淡入 + 轻微上浮：任意一帧都不透底。fromYDelta 不支持 dp，用 1.2%
-     （约屏高 1.2%，手机上 ≈10dp）近似。 -->
-<set xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 底栏 tab 式跳转：新页只淡入、不上浮。旧版带 1.2% 上浮，整窗动画会把悬浮
+     胶囊一起带着动；去掉位移后胶囊位置全程静止，只剩内容淡入。旧页保持完全
+     不透明垫底（nav_fade_exit alpha 恒 1），任意一帧都不透底、不闪。 -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
     android:duration="220"
+    android:fromAlpha="0.0"
     android:interpolator="@android:anim/decelerate_interpolator"
-    android:shareInterpolator="true">
-
-    <alpha
-        android:fromAlpha="0.0"
-        android:toAlpha="1.0" />
-
-    <translate
-        android:fromYDelta="1.2%"
-        android:toYDelta="0" />
-</set>
+    android:toAlpha="1.0" />
