@@ -132,6 +132,11 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         mBinding.title.setOnClickListener(this::onSite);
         mBinding.title.setOnLongClickListener(this::reloadConfig);
         mBinding.typeMore.setOnTouchListener(this::onTypeMoreTouch);
+        // 分类数据/窗口尺寸变化后重新判定展开图标显隐（只靠 setAdapter 时
+        // post 一次会量到布局前的数据，图标偶尔消失不回来）。
+        mBinding.type.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) updateTypeMoreVisible();
+        });
         mBinding.typeMore.setOnClickListener(this::onTypeMore);
         mBinding.filter.setOnClickListener(this::onFilter);
         mBinding.filter.setOnLongClickListener(this::onLink);
@@ -160,15 +165,28 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
             mBinding.type.post(this::updateTypeMoreVisible);
             return;
         }
-        int typeWidth = mBinding.typeBar.getWidth() - mBinding.typeBar.getPaddingStart() - mBinding.typeBar.getPaddingEnd();
-        boolean visible = mAdapter.getItemCount() > 0 && mBinding.type.computeHorizontalScrollRange() > typeWidth;
-        mBinding.typeMore.setVisibility(visible ? View.VISIBLE : View.GONE);
+        // 可用宽先扣掉展开图标自己的位置（40dp + 2dp 间距），显隐切换改变
+        // type 宽度时判定结果不来回跳。旧判定拿整条宽度比，图标一隐藏 type
+        // 变宽、scrollRange 又可能在新数据布局前量到旧值，图标就再也回不来。
+        int available = mBinding.typeBar.getWidth() - mBinding.typeBar.getPaddingStart()
+                - mBinding.typeBar.getPaddingEnd() - ResUtil.dp2px(42);
+        boolean overflow = mBinding.type.computeHorizontalScrollRange() > available
+                || mBinding.type.canScrollHorizontally(1) || mBinding.type.canScrollHorizontally(-1);
+        boolean visible = mAdapter.getItemCount() > 0 && overflow;
+        if (mBinding.typeMore.getVisibility() != (visible ? View.VISIBLE : View.GONE))
+            mBinding.typeMore.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private void setRecyclerView() {
         mBinding.type.setHasFixedSize(true);
         mBinding.type.setItemAnimator(null);
         mBinding.type.setAdapter(mAdapter = new TypeAdapterPhone(this));
+        mAdapter.registerAdapterDataObserver(new androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onChanged() {
+                mBinding.type.post(VodFragment.this::updateTypeMoreVisible);
+            }
+        });
         mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
     }
 
