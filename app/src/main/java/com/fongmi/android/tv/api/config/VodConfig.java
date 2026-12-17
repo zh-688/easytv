@@ -605,7 +605,7 @@ public class VodConfig extends BaseConfig {
         }
         Task.submit(() -> {
             try {
-                JsonObject cache = Json.parse(Path.read(file));
+                JsonObject cache = Json.parse(Path.read(file)).getAsJsonObject();
                 if (!normalizeConfigUrl(config.getUrl()).equals(normalizeConfigUrl(Json.safeString(cache, "url"))))
                     throw new IllegalStateException("cache url mismatch");
                 String json = Json.safeString(cache, "json");
