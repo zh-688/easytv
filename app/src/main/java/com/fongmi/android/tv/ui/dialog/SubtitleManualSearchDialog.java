@@ -318,6 +318,7 @@ public final class SubtitleManualSearchDialog {
         LinearLayout panel = panelLayout(activity);
         panel.addView(panelTitle(activity, ResUtil.getString(R.string.subtitle_manual_select_title, candidates.size())));
         ScrollView scroll = new ScrollView(activity);
+        scroll.setVerticalScrollBarEnabled(false);
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);

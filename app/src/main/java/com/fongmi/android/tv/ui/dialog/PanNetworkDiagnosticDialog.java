@@ -121,6 +121,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         root.setBackground(round(Color.parseColor("#F22E2742"), 28, 1, Color.parseColor("#33FFFFFF")));
         addHeader();
         contentScroll = new ScrollView(requireContext());
+        contentScroll.setVerticalScrollBarEnabled(false);
         contentScroll.setFillViewport(false);
         contentScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         content = vertical(0);

@@ -59,18 +59,19 @@ public class VideoAspectUiSourceTest {
     }
 
     @Test
-    public void choiceDialogAdaptsHeightForMobileAndKeepsSequentialDpadFocus() throws Exception {
+    public void choiceDialogPrefitsHeightBeforeShowAndKeepsSequentialDpadFocus() throws Exception {
         String dialog = read(source("main", "java", "com", "fongmi", "android", "tv", "ui", "dialog", "ChoiceDialog.java"));
-        int adaptation = dialog.indexOf("adaptListHeight(window);");
-        int leanbackFocus = dialog.indexOf("if (DeviceModePolicy.current().isTv())");
-        assertTrue("choice list height must adapt inside the post-layout callback", dialog.contains("window.getDecorView().post(() -> {"));
-        assertTrue("choice list height must adapt before Leanback-only focus work", adaptation >= 0 && leanbackFocus > adaptation);
-        assertTrue("choice list height must use the post-layout visible window frame", dialog.contains("getWindowVisibleDisplayFrame(frame)"));
-        assertFalse("choice list height must not treat WRAP_CONTENT decor height as the viewport", dialog.contains("adaptiveListHeight(window.getDecorView().getHeight()"));
-        assertFalse("choice list height must not depend on stale orientation metrics", dialog.contains("ResUtil.getScreenHeight(requireContext())"));
-        assertTrue("choice list height must measure the scroll view's direct container", dialog.contains("scroll.getParent() instanceof ViewGroup rootGroup"));
-        assertTrue("choice list height must derive fixed chrome from laid-out root and scroll heights", dialog.contains("calculateDialogChromeHeight(root.getMeasuredHeight(), target.getMeasuredHeight())"));
-        assertTrue("choice list height must recheck after the first layout changes its height", dialog.contains("scroll.post(() -> adaptListHeight(window)"));
+        // Height is fixed before show(): the old flow capped the list at 300dp initially
+        // then grew it to 360dp in a post-layout callback, so the window visibly bounced.
+        assertTrue("choice list height must be prefitted before the content view is set",
+                dialog.indexOf("prefitListHeight(root, width);") >= 0
+                        && dialog.indexOf("prefitListHeight(root, width);") < dialog.indexOf("dialog.setContentView(root);"));
+        assertFalse("choice list height must not resize after show", dialog.contains("adaptListHeight(window)"));
+        assertFalse("choice list initial height must not use the old 300dp cap", dialog.contains("actionCount() > 0 ? 300 : 360"));
+        assertTrue("choice list height must derive fixed chrome from pre-measured root and list heights",
+                dialog.contains("calculateDialogChromeHeight(root.getMeasuredHeight(), desired)"));
+        assertTrue("choice list height must clamp to the bar-safe area", dialog.contains("DialogSafeArea.height(requireContext())"));
+        assertTrue("choice list must hide the default black scrollbar", dialog.contains("scroll.setVerticalScrollBarEnabled(false)"));
         assertTrue("TV choice list must move focus to the next real item", dialog.contains("focusAdjacentItem(position, 1)"));
         assertTrue("TV choice list must move focus to the previous real item", dialog.contains("focusAdjacentItem(position, -1)"));
         assertTrue("the last item must still allow focus to enter the action buttons", dialog.contains("focusFirstAction(root)"));

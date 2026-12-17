@@ -109,6 +109,7 @@ public final class ThemeDialog extends DialogFragment implements ThemePreviewVie
         buildHeader();
 
         scroll = new ScrollView(requireContext());
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
         LinearLayout content = ThemeEditorUi.column(requireContext());
         content.setPadding(0, 0, 0, dp(12));

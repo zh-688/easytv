@@ -132,6 +132,7 @@ public final class CodecCapabilityDialog {
         root.addView(report, reportParams);
 
         scroll = new ScrollView(activity);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         scroll.setFocusable(true);

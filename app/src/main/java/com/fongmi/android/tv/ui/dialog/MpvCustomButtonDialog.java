@@ -79,6 +79,7 @@ public class MpvCustomButtonDialog extends DialogFragment {
         root.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(58)));
 
         ScrollView scroll = new ScrollView(requireContext());
+        scroll.setVerticalScrollBarEnabled(false);
         list = column(requireContext(), 0);
         scroll.addView(list, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -390,6 +391,7 @@ public class MpvCustomButtonDialog extends DialogFragment {
             actions.addView(save, new LinearLayout.LayoutParams(0, ResUtil.dp2px(46), 1));
             root.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             ScrollView scroll = new ScrollView(requireContext());
+            scroll.setVerticalScrollBarEnabled(false);
             scroll.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             return new WebHtvAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_WebHTV_Dialog).setView(scroll).create();
         }

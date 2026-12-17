@@ -132,6 +132,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         root.addView(profileTabs, tabLayout);
 
         ScrollView scroll = new ScrollView(requireContext());
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list = new LinearLayout(requireContext());
@@ -173,6 +174,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         root.addView(titleBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
         ScrollView scroll = new ScrollView(requireContext());
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
 

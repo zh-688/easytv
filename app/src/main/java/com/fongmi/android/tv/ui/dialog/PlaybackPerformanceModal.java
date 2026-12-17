@@ -110,6 +110,7 @@ final class PlaybackPerformanceModal {
                 context,
                 Math.min(dp(context, 460),
                         DialogSafeArea.height(context) * 3 / 5));
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout body = new LinearLayout(context);

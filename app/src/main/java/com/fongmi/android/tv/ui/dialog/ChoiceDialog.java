@@ -4,7 +4,6 @@ import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -358,7 +357,15 @@ public final class ChoiceDialog extends DialogFragment {
         if (playerStyle) systemBars.capture(getActivity());
         Dialog dialog = new Dialog(requireContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(createView(LayoutInflater.from(requireContext())));
+        boolean land = ResUtil.isLand(requireContext());
+        int width = playerStyle
+                ? Math.min(dp(300), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.42f : 0.78f)))
+                : Math.min(dp(380), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.82f)));
+        View root = createView(LayoutInflater.from(requireContext()));
+        // 列表高度在 show() 前按最终窗口宽预测量定死：此前初始封顶 300dp、上屏后
+        // post 再改到 360dp，打开瞬间整窗长高重排，就是肉眼看到的「弹一下」。
+        prefitListHeight(root, width);
+        dialog.setContentView(root);
         ThemeController.bindDialog(dialog);
         dialog.setCanceledOnTouchOutside(true);
         // 与 LightDialog 一致：尺寸/遮罩/动画在 show() 前配好，避免上屏后 resize 顿一下。
@@ -367,10 +374,7 @@ public final class ChoiceDialog extends DialogFragment {
         Window window = dialog.getWindow();
         if (window != null) {
             WindowManager.LayoutParams params = window.getAttributes();
-            boolean land = ResUtil.isLand(requireContext());
-            params.width = playerStyle
-                    ? Math.min(dp(300), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.42f : 0.78f)))
-                    : Math.min(dp(380), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.82f)));
+            params.width = width;
             params.height = WindowManager.LayoutParams.WRAP_CONTENT;
             params.dimAmount = 0.58f;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -390,11 +394,9 @@ public final class ChoiceDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         if (playerStyle) systemBars.applyPosted(window);
-        window.getDecorView().post(() -> {
-            adaptListHeight(window);
-            if (playerStyle) scrollSelectedIntoView();
-            if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusSelectedItem);
-        });
+        // 高度与选中定位都在 show() 前配好（prefitListHeight），这里不再 post 改尺寸，
+        // 否则打开动画中途二次 resize 会弹一下。只剩 TV 焦点需要上屏后落点。
+        if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusSelectedItem);
     }
 
     @Override
@@ -402,14 +404,6 @@ public final class ChoiceDialog extends DialogFragment {
         super.onDismiss(dialog);
         if (playerStyle) systemBars.restore(getActivity());
         if (dismissAction != null) dismissAction.run();
-    }
-
-    private void scrollSelectedIntoView() {
-        View root = viewRoot();
-        View listView = root == null ? null : root.findViewWithTag("choice_list");
-        if (!(listView instanceof ViewGroup list) || selected < 0 || selected >= list.getChildCount()) return;
-        View child = list.getChildAt(selected);
-        child.post(() -> ensureItemVisible(list, child));
     }
 
     private void focusSelectedItem() {
@@ -426,41 +420,48 @@ public final class ChoiceDialog extends DialogFragment {
         }
     }
 
-    private void adaptListHeight(Window window) {
-        View root = viewRoot();
-        View listView = root == null ? null : root.findViewWithTag("choice_list");
-        if (!(listView instanceof ViewGroup list) || !(list.getParent() instanceof ScrollView scroll) || !(scroll.getParent() instanceof ViewGroup rootGroup)) return;
-        int chrome = dialogChromeHeight(rootGroup, scroll);
-        int windowHeight = availableWindowHeight(window);
-        if (windowHeight <= 0) return;
-        int height = adaptiveListHeight(windowHeight, chrome);
+    /**
+     * show() 前把列表高度定死：按最终窗口宽预测量整窗，chrome（标题/按钮/内边距）
+     * 用实测值，列表高度 = 期望封顶与安全区可用高度取小。播放器变体同时把选中项
+     * 定位挂到首次 layout（绘制前）完成，打开过程无二次 resize、无内容跳动。
+     * 不要改回「先隐藏再淡入」——视轨面板那样做过导致面板不可见（0470400 回退）。
+     */
+    private void prefitListHeight(View root, int width) {
+        View scrollView = root.findViewWithTag("choice_scroll");
+        if (!(scrollView instanceof ScrollView scroll)) return;
+        int desired = desiredListHeight();
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int chrome = calculateDialogChromeHeight(root.getMeasuredHeight(), desired);
+        int height = calculateAdaptiveListHeight(desired, dp(56), DialogSafeArea.height(requireContext()), chrome, dp(32));
         ViewGroup.LayoutParams params = scroll.getLayoutParams();
-        if (params.height == height) return;
-        params.height = height;
-        scroll.setLayoutParams(params);
-        window.setLayout(window.getAttributes().width, WindowManager.LayoutParams.WRAP_CONTENT);
-        scroll.post(() -> adaptListHeight(window));
+        if (params != null && params.height != height) {
+            params.height = height;
+            scroll.setLayoutParams(params);
+        }
+        if (playerStyle && selected >= 0) {
+            scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    scroll.removeOnLayoutChangeListener(this);
+                    View listView = root.findViewWithTag("choice_list");
+                    if (listView instanceof ViewGroup list && selected < list.getChildCount()) {
+                        ensureItemVisible(list, list.getChildAt(selected));
+                    }
+                }
+            });
+        }
     }
 
-    private int availableWindowHeight(Window window) {
-        Rect frame = new Rect();
-        window.getDecorView().getWindowVisibleDisplayFrame(frame);
-        return frame.height();
-    }
-
-    private int dialogChromeHeight(ViewGroup root, View target) {
-        return calculateDialogChromeHeight(root.getMeasuredHeight(), target.getMeasuredHeight());
+    private int desiredListHeight() {
+        return playerStyle
+                ? Math.min(dp(252), Math.max(dp(42), items.length * dp(42)))
+                : Math.min(dp(360), Math.max(dp(56), items.length * dp(54)));
     }
 
     static int calculateDialogChromeHeight(int rootHeight, int targetHeight) {
         return Math.max(0, rootHeight - targetHeight);
-    }
-
-    private int adaptiveListHeight(int screenHeight, int chromeHeight) {
-        int desired = playerStyle
-                ? Math.min(dp(252), Math.max(dp(42), items.length * dp(42)))
-                : Math.min(dp(360), Math.max(dp(56), items.length * dp(54)));
-        return calculateAdaptiveListHeight(desired, dp(56), screenHeight, chromeHeight, dp(32));
     }
 
     static int calculateAdaptiveListHeight(int desiredHeight, int minHeight, int screenHeight, int chromeHeight, int safeMargin) {
@@ -576,8 +577,14 @@ public final class ChoiceDialog extends DialogFragment {
 
     private void addItems(LinearLayout root) {
         ScrollView scroll = new ScrollView(requireContext());
+        scroll.setTag("choice_scroll");
         scroll.setFillViewport(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // 与「播放器按钮」弹窗对齐：那是 RecyclerView（默认无滚动条）+ overScroll
+        // never，右侧干净；ScrollView 默认却是黑色粗条常驻，压在面板上很突兀。
+        // 列表可滚靠半截行就能看出来，全部变体统一隐藏滚动条。
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout list = new LinearLayout(requireContext());
         list.setOrientation(LinearLayout.VERTICAL);
         list.setTag("choice_list");
@@ -585,10 +592,9 @@ public final class ChoiceDialog extends DialogFragment {
         for (int i = 0; i < items.length; i++) list.addView(createItem(i));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(playerStyle ? 12 : 16);
-        int initialMaxHeight = dp(playerStyle ? 252 : actionCount() > 0 ? 300 : 360);
-        params.height = playerStyle
-                ? Math.min(initialMaxHeight, Math.max(dp(42), items.length * dp(42)))
-                : Math.min(initialMaxHeight, Math.max(dp(56), items.length * dp(54)));
+        // 初始高度直接用最终封顶（普通 360dp/播放器 252dp），prefit 只在安全区
+        // 不够时往下收；此前有按钮时初始封顶 300dp、show 后再涨到 360dp 是跳动根源。
+        params.height = desiredListHeight();
         root.addView(scroll, params);
     }
 
