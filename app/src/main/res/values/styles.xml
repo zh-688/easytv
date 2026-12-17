@@ -362,7 +362,7 @@
         <item name="android:textAppearanceLargePopupMenu">@style/ToolbarPopupTextAppearance</item>
         <item name="android:textAppearanceSmallPopupMenu">@style/ToolbarPopupTextAppearance</item>
     </style>
-    <style name="ToolbarPopupMenu" parent="Widget.AppCompat.PopupMenu.Overflow">
+    <style name="ToolbarPopupMenu" parent="Widget.Material3.PopupMenu.ListPopupWindow">
         <item name="android:popupBackground">@drawable/shape_toolbar_popup</item>
         <item name="android:popupElevation">12dp</item>
         <item name="android:dropDownHorizontalOffset">-12dp</item>
