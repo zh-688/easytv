@@ -3,13 +3,13 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/splash_background" />
     <item
-        android:width="320dp"
-        android:height="320dp"
+        android:width="360dp"
+        android:height="360dp"
         android:gravity="center"
         android:drawable="@drawable/splash_glow" />
     <item
-        android:width="240dp"
-        android:height="300dp"
+        android:width="260dp"
+        android:height="260dp"
         android:gravity="center"
         android:drawable="@drawable/splash_logo" />
 </layer-list>
