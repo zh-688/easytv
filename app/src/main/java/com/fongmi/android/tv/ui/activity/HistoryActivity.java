@@ -34,6 +34,10 @@ import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.ui.dialog.ViewingReportRangeDialog;
 import com.fongmi.android.tv.utils.MobileWindow;
+import com.fongmi.android.tv.utils.Task;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -69,6 +73,8 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     private BaseDiffAdapter<History, ?> mAdapter;
     private HistoryAdapterTv mTvAdapter;
     private HistoryAdapterPhone mPhoneAdapter;
+    /** 异步查库代次：只接受最新一次结果，旧结果不覆盖删除/刷新后的列表。 */
+    private final AtomicInteger loadGeneration = new AtomicInteger();
 
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, HistoryActivity.class));
@@ -195,23 +201,27 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     }
 
     private void getHistory() {
-        if (isTv()) getTvHistory();
-        else getPhoneHistory();
-    }
-
-    private void getTvHistory() {
-        int position = focusedPosition();
+        // 全表查库移后台线程：切页首帧不再被同步 IO 堵住。旧列表先留着显示，
+        // 结果回来再 diff 替换，不闪空列表；代次守卫防旧结果覆盖新状态。
+        int generation = loadGeneration.incrementAndGet();
+        int position = isTv() ? focusedPosition() : RecyclerView.NO_POSITION;
         History focused = position < 0 || position >= mAdapter.getItemCount() ? null : mAdapter.getItem(position);
-        mAdapter.setItems(History.getForDisplay(), () -> {
-            if (mAdapter.getItemCount() == 0) setDeleteMode(false);
-            else if (focused != null) restoreFocus(reposition(focused, position));
-        });
-    }
-
-    private void getPhoneHistory() {
-        mPhoneAdapter.setItems(History.getForDisplay(), (hasChange) -> {
-            if (hasChange) recycler.scrollToPosition(0);
-            recycler.post(this::updateMarquee);
+        Task.submit(() -> {
+            List<History> items = History.getForDisplay();
+            runOnUiThread(() -> {
+                if (generation != loadGeneration.get() || isFinishing() || isDestroyed()) return;
+                if (isTv()) {
+                    mAdapter.setItems(items, () -> {
+                        if (mAdapter.getItemCount() == 0) setDeleteMode(false);
+                        else if (focused != null) restoreFocus(reposition(focused, position));
+                    });
+                } else {
+                    mPhoneAdapter.setItems(items, (hasChange) -> {
+                        if (hasChange) recycler.scrollToPosition(0);
+                        recycler.post(this::updateMarquee);
+                    });
+                }
+            });
         });
     }
 

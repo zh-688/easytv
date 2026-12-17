@@ -469,7 +469,7 @@ public class CacheManagementDialog extends DialogFragment {
      */
     private void setCleanupButtonInteractive(MaterialButton button, boolean enabled) {
         button.setClickable(enabled);
-        button.setAlpha(enabled ? 1f : 0.55f);
+        button.setAlpha(enabled ? 1f : 0.45f);
     }
 
     private void refresh(boolean force) {

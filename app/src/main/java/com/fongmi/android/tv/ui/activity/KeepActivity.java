@@ -34,6 +34,10 @@ import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.ui.helper.ActivityLauncher;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.Task;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -65,6 +69,8 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     private BaseDiffAdapter<Keep, ?> mAdapter;
     private KeepAdapterTv mTvAdapter;
     private KeepAdapterPhone mPhoneAdapter;
+    /** 异步查库代次：只接受最新一次结果，旧结果不覆盖删除/刷新后的列表。 */
+    private final AtomicInteger loadGeneration = new AtomicInteger();
 
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, KeepActivity.class));
@@ -179,8 +185,17 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     }
 
     private void getKeep() {
-        if (isTv()) mAdapter.setItems(Keep.getVod());
-        else mPhoneAdapter.setItems(Keep.getVod(), () -> recycler.post(this::updateMarquee));
+        // 全表查库移后台线程：切页首帧不再被同步 IO 堵住。旧列表先留着显示，
+        // 结果回来再 diff 替换，不闪空列表；代次守卫防旧结果覆盖新状态。
+        int generation = loadGeneration.incrementAndGet();
+        Task.submit(() -> {
+            List<Keep> items = Keep.getVod();
+            runOnUiThread(() -> {
+                if (generation != loadGeneration.get() || isFinishing() || isDestroyed()) return;
+                if (isTv()) mAdapter.setItems(items);
+                else mPhoneAdapter.setItems(items, () -> recycler.post(this::updateMarquee));
+            });
+        });
     }
 
     private void updateMarquee() {

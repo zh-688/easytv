@@ -37,6 +37,7 @@ import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.TmdbImageSelector;
 import com.fongmi.android.tv.core.AppContext;
+import com.fongmi.android.tv.utils.Notify;
 import com.google.android.flexbox.FlexboxLayout;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -2271,7 +2272,7 @@ public class TmdbHeaderView {
                 intent.setData(android.net.Uri.parse(url));
                 activity.startActivity(intent);
             } catch (Exception e) {
-                android.widget.Toast.makeText(activity, "无法打开链接", android.widget.Toast.LENGTH_SHORT).show();
+                Notify.showShort(R.string.toast_cannot_open_link);
             }
         });
 

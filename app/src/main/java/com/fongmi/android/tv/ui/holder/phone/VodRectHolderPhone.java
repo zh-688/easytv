@@ -12,17 +12,17 @@ import com.fongmi.android.tv.utils.ImgUtil;
 public class VodRectHolderPhone extends BaseVodHolderPhone {
 
     private final VodAdapter.OnClickListener listener;
+    private int[] size;
     private final AdapterVodRectPhoneBinding binding;
 
     public VodRectHolderPhone(@NonNull AdapterVodRectPhoneBinding binding, VodAdapter.OnClickListener listener) {
         super(binding.getRoot());
         this.binding = binding;
         this.listener = listener;
-        binding.name.setSelected(true);
-        binding.remark.setSelected(true);
     }
 
     public VodRectHolderPhone size(int[] size) {
+        this.size = size;
         binding.image.getLayoutParams().height = size[1];
         binding.getRoot().getLayoutParams().width = size[0];
         return this;
@@ -40,7 +40,10 @@ public class VodRectHolderPhone extends BaseVodHolderPhone {
         binding.remark.setVisibility(item.getRemarkVisible());
         binding.getRoot().setOnClickListener(v -> listener.onItemClick(item));
         binding.getRoot().setOnLongClickListener(v -> listener.onLongClick(item));
-        ImgUtil.load(item.getName(), item.getPic(), binding.image);
+        marqueeIfOverflow(binding.name);
+        binding.remark.setSelected(false);
+        if (size != null) ImgUtil.load(item.getName(), item.getPic(), binding.image, size[0], size[1]);
+        else ImgUtil.load(item.getName(), item.getPic(), binding.image);
     }
 
     @Override

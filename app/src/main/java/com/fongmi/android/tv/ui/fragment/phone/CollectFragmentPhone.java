@@ -295,6 +295,7 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
 
     private void search() {
         mSearchCompleted = false;
+        mBinding.empty.setVisibility(View.GONE);
         mPaging.clear();
         mAllCollectItems.clear();
         mVisibleItems.clear();
@@ -567,12 +568,19 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
     private void updateEmptyState(Collect activated) {
         String siteKey = activated.getSite().getKey();
         boolean loading = "all".equals(siteKey) ? mPaging.hasPending() : mPaging.isPending(siteKey);
-        boolean show = mSimilarity > 0 && mSearchCompleted && !loading && activated.getList().isEmpty() && hasRawResults(siteKey);
-        if (show) {
-            String text = mSimilarity == 100 ? getString(R.string.search_filter_empty_exact) : getString(R.string.search_filter_empty, mSimilarity);
-            mBinding.empty.setText(text);
+        boolean filterEmpty = mSimilarity > 0 && mSearchCompleted && !loading && activated.getList().isEmpty() && hasRawResults(siteKey);
+        // 搜索跑完仍无任何结果：给解释 + 重试，而不是一片空白（与筛选无结果区分文案）。
+        boolean noResult = mSearchCompleted && !loading && activated.getList().isEmpty() && !hasRawResults(siteKey);
+        if (filterEmpty) {
+            mBinding.emptyText.setText(mSimilarity == 100 ? getString(R.string.search_filter_empty_exact) : getString(R.string.search_filter_empty, mSimilarity));
+        } else if (noResult) {
+            mBinding.emptyText.setText(getString(R.string.search_no_result_title) + "\n" + getString(R.string.search_no_result_description));
         }
-        mBinding.empty.setVisibility(show ? View.VISIBLE : View.GONE);
+        mBinding.emptyAction.setOnClickListener(view -> {
+            mBinding.empty.setVisibility(View.GONE);
+            search();
+        });
+        mBinding.empty.setVisibility(filterEmpty || noResult ? View.VISIBLE : View.GONE);
     }
 
     private void restoreScroller(String siteKey) {

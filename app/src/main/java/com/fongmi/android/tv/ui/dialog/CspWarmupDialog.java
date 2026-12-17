@@ -196,7 +196,7 @@ public final class CspWarmupDialog {
         Context context = button.getContext();
         boolean enabled = Setting.isCspWarmup();
         button.setText(enabled ? R.string.setting_enable : R.string.setting_disable);
-        button.setAlpha(enabled ? 1.0f : 0.65f);
+        button.setAlpha(enabled ? 1.0f : 0.45f);
         button.setTextColor(ContextCompat.getColorStateList(context, R.color.dialog_tonal_button_text));
         button.setBackgroundTintList(ContextCompat.getColorStateList(context, R.color.dialog_tonal_button_bg));
         button.setStrokeWidth(0);

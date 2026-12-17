@@ -157,7 +157,10 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void initEvent() {
         View live = mBinding.navigation.findViewById(R.id.live);
-        if (live != null) live.setOnLongClickListener(this::addShortcut);
+        if (live != null) {
+            live.setOnLongClickListener(this::addShortcut);
+            live.setContentDescription(getString(R.string.hint_long_press_live_shortcut));
+        }
     }
 
     private void checkAction(Intent intent) {
@@ -317,7 +320,10 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         }
         FloatingNav.applyCapsuleMargins(mBinding.navigation);
         View live = mBinding.navigation.findViewById(R.id.live);
-        if (live != null) live.setOnLongClickListener(this::addShortcut);
+        if (live != null) {
+            live.setOnLongClickListener(this::addShortcut);
+            live.setContentDescription(getString(R.string.hint_long_press_live_shortcut));
+        }
         updateFollowingBadge();
         syncNavigationSelection();
     }

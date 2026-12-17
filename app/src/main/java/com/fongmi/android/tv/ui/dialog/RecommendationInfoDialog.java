@@ -9,7 +9,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.core.widget.NestedScrollView;
 
@@ -20,6 +19,7 @@ import com.fongmi.android.tv.ui.helper.TmdbRatingFormatter;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.TmdbImageSelector;
 import com.fongmi.android.tv.device.DeviceModePolicy;
+import com.fongmi.android.tv.utils.Notify;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -109,7 +109,7 @@ public class RecommendationInfoDialog {
             }
             RecommendationFeedbackStore.add(item, source);
             if (listener != null) listener.onNotInterested(item);
-            Toast.makeText(activity, R.string.recommendation_not_interested_recorded, Toast.LENGTH_SHORT).show();
+            Notify.showShort(R.string.recommendation_not_interested_recorded);
             dialog.dismiss();
         });
         confirm.setOnClickListener(v -> dialog.dismiss());

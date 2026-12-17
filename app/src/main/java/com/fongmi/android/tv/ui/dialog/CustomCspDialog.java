@@ -296,7 +296,7 @@ public class CustomCspDialog extends BaseAlertDialog {
 
     private void updateEnabledText() {
         binding.enabled.setText(enabled ? R.string.setting_enable : R.string.setting_disable);
-        binding.enabled.setAlpha(enabled ? 1.0f : 0.65f);
+        binding.enabled.setAlpha(enabled ? 1.0f : 0.45f);
     }
 
     private void updateReverseText() {
@@ -1555,7 +1555,7 @@ public class CustomCspDialog extends BaseAlertDialog {
 
                 MaterialButton toggle = actionButton(effective ? R.string.setting_enable : R.string.setting_disable, effective, false);
                 toggle.setEnabled(enabled);
-                toggle.setAlpha(enabled ? 1.0f : 0.55f);
+                toggle.setAlpha(enabled ? 1.0f : 0.45f);
                 linkCardFocus(root, toggle);
                 toggle.setOnClickListener(view -> {
                     int adapterPosition = getBindingAdapterPosition();
@@ -1657,7 +1657,7 @@ public class CustomCspDialog extends BaseAlertDialog {
             otherInvalid = false;
             autoName = isAutoName(item.getName(), item.getKind());
             autoKey = isAutoKey(item.getKey());
-            binding.enabled.setAlpha(item.isEnabled() ? 1.0f : 0.65f);
+            binding.enabled.setAlpha(item.isEnabled() ? 1.0f : 0.45f);
             binding.enabled.setText(item.isEnabled() ? R.string.setting_enable : R.string.setting_disable);
             binding.typeGroup.check(item.isOther() ? R.id.otherMode : item.isLive() ? R.id.liveMode : item.isWebHome() ? R.id.webHomeMode : R.id.cspMode);
             setText(binding.name, item.getName());
@@ -1709,7 +1709,7 @@ public class CustomCspDialog extends BaseAlertDialog {
             if (item == null) return;
             boolean checked = !item.isEnabled();
             item.setEnabled(checked);
-            binding.enabled.setAlpha(checked ? 1.0f : 0.65f);
+            binding.enabled.setAlpha(checked ? 1.0f : 0.45f);
             binding.enabled.setText(checked ? R.string.setting_enable : R.string.setting_disable);
         }
 
@@ -1979,7 +1979,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         private void updateExtensionsToggle() {
             boolean expanded = item != null && item.isWebHome() && item.isExtensionsExpanded();
             binding.extensionsToggle.setSelected(expanded);
-            binding.extensionsToggle.setAlpha(expanded ? 1.0f : 0.65f);
+            binding.extensionsToggle.setAlpha(expanded ? 1.0f : 0.7f);
         }
     }
 

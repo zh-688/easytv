@@ -127,10 +127,12 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         mBinding.top.setOnClickListener(this::onTop);
         mBinding.logo.setOnClickListener(this::onLogo);
         mBinding.logo.setOnLongClickListener(this::reloadConfig);
+        mBinding.logo.setContentDescription(getString(R.string.hint_long_press_reload_config));
         mBinding.link.setOnClickListener(this::onLink);
         mBinding.typeMore.setOnClickListener(this::onTypeMore);
         mBinding.title.setOnClickListener(this::onSite);
         mBinding.title.setOnLongClickListener(this::reloadConfig);
+        mBinding.title.setContentDescription(getString(R.string.hint_long_press_reload_config));
         mBinding.typeMore.setOnTouchListener(this::onTypeMoreTouch);
         // 分类数据/窗口尺寸变化后重新判定展开图标显隐（只靠 setAdapter 时
         // post 一次会量到布局前的数据，图标偶尔消失不回来）。
@@ -140,6 +142,7 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         mBinding.typeMore.setOnClickListener(this::onTypeMore);
         mBinding.filter.setOnClickListener(this::onFilter);
         mBinding.filter.setOnLongClickListener(this::onLink);
+        mBinding.filter.setContentDescription(getString(R.string.hint_long_press_link));
         mBinding.toolbar.setOnMenuItemClickListener(this::onMenuItemClick);
         mBinding.toolbar.post(this::setSearchLongClick);
         mBinding.appBar.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
@@ -385,6 +388,7 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     private void setSearchLongClick() {
         View search = mBinding.toolbar.findViewById(R.id.search);
         if (search == null) return;
+        search.setContentDescription(getString(R.string.hint_long_press_search_current_site));
         search.setOnLongClickListener(view -> {
             SearchActivity.start(requireActivity(), "", getHome().getKey());
             return true;
@@ -521,12 +525,12 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
                 hideState();
                 break;
             case ERROR:
-                // 失败不接管整屏：全屏错误态会把顶栏（含内容源切换）一起盖掉，用户既切不了源
-                // 也进不去设置，而吐司几秒后消失，页面上没有任何恢复入口。这里只收起转圈与
-                // 浮层、回到原生首页，失败原因由吐司提示。
+                // 错误态：标题 + 失败原因 + 重试按钮（ProgressLayout.showError）。
+                // 状态浮层铺满整屏，但把顶栏提到最前，内容源切换/搜索/菜单仍可点，
+                // 不会像全屏接管那样把恢复入口一起盖掉。
                 hideProgress();
-                hideState();
                 showNativeContent();
+                showErrorState(event.message());
                 break;
             case NO_CONFIG:
                 // 还没配接口：不是失败，所以不给"重试"（它永远不会成功），也不接管首页——
@@ -563,6 +567,20 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     private void showNoConfig() {
         hideState();
         showNativeContent();
+    }
+
+    /** 显示错误态：错误色标题 + 原因 + 重试；顶栏保持在浮层之上可操作。 */
+    private void showErrorState(String message) {
+        mBinding.state.setVisibility(View.VISIBLE);
+        mBinding.state.showError(
+                R.string.home_error_title,
+                message == null || message.isEmpty() ? getString(R.string.home_error_description) : message,
+                R.string.home_empty_action,
+                view -> {
+                    hideState();
+                    homeContent();
+                });
+        mBinding.appBar.bringToFront();
     }
 
     /** 收起状态浮层，回到正常内容。 */

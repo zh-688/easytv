@@ -58,6 +58,14 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     private boolean started;
     private String loadedKey;
 
+    // 进程级壁纸缓存：各窗口（首页/收藏/最近观看）共享同一张已解码位图与取色结果，
+    // 切页不再每窗口主线程重解码全屏图。按缓存文件 path+mtime+length 失效，
+    // 换壁纸写新缓存文件后 key 变化自动失效；位图不 recycle，旧图等 GC。
+    private static String cachedBitmapKey;
+    private static Bitmap cachedBitmap;
+    private static String cachedPaletteKey;
+    private static int cachedPaletteColor;
+
     public CustomWallView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
     }
@@ -262,9 +270,24 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
         else loadImage();
     }
 
+    private static String fileKey(File file) {
+        return file.getAbsolutePath() + "|" + file.lastModified() + ":" + file.length();
+    }
+
     private Drawable cache() {
         File file = FileUtil.getWallCache();
-        Bitmap bitmap = file.exists() ? decodeWallBitmap(file) : null;
+        if (!file.exists()) return null;
+        String key = fileKey(file);
+        Bitmap bitmap;
+        synchronized (CustomWallView.class) {
+            if (key.equals(cachedBitmapKey) && cachedBitmap != null && !cachedBitmap.isRecycled()) {
+                bitmap = cachedBitmap;
+            } else {
+                bitmap = decodeWallBitmap(file);
+                cachedBitmapKey = bitmap == null ? null : key;
+                cachedBitmap = bitmap;
+            }
+        }
         return bitmap == null ? null : new BitmapDrawable(getResources(), bitmap);
     }
 
@@ -330,11 +353,20 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     }
 
     private int paletteColor(File file) {
+        String key = fileKey(file);
+        synchronized (CustomWallView.class) {
+            if (key.equals(cachedPaletteKey)) return cachedPaletteColor;
+        }
         Bitmap bitmap = decodeBitmap(file);
         if (bitmap == null) return DEFAULT_WALL_COLOR;
         Palette palette = Palette.from(bitmap).maximumColorCount(8).generate();
         bitmap.recycle();
-        return swatchColor(palette);
+        int color = swatchColor(palette);
+        synchronized (CustomWallView.class) {
+            cachedPaletteKey = key;
+            cachedPaletteColor = color;
+        }
+        return color;
     }
 
     private Bitmap decodeBitmap(File file) {

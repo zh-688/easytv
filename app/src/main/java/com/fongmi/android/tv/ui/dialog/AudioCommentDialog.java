@@ -95,8 +95,8 @@ public final class AudioCommentDialog extends BaseBottomSheetDialog {
         if (binding == null) return;
         binding.hotTab.setSelected(hot);
         binding.latestTab.setSelected(!hot);
-        binding.hotTab.setAlpha(hot ? 1f : 0.72f);
-        binding.latestTab.setAlpha(hot ? 0.72f : 1f);
+        binding.hotTab.setAlpha(hot ? 1f : 0.7f);
+        binding.latestTab.setAlpha(hot ? 0.7f : 1f);
     }
 
     private void load() {

@@ -8,6 +8,7 @@ import com.fongmi.android.tv.databinding.AdapterVodListPhoneBinding;
 import com.fongmi.android.tv.ui.adapter.VodAdapter;
 import com.fongmi.android.tv.ui.base.BaseVodHolderPhone;
 import com.fongmi.android.tv.utils.ImgUtil;
+import com.fongmi.android.tv.utils.ResUtil;
 
 public class VodListHolderPhone extends BaseVodHolderPhone {
 
@@ -18,8 +19,6 @@ public class VodListHolderPhone extends BaseVodHolderPhone {
         super(binding.getRoot());
         this.binding = binding;
         this.listener = listener;
-        binding.name.setSelected(true);
-        binding.remark.setSelected(true);
     }
 
     @Override
@@ -30,7 +29,10 @@ public class VodListHolderPhone extends BaseVodHolderPhone {
         binding.remark.setVisibility(item.getRemarkVisible());
         binding.getRoot().setOnClickListener(v -> listener.onItemClick(item));
         binding.getRoot().setOnLongClickListener(v -> listener.onLongClick(item));
-        ImgUtil.load(item.getName(), item.getPic(), binding.image);
+        marqueeIfOverflow(binding.name);
+        binding.remark.setSelected(false);
+        int side = ResUtil.dp2px(40);
+        ImgUtil.load(item.getName(), item.getPic(), binding.image, side, side);
     }
 
     @Override

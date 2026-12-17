@@ -65,6 +65,9 @@ public final class ChoiceDialog extends DialogFragment {
     private OnItemEnabled itemEnabled;
     private OnNeutral neutralAction;
     private Runnable positiveAction;
+    private OnChoice positiveChoice;
+    private Runnable negativeAction;
+    private Runnable dismissAction;
 
     public interface OnChoice {
         void onChoice(int which);
@@ -208,11 +211,11 @@ public final class ChoiceDialog extends DialogFragment {
         showMulti(fragment.getChildFragmentManager(), fragment.getString(titleRes), items, checked, apply);
     }
 
-    public static void showMulti(FragmentManager manager, CharSequence title, CharSequence[] items, boolean[] checked, OnApply apply) {
-        showMulti(manager, title, items, checked, null, apply);
+    public static ChoiceDialog showMulti(FragmentManager manager, CharSequence title, CharSequence[] items, boolean[] checked, OnApply apply) {
+        return showMulti(manager, title, items, checked, null, apply);
     }
 
-    public static void showMulti(FragmentManager manager, CharSequence title, CharSequence[] items, boolean[] checked, OnItemEnabled itemEnabled, OnApply apply) {
+    public static ChoiceDialog showMulti(FragmentManager manager, CharSequence title, CharSequence[] items, boolean[] checked, OnItemEnabled itemEnabled, OnApply apply) {
         ChoiceDialog dialog = new ChoiceDialog();
         dialog.title = title;
         dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
@@ -223,6 +226,48 @@ public final class ChoiceDialog extends DialogFragment {
         dialog.positive = ResUtil.getString(R.string.dialog_positive);
         dialog.negative = ResUtil.getString(R.string.dialog_negative);
         dialog.show(manager, ChoiceDialog.class.getSimpleName());
+        return dialog;
+    }
+
+    /**
+     * 单选 + 确认：点行只改选中态，点正按钮才回调 {@code positiveChoice}（带选中下标）；
+     * 点负按钮回调 {@code negativeAction}；无论哪种关闭方式最后都回调 {@code dismissAction}
+     * （调用方用自己的 resolved 标记区分「取消」与「已确认」）。接口故障转移确认用它，
+     * 替代裸 setSingleChoiceItems。返回弹窗本身，调用方可 dismissAllowingStateLoss() 主动关闭。
+     */
+    public static ChoiceDialog showSingleConfirm(FragmentManager manager, CharSequence title, CharSequence message,
+                                                 CharSequence[] items, int selected, String positive, String negative,
+                                                 OnChoice positiveChoice, Runnable negativeAction, Runnable dismissAction) {
+        ChoiceDialog dialog = new ChoiceDialog();
+        dialog.title = title;
+        dialog.message = message;
+        dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
+        dialog.selected = selected;
+        dialog.dismissOnChoice = false;
+        dialog.positive = positive;
+        dialog.negative = negative;
+        dialog.positiveChoice = positiveChoice;
+        dialog.negativeAction = negativeAction;
+        dialog.dismissAction = dismissAction;
+        dialog.show(manager, ChoiceDialog.class.getSimpleName());
+        return dialog;
+    }
+
+    /**
+     * 操作列表 + 说明文字：点行即回调并关闭，负按钮只关闭。追更详情操作用它，
+     * 替代裸 setItems（message 是状态摘要，必须保留）。
+     */
+    public static ChoiceDialog showActions(FragmentManager manager, CharSequence title, CharSequence message,
+                                           CharSequence[] items, String negative, OnChoice choice) {
+        ChoiceDialog dialog = new ChoiceDialog();
+        dialog.title = title;
+        dialog.message = message;
+        dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
+        dialog.selected = -1;
+        dialog.negative = negative;
+        dialog.choice = choice;
+        dialog.show(manager, ChoiceDialog.class.getSimpleName());
+        return dialog;
     }
 
     public static void showConfirm(FragmentActivity activity, int titleRes, CharSequence message, Runnable positiveAction) {
@@ -306,6 +351,7 @@ public final class ChoiceDialog extends DialogFragment {
     public void onDismiss(@NonNull DialogInterface dialog) {
         super.onDismiss(dialog);
         if (playerStyle) systemBars.restore(getActivity());
+        if (dismissAction != null) dismissAction.run();
     }
 
     private void scrollSelectedIntoView() {
@@ -628,9 +674,13 @@ public final class ChoiceDialog extends DialogFragment {
             CharSequence next = neutralAction.onNeutral();
             if (next != null) button.setText(next);
         }, compact, index++ == 0));
-        if (negative != null) actions.addView(actionButton(negative, false, view -> dismiss(), compact, index++ == 0));
+        if (negative != null) actions.addView(actionButton(negative, false, view -> {
+            if (negativeAction != null) negativeAction.run();
+            dismiss();
+        }, compact, index++ == 0));
         if (positive != null) actions.addView(actionButton(positive, true, view -> {
             if (multi && apply != null) apply.onApply(Arrays.copyOf(checked, checked.length));
+            if (positiveChoice != null) positiveChoice.onChoice(selected);
             if (positiveAction != null) positiveAction.run();
             dismiss();
         }, compact, index == 0));
