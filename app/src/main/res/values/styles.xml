@@ -369,6 +369,8 @@
         <item name="android:dropDownVerticalOffset">8dp</item>
         <item name="android:overlapAnchor">false</item>
         <item name="android:dropDownWidth">196dp</item>
+        <item name="android:divider">@android:color/transparent</item>
+        <item name="android:dividerHeight">6dp</item>
     </style>
     <style name="ToolbarPopupTextAppearance" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
         <item name="android:textColor">@color/dialog_dark_text</item>
