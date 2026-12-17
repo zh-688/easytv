@@ -315,7 +315,7 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     private int adaptiveListHeight(int screenHeight, int chromeHeight) {
-        int desired = Math.max(dp(56), items.length * dp(54));
+        int desired = Math.min(dp(360), Math.max(dp(56), items.length * dp(54)));
         return calculateAdaptiveListHeight(desired, dp(56), screenHeight, chromeHeight, dp(32));
     }
 
