@@ -472,7 +472,9 @@ public class PlaybackPerformanceSetting {
         return forwardBufferText(
                 kernel,
                 displayProfile(kernel, PlaybackPerformanceCatalog.BUFFER_TIME),
-                PlayerSetting.getBuffer());
+                PlayerSetting.getBuffer(),
+                KernelPerformanceSetting.getCustomBufferMinSeconds(kernel),
+                KernelPerformanceSetting.getCustomBufferMaxSeconds(kernel));
     }
 
     public static String getMemoryBufferText() {
@@ -872,6 +874,17 @@ public class PlaybackPerformanceSetting {
     }
 
     static String forwardBufferText(int kernel, int profile, int level) {
+        return forwardBufferText(kernel, profile, level, 0, 0);
+    }
+
+    static String forwardBufferText(int kernel, int profile, int level, int customMinSeconds, int customMaxSeconds) {
+        if (level == KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL
+                && KernelPerformanceSetting.isCustomBufferValid(customMinSeconds, customMaxSeconds)
+                && profile != PROFILE_AUTO && profile != PROFILE_LIGHTWEIGHT
+                && profile != PROFILE_COMPATIBLE && profile != PROFILE_RECOMMENDED) {
+            if (kernel == PlayerSetting.EXO) return customMinSeconds + "～" + customMaxSeconds + "秒";
+            if (kernel == PlayerSetting.MPV) return "目标" + customMinSeconds + "秒";
+        }
         int normalized = Math.clamp(level, 0, 10);
         if (kernel == PlayerSetting.EXO) {
             if (profile == PROFILE_AUTO) return "自动 · 网络30～60秒";

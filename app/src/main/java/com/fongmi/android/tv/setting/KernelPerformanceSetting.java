@@ -15,9 +15,50 @@ public final class KernelPerformanceSetting {
         return clamp(Prefers.getInt(key(kernel, "buffer"), 1), 0, 15);
     }
 
+    /** 前向缓冲自定义档位哨兵：0=8～16秒，1～10=公式档，11=自定义 min/max 秒。 */
+    public static final int BUFFER_CUSTOM_LEVEL = 11;
+    public static final int BUFFER_CUSTOM_MIN_SECONDS = 1;
+    public static final int BUFFER_CUSTOM_MAX_SECONDS = 300;
+
     public static void putBuffer(int kernel, int value) {
         ensureMigrated();
         Prefers.put(key(kernel, "buffer"), clamp(value, 0, 15));
+        // 选回预设档（或预设应用）即清除自定义，避免残留值被误读。
+        if (value != BUFFER_CUSTOM_LEVEL) clearCustomBuffer(kernel);
+    }
+
+    public static boolean isCustomBufferValid(int minSeconds, int maxSeconds) {
+        return minSeconds >= BUFFER_CUSTOM_MIN_SECONDS
+                && maxSeconds > minSeconds
+                && maxSeconds <= BUFFER_CUSTOM_MAX_SECONDS;
+    }
+
+    public static void putCustomBuffer(int kernel, int minSeconds, int maxSeconds) {
+        ensureMigrated();
+        if (!isCustomBufferValid(minSeconds, maxSeconds)) return;
+        Prefers.put(key(kernel, "buffer_custom_min"), minSeconds);
+        Prefers.put(key(kernel, "buffer_custom_max"), maxSeconds);
+        Prefers.put(key(kernel, "buffer"), BUFFER_CUSTOM_LEVEL);
+    }
+
+    public static int getCustomBufferMinSeconds(int kernel) {
+        ensureMigrated();
+        return Prefers.getInt(key(kernel, "buffer_custom_min"), 0);
+    }
+
+    public static int getCustomBufferMaxSeconds(int kernel) {
+        ensureMigrated();
+        return Prefers.getInt(key(kernel, "buffer_custom_max"), 0);
+    }
+
+    public static boolean hasCustomBuffer(int kernel) {
+        return getBuffer(kernel) == BUFFER_CUSTOM_LEVEL
+                && isCustomBufferValid(getCustomBufferMinSeconds(kernel), getCustomBufferMaxSeconds(kernel));
+    }
+
+    private static void clearCustomBuffer(int kernel) {
+        Prefers.put(key(kernel, "buffer_custom_min"), 0);
+        Prefers.put(key(kernel, "buffer_custom_max"), 0);
     }
 
     public static int getBufferBytesOption(int kernel) {

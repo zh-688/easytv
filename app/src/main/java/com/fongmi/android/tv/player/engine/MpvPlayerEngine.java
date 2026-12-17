@@ -1148,6 +1148,10 @@ public class MpvPlayerEngine implements PlayerEngine {
 
     private int getCacheTargetSeconds() {
         int bufferLevel = PlayerSetting.getBuffer(PlayerSetting.MPV);
+        if (bufferLevel == com.fongmi.android.tv.setting.KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL
+                && com.fongmi.android.tv.setting.KernelPerformanceSetting.hasCustomBuffer(PlayerSetting.MPV)) {
+            return com.fongmi.android.tv.setting.KernelPerformanceSetting.getCustomBufferMinSeconds(PlayerSetting.MPV);
+        }
         return bufferLevel <= 0 ? 8 : Math.min(60, Math.max(15, bufferLevel * 3));
     }
 

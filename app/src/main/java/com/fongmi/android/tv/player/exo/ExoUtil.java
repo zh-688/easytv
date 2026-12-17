@@ -757,7 +757,9 @@ public class ExoUtil {
             ExoLoadControlPolicy.BufferDurations configuredDurations =
                     ExoLoadControlPolicy.resolve(
                             PlaybackPerformanceSetting.PROFILE_CUSTOM,
-                            PlayerSetting.getBuffer(PlayerSetting.EXO));
+                            PlayerSetting.getBuffer(PlayerSetting.EXO),
+                            com.fongmi.android.tv.setting.KernelPerformanceSetting.getCustomBufferMinSeconds(PlayerSetting.EXO),
+                            com.fongmi.android.tv.setting.KernelPerformanceSetting.getCustomBufferMaxSeconds(PlayerSetting.EXO));
             boolean configuredPrioritizeTime =
                     ExoPerformanceSetting.isPrioritizeTime();
             ExoLoadControlPolicy.AutomaticConfiguration configuration =
@@ -812,7 +814,9 @@ public class ExoUtil {
     }
 
     private static ExoLoadControlPolicy.BufferDurations getBufferDurations() {
-        return ExoLoadControlPolicy.resolve(PlaybackPerformanceSetting.getProfile(PlayerSetting.EXO), PlayerSetting.getBuffer(PlayerSetting.EXO));
+        return ExoLoadControlPolicy.resolve(PlaybackPerformanceSetting.getProfile(PlayerSetting.EXO), PlayerSetting.getBuffer(PlayerSetting.EXO),
+                com.fongmi.android.tv.setting.KernelPerformanceSetting.getCustomBufferMinSeconds(PlayerSetting.EXO),
+                com.fongmi.android.tv.setting.KernelPerformanceSetting.getCustomBufferMaxSeconds(PlayerSetting.EXO));
     }
 
     static ExoBufferBudget.Budget getBufferBudget() {

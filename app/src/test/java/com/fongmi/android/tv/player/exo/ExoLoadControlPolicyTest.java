@@ -54,6 +54,20 @@ public class ExoLoadControlPolicyTest {
         assertDurations(PlaybackPerformanceSetting.PROFILE_CUSTOM, 10, 30_000, 60_000);
     }
 
+    @Test
+    public void customBufferSecondsUseUserRange() {
+        ExoLoadControlPolicy.BufferDurations durations = ExoLoadControlPolicy.resolve(
+                PlaybackPerformanceSetting.PROFILE_CUSTOM,
+                com.fongmi.android.tv.setting.KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL, 10, 20);
+        assertEquals(10_000, durations.minBufferMs());
+        assertEquals(20_000, durations.maxBufferMs());
+        // 无效自定义值回退公式档，不崩。
+        ExoLoadControlPolicy.BufferDurations fallback = ExoLoadControlPolicy.resolve(
+                PlaybackPerformanceSetting.PROFILE_CUSTOM,
+                com.fongmi.android.tv.setting.KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL, 20, 10);
+        assertEquals(30_000, fallback.minBufferMs());
+    }
+
     private static void assertDurations(int profile, int minMs, int maxMs) {
         assertDurations(profile, 1, minMs, maxMs);
     }

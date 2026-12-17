@@ -16,11 +16,15 @@ final class ExoLoadControlPolicy {
     }
 
     static BufferDurations resolve(int profile, int bufferLevel) {
+        return resolve(profile, bufferLevel, 0, 0);
+    }
+
+    static BufferDurations resolve(int profile, int bufferLevel, int customMinSeconds, int customMaxSeconds) {
         return switch (profile) {
             case PlaybackPerformanceSetting.PROFILE_RECOMMENDED, PlaybackPerformanceSetting.PROFILE_AUTO -> new BufferDurations(30_000, 60_000);
             case PlaybackPerformanceSetting.PROFILE_COMPATIBLE,
                  PlaybackPerformanceSetting.PROFILE_LIGHTWEIGHT -> new BufferDurations(15_000, 30_000);
-            default -> custom(bufferLevel);
+            default -> custom(bufferLevel, customMinSeconds, customMaxSeconds);
         };
     }
 
@@ -44,7 +48,11 @@ final class ExoLoadControlPolicy {
                 true);
     }
 
-    private static BufferDurations custom(int bufferLevel) {
+    private static BufferDurations custom(int bufferLevel, int customMinSeconds, int customMaxSeconds) {
+        if (bufferLevel == com.fongmi.android.tv.setting.KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL
+                && com.fongmi.android.tv.setting.KernelPerformanceSetting.isCustomBufferValid(customMinSeconds, customMaxSeconds)) {
+            return new BufferDurations(customMinSeconds * 1000, customMaxSeconds * 1000);
+        }
         if (bufferLevel <= 0) return new BufferDurations(8_000, 16_000);
         int level = Math.clamp(bufferLevel, 1, 10);
         int minBufferMs = MIN_BUFFER_MS + (level - 1) * (MAX_BUFFER_MS - MIN_BUFFER_MS) / 9;

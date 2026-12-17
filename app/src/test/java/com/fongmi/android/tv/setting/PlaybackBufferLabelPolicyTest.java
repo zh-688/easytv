@@ -20,6 +20,12 @@ public class PlaybackBufferLabelPolicyTest {
                 PlayerSetting.MPV, PlaybackPerformanceSetting.PROFILE_AUTO, 10));
         assertEquals("目标15秒", PlaybackPerformanceSetting.forwardBufferText(
                 PlayerSetting.MPV, PlaybackPerformanceSetting.PROFILE_CUSTOM, 1));
+        assertEquals("10～20秒", PlaybackPerformanceSetting.forwardBufferText(
+                PlayerSetting.EXO, PlaybackPerformanceSetting.PROFILE_CUSTOM,
+                KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL, 10, 20));
+        assertEquals("目标10秒", PlaybackPerformanceSetting.forwardBufferText(
+                PlayerSetting.MPV, PlaybackPerformanceSetting.PROFILE_CUSTOM,
+                KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL, 10, 20));
         assertEquals("由读包内存和水位控制", PlaybackPerformanceSetting.forwardBufferText(
                 PlayerSetting.IJK, PlaybackPerformanceSetting.PROFILE_AUTO, 10));
     }

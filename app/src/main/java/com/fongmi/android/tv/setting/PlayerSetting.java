@@ -350,6 +350,22 @@ public class PlayerSetting {
         KernelPerformanceSetting.putBuffer(getPlayer(), buffer);
     }
 
+    public static void putCustomBuffer(int minSeconds, int maxSeconds) {
+        KernelPerformanceSetting.putCustomBuffer(getPlayer(), minSeconds, maxSeconds);
+    }
+
+    public static int getCustomBufferMinSeconds() {
+        return KernelPerformanceSetting.getCustomBufferMinSeconds(getPlayer());
+    }
+
+    public static int getCustomBufferMaxSeconds() {
+        return KernelPerformanceSetting.getCustomBufferMaxSeconds(getPlayer());
+    }
+
+    public static boolean hasCustomBuffer() {
+        return KernelPerformanceSetting.hasCustomBuffer(getPlayer());
+    }
+
     public static int getBufferBytesOption() {
         return KernelPerformanceSetting.getBufferBytesOption(getPlayer());
     }

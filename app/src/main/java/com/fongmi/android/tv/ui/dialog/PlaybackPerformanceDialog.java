@@ -40,6 +40,7 @@ import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.utils.FileUtil;
+import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
@@ -789,7 +790,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
     /** 多档选项弹窗直选（当前值打勾），替代点一下循环一档。 */
     private void showChoice(String title, String[] labels, int selected, java.util.function.IntConsumer apply) {
         ChoiceDialog.showSingle(getChildFragmentManager(), title, labels,
-                Math.max(0, Math.min(selected, labels.length - 1)),
+                Math.max(-1, Math.min(selected, labels.length - 1)),
                 which -> { apply.accept(which); refresh(); });
     }
 
@@ -804,13 +805,90 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
     }
 
     private void showBufferChoice(String title) {
-        // 档位 0 = 8～16秒（新增），1～10 与原有公式一致，旧存档不变。
-        String[] labels = new String[11];
-        for (int level = 0; level <= 10; level++) labels[level] = bufferLevelLabel(level);
-        showChoice(title, labels, Math.max(0, Math.min(PlayerSetting.getBuffer(), 10)), level -> {
-            PlayerSetting.putBuffer(level);
+        // 只列整数档（level 0/1/4/7/10）+ 自定义；旧存档在已删小数档时
+        // 显示/实际值保持原公式，弹窗里无选中项。
+        int[] levels = {0, 1, 4, 7, 10};
+        String[] labels = new String[levels.length + 1];
+        for (int i = 0; i < levels.length; i++) labels[i] = bufferLevelLabel(levels[i]);
+        labels[levels.length] = PlayerSetting.hasCustomBuffer()
+                ? "自定义 · " + PlayerSetting.getCustomBufferMinSeconds() + "～" + PlayerSetting.getCustomBufferMaxSeconds() + "秒"
+                : "自定义…";
+        int current = PlayerSetting.getBuffer();
+        int selected = -1;
+        for (int i = 0; i < levels.length; i++) if (levels[i] == current) selected = i;
+        if (current == com.fongmi.android.tv.setting.KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL) selected = levels.length;
+        showChoice(title, labels, selected, which -> {
+            if (which == levels.length) {
+                showCustomBufferInput(title);
+                return;
+            }
+            PlayerSetting.putBuffer(levels[which]);
             PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.BUFFER_TIME);
         });
+    }
+
+    private void showCustomBufferInput(String title) {
+        android.content.Context context = requireContext();
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.HORIZONTAL);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.EditText minInput = customSecondsInput(context, "最低",
+                PlayerSetting.hasCustomBuffer() ? PlayerSetting.getCustomBufferMinSeconds() : 10);
+        android.widget.EditText maxInput = customSecondsInput(context, "最高",
+                PlayerSetting.hasCustomBuffer() ? PlayerSetting.getCustomBufferMaxSeconds() : 20);
+        MaterialTextView separator = new MaterialTextView(context);
+        separator.setText("～");
+        separator.setTextColor(LightDialog.text(context));
+        separator.setTextSize(16);
+        separator.setPadding(dp(8), 0, dp(8), 0);
+        MaterialTextView unit = new MaterialTextView(context);
+        unit.setText("秒");
+        unit.setTextColor(LightDialog.text(context));
+        unit.setTextSize(16);
+        unit.setPadding(dp(8), 0, 0, 0);
+        content.addView(minInput, new LinearLayout.LayoutParams(0, dp(52), 1f));
+        content.addView(separator);
+        content.addView(maxInput, new LinearLayout.LayoutParams(0, dp(52), 1f));
+        content.addView(unit);
+        Dialog[] holder = new Dialog[1];
+        holder[0] = LightDialog.create(context, title + " · 自定义", content,
+                getString(R.string.dialog_positive), view -> {
+                    int min = parseSeconds(minInput);
+                    int max = parseSeconds(maxInput);
+                    if (!com.fongmi.android.tv.setting.KernelPerformanceSetting.isCustomBufferValid(min, max)) {
+                        Notify.show("最低至少1秒，最高大于最低且不超过300秒");
+                        return;
+                    }
+                    PlayerSetting.putCustomBuffer(min, max);
+                    PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.BUFFER_TIME);
+                    holder[0].dismiss();
+                    refresh();
+                },
+                getString(R.string.dialog_negative), null);
+        holder[0].show();
+    }
+
+    private android.widget.EditText customSecondsInput(android.content.Context context, String hint, int value) {
+        android.widget.EditText input = new android.widget.EditText(context);
+        input.setHint(hint);
+        input.setText(String.valueOf(value));
+        input.setSelectAllOnFocus(true);
+        input.setSingleLine(true);
+        input.setGravity(Gravity.CENTER);
+        input.setTextSize(16);
+        input.setTextColor(LightDialog.text(context));
+        input.setHintTextColor(LightDialog.textSecondary(context));
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setBackgroundResource(R.drawable.selector_dialog_input);
+        return input;
+    }
+
+    private int parseSeconds(android.widget.EditText input) {
+        try {
+            return Integer.parseInt(input.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     private String bufferLevelLabel(int level) {
