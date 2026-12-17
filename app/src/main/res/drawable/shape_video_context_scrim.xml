@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 详情页背景遮罩（浅色模式）：与玻璃卡同族的紫 #5E4A8A、70% 浓度。
+     此前是纯黑 60%，详情页比其他浅紫壁纸页暗一大截、不统一；70% 紫压在
+     壁纸/剧照上仍够深，白字简介/演员与深色线路选集芯片保持可读。
+     深色模式见 drawable-night 同名文件（深梅 80%）。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/black_60" />
+    <solid android:color="#B35E4A8A" />
 </shape>

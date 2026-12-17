@@ -435,7 +435,10 @@ public class PlayerOsdController {
             params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             diagnosticsPanel.setLayoutParams(params);
         }
-        diagnosticsPanel.setPadding(dp(land ? 8 : 5), dp(land ? 7 : 5), dp(land ? 8 : 7), dp(land ? 7 : 5));
+        // 播放参数离左/上边缘留足距离（此前竖屏左 5dp/顶 5dp、横屏 8/7，
+        // 贴边影响阅读）；纯透明无底不变。布局 view_player_osd 的 padding
+        // 与竖屏值保持一致，这里运行时按横竖屏覆盖。
+        diagnosticsPanel.setPadding(dp(land ? 28 : 24), dp(land ? 18 : 16), dp(land ? 16 : 12), dp(land ? 10 : 8));
         diagnostics.setMaxWidth(width);
         diagnosticsExtra.setMaxWidth(width);
         if (rootHeight > 0) {

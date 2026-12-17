@@ -21,11 +21,13 @@
         android:layout_height="match_parent"
         android:background="@drawable/shape_video_context_scrim" />
 
+    <!-- 状态栏占位透明：透出底下随深浅模式的 scrim/壁纸，与其他页融合，
+         不再是一整条黑（浅色模式黑图标压黑条也看不清）。 -->
     <View
         android:id="@+id/statusBar"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="@color/black" />
+        android:background="@color/transparent" />
 
     <FrameLayout
         android:id="@+id/video"

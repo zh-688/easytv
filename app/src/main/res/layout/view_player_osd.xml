@@ -106,10 +106,10 @@
         android:layout_gravity="top|start"
         android:baselineAligned="false"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="5dp"
-        android:paddingEnd="7dp"
-        android:paddingBottom="5dp"
+        android:paddingStart="24dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
         android:visibility="gone"
         tools:visibility="visible">
 
