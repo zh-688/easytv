@@ -853,7 +853,7 @@ private boolean runtimeSourceOnly;
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic, String content, String searchKeyword) {
         long launch = System.currentTimeMillis();
         SpiderDebug.log("video-flow", "launch request key=%s id=%s name=%s collect=%s cast=%s", key, id, name, collect, cast);
-        ImgUtil.preload(activity, pic);
+        ImgUtil.preloadArtwork(activity, pic);
         if (SettingSource.current().getBoolean("playback_artwork_wall", true) && !TextUtils.isEmpty(wallPic) && !TextUtils.equals(wallPic, pic)) ImgUtil.preload(activity, wallPic);
         if (dispatchToContentHandler(activity, key, id, name, pic, mark, cast)) {
             SpiderDebug.log("video-flow", "dispatched to content handler key=%s", key);
@@ -1073,7 +1073,7 @@ private boolean runtimeSourceOnly;
         Vod vod = resolved.getVod();
         Episode episode = resolved.getEpisode();
         String pic = result.hasArtwork() ? result.getArtwork() : vod.getPic();
-        if (!TextUtils.isEmpty(pic)) ImgUtil.preload(activity, pic);
+        if (!TextUtils.isEmpty(pic)) ImgUtil.preloadArtwork(activity, pic);
         String cacheKey = resolved.getSiteKey() + AppDatabase.SYMBOL + resolved.getVodId() + AppDatabase.SYMBOL + System.nanoTime();
         IMMERSIVE_AUDIO_LAUNCHES.put(cacheKey, resolved);
         Intent intent = new Intent(activity, VideoActivityTv.class);

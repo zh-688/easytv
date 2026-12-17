@@ -1,5 +1,6 @@
 package com.github.catvod.utils;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.preference.PreferenceManager;
@@ -8,8 +9,17 @@ import com.github.catvod.Init;
 
 public class Prefers {
 
+    private static volatile Context cachedContext;
+    private static volatile SharedPreferences cached;
+
     public static SharedPreferences getPrefers() {
-        return PreferenceManager.getDefaultSharedPreferences(Init.context());
+        Context context = Init.context();
+        SharedPreferences local = cached;
+        if (local != null && cachedContext == context) return local;
+        SharedPreferences created = PreferenceManager.getDefaultSharedPreferences(context);
+        cachedContext = context;
+        cached = created;
+        return created;
     }
 
     public static String getString(String key) {

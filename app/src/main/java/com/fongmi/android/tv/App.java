@@ -60,7 +60,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
     private final Gson gson;
     private final long time;
 
-    private final Runnable backgroundServicesStarter = this::startBackgroundServicesNow;
+    private final Runnable backgroundServicesStarter = () -> Task.execute(this::startBackgroundServicesNow);
+    private volatile boolean backgroundServicesWanted;
 
     private volatile Activity activity;
     private volatile int foregroundActivities;
@@ -388,6 +389,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     }
 
     private void startBackgroundServicesNow() {
+        if (!backgroundServicesWanted) return;
         SpiderDebug.log("startup", "background services start cost=%sms", System.currentTimeMillis() - time);
         Server.get().start();
         startMultiThreadProxy();
@@ -414,12 +416,14 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     public static void resumeBackgroundServices() {
         if (com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) return;
+        get().backgroundServicesWanted = true;
         removeCallbacks(get().backgroundServicesStarter);
         DanmakuSearchListFocusFixer.start();
         post(get().backgroundServicesStarter, 1200);
     }
 
     public static void stopBackgroundServices() {
+        get().backgroundServicesWanted = false;
         removeCallbacks(get().backgroundServicesStarter);
         DanmakuSearchListFocusFixer.stop();
         MultiThreadProxy.stop();

@@ -29,7 +29,7 @@ import com.github.catvod.utils.Json;
 import com.google.common.net.HttpHeaders;
 
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -37,7 +37,20 @@ import jahirfiquitiva.libs.textdrawable.TextDrawable;
 
 public class ImgUtil {
 
-    private static final Set<String> failed = Collections.synchronizedSet(new HashSet<>());
+    /** 失败封面只记最近一批：长会话刷很多站时无上限集合会一直涨内存。 */
+    private static final int FAILED_CAP = 512;
+    private static final Set<String> failed = Collections.synchronizedSet(new LinkedHashSet<>());
+
+    private static void markFailed(String url) {
+        synchronized (failed) {
+            failed.add(url);
+            while (failed.size() > FAILED_CAP) {
+                java.util.Iterator<String> it = failed.iterator();
+                it.next();
+                it.remove();
+            }
+        }
+    }
 
     public static void logo(ImageView view) {
         logo(view, ConfigHooks.configLogo());
@@ -45,7 +58,7 @@ public class ImgUtil {
 
     public static void logo(ImageView view, String logo) {
         try {
-            Glide.with(view).load(UrlUtil.convert(logo)).circleCrop().override(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL).error(R.drawable.ic_logo).into(view);
+            Glide.with(view).load(UrlUtil.convert(logo)).circleCrop().override(ResUtil.dp2px(96), ResUtil.dp2px(96)).error(R.drawable.ic_logo).into(view);
         } catch (Throwable e) {
             e.printStackTrace();
         }
@@ -70,6 +83,17 @@ public class ImgUtil {
     public static void load(Context context, String url, int width, int height, CustomTarget<Drawable> target) {
         try {
             Glide.with(context).load(getUrl(url)).override(width, height).error(R.drawable.artwork).into(target);
+        } catch (Throwable e) {
+            e.printStackTrace();
+        }
+    }
+
+    /** 封面预加载按播放页实际显示尺寸解码，不按整屏解码抢起播的 CPU/内存。 */
+    public static void preloadArtwork(Context context, String url) {
+        if (TextUtils.isEmpty(url)) return;
+        try {
+            int size = ResUtil.dp2px(320);
+            Glide.with(context).load(getUrl(url)).override(size, size).preload();
         } catch (Throwable e) {
             e.printStackTrace();
         }
@@ -186,7 +210,7 @@ public class ImgUtil {
         return new RequestListener<>() {
             @Override
             public boolean onLoadFailed(@Nullable GlideException e, Object model, @NonNull Target<Drawable> target, boolean isFirstResource) {
-                failed.add(url);
+                markFailed(url);
                 TmdbProxy.RouteSelector.failure(TmdbProxy.RouteSelector.Kind.IMAGE, TmdbProxy.routeForImageUrl(url));
                 String autoFallback = TmdbProxy.nextAutoImageUrl(url);
                 if (!TextUtils.isEmpty(autoFallback) && !failed.contains(autoFallback)) load(text, autoFallback, view, vod, width, height);
@@ -207,7 +231,7 @@ public class ImgUtil {
         return new RequestListener<>() {
             @Override
             public boolean onLoadFailed(@Nullable GlideException e, Object model, @NonNull Target<Drawable> target, boolean isFirstResource) {
-                failed.add(url);
+                markFailed(url);
                 TmdbProxy.RouteSelector.failure(TmdbProxy.RouteSelector.Kind.IMAGE, TmdbProxy.routeForImageUrl(url));
                 String autoFallback = TmdbProxy.nextAutoImageUrl(url);
                 if (!TextUtils.isEmpty(autoFallback) && !failed.contains(autoFallback)) {

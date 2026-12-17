@@ -21,10 +21,20 @@ public final class FollowingScheduler {
     public static final String ONE_SHOT_PREFIX = ONE_SHOT_WORK + ".";
     public static final String TAG = "webhtv.following";
 
+    private static volatile long lastEnsureAt;
+    private static volatile boolean lastEnsureEnabled;
+    private static volatile long lastDueAt;
+
     private FollowingScheduler() {
     }
 
     public static void ensurePeriodic(Context context) {
+        boolean enabled = FollowingSettings.isEnabled();
+        long now = System.currentTimeMillis();
+        // 首页 onResume 会反复调用：同状态 1 小时内只入队一次，开关变化立即生效。
+        if (now - lastEnsureAt < TimeUnit.HOURS.toMillis(1) && lastEnsureEnabled == enabled && lastEnsureAt != 0) return;
+        lastEnsureAt = now;
+        lastEnsureEnabled = enabled;
         FollowingWorkManager.withManager(context, manager -> {
             if (!FollowingSettings.isEnabled()) {
                 cancelAll(manager);
@@ -41,6 +51,13 @@ public final class FollowingScheduler {
     }
 
     public static void enqueueDueNow(Context context) {
+        enqueueDueNow(context, false);
+    }
+
+    public static void enqueueDueNow(Context context, boolean force) {
+        long now = System.currentTimeMillis();
+        if (!force && now - lastDueAt < TimeUnit.MINUTES.toMillis(5) && lastDueAt != 0) return;
+        lastDueAt = now;
         FollowingWorkManager.withManager(context, manager -> {
             if (!FollowingSettings.isEnabled()) return;
             OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(FollowingUpdateWorker.class)

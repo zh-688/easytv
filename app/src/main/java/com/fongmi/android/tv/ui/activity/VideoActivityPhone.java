@@ -834,7 +834,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic, String content, String searchKeyword) {
-        ImgUtil.preload(activity, pic);
+        ImgUtil.preloadArtwork(activity, pic);
         if (SettingSource.current().getBoolean("playback_artwork_wall", true) && !TextUtils.isEmpty(wallPic) && !TextUtils.equals(wallPic, pic)) ImgUtil.preload(activity, wallPic);
         if (dispatchToContentHandler(activity, key, id, name, pic, mark)) return;
         startSkippingDispatch(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content, searchKeyword);
@@ -986,7 +986,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         Vod vod = resolved.getVod();
         Episode episode = resolved.getEpisode();
         String pic = result.hasArtwork() ? result.getArtwork() : vod.getPic();
-        if (!TextUtils.isEmpty(pic)) ImgUtil.preload(activity, pic);
+        if (!TextUtils.isEmpty(pic)) ImgUtil.preloadArtwork(activity, pic);
         String cacheKey = resolved.getSiteKey() + AppDatabase.SYMBOL + resolved.getVodId() + AppDatabase.SYMBOL + System.nanoTime();
         IMMERSIVE_AUDIO_LAUNCHES.put(cacheKey, resolved);
         Intent intent = new Intent(activity, VideoActivityPhone.class);
@@ -6017,7 +6017,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             return;
         }
         mBinding.audioCover.setImageResource(R.drawable.artwork);
-        ImgUtil.load(this, requestUrl, new CustomTarget<>() {
+        int artworkSize = ResUtil.dp2px(320);
+        ImgUtil.load(this, requestUrl, artworkSize, artworkSize, new CustomTarget<>() {
             @Override
             public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
                 if (isFinishing() || isDestroyed()) return;

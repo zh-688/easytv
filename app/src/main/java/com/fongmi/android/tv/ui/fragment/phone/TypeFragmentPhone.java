@@ -134,12 +134,23 @@ public class TypeFragmentPhone extends BaseFragment implements CustomScrollerPho
     private void setRecyclerView() {
         mBinding.recycler.setTranslationY(-ResUtil.dp2px(getY()));
         mBinding.recycler.setHasFixedSize(true);
+        mBinding.recycler.setItemAnimator(null);
+        mBinding.recycler.setItemViewCacheSize(12);
         setStyle(getStyle());
     }
 
     private void setStyle(Style style) {
         mBinding.recycler.setAdapter(mAdapter = new VodAdapter(this, style, Product.getSpec(requireActivity(), style)));
-        mBinding.recycler.setLayoutManager(style.isList() ? new LinearLayoutManager(requireActivity()) : new GridLayoutManager(getContext(), Product.getColumn(requireActivity(), style)));
+        if (style.isList()) {
+            LinearLayoutManager manager = new LinearLayoutManager(requireActivity());
+            manager.setInitialPrefetchItemCount(4);
+            mBinding.recycler.setLayoutManager(manager);
+        } else {
+            int column = Product.getColumn(requireActivity(), style);
+            GridLayoutManager manager = new GridLayoutManager(getContext(), column);
+            manager.setInitialPrefetchItemCount(column * 2);
+            mBinding.recycler.setLayoutManager(manager);
+        }
     }
 
     private void setViewModel() {

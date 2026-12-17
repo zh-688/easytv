@@ -113,8 +113,12 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         mBinding.navigation.setOnItemSelectedListener(this);
         setNavigation();
         PermissionUtil.requestFile(this, allGranted -> PermissionUtil.requestNotify(this));
-        FollowingScheduler.ensurePeriodic(this);
-        FollowingScheduler.enqueueDueNow(this);
+        // 追更调度延后到首帧之后：WorkManager 初始化不抢冷启动主线程。
+        mBinding.getRoot().postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            FollowingScheduler.ensurePeriodic(this);
+            FollowingScheduler.enqueueDueNow(this);
+        }, 2500);
         initFragment(savedInstanceState);
         if (savedInstanceState == null && getIntent().hasExtra(EXTRA_NAV_POSITION)) checkAction(getIntent());
         initConfig();

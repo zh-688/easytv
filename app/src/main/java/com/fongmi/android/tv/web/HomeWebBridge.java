@@ -336,7 +336,7 @@ public class HomeWebBridge {
         String pic = Json.safeString(payload, "pic");
         String wall = wallPic(payload);
         App.post(() -> {
-            ImgUtil.preload(activity, pic);
+            ImgUtil.preloadArtwork(activity, pic);
             if (!TextUtils.isEmpty(wall) && !TextUtils.equals(wall, pic)) ImgUtil.preload(activity, wall);
         });
         return "{}";

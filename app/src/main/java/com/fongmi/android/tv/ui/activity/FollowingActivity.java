@@ -480,7 +480,7 @@ public class FollowingActivity extends AppCompatActivity implements FollowingAda
             try {
                 FollowingStore.saveNew(next, source);
                 App.post(() -> {
-                    FollowingScheduler.enqueueDueNow(this);
+                    FollowingScheduler.enqueueDueNow(this, true);
                     Notify.show(R.string.following_added);
                     load();
                 });
