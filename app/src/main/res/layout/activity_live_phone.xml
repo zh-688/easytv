@@ -231,6 +231,6 @@
         app:itemBackground="@drawable/selector_nav_item_bg"
         app:itemIconTint="@color/selector_nav"
         app:itemTextColor="@color/selector_nav"
-        app:labelVisibilityMode="labeled"
+        app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_nav" />
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.view.Menu;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.core.view.ViewCompat;
 
@@ -129,14 +131,34 @@ public final class FloatingNav {
      * <p>这里用自己的监听器顶掉 Material 那个（同一 View 上后装的覆盖先装的），padding
      * 恒清零；inset 原样返回不消费，不影响其他 View。fitsSystemWindows=false 挡不住
      * Material 自带监听器，所以必须在代码里覆盖。可重复调用（幂等）。
+     *
+     * <p>另外两道保险：内部 menuView 的 padding 一并清零（图标居中不被内部留白顶偏），
+     * layoutParams 高度强制回布局的 52dp——首页曾有别处（WebHomeChromeController）把
+     * safeBottom 撑进胶囊高度，只清 padding 救不回高度。装完监听器再
+     * requestApplyInsets，保证已分发过的 inset 也会按新监听器重走一遍。
      */
     public static void ignoreSystemBarInsets(BottomNavigationView navigation) {
         if (navigation == null) return;
         navigation.setPadding(0, 0, 0, 0);
+        View menuView = navigation.getChildCount() > 0 ? navigation.getChildAt(0) : null;
+        if (menuView != null) menuView.setPadding(0, 0, 0, 0);
+        ViewGroup.LayoutParams params = navigation.getLayoutParams();
+        int height = Math.round(52 * navigation.getResources().getDisplayMetrics().density);
+        if (params != null && params.height != height) {
+            params.height = height;
+            navigation.setLayoutParams(params);
+        }
         ViewCompat.setOnApplyWindowInsetsListener(navigation, (view, insets) -> {
             view.setPadding(0, 0, 0, 0);
+            if (menuView != null) menuView.setPadding(0, 0, 0, 0);
+            ViewGroup.LayoutParams lp = view.getLayoutParams();
+            if (lp != null && lp.height != height) {
+                lp.height = height;
+                view.setLayoutParams(lp);
+            }
             return insets;
         });
+        ViewCompat.requestApplyInsets(navigation);
     }
 
     private static boolean onSelected(Activity activity, int itemId, int currentId) {

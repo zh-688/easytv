@@ -180,11 +180,16 @@ final class WebHomeChromeController {
         binding.navigation.setVisibility(normal ? View.VISIBLE : View.GONE);
         WebHomeViewport current = buildViewport();
         int top = normal ? current.getSafeTop() : 0;
-        int bottom = normal ? current.getSafeBottom() : 0;
         binding.container.setPadding(0, top, 0, 0);
-        binding.navigation.setPadding(0, 0, 0, bottom);
+        // 悬浮胶囊不受小白条影响：高度恒为布局的 52dp、padding 恒清零，靠
+        // layout_marginBottom 悬在手势条上方。此前这里把 safeBottom（系统栏底部
+        // inset）加进胶囊 padding 并撑高 layoutParams，每次 root insets 分发都
+        // 重加一遍，FloatingNav.ignoreSystemBarInsets 清掉的 padding 和高度又被
+        // 顶回去——首页胶囊因此比最近观看/收藏高一截、图标不居中。safeBottom
+        // 仍照常进 viewport 上报给 WebHome，只是不再作用到胶囊本身。
+        binding.navigation.setPadding(0, 0, 0, 0);
         ViewGroup.LayoutParams params = binding.navigation.getLayoutParams();
-        int height = navigationBaseHeight + bottom;
+        int height = navigationBaseHeight;
         if (params.height != height) {
             params.height = height;
             binding.navigation.setLayoutParams(params);
