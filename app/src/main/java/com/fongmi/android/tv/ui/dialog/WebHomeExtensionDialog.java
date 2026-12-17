@@ -10,15 +10,19 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
@@ -38,7 +42,6 @@ import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.DialogWebHomeExtensionBinding;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
-import com.fongmi.android.tv.ui.custom.SettingClipboardOverlay;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -75,7 +78,7 @@ public class WebHomeExtensionDialog extends BaseAlertDialog {
     private WebHomeExtensionSourceStore.Entry pendingFileEdit;
     private SourceEditor pendingFileEditor;
     private final List<SourceEditor> editors = new ArrayList<>();
-    private SettingClipboardOverlay clipboardOverlay;
+    private OnBackInvokedCallback backCallback;
     private String pendingScrollSourceId;
 
     public static void show(Fragment fragment, Runnable callback) {
@@ -127,13 +130,42 @@ public class WebHomeExtensionDialog extends BaseAlertDialog {
         binding.contentScroll.setLayoutParams(scrollParams);
         binding.contentScroll.setMaxHeight(land ? 0 : (int) (screenHeight * 0.54f));
         binding.enabled.requestFocus();
-        if (clipboardOverlay == null) clipboardOverlay = SettingClipboardOverlay.attach(this, binding.getRoot());
+        getDialog().setOnKeyListener((dialog, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_BACK || event.getAction() != KeyEvent.ACTION_UP) return false;
+            handleBack();
+            return true;
+        });
+        registerBackGesture(window);
+    }
+
+    /** 返回/侧滑与点「取消」同一语义：编辑态先退回列表，列表态关闭。 */
+    private void handleBack() {
+        if (editMode) showList();
+        else dismiss();
+    }
+
+    /**
+     * 侧滑返回：manifest 开了 enableOnBackInvokedCallback，手势返回走 OnBackInvokedDispatcher
+     * 而不再发 KEYCODE_BACK；本弹窗 setCancelable(false)，Dialog 自带回调只会吞掉手势。
+     * 故在窗口 dispatcher 上以 OVERLAY 优先级注册自己的回调，复刻取消按钮语义。
+     */
+    private void registerBackGesture(Window window) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backCallback != null) return;
+        backCallback = this::handleBack;
+        window.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, backCallback);
+    }
+
+    private void unregisterBackGesture() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null
+                && getDialog() != null && getDialog().getWindow() != null) {
+            getDialog().getWindow().getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        }
+        backCallback = null;
     }
 
     @Override
     public void onDestroyView() {
-        if (clipboardOverlay != null) clipboardOverlay.detach();
-        clipboardOverlay = null;
+        unregisterBackGesture();
         binding = null;
         editors.clear();
         editingSource = null;

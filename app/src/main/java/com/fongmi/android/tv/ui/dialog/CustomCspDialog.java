@@ -11,6 +11,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
@@ -25,6 +26,8 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
@@ -56,7 +59,6 @@ import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.custom.CustomNestedScrollView;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.ui.custom.SafeScrollEditText;
-import com.fongmi.android.tv.ui.custom.SettingClipboardOverlay;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -120,7 +122,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     private boolean recognizing;
     private long lastAddTime;
     private String cachedJsonText;
-    private SettingClipboardOverlay clipboardOverlay;
+    private OnBackInvokedCallback backCallback;
 
     public static void show(Fragment fragment, Runnable callback) {
         if (fragment == null || !fragment.isAdded() || fragment.isStateSaved() || fragment.getActivity() == null || fragment.getChildFragmentManager().isStateSaved()) return;
@@ -158,14 +160,38 @@ public class CustomCspDialog extends BaseAlertDialog {
         window.getDecorView().setPadding(0, 0, 0, 0);
         applyPageSizing(window, binding.root, binding.contentScroll);
         binding.enabled.requestFocus();
-        if (clipboardOverlay == null) clipboardOverlay = SettingClipboardOverlay.attach(this, binding.getRoot());
         getDialog().setOnKeyListener((dialog, keyCode, event) -> {
             if (keyCode != KeyEvent.KEYCODE_BACK || event.getAction() != KeyEvent.ACTION_UP) return false;
-            if (editMode) showList();
-            else if (sortMode) setSortMode(false);
-            else closeAndSave(false);
+            handleBack();
             return true;
         });
+        registerBackGesture(window);
+    }
+
+    /** 返回/侧滑与点「取消」同一语义：编辑/排序态先退回列表，列表态关闭。 */
+    private void handleBack() {
+        if (editMode) showList();
+        else if (sortMode) setSortMode(false);
+        else closeAndSave(false);
+    }
+
+    /**
+     * 侧滑返回：manifest 开了 enableOnBackInvokedCallback，手势返回走 OnBackInvokedDispatcher
+     * 而不再发 KEYCODE_BACK；本弹窗 setCancelable(false)，Dialog 自带回调只会吞掉手势。
+     * 故在窗口 dispatcher 上以 OVERLAY 优先级注册自己的回调，复刻取消按钮语义。
+     */
+    private void registerBackGesture(Window window) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backCallback != null) return;
+        backCallback = this::handleBack;
+        window.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, backCallback);
+    }
+
+    private void unregisterBackGesture() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null
+                && getDialog() != null && getDialog().getWindow() != null) {
+            getDialog().getWindow().getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        }
+        backCallback = null;
     }
 
     /**
@@ -288,8 +314,7 @@ public class CustomCspDialog extends BaseAlertDialog {
 
     @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
-        if (clipboardOverlay != null) clipboardOverlay.detach();
-        clipboardOverlay = null;
+        unregisterBackGesture();
         save(false);
         super.onDismiss(dialog);
     }
@@ -1087,7 +1112,6 @@ public class CustomCspDialog extends BaseAlertDialog {
         for (String path : paths) {
             String url = CustomCspSetting.copyFile(Path.local(path), item.getId());
             urls.add(url);
-            SettingClipboardOverlay.record(url);
         }
         if (!urls.isEmpty() && pendingFileTarget != null) {
             setText(pendingFileTarget, urls.get(0));

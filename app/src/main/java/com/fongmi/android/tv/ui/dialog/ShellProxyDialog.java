@@ -36,7 +36,6 @@ import com.fongmi.android.tv.setting.ProxySetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
-import com.fongmi.android.tv.ui.custom.SettingClipboardOverlay;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
@@ -74,7 +73,6 @@ public class ShellProxyDialog extends BaseAlertDialog {
     private boolean beforeRecognizeTextMode = true;
     private boolean saved;
     private boolean testing;
-    private SettingClipboardOverlay clipboardOverlay;
     private Dialog ruleEditorDialog;
 
     public static void show(Fragment fragment) {
@@ -132,7 +130,6 @@ public class ShellProxyDialog extends BaseAlertDialog {
         binding.contentScroll.setLayoutParams(scrollParams);
         binding.contentScroll.setMaxHeight(land ? 0 : (int) (screenHeight * 0.52f));
         binding.proxyEnabled.requestFocus();
-        if (clipboardOverlay == null) clipboardOverlay = SettingClipboardOverlay.attach(this, binding.getRoot());
     }
 
     @Override
@@ -226,8 +223,6 @@ public class ShellProxyDialog extends BaseAlertDialog {
     public void onDismiss(@NonNull DialogInterface dialog) {
         if (ruleEditorDialog != null) ruleEditorDialog.dismiss();
         ruleEditorDialog = null;
-        if (clipboardOverlay != null) clipboardOverlay.detach();
-        clipboardOverlay = null;
         save(false);
         super.onDismiss(dialog);
     }
