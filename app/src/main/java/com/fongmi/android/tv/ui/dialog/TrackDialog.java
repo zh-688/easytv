@@ -130,15 +130,22 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     @Override
     protected void setBehavior(BottomSheetDialog dialog) {
-        super.setBehavior(dialog);
+        // 先定宽度/边距再展开：展开后改边距会触发重新布局，偏移按旧尺寸算，
+        // 偶发面板先窜到顶部再落回底部。
         // Phone only: same width as the subtitle search bar and source
         // picker (BottomPanelWidth). The sheet previously relied on the
         // Material default cap in landscape and ran edge to edge in
         // portrait; now the cap is explicit and portrait keeps the same
         // 16dp side margins as the other panels.
-        if (DeviceModePolicy.current().isTv() || getContext() == null) return;
+        if (DeviceModePolicy.current().isTv() || getContext() == null) {
+            super.setBehavior(dialog);
+            return;
+        }
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (sheet == null) return;
+        if (sheet == null) {
+            super.setBehavior(dialog);
+            return;
+        }
         BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
         behavior.setMaxWidth(BottomPanelWidth.maxWidthPx(getContext()));
         if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
@@ -150,6 +157,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
             }
             sheet.setLayoutParams(lp);
         }
+        super.setBehavior(dialog);
     }
 
     @Override
@@ -158,7 +166,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.recycler.setHasFixedSize(true);
         this.recycler.setAdapter(adapter);
         this.recycler.addItemDecoration(new SpaceItemDecoration(1, 16));
-        refreshTrackList();
+        refreshTrackList(false);
     }
 
     @Override
@@ -170,7 +178,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.subtitle.setOnClickListener(this::onSubtitle);
     }
 
-    private void refreshTrackList() {
+    private void refreshTrackList(boolean reExpand) {
         adapter.replaceAll(getTrack());
         this.title.setText(getTitle());
         this.secondary.setText(secondarySubtitle ? R.string.play_track_primary_subtitle : R.string.play_track_secondary_subtitle);
@@ -182,9 +190,10 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         this.choose.setVisibility(hasChoose() ? View.VISIBLE : View.GONE);
         this.search.setVisibility(hasSearch() ? View.VISIBLE : View.GONE);
         this.subtitle.setVisibility(hasText() ? View.VISIBLE : View.GONE);
-        // 内容高度变化（主/第二字幕切换）后 sheet 展开偏移仍按旧高度算，
-        // 底边会被推出屏幕只露顶部；下一帧按新高度重新展开定位。
-        if (root != null) root.post(this::expandSheet);
+        // 仅主/第二字幕切换（已显示、高度变化）才重新展开定位；首次打开由
+        // onShow 的 setBehavior 展开，这里再 post 一次 expandSheet 会与首次
+        // 布局竞态：sheet 高度未测准时按顶部偏移定位，偶发先弹到顶部再下来。
+        if (reExpand && root != null) root.post(this::expandSheet);
     }
 
     private void expandSheet() {
@@ -204,7 +213,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     private void onSecondary(View view) {
         secondarySubtitle = !secondarySubtitle;
-        refreshTrackList();
+        refreshTrackList(true);
     }
 
     @Override

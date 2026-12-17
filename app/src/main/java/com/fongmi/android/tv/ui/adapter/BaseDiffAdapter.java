@@ -38,9 +38,8 @@ public abstract class BaseDiffAdapter<T extends Diffable<T>, VH extends Recycler
 
     private OnCountChanged onCountChanged;
 
-    /** 手机端卡片列表的入场错落 + 按压缩放，默认关，子类构造里 opt-in（TV 焦点列表不开）。 */
+    /** 手机端卡片按压缩放，默认关，子类构造里 opt-in（TV 焦点列表不开）。入场动画已去掉：点进最近观看会卡一下才出。 */
     private boolean itemMotion;
-    private int lastAnimatedPosition = -1;
 
     public BaseDiffAdapter() {
         this.differ = new AsyncListDiffer<>(this, new BaseItemCallback<T>());
@@ -53,15 +52,6 @@ public abstract class BaseDiffAdapter<T extends Diffable<T>, VH extends Recycler
     /** 注册列表数量变化回调；传 {@code null} 取消注册。 */
     public void setOnCountChanged(OnCountChanged listener) {
         this.onCountChanged = listener;
-    }
-
-    /** 换分类/刷新（首项变了）重播入场；分页追加（首项不变）不重播已看过的。 */
-    private void resetEntranceIfReplaced(List<T> items) {
-        if (!itemMotion) return;
-        List<T> old = getItems();
-        boolean replaced = old.isEmpty() || items == null || items.isEmpty()
-                || !old.get(0).isSameItem(items.get(0));
-        if (replaced) lastAnimatedPosition = -1;
     }
 
     private void afterUpdate(Runnable runnable) {
@@ -92,14 +82,12 @@ public abstract class BaseDiffAdapter<T extends Diffable<T>, VH extends Recycler
     }
 
     public void setItems(List<T> items, Runnable runnable) {
-        resetEntranceIfReplaced(items);
         differ.submitList(Objects.requireNonNullElseGet(items, ArrayList::new), () -> afterUpdate(runnable));
     }
 
     public void setItems(List<T> items, Callback callback) {
         List<T> oldItems = getItems();
         List<T> newItems = Objects.requireNonNullElseGet(items, ArrayList::new);
-        resetEntranceIfReplaced(newItems);
         boolean hasChange = !listsAreSame(oldItems, newItems);
         if (!hasChange) {
             callback.onUpdateFinished(false);
@@ -183,44 +171,12 @@ public abstract class BaseDiffAdapter<T extends Diffable<T>, VH extends Recycler
         if (!itemMotion) return;
         View view = holder.itemView;
         installPressFeedback(view);
-        int position = holder.getBindingAdapterPosition();
-        if (position == RecyclerView.NO_POSITION || position <= lastAnimatedPosition || position >= 24) {
-            // 复用回来的 holder 可能带着上一轮动画的中间态，强制复原
-            view.animate().cancel();
-            view.setAlpha(1f);
-            view.setTranslationY(0f);
-            view.setScaleX(1f);
-            view.setScaleY(1f);
-            return;
-        }
-        lastAnimatedPosition = position;
-        float density = view.getResources().getDisplayMetrics().density;
-        long delay = (position % 12) * 24L;
-        // 入场动画延迟到下一帧再起：attach 时机正撞页面转场/ProgressLayout 淡入，
-        // 直接 setAlpha(0)+animate 在真机上出现过动画不跑、卡在透明（最近观看只剩一项）。
-        // post 后确认仍 attach 才隐藏，并挂兜底复原，任何路径都不会留透明卡片。
-        view.post(() -> {
-            if (!view.isAttachedToWindow()) return;
-            view.animate().cancel();
-            view.setAlpha(0f);
-            view.setTranslationY(14f * density);
-            view.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(delay)
-                    .setDuration(260)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .withEndAction(() -> {
-                        view.setAlpha(1f);
-                        view.setTranslationY(0f);
-                    })
-                    .start();
-            view.postDelayed(() -> {
-                if (view.getAlpha() < 1f) {
-                    view.animate().cancel();
-                    view.setAlpha(1f);
-                    view.setTranslationY(0f);
-                }
-            }, delay + 400);
-        });
+        // 复用回来的 holder 可能带着按压动画的中间态，强制复原
+        view.animate().cancel();
+        view.setAlpha(1f);
+        view.setTranslationY(0f);
+        view.setScaleX(1f);
+        view.setScaleY(1f);
     }
 
     @Override

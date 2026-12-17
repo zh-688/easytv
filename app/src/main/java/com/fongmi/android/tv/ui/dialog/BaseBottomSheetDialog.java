@@ -115,7 +115,7 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
             if (window != null) window.setBackgroundDrawableResource(android.R.color.transparent);
         }
         BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
-        behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
         behavior.setSkipCollapsed(true);
+        behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
     }
 }
