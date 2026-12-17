@@ -61,7 +61,10 @@ public class BufferDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
-        this.slider.setValue(value = PlayerSetting.getBuffer());
+        // level=0 是新增的 8~16 秒档，滑杆范围仍是 1~15：钳到范围内再 setValue，
+        // 否则 Material Slider 对超界值抛 IllegalArgumentException。value 保留原值供取消恢复。
+        value = PlayerSetting.getBuffer();
+        this.slider.setValue(Math.max(this.slider.getValueFrom(), Math.min(this.slider.getValueTo(), value)));
     }
 
     private void onPositive(DialogInterface dialog, int which) {

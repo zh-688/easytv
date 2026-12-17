@@ -14,14 +14,9 @@ public class DialogRoundedCornerSourceTest {
     public void outerDialogsUseTheUnifiedTwentyTwoDpRadius() throws Exception {
         String[] drawables = {
                 "src/main/res/drawable/shape_shell_proxy_dialog.xml",
-                "src/main/res/drawable/shape_display_dialog_panel.xml",
                 "src/main/res/drawable/shape_one_key_sync_dialog.xml",
                 "src/main/res/drawable/shape_config_history_dialog.xml",
-                "src/main/res/drawable/shape_episode_dialog_panel.xml",
                 "src/main/res/drawable/shape_site_dialog.xml",
-                "src/main/res/drawable/shape_dialog_glass_toolbar.xml",
-                "src/main/res/drawable/shape_audio_playlist_panel.xml",
-                "src/main/res/drawable/shape_disc_menu_panel.xml",
                 "src/main/res/drawable/shape_exit_confirm_dialog.xml",
                 "src/main/res/drawable/selector_control_sheet_button.xml",
                 "src/main/res/drawable/selector_player_child_sheet_button.xml",
@@ -34,6 +29,27 @@ public class DialogRoundedCornerSourceTest {
             String source = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
             assertTrue(drawable + " should use the unified 22dp corner radius",
                     source.contains("<corners android:radius=\"22dp\" />"));
+        }
+    }
+
+    @Test
+    public void playerPanelsUseTheUnifiedTwentyEightDpRadius() throws Exception {
+        // 播放器内面板与 shape_dialog_glass_panel 统一为 28dp（底部抽屉仅顶部两角）。
+        String[] drawables = {
+                "src/main/res/drawable/shape_display_dialog_panel.xml",
+                "src/main/res/drawable/shape_episode_dialog_panel.xml",
+                "src/main/res/drawable/shape_dialog_glass_toolbar.xml",
+                "src/main/res/drawable/shape_audio_playlist_panel.xml",
+                "src/main/res/drawable/shape_disc_menu_panel.xml",
+                "src/main/res/drawable/shape_quick_search_dialog.xml",
+                "src/main/res/drawable/shape_danmaku_sheet_panel.xml"
+        };
+        for (String drawable : drawables) {
+            String source = Files.readString(Path.of(drawable), StandardCharsets.UTF_8);
+            assertTrue(drawable + " should use the unified 28dp corner radius",
+                    source.contains("<corners android:radius=\"28dp\" />"));
+            assertTrue(drawable + " should use the unified player panel fill",
+                    source.contains("#E62B2B30"));
         }
     }
 

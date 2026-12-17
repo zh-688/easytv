@@ -74,7 +74,9 @@ public final class CodecCapabilityDialog {
 
         MaterialTextView note = new MaterialTextView(activity);
         note.setText("芯片 " + chipText());
-        note.setTextColor(Color.parseColor("#5F6368"));
+        // 模式感知取色（LightDialog 双色板）：浅色薰衣草卡配深梅次要字，深色深梅配淡紫次要字。
+        // 分组标题/条目是 applyDarkContent 之后动态添加的，不能指望它事后转色，必须在这里直接取对。
+        note.setTextColor(LightDialog.textSecondary(activity));
         note.setTextSize(12);
         note.setLineSpacing(0, 1.12f);
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -86,8 +88,8 @@ public final class CodecCapabilityDialog {
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setHint(R.string.codec_capability_search);
         search.setTextSize(14);
-        search.setTextColor(Color.parseColor("#202124"));
-        search.setHintTextColor(Color.parseColor("#7A7F85"));
+        search.setTextColor(LightDialog.text(activity));
+        search.setHintTextColor(LightDialog.textSecondary(activity));
         search.setPadding(ResUtil.dp2px(12), 0, ResUtil.dp2px(12), 0);
         search.setBackground(searchBackground());
         search.addTextChangedListener(new TextWatcher() {
@@ -196,17 +198,17 @@ public final class CodecCapabilityDialog {
 
     private GradientDrawable searchBackground() {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(Color.parseColor("#F8F9FA"));
+        drawable.setColor(LightDialog.row(activity));
         drawable.setCornerRadius(ResUtil.dp2px(6));
-        drawable.setStroke(ResUtil.dp2px(1), Color.parseColor("#DADCE0"));
+        drawable.setStroke(ResUtil.dp2px(1), LightDialog.outline(activity));
         return drawable;
     }
 
     private GradientDrawable reportBackground() {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(Color.parseColor("#F8F9FA"));
+        drawable.setColor(LightDialog.row(activity));
         drawable.setCornerRadius(ResUtil.dp2px(6));
-        drawable.setStroke(ResUtil.dp2px(1), Color.parseColor("#E0E3E7"));
+        drawable.setStroke(ResUtil.dp2px(1), LightDialog.outline(activity));
         return drawable;
     }
 
@@ -268,7 +270,7 @@ public final class CodecCapabilityDialog {
     private void addHeader(String text) {
         MaterialTextView header = new MaterialTextView(activity);
         header.setText(text);
-        header.setTextColor(Color.parseColor("#5F6368"));
+        header.setTextColor(LightDialog.textSecondary(activity));
         header.setTextSize(13);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setSingleLine(true);
@@ -323,9 +325,12 @@ public final class CodecCapabilityDialog {
     }
 
     private void styleItem(MaterialButton item, boolean selected, boolean related, boolean risk, boolean focused) {
-        int textColor = risk ? Color.parseColor("#A50E0E") : selected ? Color.parseColor("#174EA6") : related ? Color.parseColor("#137333") : Color.parseColor("#202124");
-        int bgColor = risk ? Color.parseColor("#FCE8E6") : selected ? Color.parseColor("#D2E3FC") : related ? Color.parseColor("#E6F4EA") : focused ? Color.parseColor("#F8F9FA") : Color.WHITE;
-        int strokeColor = focused ? Color.parseColor("#202124") : risk ? Color.parseColor("#D93025") : selected ? Color.parseColor("#1A73E8") : related ? Color.parseColor("#34A853") : Color.parseColor("#DADCE0");
+        // 条目动态添加、且 MaterialButton 被 applyDarkContent 跳过：红/蓝/绿语义色保留，
+        // 但深色模式换成深底亮字版本，避免白卡压深梅壳、深字压深底。
+        boolean night = LightDialog.isNight(activity);
+        int textColor = risk ? Color.parseColor(night ? "#FFB4AB" : "#A50E0E") : selected ? Color.parseColor(night ? "#A8C7FA" : "#174EA6") : related ? Color.parseColor(night ? "#81C995" : "#137333") : LightDialog.text(activity);
+        int bgColor = risk ? Color.parseColor(night ? "#5C2B29" : "#FCE8E6") : selected ? (night ? LightDialog.rowSelected(activity) : Color.parseColor("#D2E3FC")) : related ? Color.parseColor(night ? "#1E4620" : "#E6F4EA") : focused ? LightDialog.rowSelected(activity) : LightDialog.row(activity);
+        int strokeColor = focused ? LightDialog.text(activity) : risk ? Color.parseColor(night ? "#FFB4AB" : "#D93025") : selected ? Color.parseColor(night ? "#A8C7FA" : "#1A73E8") : related ? Color.parseColor(night ? "#81C995" : "#34A853") : LightDialog.outline(activity);
         item.setTextColor(ColorStateList.valueOf(textColor));
         item.setBackgroundTintList(ColorStateList.valueOf(bgColor));
         item.setStrokeColor(ColorStateList.valueOf(strokeColor));

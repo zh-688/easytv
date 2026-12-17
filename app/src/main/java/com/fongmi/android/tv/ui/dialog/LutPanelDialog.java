@@ -41,7 +41,8 @@ import java.util.Set;
 public class LutPanelDialog extends BaseBottomSheetDialog {
 
     private static final long FAVORITE_DOUBLE_CLICK_MS = 450;
-    private static final int[] PANEL_COLORS = new int[]{0xE62F315E, 0xD6282955, 0xCC303463};
+    // 与 shape_dialog_glass_panel 统一的播放器深色面板：#E62B2B30 + 顶部 28dp + #33FFFFFF 描边。
+    private static final int PANEL_COLOR = 0xE62B2B30;
     private static final int BUTTON_COLOR = 0x1FFFFFFF;
     private static final int BUTTON_FOCUS_COLOR = 0x2EFFFFFF;
     private static final int BUTTON_SELECTED_COLOR = 0x3DFFFFFF;
@@ -333,9 +334,10 @@ public class LutPanelDialog extends BaseBottomSheetDialog {
     }
 
     private GradientDrawable panelBackground() {
-        GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, PANEL_COLORS);
-        drawable.setCornerRadii(new float[]{dp(22), dp(22), dp(22), dp(22), 0, 0, 0, 0});
-        drawable.setStroke(dp(1), 0x66FFFFFF);
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(PANEL_COLOR);
+        drawable.setCornerRadii(new float[]{dp(28), dp(28), dp(28), dp(28), 0, 0, 0, 0});
+        drawable.setStroke(dp(1), 0x33FFFFFF);
         return drawable;
     }
 

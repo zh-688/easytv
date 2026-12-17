@@ -58,14 +58,16 @@ import java.util.Map;
 
 public final class PanNetworkDiagnosticDialog extends DialogFragment implements PanNetworkDiagnosticRunner.Listener {
 
+    // 固定深色：本弹窗从播放器控制面板打开，与其它播放器内面板一致，不随深浅模式变。
+    // BLUE 只作主按钮底（配白字）；深底上的蓝字/指示色用 BLUE_DARK 的浅蓝值。
     private static final int BLUE = Color.rgb(26, 115, 232);
-    private static final int BLUE_DARK = Color.rgb(23, 78, 166);
-    private static final int TEXT = Color.rgb(32, 33, 36);
-    private static final int SECONDARY = Color.rgb(95, 99, 104);
-    private static final int BORDER = Color.rgb(218, 220, 224);
-    private static final int SURFACE = Color.rgb(248, 249, 250);
-    private static final int SUCCESS = Color.rgb(24, 128, 56);
-    private static final int WARNING = Color.rgb(180, 93, 0);
+    private static final int BLUE_DARK = Color.rgb(168, 199, 250);
+    private static final int TEXT = Color.WHITE;
+    private static final int SECONDARY = Color.rgb(184, 184, 190);
+    private static final int BORDER = Color.argb(51, 255, 255, 255);
+    private static final int SURFACE = Color.rgb(58, 58, 64);
+    private static final int SUCCESS = Color.rgb(129, 201, 149);
+    private static final int WARNING = Color.rgb(253, 214, 99);
     private static final long HIGH_TRAFFIC_CONFIRM_BYTES = 2L * 1024L * 1024L * 1024L;
     private PlayerManager player;
     private PanNetworkDiagnosticRunner runner;
@@ -116,7 +118,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         runner = new PanNetworkDiagnosticRunner();
         root = vertical(0);
         root.setPadding(dp(DeviceModePolicy.current().isTv() ? 24 : 18), dp(DeviceModePolicy.current().isTv() ? 20 : 16), dp(DeviceModePolicy.current().isTv() ? 24 : 18), dp(DeviceModePolicy.current().isTv() ? 18 : 14));
-        root.setBackground(round(Color.WHITE, 18, 0, Color.TRANSPARENT));
+        root.setBackground(round(Color.parseColor("#E62B2B30"), 28, 1, Color.parseColor("#33FFFFFF")));
         addHeader();
         contentScroll = new ScrollView(requireContext());
         contentScroll.setFillViewport(false);
@@ -339,13 +341,13 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         input.setText(value);
         input.setTextSize(16);
         input.setTextColor(TEXT);
-        input.setHintTextColor(Color.rgb(128, 134, 139));
+        input.setHintTextColor(Color.rgb(154, 154, 162));
         input.setGravity(Gravity.CENTER);
         input.setSingleLine(true);
         input.setSelectAllOnFocus(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
-        input.setBackground(round(Color.WHITE, 8, 1, BORDER));
+        input.setBackground(round(SURFACE, 8, 1, BORDER));
         input.setContentDescription(description);
         input.setFocusable(true);
         input.setFocusableInTouchMode(true);
@@ -362,7 +364,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         chip.setMinimumHeight(dp(DeviceModePolicy.current().isTv() ? 40 : 48));
         chip.setTextSize(DeviceModePolicy.current().isTv() ? 13 : 14);
         chip.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{Color.WHITE, BLUE_DARK}));
-        chip.setChipBackgroundColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{BLUE, Color.WHITE}));
+        chip.setChipBackgroundColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{BLUE, SURFACE}));
         chip.setChipStrokeColor(ColorStateList.valueOf(Color.rgb(138, 180, 248)));
         chip.setChipStrokeWidth(dp(1));
         chip.setContentDescription(value + "线程");
@@ -407,7 +409,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
     private void addSummaryCard() {
         LinearLayout card = vertical(DeviceModePolicy.current().isTv() ? 3 : 7);
         card.setPadding(dp(13), dp(DeviceModePolicy.current().isTv() ? 8 : 10), dp(13), dp(DeviceModePolicy.current().isTv() ? 8 : 10));
-        card.setBackground(round(Color.rgb(232, 240, 254), 12, 0, Color.TRANSPARENT));
+        card.setBackground(round(SURFACE, 12, 1, BORDER));
         if (endpoint == null) {
             card.addView(text("未识别到可诊断的 HTTP 播放地址", 15, WARNING, true));
             card.addView(text("请在网盘、HTTP直链或 M3U8 等资源正在播放时打开。", 13, SECONDARY, false));
@@ -478,8 +480,8 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         progress.setMax(1000);
         progress.setProgress(0);
         progress.setTrackThickness(dp(7));
-        progress.setIndicatorColor(BLUE);
-        progress.setTrackColor(Color.rgb(220, 227, 239));
+        progress.setIndicatorColor(Color.rgb(138, 180, 248));
+        progress.setTrackColor(BORDER);
         content.addView(progress, matchHeight(13, 0, 22));
         liveSpeed = text("0.00 Mbps", 30, BLUE_DARK, true);
         liveSpeed.setGravity(Gravity.CENTER);
@@ -552,8 +554,8 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         content.removeAllViews();
         LinearLayout card = vertical(8);
         card.setPadding(dp(16), dp(16), dp(16), dp(16));
-        card.setBackground(round(Color.rgb(253, 235, 236), 12, 1, Color.rgb(242, 184, 181)));
-        card.addView(text("诊断已停止", 18, Color.rgb(197, 34, 31), true));
+        card.setBackground(round(Color.rgb(58, 43, 43), 12, 1, Color.argb(153, 255, 180, 171)));
+        card.addView(text("诊断已停止", 18, Color.rgb(255, 180, 171), true));
         card.addView(text(message, 14, TEXT, false));
         content.addView(card, matchWrap(4, 0));
         MaterialButton retry = button("返回设置", true, v -> showConfig());
@@ -565,7 +567,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
     private void showResult(PanNetworkDiagnosticRunner.Report report) {
         content.removeAllViews();
         PanDiagnosticVerdict.Result verdict = report.verdict();
-        int color = verdict.cause() == PanDiagnosticVerdict.Cause.SUFFICIENT ? SUCCESS : verdict.cause() == PanDiagnosticVerdict.Cause.INCONCLUSIVE ? WARNING : Color.rgb(197, 34, 31);
+        int color = verdict.cause() == PanDiagnosticVerdict.Cause.SUFFICIENT ? SUCCESS : verdict.cause() == PanDiagnosticVerdict.Cause.INCONCLUSIVE ? WARNING : Color.rgb(255, 180, 171);
         LinearLayout verdictCard = vertical(4);
         verdictCard.setPadding(dp(13), dp(10), dp(13), dp(10));
         verdictCard.setBackground(round(withAlpha(color, 22), 12, 1, withAlpha(color, 75)));
@@ -601,7 +603,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         if (!report.proxies().isEmpty()) {
             TextView recommendation = text(threadRecommendation(report), 13, BLUE_DARK, true);
             recommendation.setPadding(dp(11), dp(8), dp(11), dp(8));
-            recommendation.setBackground(round(Color.rgb(232, 240, 254), 10, 0, Color.TRANSPARENT));
+            recommendation.setBackground(round(SURFACE, 10, 1, BORDER));
             content.addView(recommendation, matchWrap(7, 0));
         }
 
@@ -643,7 +645,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         LinearLayout top = horizontal(Gravity.CENTER_VERTICAL);
         top.addView(text(name, 13, TEXT, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         String value = speed <= 0 ? "观察项" : PanNetworkDiagnosticRunner.formatMbps(speed);
-        int color = speed <= 0 ? SECONDARY : speed >= required * 1.25d ? SUCCESS : speed >= required ? WARNING : Color.rgb(197, 34, 31);
+        int color = speed <= 0 ? SECONDARY : speed >= required * 1.25d ? SUCCESS : speed >= required ? WARNING : Color.rgb(255, 180, 171);
         top.addView(text(value, 13, color, true));
         card.addView(top);
         card.addView(text(detail, 11, SECONDARY, false));
@@ -911,14 +913,14 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         button.setTextColor(ColorStateList.valueOf(primary ? Color.WHITE : BLUE_DARK));
-        button.setBackgroundTintList(ColorStateList.valueOf(primary ? BLUE : Color.WHITE));
-        button.setStrokeColor(ColorStateList.valueOf(primary ? BLUE : Color.rgb(138, 180, 248)));
+        button.setBackgroundTintList(ColorStateList.valueOf(primary ? BLUE : SURFACE));
+        button.setStrokeColor(ColorStateList.valueOf(primary ? BLUE : BORDER));
         button.setStrokeWidth(dp(1));
         button.setOnFocusChangeListener((v, focused) -> {
             TvFocusScale.applyCompact(v, focused);
             if (!primary) {
                 button.setTextColor(ColorStateList.valueOf(focused ? Color.WHITE : BLUE_DARK));
-                button.setBackgroundTintList(ColorStateList.valueOf(focused ? BLUE : Color.WHITE));
+                button.setBackgroundTintList(ColorStateList.valueOf(focused ? BLUE : SURFACE));
             }
         });
         button.setOnClickListener(listener);
@@ -957,8 +959,8 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
     }
 
     private void styleTabs(TabLayout tabs) {
-        tabs.setSelectedTabIndicatorColor(BLUE);
-        tabs.setTabTextColors(SECONDARY, BLUE);
+        tabs.setSelectedTabIndicatorColor(Color.rgb(138, 180, 248));
+        tabs.setTabTextColors(SECONDARY, BLUE_DARK);
         if (DeviceModePolicy.current().isTv()) tabs.setBackground(round(SURFACE, 9, 1, BORDER));
     }
 
@@ -1019,16 +1021,16 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
 
         private SpeedGraphView(Context context) {
             super(context);
-            grid.setColor(Color.rgb(232, 234, 237));
+            grid.setColor(Color.argb(51, 255, 255, 255));
             grid.setStrokeWidth(1f);
-            line.setColor(BLUE);
+            line.setColor(Color.rgb(138, 180, 248));
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(context.getResources().getDisplayMetrics().density * 2.2f);
             line.setStrokeCap(Paint.Cap.ROUND);
             line.setStrokeJoin(Paint.Join.ROUND);
-            fill.setColor(Color.argb(34, Color.red(BLUE), Color.green(BLUE), Color.blue(BLUE)));
+            fill.setColor(Color.argb(34, 138, 180, 248));
             fill.setStyle(Paint.Style.FILL);
-            setBackground(roundStatic(Color.rgb(248, 249, 250), context.getResources().getDisplayMetrics().density * 10, Color.rgb(218, 220, 224)));
+            setBackground(roundStatic(SURFACE, context.getResources().getDisplayMetrics().density * 10, BORDER));
         }
 
         private void setSamples(List<Long> values) {
