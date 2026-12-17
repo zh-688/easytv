@@ -28,11 +28,14 @@ import com.fongmi.android.tv.ui.adapter.BaseDiffAdapter;
 import com.fongmi.android.tv.ui.adapter.KeepAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.KeepAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.ui.helper.ActivityLauncher;
 import com.fongmi.android.tv.utils.Notify;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -55,6 +58,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     private RecyclerView recycler;
     private ProgressLayout progressLayout;
     private Toolbar toolbarView;
+    private BottomNavigationView navigation;
     /** 两侧适配器的公共父类型。 */
     private BaseDiffAdapter<Keep, ?> mAdapter;
     private KeepAdapterTv mTvAdapter;
@@ -77,6 +81,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
             recycler = phone.recycler;
             progressLayout = phone.progressLayout;
             toolbarView = phone.toolbar;
+            navigation = phone.navigation;
             binding = phone;
         }
         return binding;
@@ -90,10 +95,20 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
 
     @Override
     protected void initView(Bundle savedInstanceState) {
-        if (!isTv()) setSupportActionBar(toolbarView);
+        if (!isTv()) {
+            setSupportActionBar(toolbarView);
+            FloatingNav.setup(this, navigation, R.id.keep);
+        }
         setEmptyContent();
         setRecyclerView();
         getKeep();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 底栏显隐/排序可能在设置里改过，回来时同步；当前项恒高亮。
+        if (!isTv()) FloatingNav.setup(this, navigation, R.id.keep);
     }
 
     /**

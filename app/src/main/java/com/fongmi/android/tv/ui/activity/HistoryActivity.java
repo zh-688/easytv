@@ -27,12 +27,15 @@ import com.fongmi.android.tv.ui.adapter.BaseDiffAdapter;
 import com.fongmi.android.tv.ui.adapter.HistoryAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.HistoryAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.FocusRestorer;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.ui.dialog.ViewingReportRangeDialog;
 import com.fongmi.android.tv.utils.MobileWindow;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -55,6 +58,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     private RecyclerView recycler;
     private ProgressLayout progressLayout;
     private Toolbar toolbarView;
+    private BottomNavigationView navigation;
     private View deleteButton;
     private View reportButton;
     private final FocusRestorer mFocusRestorer = new FocusRestorer();
@@ -83,6 +87,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
             recycler = phone.recycler;
             progressLayout = phone.progressLayout;
             toolbarView = phone.toolbar;
+            navigation = phone.navigation;
             binding = phone;
         }
         return binding;
@@ -101,10 +106,18 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
             reportButton.setOnClickListener(v -> onReport());
         } else {
             setSupportActionBar(toolbarView);
+            FloatingNav.setup(this, navigation, R.id.history);
         }
         setEmptyContent();
         setRecyclerView();
         getHistory();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 底栏显隐/排序可能在设置里改过，回来时同步；当前项恒高亮。
+        if (!isTv()) FloatingNav.setup(this, navigation, R.id.history);
     }
 
     /**
