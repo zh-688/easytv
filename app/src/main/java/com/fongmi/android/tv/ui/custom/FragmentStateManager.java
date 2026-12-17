@@ -32,8 +32,9 @@ public class FragmentStateManager {
     }
 
     /**
-     * @param animate 是否播淡入上浮。底栏 tab 跳转全无动画，从最近观看/收藏
-     *                跳回首页传 false；首页内点播↔设置传 true 保持原体感。
+     * @param animate 是否播淡入上浮。底栏切换全无动画（首页内点播↔设置、
+     *                最近观看/收藏 tab 跳转都传 false 瞬间切换）；设置子页、
+     *                返回键等非底栏路径传 true 保持原体感。
      */
     public boolean change(int position, boolean animate) {
         String tag = getTag(position);
@@ -42,8 +43,8 @@ public class FragmentStateManager {
         Fragment fragment = fm.findFragmentByTag(tag);
         // 无动画切换必须连事务转场一起关：此前 animate=false 只抑制了 animateIn，
         // ft 仍带 TRANSIT_FRAGMENT_OPEN，hide/show 照样播主题的 fragment 进出
-        // 动画，从最近观看/收藏跳回首页时画面抽一下。animate=true（首页内
-        // 点播↔设置）保持原转场。
+        // 动画，tab 切换时画面抽一下。animate=true（设置子页等非底栏路径）
+        // 保持原转场。
         FragmentTransaction ft = fm.beginTransaction()
                 .setTransition(animate ? TRANSIT_FRAGMENT_OPEN : TRANSIT_NONE);
         if (!animate) ft.setCustomAnimations(0, 0, 0, 0);
@@ -77,7 +78,7 @@ public class FragmentStateManager {
         return true;
     }
 
-    /** 底部导航切换：新页淡入 + 轻微上浮，与页面转场同一节奏；首次进入不播，避免冷启动多一层动画。 */
+    /** 非底栏切换：新页淡入 + 轻微上浮，与页面转场同一节奏；首次进入不播，避免冷启动多一层动画。 */
     private void animateIn(View view) {
         if (view == null) return;
         view.animate().cancel();

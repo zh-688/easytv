@@ -87,7 +87,10 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     private boolean wideWindow;
     private int currentPosition;
     /** tab 跳回首页时抑制 Fragment 上浮动画，只留 Activity 转场一层（防抽动）。 */
-    private boolean suppressFragmentAnim;
+    // 非底栏路径（返回键/打开设置）经 selectNavigation 借道底栏监听时，
+    // 用它把 animate 透传过去；底栏直接点按恒为 false（无动画，与
+    // 最近观看/收藏 tab 跳转一致）。
+    private boolean pendingNavAnimate;
     private boolean returnVodFromEnhance;
 
     @Override
@@ -172,9 +175,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         if (intent.hasExtra(EXTRA_NAV_POSITION)) {
             // 从最近观看/收藏 tab 跳回：tab 跳转全无动画，Fragment 也不播
             // animateIn，瞬间切换。
-            suppressFragmentAnim = intent.getBooleanExtra(FloatingNav.EXTRA_TAB, false);
-            change(intent.getIntExtra(EXTRA_NAV_POSITION, 0));
-            suppressFragmentAnim = false;
+            change(intent.getIntExtra(EXTRA_NAV_POSITION, 0),
+                    !intent.getBooleanExtra(FloatingNav.EXTRA_TAB, false));
             intent.removeExtra(EXTRA_NAV_POSITION);
         } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
             VideoActivity.push(this, intent.getStringExtra(Intent.EXTRA_TEXT));
@@ -207,14 +209,14 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             case 8 -> SettingAdFragment.newInstance();
             default -> null;
         });
-        if (savedInstanceState == null) change(0);
+        if (savedInstanceState == null) change(0, false);
         else restorePosition(currentPosition);
     }
 
     private void restorePosition(int position) {
         setNavigation();
         syncNavigationSelection();
-        changeFragment(position <= 0 ? 0 : position);
+        changeFragment(position <= 0 ? 0 : position, false);
     }
 
     private void initConfig() {
@@ -332,10 +334,16 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     public void change(int position) {
+        change(position, true);
+    }
+
+    /** @param animate 底栏切换（点播↔设置、tab 跳回）传 false 瞬间切换，
+     *                  与最近观看/收藏一致；设置子页、返回键等非底栏路径保持动画。 */
+    public void change(int position, boolean animate) {
         if (position != 3) returnVodFromEnhance = false;
         setNavigationVisible(true);
-        if (position < 2) selectNavigation(position);
-        else changeFragment(position);
+        if (position < 2) selectNavigation(position, animate);
+        else changeFragment(position, animate);
     }
 
     public void setNavigationVisible(boolean visible) {
@@ -378,12 +386,12 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         returnVodFromEnhance = false;
         setNavigationVisible(true);
-        if (item.getItemId() == R.id.setting) return changeFragment(1);
+        if (item.getItemId() == R.id.setting) return changeFragment(1, consumePendingNavAnimate());
         if (item.getItemId() == R.id.lab) {
             LabActivity.start(this);
             return false;
         }
-        if (item.getItemId() == R.id.vod) return changeFragment(0);
+        if (item.getItemId() == R.id.vod) return changeFragment(0, consumePendingNavAnimate());
         if (item.getItemId() == R.id.live) return openLive();
         if (item.getItemId() == R.id.history) {
             HistoryActivity.startTab(this);
@@ -429,10 +437,24 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         }
     }
 
-    private void selectNavigation(int position) {
+    private void selectNavigation(int position, boolean animate) {
         int itemId = position == 0 ? R.id.vod : R.id.setting;
-        if (mBinding.navigation.getSelectedItemId() == itemId) changeFragment(position);
-        else mBinding.navigation.setSelectedItemId(itemId);
+        if (mBinding.navigation.getSelectedItemId() == itemId) {
+            changeFragment(position, animate);
+        } else {
+            // setSelectedItemId 会回调 onNavigationItemSelected，animate 经
+            // pendingNavAnimate 透传；底栏直接点按不走这里，恒无动画。
+            pendingNavAnimate = animate;
+            mBinding.navigation.setSelectedItemId(itemId);
+            // 回调是同步的；若某次没回调（如项不可见），别让残留漏到下一次点按。
+            pendingNavAnimate = false;
+        }
+    }
+
+    private boolean consumePendingNavAnimate() {
+        boolean animate = pendingNavAnimate;
+        pendingNavAnimate = false;
+        return animate;
     }
 
     private void syncNavigationSelection() {
@@ -444,7 +466,11 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     private boolean changeFragment(int position) {
-        boolean changed = mManager.change(position, !suppressFragmentAnim);
+        return changeFragment(position, true);
+    }
+
+    private boolean changeFragment(int position, boolean animate) {
+        boolean changed = mManager.change(position, animate);
         if (changed) currentPosition = position;
         refreshWebHomeChromeLayout();
         return changed;
