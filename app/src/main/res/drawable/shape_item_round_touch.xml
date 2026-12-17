@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分类 chip 触控扩展：胶囊视觉内缩 4dp 上下，chip 高扩到 44dp 触控区。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="4dp"
+        android:drawable="@drawable/shape_item_round"
+        android:top="4dp" />
+</layer-list>

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 动画时长三档：退场 150 / 常规 200 / 页面 220。本文件：退场档 150ms。 -->
 <!-- 设置弹窗统一退场：淡出 + 轻微缩小，与 dialog_enter 成对，见 Animation.WebHTV.Dialog -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:anim/accelerate_interpolator"

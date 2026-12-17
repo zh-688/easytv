@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置行触控扩展：卡片视觉内缩 2dp 上下，行高 +4dp 扩到 44dp 触控区，
+     配合行 paddingTop/Bottom +2、marginTop 10->6，卡片高度与行距视觉不变。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="2dp"
+        android:drawable="@drawable/shape_item"
+        android:top="2dp" />
+</layer-list>
