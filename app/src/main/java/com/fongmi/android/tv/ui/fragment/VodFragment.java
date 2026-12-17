@@ -260,10 +260,10 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     private boolean onTypeMoreTouch(View view, MotionEvent event) {
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
             view.animate().cancel();
-            view.animate().scaleX(1.06f).scaleY(1.06f).setDuration(80).start();
+            view.animate().scaleX(1.06f).scaleY(1.06f).setDuration(90).start();
         } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
             view.animate().cancel();
-            view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(120).start();
+            view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(140).start();
         }
         return false;
     }

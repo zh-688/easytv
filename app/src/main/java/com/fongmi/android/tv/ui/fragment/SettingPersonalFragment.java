@@ -131,7 +131,7 @@ public class SettingPersonalFragment extends BaseFragment {
     }
 
     private void setSearchThread(View view) {
-        SliderNumberDialog.show(requireActivity(), R.string.setting_search_thread, Setting.getSearchThread(), 1, 100, value -> {
+        SliderNumberDialog.show(requireActivity(), R.string.setting_search_thread, Setting.getSearchThread(), 1, 30, value -> {
             Setting.putSearchThread(value);
             setText();
         });

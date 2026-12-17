@@ -25,14 +25,22 @@ import java.util.function.Consumer;
 public class Task {
 
     private static final ListeningExecutorService executor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(5));
-    private static final ListeningExecutorService largeExecutor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(20));
+    // large/recommendation/detail 允许核心线程超时：空闲 60 秒后线程回收，不常驻占内存。
+    // 固定池构造本身 keepAlive=0 且核心线程不超时，必须显式建 ThreadPoolExecutor 并开 allowCoreThreadTimeOut。
+    private static final ListeningExecutorService largeExecutor = MoreExecutors.listeningDecorator(createIdleTimeoutPool(20));
     private static final ListeningExecutorService loaderExecutor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor());
-    private static final ListeningExecutorService recommendationExecutor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(3));
+    private static final ListeningExecutorService recommendationExecutor = MoreExecutors.listeningDecorator(createIdleTimeoutPool(3));
     // 详情专用小池：不被首页/分类慢请求占满的通用池队头阻塞，进详情自动播放不等队。
-    private static final ListeningExecutorService detailExecutor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(2));
+    private static final ListeningExecutorService detailExecutor = MoreExecutors.listeningDecorator(createIdleTimeoutPool(2));
     private static final ThreadPoolExecutor searchPool = createSearchPool();
     private static final ListeningExecutorService searchExecutor = MoreExecutors.listeningDecorator(searchPool);
     private static final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+
+    private static ThreadPoolExecutor createIdleTimeoutPool(int threads) {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(threads, threads, 60L, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
 
     private static ThreadPoolExecutor createSearchPool() {
         return createSearchPool(20);

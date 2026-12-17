@@ -113,6 +113,16 @@ public class HistoryPresenter extends Presenter {
         }
 
         private void setMarquee(boolean active) {
+            // adapter_vod 布局已改省略号（手机历史/收藏）；TV 聚焦时仍跑马灯，
+            // 在这里把 ellipsize 切回 marquee，失焦恢复省略号。
+            android.text.TextUtils.TruncateAt mode = active
+                    ? android.text.TextUtils.TruncateAt.MARQUEE : android.text.TextUtils.TruncateAt.END;
+            binding.name.setEllipsize(mode);
+            binding.remark.setEllipsize(mode);
+            binding.name.setMarqueeRepeatLimit(-1);
+            binding.remark.setMarqueeRepeatLimit(-1);
+            binding.name.setHorizontallyScrolling(active);
+            binding.remark.setHorizontallyScrolling(active);
             binding.name.setSelected(active);
             binding.remark.setSelected(active);
         }

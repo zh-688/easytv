@@ -17,7 +17,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0.78"
-        android:scaleType="centerCrop" />
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no" />
 
     <View
         android:layout_width="match_parent"
@@ -43,23 +44,25 @@
 
             <ImageView
                 android:id="@+id/minimize"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/shape_audio_round_button_inset2"
                 android:focusable="true"
-                android:padding="9dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_minimize"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/audio_minimize" />
 
             <ImageView
                 android:id="@+id/cover"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/shape_audio_cover"
                 android:clipToOutline="true"
                 android:padding="3dp"
-                android:scaleType="centerCrop" />
+                android:scaleType="centerCrop"
+                android:importantForAccessibility="no" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -95,35 +98,38 @@
 
             <ImageView
                 android:id="@+id/keep"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/shape_audio_round_button_inset2"
                 android:focusable="true"
-                android:padding="9dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_keep_off"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/keep" />
 
             <ImageView
                 android:id="@+id/commentButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/shape_audio_round_button_inset2"
                 android:focusable="true"
-                android:padding="9dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_comment"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/audio_comment" />
 
             <ImageView
                 android:id="@+id/close"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/shape_audio_round_button_inset2"
                 android:focusable="true"
-                android:padding="9dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_float_bar"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/dialog_close" />
         </LinearLayout>
 
         <FrameLayout
@@ -145,7 +151,8 @@
                     android:id="@+id/discRing"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="@drawable/shape_audio_disc" />
+                    android:background="@drawable/shape_audio_disc"
+                    android:importantForAccessibility="no" />
 
                 <ImageView
                     android:id="@+id/discCover"
@@ -154,7 +161,8 @@
                     android:layout_margin="18dp"
                     android:background="@drawable/shape_audio_disc_cover"
                     android:clipToOutline="true"
-                    android:scaleType="centerCrop" />
+                    android:scaleType="centerCrop"
+                    android:importantForAccessibility="no" />
             </FrameLayout>
 
             <LinearLayout
@@ -293,7 +301,8 @@
                 android:src="@drawable/ic_audio_prev"
                 android:nextFocusUp="@id/seek"
                 android:nextFocusDown="@id/repeat"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/play_prev" />
 
             <FrameLayout
                 android:layout_width="72dp"
@@ -311,7 +320,8 @@
                     android:src="@drawable/ic_audio_play"
                     android:nextFocusUp="@id/seek"
                     android:nextFocusDown="@id/lyricAdvance"
-                    app:tint="@color/white" />
+                    app:tint="@color/white"
+                    android:contentDescription="@string/play" />
 
                 <ProgressBar
                     android:id="@+id/loading"
@@ -319,7 +329,8 @@
                     android:layout_height="match_parent"
                     android:indeterminateTint="@color/white"
                     android:padding="18dp"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:importantForAccessibility="no" />
             </FrameLayout>
 
             <ImageView
@@ -332,7 +343,8 @@
                 android:src="@drawable/ic_audio_next"
                 android:nextFocusUp="@id/seek"
                 android:nextFocusDown="@id/playlistButton"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/play_next" />
         </LinearLayout>
 
         <LinearLayout
@@ -345,74 +357,80 @@
 
             <ImageView
                 android:id="@+id/repeat"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/shape_audio_round_button_inset3"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_repeat"
                 android:nextFocusUp="@id/prev"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/play_repeat" />
 
             <ImageView
                 android:id="@+id/lyricAdvance"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/shape_audio_round_button_inset3"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_lyric_advance"
                 android:nextFocusUp="@id/play"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/audio_lyric_advance" />
 
             <ImageView
                 android:id="@+id/lyricDelay"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/shape_audio_round_button_inset3"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_lyric_delay"
                 android:nextFocusUp="@id/play"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/audio_lyric_delay" />
 
             <ImageView
                 android:id="@+id/lyricSearch"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/shape_audio_round_button_inset3"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_lyric_search"
                 android:nextFocusUp="@id/play"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/player_lyrics_search" />
 
             <ImageView
                 android:id="@+id/discModeToggle"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/shape_audio_round_button_inset3"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_disc_mode"
                 android:nextFocusUp="@id/play"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/audio_disc_lyric_toggle" />
 
             <ImageView
                 android:id="@+id/coverBackground"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/shape_audio_round_button_inset3"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_wallpaper"
                 android:nextFocusUp="@id/play"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/audio_cover_background" />
 
             <TextView
                 android:id="@+id/playlistCount"
@@ -427,14 +445,15 @@
 
             <ImageView
                 android:id="@+id/playlistButton"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="@drawable/shape_audio_round_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/shape_audio_round_button_inset3"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_audio_list"
                 android:nextFocusUp="@id/next"
-                app:tint="@color/white" />
+                app:tint="@color/white"
+                android:contentDescription="@string/player_audio_playlist" />
         </LinearLayout>
     </LinearLayout>
 
@@ -468,7 +487,7 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="44dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -487,35 +506,38 @@
 
                 <ImageView
                     android:id="@+id/locate"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/shape_audio_round_button"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/shape_audio_round_button_inset4"
                     android:focusable="true"
-                    android:padding="8dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_audio_locate"
-                    app:tint="@color/white" />
+                    app:tint="@color/white"
+                    android:contentDescription="@string/audio_playlist_locate" />
 
                 <ImageView
                     android:id="@+id/playlistRepeat"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/shape_audio_round_button"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="2dp"
+                    android:background="@drawable/shape_audio_round_button_inset4"
                     android:focusable="true"
-                    android:padding="8dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_audio_repeat"
-                    app:tint="@color/white" />
+                    app:tint="@color/white"
+                    android:contentDescription="@string/play_repeat" />
 
                 <ImageView
                     android:id="@+id/playlistClose"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/shape_audio_round_button"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="2dp"
+                    android:background="@drawable/shape_audio_round_button_inset4"
                     android:focusable="true"
-                    android:padding="8dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_audio_close"
-                    app:tint="@color/white" />
+                    app:tint="@color/white"
+                    android:contentDescription="@string/dialog_close" />
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView

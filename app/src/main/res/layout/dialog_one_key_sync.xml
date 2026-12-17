@@ -38,7 +38,8 @@
             android:nextFocusDown="@id/recycler"
             android:padding="8dp"
             android:src="@drawable/ic_setting_refresh"
-            app:tint="?attr/colorOnSurfaceVariant" />
+            app:tint="?attr/colorOnSurfaceVariant"
+            android:contentDescription="@string/sync_paths_refresh" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -115,7 +116,8 @@
                                 android:layout_width="30dp"
                                 android:layout_height="30dp"
                                 android:tint="?attr/colorPrimary"
-                                tools:src="@drawable/ic_sync_phone" />
+                                tools:src="@drawable/ic_sync_phone"
+                                android:importantForAccessibility="no" />
 
                             <com.google.android.material.textview.MaterialTextView
                                 android:layout_width="match_parent"
@@ -205,7 +207,8 @@
                                 android:layout_width="30dp"
                                 android:layout_height="30dp"
                                 android:tint="?attr/colorPrimary"
-                                tools:src="@drawable/ic_sync_tv" />
+                                tools:src="@drawable/ic_sync_tv"
+                                android:importantForAccessibility="no" />
 
                             <com.google.android.material.textview.MaterialTextView
                                 android:layout_width="match_parent"
@@ -438,7 +441,7 @@
                     android:id="@+id/loginState"
                     android:layout_width="match_parent"
                     android:layout_height="38dp"
-                    android:checked="true"
+                    android:checked="false"
                     android:text="@string/sync_item_login_state"
                     android:textColor="?attr/colorOnSurface"
                     app:buttonTint="@color/dialog_checkbox_tint" />

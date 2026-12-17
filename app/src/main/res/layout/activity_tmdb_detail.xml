@@ -1289,7 +1289,8 @@
                     android:layout_height="48dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:scaleType="center"
-                    android:src="@drawable/ic_control_cast" />
+                    android:src="@drawable/ic_control_cast"
+                    android:contentDescription="@string/play_cast" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/playerInfo"
@@ -1298,7 +1299,8 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:scaleType="center"
                     android:src="@drawable/ic_control_info"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:contentDescription="@string/control_info" />
 
             </LinearLayout>
 
@@ -1312,7 +1314,8 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:scaleType="center"
                 android:src="@drawable/ic_control_danmaku_on"
-                android:visibility="gone" />
+                android:visibility="gone"
+                android:contentDescription="@string/danmaku" />
 
             <LinearLayout
                 android:id="@+id/playerBottom"

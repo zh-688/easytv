@@ -2,6 +2,7 @@ package com.fongmi.android.tv.utils;
 
 import com.fongmi.android.tv.core.ConfigHooks;
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Backup;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
@@ -32,7 +33,12 @@ public final class AppBackup {
 
     private static final String LEGACY_PREFIX = "webhtv-backup-";
 
-    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT);
+    // 带秒：同一分钟内连做两次备份不再同名互相覆盖。旧的分钟级文件名仍可识别/恢复，
+    // 排序键是字符串比较，旧名（HHmm）与新名（HHmmss）同分钟时旧名排在前面，顺序仍正确。
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
+    private static final String PARTIAL_MARK = "-partial";
+    private static final String PRE_RESTORE_MARK = "-pre-restore";
+    private static final String PRE_RESTORE_TEMP_FILE = ".pre-restore.tmp";
     private static final String DATA = "backup.json";
     private static final String MANIFEST = "manifest.json";
     private static final String SHARED = "shared-files.zip";
@@ -51,7 +57,29 @@ public final class AppBackup {
     }
 
     public static String fileName(boolean partial) {
-        return PREFIX + LocalDateTime.now().format(STAMP) + (partial ? "-partial" : "") + SUFFIX;
+        return PREFIX + LocalDateTime.now().format(STAMP) + (partial ? PARTIAL_MARK : "") + SUFFIX;
+    }
+
+    /** 恢复前自动快照的文件名：仍是普通备份名，恢复列表里能直接选它回滚。 */
+    public static String preRestoreFileName() {
+        return PREFIX + LocalDateTime.now().format(STAMP) + PRE_RESTORE_MARK + SUFFIX;
+    }
+
+    /**
+     * 目录内不重名的备份文件名：同秒连做两次备份时给后一份加 -2、-3…，
+     * 不覆盖已有备份。序号加在时间戳后、-partial/-pre-restore 标记前，
+     * 排序键仍按时间先后（同秒的 -2 排在下一秒之前）。
+     */
+    public static String uniqueFileName(File directory, boolean partial) {
+        return uniqueName(directory, PREFIX + LocalDateTime.now().format(STAMP), partial ? PARTIAL_MARK : "");
+    }
+
+    private static String uniqueName(File directory, String base, String mark) {
+        String name = base + mark + SUFFIX;
+        for (int i = 2; directory != null && new File(directory, name).exists(); i++) {
+            name = base + "-" + i + mark + SUFFIX;
+        }
+        return name;
     }
 
     public static boolean isBackup(File file) {
@@ -65,7 +93,11 @@ public final class AppBackup {
     }
 
     public static boolean isPartialBackupName(String name) {
-        return isBackupZipName(name) && name.endsWith("-partial" + SUFFIX);
+        return isBackupZipName(name) && name.endsWith(PARTIAL_MARK + SUFFIX);
+    }
+
+    public static boolean isPreRestoreBackupName(String name) {
+        return isBackupZipName(name) && name.endsWith(PRE_RESTORE_MARK + SUFFIX);
     }
 
     public static boolean isBackupManifestName(String name) {
@@ -76,7 +108,9 @@ public final class AppBackup {
         if (!isBackupZipName(name)) return "";
         int prefixLength = name.startsWith(PREFIX) ? PREFIX.length() : LEGACY_PREFIX.length();
         String key = name.substring(prefixLength, name.length() - SUFFIX.length());
-        return key.endsWith("-partial") ? key.substring(0, key.length() - "-partial".length()) : key;
+        if (key.endsWith(PRE_RESTORE_MARK)) key = key.substring(0, key.length() - PRE_RESTORE_MARK.length());
+        if (key.endsWith(PARTIAL_MARK)) key = key.substring(0, key.length() - PARTIAL_MARK.length());
+        return key;
     }
 
     public static int compareBackupNames(String left, String right) {
@@ -156,6 +190,56 @@ public final class AppBackup {
         }
     }
 
+    /**
+     * 恢复前把当前状态自动备份一份到备份目录（Path.tv()，恢复列表可见），
+     * 只保留最新一份，旧的 pre-restore 快照在新快照落盘后删除。
+     * 先写临时文件再改名，中途失败不会把上一份好快照冲掉。
+     * 快照是尽力而为：当前没有可备份配置（例如全新安装第一次恢复）时
+     * create() 会抛错，此时返回 null 并继续恢复，不阻断用户。
+     */
+    private static File createPreRestoreSnapshot(File source, Progress progress) {
+        File directory = Path.tv();
+        File temporary = new File(directory, PRE_RESTORE_TEMP_FILE);
+        try {
+            notifyProgress(progress, "恢复前自动备份当前数据", 48, 0, 0);
+            CreateResult result = create(temporary, null);
+            String base = PREFIX + LocalDateTime.now().format(STAMP);
+            File target = new File(directory, uniqueName(directory, base, PRE_RESTORE_MARK));
+            if (!temporary.renameTo(target)) throw new IOException("Unable to publish pre-restore snapshot: " + target.getAbsolutePath());
+            File[] files = directory.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    // 正在恢复的源文件本身可能就是上一份快照（回滚场景），
+                    // 不能在恢复完成前把它删掉，否则恢复失败就无路可退。
+                    if (!file.equals(target) && !sameFile(file, source) && isPreRestoreBackupName(file.getName())) Path.clear(file);
+                }
+            }
+            SpiderDebug.log("backup", "pre-restore snapshot file=%s size=%d warning=%s", target.getAbsolutePath(), target.length(), result.warning);
+            return target;
+        } catch (Throwable e) {
+            Path.clear(temporary);
+            SpiderDebug.log("backup", "pre-restore snapshot failed error=%s", e.getMessage());
+            SpiderDebug.log("backup", e);
+            return null;
+        }
+    }
+
+    private static boolean sameFile(File left, File right) {
+        if (left == null || right == null) return false;
+        try {
+            return left.getCanonicalFile().equals(right.getCanonicalFile());
+        } catch (IOException e) {
+            return left.getAbsoluteFile().equals(right.getAbsoluteFile());
+        }
+    }
+
+    /** 恢复失败且有恢复前快照时，把快照位置提示给用户（可从恢复列表选它回滚）。 */
+    private static void notifyRestoreFailed(File snapshot) {
+        if (snapshot == null) return;
+        String path = snapshot.getAbsolutePath();
+        App.post(() -> Notify.show(ResUtil.getString(R.string.restore_failed_snapshot, path)));
+    }
+
     public static RestoreResult restore(File source) throws IOException {
         return restore(source, null);
     }
@@ -166,6 +250,7 @@ public final class AppBackup {
         if (!isZip(source)) return restoreLegacy(source, progress);
         File shared = null;
         File login = null;
+        File snapshot = null;
         // app-files 先落临时暂存目录，校验通过才搬进正式目录：
         // 选错/损坏的 zip 不会先覆盖现状再报错。
         File staging = new File(Path.cache(), "restore-staging-" + System.currentTimeMillis());
@@ -211,6 +296,8 @@ public final class AppBackup {
             if (backup.getConfig().isEmpty()) throw new IOException("备份缺少接口配置数据");
             String warning = validateManifest(manifestJson, shared, backup);
             StringBuilder restoreWarning = new StringBuilder(warning);
+            // 校验通过、真正改动现状之前，先给当前状态留一份可回滚的快照
+            snapshot = createPreRestoreSnapshot(source, progress);
             // 校验通过，暂存的 app-files 才落位
             int appFiles = stagedFiles == 0 ? 0 : moveStaged(staging, Path.files());
             notifyProgress(progress, "恢复共享数据文件", 55, sourceSize, sourceSize);
@@ -238,6 +325,7 @@ public final class AppBackup {
             SpiderDebug.log("backup", "restore complete shared=%d login=%d app=%d warning=%s", sharedFiles, loginFiles, appFiles, warningText);
             return new RestoreResult(sharedFiles, loginFiles, appFiles, false, warningText);
         } catch (Throwable e) {
+            notifyRestoreFailed(snapshot);
             if (e instanceof IOException) throw (IOException) e;
             throw new IOException(e);
         } finally {
@@ -293,15 +381,21 @@ public final class AppBackup {
 
     private static RestoreResult restoreLegacy(File source, Progress progress) throws IOException {
         File restore = Path.cache("restore-legacy");
+        File snapshot = null;
         try {
             FileUtil.gzipDecompress(source, restore);
             Backup backup = Backup.objectFrom(Path.read(restore));
             if (backup.getConfig().isEmpty()) throw new IOException("旧备份文件无有效配置数据");
+            snapshot = createPreRestoreSnapshot(source, progress);
             notifyProgress(progress, "恢复旧版数据库和设置", 75, source.length(), source.length());
             backup.restore();
             reload();
             notifyProgress(progress, "恢复完成", 100, source.length(), source.length());
             return new RestoreResult(0, 0, 0, true, "");
+        } catch (Throwable e) {
+            notifyRestoreFailed(snapshot);
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException(e);
         } finally {
             Path.clear(restore);
         }

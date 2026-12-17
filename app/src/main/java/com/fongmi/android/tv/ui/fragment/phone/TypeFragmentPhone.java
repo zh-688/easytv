@@ -26,6 +26,7 @@ import com.fongmi.android.tv.ui.activity.HistoryResumeCoordinator;
 import com.fongmi.android.tv.ui.adapter.VodAdapter;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomScrollerPhone;
+import com.fongmi.android.tv.ui.dialog.LightDialog;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 
@@ -130,6 +131,9 @@ public class TypeFragmentPhone extends BaseFragment implements CustomScrollerPho
     @Override
     protected void initEvent() {
         mBinding.swipeLayout.setOnRefreshListener(this);
+        // 下拉刷新：主题紫转圈 + 随深浅模式的面板底，不再用默认蓝/白。
+        mBinding.swipeLayout.setColorSchemeColors(LightDialog.dialogAccentColor(requireContext()));
+        mBinding.swipeLayout.setProgressBackgroundColorSchemeColor(LightDialog.panel(requireContext()));
         mBinding.recycler.addOnScrollListener(mScroller);
     }
 

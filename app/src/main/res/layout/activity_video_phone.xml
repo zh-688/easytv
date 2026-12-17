@@ -776,7 +776,8 @@
                             android:scaleType="center"
                             android:src="@drawable/ic_site_list"
                             android:visibility="gone"
-                            tools:visibility="visible" />
+                            tools:visibility="visible"
+                            android:contentDescription="@string/detail_episode_view_grid_action" />
 
                         <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/more"
