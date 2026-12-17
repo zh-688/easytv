@@ -134,18 +134,8 @@ public class SettingPersonalFragment extends BaseFragment {
     }
 
     private void setNavItems(View view) {
-        // 影视/设置保底不可取消；其余勾选即时生效（回首页 onResume 重建底栏）
-        CharSequence[] items = {getString(R.string.nav_vod), getString(R.string.nav_history), getString(R.string.home_keep), getString(R.string.nav_live), getString(R.string.nav_setting)};
-        boolean[] checked = {true, Setting.isNavHistory(), Setting.isNavKeep(), Setting.isNavLive(), true};
-        ChoiceDialog.showMulti(getChildFragmentManager(), getString(R.string.setting_nav_items), items, checked,
-                (which, state) -> which != 0 && which != 4,
-                result -> {
-                    Setting.putNavHistory(result[1]);
-                    Setting.putNavKeep(result[2]);
-                    Setting.putNavLive(result[3]);
-                    ConfigEvent.common();
-                    setText();
-                });
+        // 勾选显隐 + 上移/下移排序，影视/设置保底不可隐藏；改动即时生效
+        com.fongmi.android.tv.ui.dialog.NavItemsDialog.show(requireContext(), this::setText);
     }
 
     private void setFollowing(View view) {

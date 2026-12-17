@@ -423,12 +423,16 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
     private void setNavigation() {
         android.view.Menu menu = mBinding.navigation.getMenu();
         menu.clear();
-        menu.add(0, R.id.vod, 0, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
-        int order = 1;
-        if (Setting.isNavHistory()) menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
-        if (Setting.isNavKeep()) menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
-        menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
-        menu.add(0, R.id.setting, order, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+        int order = 0;
+        for (String key : Setting.getNavOrder()) {
+            switch (key) {
+                case "vod" -> menu.add(0, R.id.vod, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
+                case "history" -> { if (Setting.isNavHistory()) menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history); }
+                case "keep" -> { if (Setting.isNavKeep()) menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep); }
+                case "live" -> menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
+                case "setting" -> menu.add(0, R.id.setting, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+            }
+        }
         mBinding.navigation.setSelectedItemId(R.id.live);
         mBinding.navigation.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.live) return true;

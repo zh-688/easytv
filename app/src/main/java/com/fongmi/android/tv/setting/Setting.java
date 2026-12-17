@@ -1289,6 +1289,24 @@ public class Setting {
         Prefers.put("nav_live", show);
     }
 
+    // 底栏顺序：vod/history/keep/live/setting 逗号分隔，缺项自动补尾、未知项丢弃
+    public static final String[] NAV_KEYS = {"vod", "history", "keep", "live", "setting"};
+
+    public static java.util.List<String> getNavOrder() {
+        java.util.List<String> order = new java.util.ArrayList<>();
+        String raw = Prefers.getString("nav_order");
+        if (raw != null) for (String key : raw.split(",")) {
+            key = key.trim();
+            for (String known : NAV_KEYS) if (known.equals(key) && !order.contains(key)) order.add(key);
+        }
+        for (String known : NAV_KEYS) if (!order.contains(known)) order.add(known);
+        return order;
+    }
+
+    public static void putNavOrder(java.util.List<String> order) {
+        Prefers.put("nav_order", String.join(",", order));
+    }
+
     public static int getGlobalHistoryMode() {
         // Read the raw value so a legacy Boolean can be migrated without
         // mistaking an Integer 0 for Boolean false during app startup.

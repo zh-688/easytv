@@ -259,14 +259,18 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         android.view.Menu menu = mBinding.navigation.getMenu();
         mBinding.navigation.setOnItemSelectedListener(null);
         menu.clear();
-        menu.add(0, R.id.vod, 0, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
-        int order = 1;
-        if (Setting.isNavHistory()) menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
-        if (Setting.isNavKeep()) menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
-        if (Setting.isNavLive() && LiveConfig.hasUrl() && menu.size() < 4) menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
-        if (FollowingSettings.isEnabled() && menu.size() < 4) menu.add(0, R.id.following, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
-        if (LabConfig.get().getNavEntry() && menu.size() < 4) menu.add(0, R.id.lab, order++, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
-        menu.add(0, R.id.setting, order, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+        int order = 0;
+        for (String key : Setting.getNavOrder()) {
+            switch (key) {
+                case "vod" -> menu.add(0, R.id.vod, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
+                case "history" -> { if (Setting.isNavHistory()) menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history); }
+                case "keep" -> { if (Setting.isNavKeep()) menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep); }
+                case "live" -> { if (Setting.isNavLive() && LiveConfig.hasUrl()) menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live); }
+                case "setting" -> menu.add(0, R.id.setting, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+            }
+        }
+        if (FollowingSettings.isEnabled() && menu.size() < 5) menu.add(0, R.id.following, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
+        if (LabConfig.get().getNavEntry() && menu.size() < 5) menu.add(0, R.id.lab, order, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
         mBinding.navigation.setOnItemSelectedListener(this);
         View live = mBinding.navigation.findViewById(R.id.live);
         if (live != null) live.setOnLongClickListener(this::addShortcut);
