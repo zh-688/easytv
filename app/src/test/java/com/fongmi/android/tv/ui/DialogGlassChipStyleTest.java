@@ -348,6 +348,14 @@ public class DialogGlassChipStyleTest {
                 usesChipLightSelectors(filter));
         assertTrue("filter chips must preserve a stable 42dp touch target",
                 filter.contains("android:layout_height=\"42dp\""));
+
+        // 圆角卡只能有一层：Material 窗口背景已经是圆角面板，根布局再加
+        // shape_center_card 会因内容内边距在四角露出第二层错位卡片。
+        for (String layout : new String[]{"dialog_type.xml", "dialog_filter.xml"}) {
+            String root = readMobileResource("layout", layout);
+            assertFalse(layout + " root must not draw a second card over the dialog window",
+                    root.contains("shape_center_card"));
+        }
     }
 
     private static boolean usesChipLightSelectors(String layout) {

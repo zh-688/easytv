@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 圆角卡只保留 Material 窗口背景一层，根布局不要再加背景，否则四角双层错位。 -->
 <com.fongmi.android.tv.ui.custom.CustomRecyclerView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:tag="webhtv:ignore"
     android:id="@+id/recycler"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/shape_center_card"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="never"
