@@ -222,7 +222,7 @@
         android:id="@+id/navigation"
         android:theme="@style/ThemeOverlay.FloatingNav"
         android:layout_width="match_parent"
-        android:layout_height="68dp"
+        android:layout_height="60dp"
         android:layout_marginStart="32dp"
         android:layout_marginEnd="32dp"
         android:layout_marginBottom="14dp"
@@ -231,9 +231,7 @@
         app:itemBackground="@drawable/selector_nav_item_bg"
         app:itemIconTint="@color/selector_nav"
         app:itemTextColor="@color/selector_nav"
-        app:itemIconSize="25dp"
-        app:itemTextAppearanceActive="@style/TextAppearance.FloatingNavLabel"
-        app:itemTextAppearanceInactive="@style/TextAppearance.FloatingNavLabel"
-        app:labelVisibilityMode="labeled"
+        app:itemIconSize="27dp"
+        app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_nav" />
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -181,7 +181,7 @@ final class WebHomeChromeController {
         WebHomeViewport current = buildViewport();
         int top = normal ? current.getSafeTop() : 0;
         binding.container.setPadding(0, top, 0, 0);
-        // 悬浮胶囊不受小白条影响：高度恒为布局的 68dp、padding 恒清零，靠
+        // 悬浮胶囊不受小白条影响：高度恒为布局的 60dp、padding 恒清零，靠
         // layout_marginBottom 悬在手势条上方。此前这里把 safeBottom（系统栏底部
         // inset）加进胶囊 padding 并撑高 layoutParams，每次 root insets 分发都
         // 重加一遍，FloatingNav.ignoreSystemBarInsets 清掉的 padding 和高度又被

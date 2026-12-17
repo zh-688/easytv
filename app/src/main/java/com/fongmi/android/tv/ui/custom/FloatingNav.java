@@ -121,7 +121,7 @@ public final class FloatingNav {
     }
 
     /**
-     * 悬浮胶囊不受系统栏（手势条）inset 影响：四页一致 68dp、图标+标签垂直居中。
+     * 悬浮胶囊不受系统栏（手势条）inset 影响：四页一致 60dp、纯图标垂直居中（不显示文字）。
      *
      * <p>Material 的 {@code BottomNavigationView} 构造时自带一个 inset 监听器，会把
      * navigationBar 的底部 inset 加成自己的 paddingBottom（左右同理）。胶囊本来就靠
@@ -134,7 +134,7 @@ public final class FloatingNav {
      * Material 自带监听器，所以必须在代码里覆盖。可重复调用（幂等）。
      *
      * <p>另外两道保险：内部 menuView 的 padding 一并清零（图标居中不被内部留白顶偏），
-     * layoutParams 高度强制回布局的 68dp——首页曾有别处（WebHomeChromeController）把
+     * layoutParams 高度强制回布局的 60dp——首页曾有别处（WebHomeChromeController）把
      * safeBottom 撑进胶囊高度，只清 padding 救不回高度。装完监听器再
      * requestApplyInsets，保证已分发过的 inset 也会按新监听器重走一遍。
      */
@@ -144,7 +144,7 @@ public final class FloatingNav {
         View menuView = navigation.getChildCount() > 0 ? navigation.getChildAt(0) : null;
         if (menuView != null) menuView.setPadding(0, 0, 0, 0);
         ViewGroup.LayoutParams params = navigation.getLayoutParams();
-        int height = Math.round(68 * navigation.getResources().getDisplayMetrics().density);
+        int height = Math.round(60 * navigation.getResources().getDisplayMetrics().density);
         if (params != null && params.height != height) {
             params.height = height;
             navigation.setLayoutParams(params);
@@ -163,14 +163,14 @@ public final class FloatingNav {
     }
 
     /**
-     * 胶囊左右边距按项数自适应：项少时留白大、胶囊约占屏宽八成（参考图比例）；
-     * 5 项时收窄边距给标签留宽（最近观看四字 11sp 约 44dp，窄屏每项仍有 60dp+）。
+     * 胶囊左右边距按项数自适应：纯图标无标签挤压，边距比带文字时放宽，
+     * 项少时留白大、胶囊约占屏宽七成半（参考图比例）；5 项时仍有足够点击宽。
      * 菜单重建后调用（首页/直播/最近观看/收藏四页一致），底边距保持布局的 14dp。
      */
     public static void applyCapsuleMargins(BottomNavigationView navigation) {
         if (navigation == null) return;
         int count = navigation.getMenu().size();
-        int marginDp = count <= 3 ? 44 : count == 4 ? 32 : 20;
+        int marginDp = count <= 3 ? 52 : count == 4 ? 40 : 28;
         int margin = Math.round(marginDp * navigation.getResources().getDisplayMetrics().density);
         ViewGroup.LayoutParams params = navigation.getLayoutParams();
         if (params instanceof ViewGroup.MarginLayoutParams marginParams

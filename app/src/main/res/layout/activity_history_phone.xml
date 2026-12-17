@@ -34,7 +34,7 @@
                 android:clipToPadding="false"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
-                android:paddingBottom="100dp"
+                android:paddingBottom="92dp"
                 tools:listitem="@layout/adapter_vod" />
 
         </com.fongmi.android.tv.ui.custom.ProgressLayout>
@@ -44,7 +44,7 @@
         android:id="@+id/navigation"
         android:theme="@style/ThemeOverlay.FloatingNav"
         android:layout_width="match_parent"
-        android:layout_height="68dp"
+        android:layout_height="60dp"
         android:layout_gravity="bottom"
         android:layout_marginStart="32dp"
         android:layout_marginEnd="32dp"
@@ -54,9 +54,7 @@
         app:itemBackground="@drawable/selector_nav_item_bg"
         app:itemIconTint="@color/selector_nav"
         app:itemTextColor="@color/selector_nav"
-        app:itemIconSize="25dp"
-        app:itemTextAppearanceActive="@style/TextAppearance.FloatingNavLabel"
-        app:itemTextAppearanceInactive="@style/TextAppearance.FloatingNavLabel"
-        app:labelVisibilityMode="labeled"
+        app:itemIconSize="27dp"
+        app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_nav" />
 </FrameLayout>
