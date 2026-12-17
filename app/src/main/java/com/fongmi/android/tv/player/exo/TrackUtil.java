@@ -184,12 +184,25 @@ public class TrackUtil {
     private static TrackInfo find(Player player, Track track) {
         Tracks currentTracks = player.getCurrentTracks();
         if (track.getPlayerId() != null) {
+            // format.id 在多 variant / 多组之间并不保证唯一（HLS 音视频共用 variant id，
+            // 冗余组也会重复）。只按 id 取第一个命中会把手动选择落到第一条（通常是
+            // 最低档）；先要求 id 与格式描述同时命中，id 唯一时才只凭 id。
+            TrackInfo onlyIdMatch = null;
+            int idMatches = 0;
             for (Tracks.Group group : currentTracks.getGroups()) {
                 if (group.getType() != track.getType()) continue;
                 for (int i = 0; i < group.length; i++) {
-                    if (track.getPlayerId().equals(group.getTrackFormat(i).id)) return new TrackInfo(group, i);
+                    Format format = group.getTrackFormat(i);
+                    if (!track.getPlayerId().equals(format.id)) continue;
+                    idMatches++;
+                    onlyIdMatch = new TrackInfo(group, i);
+                    if (track.getFormat() != null
+                            && track.getFormat().equals(PlayerHelper.describeFormat(format))) {
+                        return onlyIdMatch;
+                    }
                 }
             }
+            if (idMatches == 1) return onlyIdMatch;
         }
         if (track.getFormat() == null) return null;
         for (Tracks.Group trackGroup : currentTracks.getGroups()) {
@@ -202,6 +215,48 @@ public class TrackUtil {
             }
         }
         return null;
+    }
+
+    /**
+     * 手动选定的轨道当前是否真的以 override 形式生效。
+     *
+     * <p>挂字幕重启后轨道组会重建，旧 override 以旧 TrackGroup 为键会失效
+     * （DefaultTrackSelector 按组相等匹配），播放器随即回到 ABR 并落到最低档；
+     * 此时需要按当前轨道组重新下发。找不到目标轨道时返回 true，避免无意义重试。
+     */
+    public static boolean hasSelectionInEffect(Player player, Track track) {
+        if (player == null || track == null || track.isDisabled() || !track.isSelected()) return true;
+        TrackInfo info = find(player, track);
+        if (info == null) return true;
+        TrackSelectionOverride override = player.getTrackSelectionParameters().overrides
+                .get(info.trackGroup.getMediaTrackGroup());
+        return override != null && override.trackIndices.contains(info.trackIndex);
+    }
+
+    /** 是否存在任意手动视频 override（哪怕键是重建前的旧轨道组）。 */
+    public static boolean hasManualVideoOverride(TrackSelectionParameters parameters) {
+        if (parameters == null) return false;
+        for (TrackSelectionOverride override : parameters.overrides.values()) {
+            if (override.getType() == C.TRACK_TYPE_VIDEO && !override.trackIndices.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 手动选画质时清掉自动约束留下的视频上限。
+     *
+     * <p>挂字幕重启期间的重缓冲/掉帧会让自动约束控制器把 maxVideoSize /
+     * maxVideoBitrate / viewport 压到低档；这些上限不清掉，override 一旦失效
+     * ABR 就被封顶在最低档，用户怎么选都上不去。手动选择优先于自动约束。
+     */
+    static TrackSelectionParameters.Builder clearVideoConstraints(
+            TrackSelectionParameters.Builder builder) {
+        return builder
+                .setMaxVideoSize(Integer.MAX_VALUE, Integer.MAX_VALUE)
+                .setMaxVideoBitrate(Integer.MAX_VALUE)
+                .setMaxVideoFrameRate(Integer.MAX_VALUE)
+                .clearViewportSizeConstraints()
+                .setForceLowestBitrate(false);
     }
 
     /** Resolves a current runtime id first, falling back to a persisted format preference. */
@@ -225,6 +280,7 @@ public class TrackUtil {
             if (track.isSelected()) selectedIndexMapByType.put(type, info.trackIndex);
         }
         TrackSelectionParameters.Builder builder = player.getTrackSelectionParameters().buildUpon();
+        if (selectedIndexMapByType.containsKey(C.TRACK_TYPE_VIDEO)) clearVideoConstraints(builder);
         if (builder instanceof DefaultTrackSelector.Parameters.Builder exoBuilder) {
             exoBuilder.setExceedRendererCapabilitiesIfNecessary(true);
             exoBuilder.setExceedVideoConstraintsIfNecessary(true);

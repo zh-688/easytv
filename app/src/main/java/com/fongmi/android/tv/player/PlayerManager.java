@@ -9000,6 +9000,18 @@ public void resetTrack(int type) {
                 }
                 callback.onTracksChanged();
                 initTrack = true;
+            } else if (!tracks.isEmpty() && isExo()) {
+                // 挂字幕重启会重建轨道组，旧 override 以旧组为键失效，画质随即
+                // 回到 ABR 最低档且手动再选也可能被旧状态吞掉。轨道变化时复核
+                // 持久化的手动选择是否真的生效，没生效就按当前组重新下发。
+                List<Track> persisted = Track.find(getKey());
+                for (Track track : persisted) {
+                    if (track.getType() == C.TRACK_TYPE_VIDEO && track.isSelected()
+                            && !TrackUtil.hasSelectionInEffect(player, track)) {
+                        restoreTrackSelection(persisted);
+                        break;
+                    }
+                }
             }
             // 放在 initTrack 守卫之外：显式选轨会再次触发本回调，而那时 initTrack 已是
             // true。留在守卫内会让「选轨已下发」永远等不到复核，最终只能靠超时兜底。

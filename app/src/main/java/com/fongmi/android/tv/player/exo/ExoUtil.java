@@ -1593,6 +1593,12 @@ public class ExoUtil {
             }
             if (!applicable) {
                 App.removeCallbacks(refreshRunnable);
+                // 用户手动选了画质就释放此前压下的低档上限，否则上限会一直留着，
+                // override 一旦失效 ABR 就被封顶在最低档，怎么选都上不去。
+                if (TrackUtil.hasManualVideoOverride(trackSelector.getParameters())) {
+                    constraintState = ExoAutomaticVideoConstraintPolicy.initial(baselineLimit);
+                    apply(baselineLimit);
+                }
                 return null;
             }
             ExoAutomaticVideoConstraintPolicy.Environment environment =
@@ -1901,6 +1907,8 @@ public class ExoUtil {
         }
 
         private void maybeDowngrade(String reason, EventTime eventTime, long bitrateEstimate) {
+            // 手动选定的画质不被自动降级覆盖（挂字幕重启的重缓冲最容易触发）。
+            if (TrackUtil.hasManualVideoOverride(trackSelector.getParameters())) return;
             long now = android.os.SystemClock.elapsedRealtime();
             if (profileIndex >= profiles.size() - 1 || now - lastAdaptMs < ENHANCED_ADAPT_COOLDOWN_MS) return;
             EnhancedVideoProfile next = profiles.get(++profileIndex);

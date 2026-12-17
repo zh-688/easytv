@@ -178,6 +178,41 @@ public class TrackUtilTest {
         assertFalse(reset.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT));
     }
 
+    /** 手动选画质时清掉自动约束压下的低档上限，否则 ABR 被封顶在最低档。 */
+    @Test
+    public void manualVideoSelectionClearsAutomaticConstraints() {
+        TrackSelectionParameters capped = new TrackSelectionParameters.Builder()
+                .setMaxVideoSize(854, 480)
+                .setMaxVideoBitrate(1_500_000)
+                .setMaxVideoFrameRate(30)
+                .setViewportSize(854, 480, true)
+                .setForceLowestBitrate(true)
+                .build();
+
+        TrackSelectionParameters cleared = TrackUtil.clearVideoConstraints(capped.buildUpon()).build();
+
+        assertEquals(Integer.MAX_VALUE, cleared.maxVideoWidth);
+        assertEquals(Integer.MAX_VALUE, cleared.maxVideoHeight);
+        assertEquals(Integer.MAX_VALUE, cleared.maxVideoBitrate);
+        assertEquals(Integer.MAX_VALUE, cleared.maxVideoFrameRate);
+        assertEquals(Integer.MAX_VALUE, cleared.viewportWidth);
+        assertFalse(cleared.forceLowestBitrate);
+    }
+
+    /** 旧轨道组键的 override 也算手动选择，自动约束不得再压画质。 */
+    @Test
+    public void manualVideoOverrideIsDetectedAcrossTrackGroups() {
+        TrackGroup oldGroup = new TrackGroup(
+                rendition("0", 426, 240, 550_000),
+                rendition("1", 1280, 720, 2_970_000));
+        TrackSelectionParameters parameters = new TrackSelectionParameters.Builder()
+                .setOverrideForType(new TrackSelectionOverride(oldGroup, 1))
+                .build();
+
+        assertTrue(TrackUtil.hasManualVideoOverride(parameters));
+        assertFalse(TrackUtil.hasManualVideoOverride(new TrackSelectionParameters.Builder().build()));
+    }
+
     private static Tracks adaptiveVideo(Format... formats) {
         boolean[] selected = new boolean[formats.length];
         int[] support = new int[formats.length];

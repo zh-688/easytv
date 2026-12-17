@@ -14,9 +14,12 @@ final class ExoVideoConstraintApplicability {
 
     static boolean canAdjust(Tracks tracks, TrackSelectionParameters parameters) {
         if (tracks == null || parameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)) return false;
+        // 手动 override 的键可能是挂字幕重启前的旧轨道组，与当前组不相等；
+        // 只查当前组会误判为「无手动选择」，自动约束随即把画质压到低档。
+        boolean manual = TrackUtil.hasManualVideoOverride(parameters);
+        if (manual) return false;
         for (Tracks.Group group : tracks.getGroups()) {
             if (group.getType() != C.TRACK_TYPE_VIDEO) continue;
-            boolean manual = parameters.overrides.containsKey(group.getMediaTrackGroup());
             if (!group.isSelected() || !group.isAdaptiveSupported() || manual) continue;
             List<Format> supported = new ArrayList<>(group.length);
             for (int i = 0; i < group.length; i++) {
