@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 悬浮胶囊底栏：选中圆圈描边+浅紫底，未选中透明 -->
+<!-- 悬浮胶囊底栏：选中小正圆描边+浅紫底（固定44dp居中，不随项宽拉成椭圆），未选中透明 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
-        <inset android:insetLeft="28dp" android:insetTop="8dp" android:insetRight="28dp" android:insetBottom="8dp">
-            <shape android:shape="oval">
-                <solid android:color="#337A63B8" />
-                <stroke android:width="1.5dp" android:color="#7A63B8" />
-            </shape>
-        </inset>
+        <layer-list>
+            <item android:width="44dp" android:height="44dp" android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="#407A63B8" />
+                    <stroke android:width="1.5dp" android:color="#C9B4FF" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item android:state_pressed="true">
-        <inset android:insetLeft="28dp" android:insetTop="8dp" android:insetRight="28dp" android:insetBottom="8dp">
-            <shape android:shape="oval">
-                <solid android:color="#1F7A63B8" />
-            </shape>
-        </inset>
+        <layer-list>
+            <item android:width="44dp" android:height="44dp" android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="#267A63B8" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item>
         <shape android:shape="rectangle">
