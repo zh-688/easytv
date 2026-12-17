@@ -371,6 +371,7 @@
         <item name="android:dropDownWidth">196dp</item>
         <item name="android:divider">@android:color/transparent</item>
         <item name="android:dividerHeight">6dp</item>
+        <item name="android:listSelector">@drawable/selector_toolbar_popup_item</item>
     </style>
     <style name="ToolbarPopupTextAppearance" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
         <item name="android:textColor">@color/dialog_dark_text</item>
