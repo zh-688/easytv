@@ -42,6 +42,7 @@ public final class NavItemsDialog {
         root.removeAllViews();
         for (int i = 0; i < order.size(); i++) {
             String key = order.get(i);
+            final int index = i;
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -62,13 +63,13 @@ public final class NavItemsDialog {
             row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
             row.addView(moveButton(context, "↑", i > 0, () -> {
-                swap(order, i, i - 1);
+                swap(order, index, index - 1);
                 Setting.putNavOrder(order);
                 rebuild(context, root, order, onChanged);
                 changed(onChanged);
             }));
             row.addView(moveButton(context, "↓", i < order.size() - 1, () -> {
-                swap(order, i, i + 1);
+                swap(order, index, index + 1);
                 Setting.putNavOrder(order);
                 rebuild(context, root, order, onChanged);
                 changed(onChanged);
