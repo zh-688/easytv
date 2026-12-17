@@ -113,9 +113,11 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         CacheCenter.get().requestSnapshot(false, snapshot -> {
             if (mBinding != null && !isFinishing() && !isDestroyed()) {
                 String total = FileUtil.byteCountToDisplaySize(snapshot.totalBytes());
-                long quota = snapshot.systemQuotaBytes();
-                mBinding.cacheText.setText(quota > 0
-                        ? getString(R.string.cache_management_inline, total, FileUtil.byteCountToDisplaySize(quota))
+                // Denominator is the user-set total limit (same as the management
+                // dialog), not the system quota, which read as a stale 64 MB cap.
+                long totalLimit = CachePolicyStore.getTotalLimitBytes();
+                mBinding.cacheText.setText(totalLimit > 0
+                        ? getString(R.string.cache_management_inline, total, FileUtil.byteCountToDisplaySize(totalLimit))
                         : total);
             }
         });

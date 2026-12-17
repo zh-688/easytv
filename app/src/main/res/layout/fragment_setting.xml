@@ -501,7 +501,9 @@
                 android:layout_marginTop="6dp"
                 android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal"
+                android:paddingStart="0dp"
                 android:paddingTop="2dp"
+                android:paddingEnd="0dp"
                 android:paddingBottom="2dp">
 
                 <com.google.android.material.textview.MaterialTextView
