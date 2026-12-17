@@ -196,7 +196,7 @@
             android:launchMode="singleTask"
             android:process=":playback_recovery"
             android:taskAffinity="${applicationId}.playback_recovery"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
+            android:theme="@style/Theme.App" />
 
         <receiver
             android:name=".receiver.ActionReceiver"
