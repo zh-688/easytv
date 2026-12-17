@@ -9,10 +9,6 @@ import android.widget.TextView;
 import androidx.media3.ui.danmaku.DanmakuConfig;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.databinding.DialogDanmakuSettingPhoneBinding;
-import com.fongmi.android.tv.databinding.DialogDanmakuSettingTvBinding;
-import com.fongmi.android.tv.databinding.ViewDanmakuAppearanceTvBinding;
-import com.fongmi.android.tv.databinding.ViewDanmakuTimingTvBinding;
 import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.danmakuapi.DanmakuPlayer;
 import com.fongmi.android.tv.setting.DanmakuSetting;
@@ -30,8 +26,8 @@ import java.util.function.LongConsumer;
 final class DanmakuSettingPanel {
 
     private final ViewBinding binding;
-    private final Object appearance;
-    private final Object timing;
+    private final Appearance appearance;
+    private final Timing timing;
     private final android.widget.TextView tabAppearance;
     private final android.widget.TextView tabTiming;
     private final android.view.View reset;
@@ -41,20 +37,95 @@ final class DanmakuSettingPanel {
     DanmakuSettingPanel(ViewBinding binding, DanmakuPlayer player) {
         this.binding = binding;
         this.player = player;
-        // 两个子布局也按形态拆过，binding.appearance / binding.timing 的具体类型不同；
-        // 这里统一保存为 Object，再用下面两个访问器在需要处按形态取字段。
-        if (binding instanceof DialogDanmakuSettingTvBinding tv) {
-            this.appearance = tv.appearance; this.timing = tv.timing;
-            this.tabAppearance = tv.tabAppearance; this.tabTiming = tv.tabTiming; this.reset = tv.reset;
-        } else {
-            DialogDanmakuSettingPhoneBinding phone = (DialogDanmakuSettingPhoneBinding) binding;
-            this.appearance = phone.appearance; this.timing = phone.timing;
-            this.tabAppearance = phone.tabAppearance; this.tabTiming = phone.tabTiming; this.reset = phone.reset;
-        }
+        // 手机/TV 两份布局 id 集合相同但生成的 binding 类不同
+        // （ViewDanmakuAppearancePhoneBinding / ...TvBinding），不能把手机的
+        // 子 binding 强转成 TV 类型——那样点开设置必崩 ClassCastException。
+        // 统一按 id 从根视图取控件，两份布局共用同一套绑定逻辑。
+        View root = binding.getRoot();
+        this.appearance = new Appearance(root.findViewById(R.id.appearance));
+        this.timing = new Timing(root.findViewById(R.id.timing));
+        this.tabAppearance = root.findViewById(R.id.tabAppearance);
+        this.tabTiming = root.findViewById(R.id.tabTiming);
+        this.reset = root.findViewById(R.id.reset);
     }
 
-    private ViewDanmakuAppearanceTvBinding appearanceTv() { return (ViewDanmakuAppearanceTvBinding) appearance; }
-    private ViewDanmakuTimingTvBinding timingTv() { return (ViewDanmakuTimingTvBinding) timing; }
+    private Appearance appearance() { return appearance; }
+    private Timing timing() { return timing; }
+
+    /** 外观子布局控件（手机/TV id 相同，类型取共同父类）。 */
+    private static final class Appearance {
+        final View root;
+        final CompoundButton textBoldSwitch;
+        final Slider textSizeSlider, alphaSlider, shadowAlphaSlider, strokeWidthSlider;
+        final Slider projectionOffsetXSlider, projectionOffsetYSlider, projectionAlphaSlider;
+        final Slider lineCountSlider, scrollGapSlider, lineSpacingSlider;
+        final TextView textSizeValue, alphaValue, shadowAlphaValue, strokeWidthValue;
+        final TextView projectionOffsetXValue, projectionOffsetYValue, projectionAlphaValue;
+        final TextView lineCountValue, scrollGapValue, lineSpacingValue;
+        final TextView styleNone, styleShadow, styleStroke, styleProjection;
+        final TextView colorDefault, colorColorful, colorGradient, colorOverrideHint;
+        final View shadowAlphaRow, strokeWidthRow;
+        final View projectionOffsetXRow, projectionOffsetYRow, projectionAlphaRow;
+
+        Appearance(View root) {
+            this.root = root;
+            textBoldSwitch = root.findViewById(R.id.textBoldSwitch);
+            textSizeSlider = root.findViewById(R.id.textSizeSlider);
+            alphaSlider = root.findViewById(R.id.alphaSlider);
+            shadowAlphaSlider = root.findViewById(R.id.shadowAlphaSlider);
+            strokeWidthSlider = root.findViewById(R.id.strokeWidthSlider);
+            projectionOffsetXSlider = root.findViewById(R.id.projectionOffsetXSlider);
+            projectionOffsetYSlider = root.findViewById(R.id.projectionOffsetYSlider);
+            projectionAlphaSlider = root.findViewById(R.id.projectionAlphaSlider);
+            lineCountSlider = root.findViewById(R.id.lineCountSlider);
+            scrollGapSlider = root.findViewById(R.id.scrollGapSlider);
+            lineSpacingSlider = root.findViewById(R.id.lineSpacingSlider);
+            textSizeValue = root.findViewById(R.id.textSizeValue);
+            alphaValue = root.findViewById(R.id.alphaValue);
+            shadowAlphaValue = root.findViewById(R.id.shadowAlphaValue);
+            strokeWidthValue = root.findViewById(R.id.strokeWidthValue);
+            projectionOffsetXValue = root.findViewById(R.id.projectionOffsetXValue);
+            projectionOffsetYValue = root.findViewById(R.id.projectionOffsetYValue);
+            projectionAlphaValue = root.findViewById(R.id.projectionAlphaValue);
+            lineCountValue = root.findViewById(R.id.lineCountValue);
+            scrollGapValue = root.findViewById(R.id.scrollGapValue);
+            lineSpacingValue = root.findViewById(R.id.lineSpacingValue);
+            styleNone = root.findViewById(R.id.styleNone);
+            styleShadow = root.findViewById(R.id.styleShadow);
+            styleStroke = root.findViewById(R.id.styleStroke);
+            styleProjection = root.findViewById(R.id.styleProjection);
+            colorDefault = root.findViewById(R.id.colorDefault);
+            colorColorful = root.findViewById(R.id.colorColorful);
+            colorGradient = root.findViewById(R.id.colorGradient);
+            colorOverrideHint = root.findViewById(R.id.colorOverrideHint);
+            shadowAlphaRow = root.findViewById(R.id.shadowAlphaRow);
+            strokeWidthRow = root.findViewById(R.id.strokeWidthRow);
+            projectionOffsetXRow = root.findViewById(R.id.projectionOffsetXRow);
+            projectionOffsetYRow = root.findViewById(R.id.projectionOffsetYRow);
+            projectionAlphaRow = root.findViewById(R.id.projectionAlphaRow);
+        }
+
+        View getRoot() { return root; }
+    }
+
+    /** 时间子布局控件（手机/TV id 相同）。 */
+    private static final class Timing {
+        final View root;
+        final Slider timeOffsetSlider, durationSlider, fixedDurationSlider;
+        final TextView timeOffsetValue, durationValue, fixedDurationValue;
+
+        Timing(View root) {
+            this.root = root;
+            timeOffsetSlider = root.findViewById(R.id.timeOffsetSlider);
+            durationSlider = root.findViewById(R.id.durationSlider);
+            fixedDurationSlider = root.findViewById(R.id.fixedDurationSlider);
+            timeOffsetValue = root.findViewById(R.id.timeOffsetValue);
+            durationValue = root.findViewById(R.id.durationValue);
+            fixedDurationValue = root.findViewById(R.id.fixedDurationValue);
+        }
+
+        View getRoot() { return root; }
+    }
 
     void bind() {
         bindAppearance();
@@ -67,7 +138,7 @@ final class DanmakuSettingPanel {
     }
 
     private void bindAppearance() {
-        var appearance = appearanceTv();
+        var appearance = appearance();
         setupSwitch(appearance.textBoldSwitch, DanmakuSetting.isTextBold(), DanmakuSetting::putTextBold);
         setupFloat(appearance.textSizeSlider, appearance.textSizeValue, DanmakuSetting.getTextScale(), "%.1f", DanmakuSetting::putTextScale);
         setupFloat(appearance.alphaSlider, appearance.alphaValue, DanmakuSetting.getTransparency(), "%.2f", DanmakuSetting::putTransparency);
@@ -86,7 +157,7 @@ final class DanmakuSettingPanel {
     }
 
     private void bindTiming() {
-        var timing = timingTv();
+        var timing = timing();
         setupMs(timing.timeOffsetSlider, timing.timeOffsetValue, DanmakuSetting.getTimeOffsetMs(), DanmakuSetting::putTimeOffsetMs);
         setupMs(timing.durationSlider, timing.durationValue, DanmakuSetting.getDurationMs(), DanmakuSetting::putDurationMs);
         setupMs(timing.fixedDurationSlider, timing.fixedDurationValue, DanmakuSetting.getFixedDurationMs(), DanmakuSetting::putFixedDurationMs);
@@ -105,19 +176,19 @@ final class DanmakuSettingPanel {
 
     private void applySheetColors() {
         tintText(binding.getRoot());
-        tintSlider(appearanceTv().textSizeSlider);
-        tintSlider(appearanceTv().alphaSlider);
-        tintSlider(appearanceTv().shadowAlphaSlider);
-        tintSlider(appearanceTv().strokeWidthSlider);
-        tintSlider(appearanceTv().projectionOffsetXSlider);
-        tintSlider(appearanceTv().projectionOffsetYSlider);
-        tintSlider(appearanceTv().projectionAlphaSlider);
-        tintSlider(appearanceTv().lineCountSlider);
-        tintSlider(appearanceTv().scrollGapSlider);
-        tintSlider(appearanceTv().lineSpacingSlider);
-        tintSlider(timingTv().timeOffsetSlider);
-        tintSlider(timingTv().durationSlider);
-        tintSlider(timingTv().fixedDurationSlider);
+        tintSlider(appearance().textSizeSlider);
+        tintSlider(appearance().alphaSlider);
+        tintSlider(appearance().shadowAlphaSlider);
+        tintSlider(appearance().strokeWidthSlider);
+        tintSlider(appearance().projectionOffsetXSlider);
+        tintSlider(appearance().projectionOffsetYSlider);
+        tintSlider(appearance().projectionAlphaSlider);
+        tintSlider(appearance().lineCountSlider);
+        tintSlider(appearance().scrollGapSlider);
+        tintSlider(appearance().lineSpacingSlider);
+        tintSlider(timing().timeOffsetSlider);
+        tintSlider(timing().durationSlider);
+        tintSlider(timing().fixedDurationSlider);
     }
 
     private void tintText(View view) {
@@ -163,7 +234,7 @@ final class DanmakuSettingPanel {
     }
 
     private void showTab(int index) {
-        View[] roots = {appearanceTv().getRoot(), timingTv().getRoot()};
+        View[] roots = {appearance().getRoot(), timing().getRoot()};
         TextView[] tabs = {tabAppearance, tabTiming};
         for (int i = 0; i < roots.length; i++) roots[i].setVisibility(visibleIf(index == i));
         for (int i = 0; i < tabs.length; i++) tabs[i].setSelected(index == i);
@@ -171,7 +242,7 @@ final class DanmakuSettingPanel {
     }
 
     private void updateStyleSubSettings(int mode) {
-        var appearance = appearanceTv();
+        var appearance = appearance();
         applyVisible(mode == DanmakuConfig.STYLE_SHADOW, appearance.shadowAlphaRow, appearance.shadowAlphaSlider);
         applyVisible(mode == DanmakuConfig.STYLE_STROKE, appearance.strokeWidthRow, appearance.strokeWidthSlider);
         applyVisible(mode == DanmakuConfig.STYLE_PROJECTION, appearance.projectionOffsetXRow, appearance.projectionOffsetXSlider, appearance.projectionOffsetYRow, appearance.projectionOffsetYSlider, appearance.projectionAlphaRow, appearance.projectionAlphaSlider);
@@ -183,7 +254,7 @@ final class DanmakuSettingPanel {
     }
 
     private void updateColorOverrideHint(int mode) {
-        appearanceTv().colorOverrideHint.setVisibility(visibleIf(mode != DanmakuConfig.COLOR_MODE_DEFAULT));
+        appearance().colorOverrideHint.setVisibility(visibleIf(mode != DanmakuConfig.COLOR_MODE_DEFAULT));
     }
 
     private void onStyleModeChanged(int mode) {
@@ -201,7 +272,7 @@ final class DanmakuSettingPanel {
     }
 
     private int styleChipForMode(int mode) {
-        var appearance = appearanceTv();
+        var appearance = appearance();
         if (mode == DanmakuConfig.STYLE_NONE) return appearance.styleNone.getId();
         if (mode == DanmakuConfig.STYLE_SHADOW) return appearance.styleShadow.getId();
         if (mode == DanmakuConfig.STYLE_PROJECTION) return appearance.styleProjection.getId();
@@ -209,7 +280,7 @@ final class DanmakuSettingPanel {
     }
 
     private int styleModeForChip(int chipId) {
-        var appearance = appearanceTv();
+        var appearance = appearance();
         if (chipId == appearance.styleNone.getId()) return DanmakuConfig.STYLE_NONE;
         if (chipId == appearance.styleShadow.getId()) return DanmakuConfig.STYLE_SHADOW;
         if (chipId == appearance.styleProjection.getId()) return DanmakuConfig.STYLE_PROJECTION;
@@ -217,14 +288,14 @@ final class DanmakuSettingPanel {
     }
 
     private int colorChipForMode(int mode) {
-        var appearance = appearanceTv();
+        var appearance = appearance();
         if (mode == DanmakuConfig.COLOR_MODE_COLORFUL) return appearance.colorColorful.getId();
         if (mode == DanmakuConfig.COLOR_MODE_GRADIENT) return appearance.colorGradient.getId();
         return appearance.colorDefault.getId();
     }
 
     private int colorModeForChip(int chipId) {
-        var appearance = appearanceTv();
+        var appearance = appearance();
         if (chipId == appearance.colorColorful.getId()) return DanmakuConfig.COLOR_MODE_COLORFUL;
         if (chipId == appearance.colorGradient.getId()) return DanmakuConfig.COLOR_MODE_GRADIENT;
         return DanmakuConfig.COLOR_MODE_DEFAULT;
