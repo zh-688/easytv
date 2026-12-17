@@ -20,7 +20,6 @@
         android:layout_alignParentBottom="true"
         android:background="@drawable/shape_floating_nav"
         app:elevation="6dp"
-        app:itemActiveIndicatorEnabled="true"
         app:itemActiveIndicatorStyle="@style/Widget.FloatingNav.ActiveIndicator"
         app:itemRippleColor="@color/transparent"
         app:itemIconTint="@color/selector_nav"
