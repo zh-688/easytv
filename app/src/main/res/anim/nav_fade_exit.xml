@@ -4,7 +4,7 @@
      亮色背景，点最近观看/收藏会闪一下。旧页不淡出则任意一帧都是两页壁纸的
      混合，不透底、不闪。与 nav_fade_enter 成对，无横向滑动。 -->
 <alpha xmlns:android="http://schemas.android.com/apk/res/android"
-    android:duration="220"
+    android:duration="180"
     android:fromAlpha="1.0"
     android:interpolator="@android:anim/decelerate_interpolator"
     android:toAlpha="1.0" />

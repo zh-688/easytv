@@ -32,69 +32,68 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * 互跳时 finish 当前页，避免两页来回叠栈；直播/追更/实验室直接打开并 finish 本页，
  * 返回时回首页而不是回到已经离开的列表页。
  *
- * <p>tab 式跳转（影视/最近观看/收藏/直播/设置互跳）完全无动画：打开与关闭两侧
- * 转场都压成 0，瞬间切换。淡入版在回首页方向仍有抽动（旧页垫底 + 新页淡入的
- * 合成过程肉眼可见），Aurora 要求去掉动画验证。普通入口（工具栏、空态按钮等）
- * 不带 {@link #EXTRA_TAB}，保持原转场；返回键退出同样保持原转场。
+ * <p>tab 式跳转（影视/最近观看/收藏/直播/设置互跳）用纯淡入掩盖窗口重画：
+ * 新页 180ms 淡入、旧页保持不透明垫底（nav_fade_enter/exit），无滑动无缩放，
+ * 胶囊位置全程静止。无动画版整页表面重画一帧肉眼可见地闪，Aurora 要求加
+ * 动画掩盖。普通入口（工具栏、空态按钮等）不带 {@link #EXTRA_TAB}，保持原
+ * 转场；返回键退出同样保持原转场。首页内点播↔设置不换窗口，仍瞬间切换。
  */
 public final class FloatingNav {
 
-    /** tab 式跳转标记：目标页凭它在 onCreate 阶段登记无动画转场（API 34+）。 */
+    /** tab 式跳转标记：目标页凭它在 onCreate 阶段登记淡入转场（API 34+）。 */
     public static final String EXTRA_TAB = "floating_nav_tab";
 
     private FloatingNav() {
     }
 
     /**
-     * 以 tab 式无动画打开目标页。三重保险压掉打开转场：Intent 带
-     * FLAG_ACTIVITY_NO_ANIMATION；API 34+ 目标页自己登记 OPEN 为 0
+     * 以 tab 式淡入打开目标页：API 34+ 目标页自己登记 OPEN 淡入
      * （见 {@link #applyTabOpenTransition}）；API 34 以下调用方在 startActivity 后
-     * overridePendingTransition(0, 0)（该方法 API 34 起已弃用，故只在旧系统走）。
+     * overridePendingTransition 淡入/垫底（该方法 API 34 起已弃用，故只在旧系统走）。
      * 回首页是 CLEAR_TOP 复用已有实例，旧页（最近观看/收藏）由系统随之出栈，
-     * 它的退出动画就是打开转场的 exit 一侧，同样被压成 0。
+     * 它的退出动画就是打开转场的 exit 一侧（保持不透明垫底）。
      */
     public static void startTab(Activity activity, Intent intent) {
         intent.putExtra(EXTRA_TAB, true);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         activity.startActivity(intent);
         applyPendingTabTransition(activity);
     }
 
     /**
-     * tab 互跳时 finish 当前页，关闭转场同样压成 0：API 34+ 必须在 finish 前
+     * tab 互跳时 finish 当前页，关闭转场同样淡入/垫底：API 34+ 必须在 finish 前
      * 登记 CLOSE（只登记这一次，不影响之后返回键的关闭转场——本页已出栈）；
-     * API 34 以下 finish 后 overridePendingTransition(0, 0) 覆盖。
+     * API 34 以下 finish 后 overridePendingTransition 覆盖。
      */
     public static void finishTab(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0);
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
         activity.finish();
         applyPendingTabTransition(activity);
     }
 
     private static void applyPendingTabTransition(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overridePendingTransition(0, 0);
+            activity.overridePendingTransition(R.anim.nav_fade_enter, R.anim.nav_fade_exit);
     }
 
     /**
      * 目标页在 onCreate 阶段调用（initView 亦在 onCreate 调用栈内）：API 34+ 登记
-     * 打开转场为无动画。只登记 OPEN 不登记 CLOSE，返回键退出仍走全局关闭转场；
+     * 打开转场为淡入。只登记 OPEN 不登记 CLOSE，返回键退出仍走全局关闭转场；
      * 普通入口不带 {@link #EXTRA_TAB} 时不调用，保持原转场。
      */
     public static void applyTabOpenTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0);
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
     }
 
     /**
      * 回首页时本页被 CLEAR_TOP 由系统出栈、不走 {@link #finishTab}，关闭转场
-     * 在 startActivity 前预登记为 0（API 34+；低版本靠 startTab 的
-     * overridePendingTransition(0, 0) 覆盖）。
+     * 在 startActivity 前预登记为淡入/垫底（API 34+；低版本靠 startTab 的
+     * overridePendingTransition 覆盖）。
      */
     public static void applyTabCloseTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0);
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
     }
 
     /** 本页是否由底栏 tab 跳转打开（普通入口为 false）。 */
