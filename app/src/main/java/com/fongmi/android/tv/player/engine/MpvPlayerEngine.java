@@ -247,6 +247,17 @@ public class MpvPlayerEngine implements PlayerEngine {
     }
 
     @Override
+    public void resetTrack(int type) {
+        // 与 Exo 一致：只重置目标类型，不能把用户锁定的画质/音轨一起打回 auto。
+        if (type == C.TRACK_TYPE_TEXT) {
+            initialSubtitleTrackId = null;
+            player.setInitialSubtitleTrackId(null);
+            player.setSecondarySubtitleTrackSelection("no");
+        }
+        player.setTrackSelection(type, "auto");
+    }
+
+    @Override
     public void restoreVideoTrack() {
         player.restoreVideoTrackSelection();
     }

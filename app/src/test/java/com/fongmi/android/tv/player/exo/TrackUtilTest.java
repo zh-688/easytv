@@ -4,6 +4,8 @@ import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.TrackGroup;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 
 import org.junit.Test;
@@ -145,6 +147,35 @@ public class TrackUtilTest {
         assertFalse(TrackUtil.sameRendition(
                 rendition("v-high", 1280, 720, 2_970_000),
                 rendition("v-low", 1280, 720, 1_570_000)));
+    }
+
+    /**
+     * 挂外挂字幕只重置字幕轨：用户手动锁定的画质 override 必须保留，
+     * 否则自适应多 variant 重启后会掉回最低档。字幕的旧 override 与禁用状态则要清掉，
+     * 新字幕才能被自动选上。
+     */
+    @Test
+    public void resettingTextTracksKeepsTheLockedVideoQuality() {
+        TrackGroup videoGroup = new TrackGroup(
+                rendition("v-low", 426, 240, 550_000),
+                rendition("v-high", 1280, 720, 2_970_000));
+        TrackGroup textGroup = new TrackGroup(new Format.Builder()
+                .setId("sub-old")
+                .setSampleMimeType(MimeTypes.TEXT_VTT)
+                .setLanguage("zh")
+                .build());
+        TrackSelectionParameters parameters = new TrackSelectionParameters.Builder()
+                .setOverrideForType(new TrackSelectionOverride(videoGroup, 1))
+                .setOverrideForType(new TrackSelectionOverride(textGroup, 0))
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build();
+
+        TrackSelectionParameters reset = TrackUtil.resetParameters(parameters, C.TRACK_TYPE_TEXT);
+
+        assertEquals("locked video quality must survive a subtitle reset",
+                List.of(1), reset.overrides.get(videoGroup).trackIndices);
+        assertFalse(reset.overrides.containsKey(textGroup));
+        assertFalse(reset.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT));
     }
 
     private static Tracks adaptiveVideo(Format... formats) {

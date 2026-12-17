@@ -98,7 +98,11 @@ public interface PlayerEngine {
 
     void resetTrack();
 
-default void resetTrack(int type) {
+    /**
+     * 只重置一种轨道。默认退化为全重置仅适用于无选轨状态的引擎；
+     * 有手动锁定状态的引擎（Exo/MPV）必须覆写，否则挂字幕会清掉用户选定的画质。
+     */
+    default void resetTrack(int type) {
         resetTrack();
     }
 

@@ -162,6 +162,21 @@ public class TrackUtil {
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().clearOverrides().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build());
     }
 
+    /**
+     * 只重置一种轨道的选轨状态。
+     *
+     * <p>挂外挂字幕时只需要清掉旧字幕轨的 override / 禁用状态；若连视频、音频的
+     * 手动锁定一起 clearOverrides，自适应多 variant 会在重启后失去用户选定的画质，
+     * 回到 ABR 重新估算（通常先落到最低档）。
+     */
+    public static void reset(Player player, int type) {
+        player.setTrackSelectionParameters(resetParameters(player.getTrackSelectionParameters(), type));
+    }
+
+    static TrackSelectionParameters resetParameters(TrackSelectionParameters parameters, int type) {
+        return parameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type, false).build();
+    }
+
     public static void enable(Player player, int type) {
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(type, false).build());
     }

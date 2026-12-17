@@ -754,6 +754,12 @@ public class ExoPlayerEngine implements PlayerEngine {
     }
 
     @Override
+    public void resetTrack(int type) {
+        if (type == C.TRACK_TYPE_TEXT) subtitleSession.reset();
+        TrackUtil.reset(player, type);
+    }
+
+    @Override
     public boolean supportsSecondarySubtitle() {
         return true;
     }
