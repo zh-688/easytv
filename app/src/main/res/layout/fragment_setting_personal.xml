@@ -28,37 +28,10 @@
             android:paddingBottom="16dp">
 
             <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/searchThread"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/shape_item"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/setting_search_thread"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/searchThreadText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp"
-                    tools:text="10" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-
-            <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/navItems"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="0dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -79,7 +52,6 @@
                     android:textSize="16sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/following"
                 android:layout_width="match_parent"
@@ -106,7 +78,6 @@
                     tools:text="On" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/autoBackup"
                 android:layout_width="match_parent"
@@ -133,7 +104,6 @@
                     tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/playbackOverlay"
                 android:layout_width="match_parent"
@@ -160,34 +130,6 @@
                     tools:text="On" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
-            <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/playBackToDetail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/setting_play_back_to_detail"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/playBackToDetailText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp"
-                    tools:text="Off" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/episodeHistory"
                 android:layout_width="match_parent"
@@ -214,7 +156,6 @@
                     tools:text="On" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/globalHistory"
                 android:layout_width="match_parent"
@@ -241,7 +182,6 @@
                     tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/interfaceFailover"
                 android:layout_width="match_parent"
@@ -268,8 +208,6 @@
                     tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/playSpeed"
                 android:layout_width="match_parent"
@@ -296,10 +234,6 @@
                     tools:text="1.00" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
-
-
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/groupRule"
                 android:layout_width="match_parent"
@@ -326,8 +260,32 @@
                     tools:text="3/3" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/searchThread"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/shape_item"
+                android:orientation="horizontal">
 
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="16dp"
+                    android:text="@string/setting_search_thread"
+                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textSize="16sp" />
 
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/searchThreadText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textSize="16sp"
+                    tools:text="10" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/searchUi"
                 android:layout_width="match_parent"
@@ -354,7 +312,6 @@
                     tools:text="Vertical" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/searchColumn"
                 android:layout_width="match_parent"
@@ -381,7 +338,6 @@
                     tools:text="Auto" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/siteColumn"
                 android:layout_width="match_parent"
@@ -408,7 +364,6 @@
                     tools:text="Single row" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/searchResultSort"
                 android:layout_width="match_parent"
@@ -435,24 +390,6 @@
                     tools:text="First returned first" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
-
-           <androidx.appcompat.widget.LinearLayoutCompat
-               android:id="@+id/resetApp"
-               android:layout_width="match_parent"
-               android:layout_height="wrap_content"
-               android:layout_marginTop="16dp"
-               android:background="@drawable/shape_item"
-               android:orientation="horizontal">
-
-               <com.google.android.material.textview.MaterialTextView
-                   android:layout_width="wrap_content"
-                   android:layout_height="wrap_content"
-                   android:layout_marginEnd="16dp"
-                   android:text="@string/setting_reset_app"
-                   android:textColor="?attr/webhtvColorOnWallpaper"
-                   android:textSize="16sp" />
-
-           </androidx.appcompat.widget.LinearLayoutCompat>
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/appBranding"
                 android:layout_width="match_parent"
@@ -479,6 +416,23 @@
                     tools:text="MO TV Classic · Current icon" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
+           <androidx.appcompat.widget.LinearLayoutCompat
+               android:id="@+id/resetApp"
+               android:layout_width="match_parent"
+               android:layout_height="wrap_content"
+               android:layout_marginTop="40dp"
+               android:background="@drawable/shape_item"
+               android:orientation="horizontal">
+
+               <com.google.android.material.textview.MaterialTextView
+                   android:layout_width="wrap_content"
+                   android:layout_height="wrap_content"
+                   android:layout_marginEnd="16dp"
+                   android:text="@string/setting_reset_app"
+                   android:textColor="?attr/webhtvColorOnWallpaper"
+                   android:textSize="16sp" />
+
+           </androidx.appcompat.widget.LinearLayoutCompat>
 
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.core.widget.NestedScrollView>

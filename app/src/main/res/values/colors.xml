@@ -174,4 +174,13 @@
          近白的 colorSurface，新窗口首帧（starting window）会先画一帧近白再画
          壁纸内容，tab 跳转时闪一下；底色与壁纸同色后首帧即紫、不闪。 -->
     <color name="tab_window_bg">#7560CA</color>
+    <!-- 原 materialdesigncolors 库提供的 Material 经典色板值（布局/主题在用）。
+         库已移除，只内联实际引用的这 7 个，取值与原库一致。 -->
+    <color name="amber_300">#FFD54F</color>
+    <color name="green_a_400">#00E676</color>
+    <color name="grey_200">#EEEEEE</color>
+    <color name="grey_500">#9E9E9E</color>
+    <color name="grey_700">#616161</color>
+    <color name="grey_800">#424242</color>
+    <color name="yellow_500">#FFEB3B</color>
 </resources>

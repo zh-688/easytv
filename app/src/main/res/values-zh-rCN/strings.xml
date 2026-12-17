@@ -2,7 +2,7 @@
 
     <!-- App -->
     <string name="app_name">紫映</string>
-   <string name="setting_app_branding">APP 图标</string>
+   <string name="setting_app_branding">应用图标</string>
     <string name="app_branding_icon_current">默认图标</string>
     <string name="app_branding_icon_history">原版图标</string>
     <string name="app_branding_icon_select">选择图标</string>
@@ -197,7 +197,7 @@
     <string name="setting_danmaku">弹幕设置</string>
     <string name="setting_subtitle">字幕设置</string>
     <string name="setting_enhance">增强功能</string>
-    <string name="setting_tmdb">TMDB</string>
+    <string name="setting_tmdb">TMDB 影视资料</string>
     <string name="setting_personal">个性设置</string>
     <string name="setting_group_rule">分组规则</string>
     <string name="setting_group_rule_summary">已启用 %1$d / %2$d</string>
@@ -221,13 +221,12 @@
     <string name="setting_auto_backup">自动备份</string>
     <string name="setting_fullscreen_menu_key">全屏菜单键</string>
     <string name="setting_home_menu_key">首页菜单键</string>
-   <string name="setting_play_back_to_detail">播放返回详情</string>
-   <string name="setting_playback_overlay">播放菜单遮盖层</string>
+   <string name="setting_playback_overlay">控制栏背景渐变</string>
    <string name="setting_play_speed">播放倍速</string>
     <string name="setting_episode_history">记录分集进度</string>
     <string name="setting_history_aggregation">历史记录跨源聚合</string>
     <string name="setting_history_aggregation_hint">基于 TMDB 匹配统一不同源的历史记录</string>
-    <string name="setting_global_history">全局历史续播</string>
+    <string name="setting_global_history">跨接口历史续播</string>
     <string name="history_other_config">其他配置</string>
     <string name="history_source_unavailable">接口已失效</string>
     <string name="history_source_searching">正在匹配可续播播放源…</string>
@@ -267,7 +266,7 @@
     <string name="intro_skip_notice_ended">%1$s已跳过，进入下一集</string>
     <string name="personal_recommendation_confirm_title">启用个性推荐</string>
     <string name="personal_recommendation_confirm_message">个性推荐会读取本机观看历史中的影片名称，并可能将当前影片名和历史影片名作为搜索关键词发送到 TMDB 或豆瓣，用于生成相关作品列表。\n\n不会发送播放地址、账号信息、站源配置或播放进度。你可以随时关闭此功能。</string>
-    <string name="setting_search_thread">搜索线程</string>
+    <string name="setting_search_thread">搜索并发数</string>
     <string name="setting_search_ui">搜索布局</string>
     <string name="setting_search_column">搜索结果列数</string>
     <string name="setting_site_column">站点展示模式</string>
@@ -275,7 +274,7 @@
     <string name="repo_github">GitHub 仓库</string>
     <string name="repo_cnb">CNB 仓库</string>
     <string name="setting_debug_log">调试日志</string>
-    <string name="setting_nsd_discovery">设备发现广播</string>
+    <string name="setting_nsd_discovery">局域网设备发现</string>
     <string name="setting_server_lan">局域网管理访问</string>
     <string name="server_lan_disabled_hint">局域网访问未开启：上面的局域网地址现在连不上。其他设备要访问，请先在增强设置中开启「局域网管理访问」；本机地址不受影响。</string>
     <string name="setting_manage_page">管理页面</string>
@@ -485,7 +484,7 @@
     <string name="remote_trust_send_server_save">保存到对方</string>
     <string name="remote_trust_send_server_done">已保存到对方设备</string>
     <string name="remote_trust_send_server_failed">保存到对方设备失败：%1$s</string>
-    <string name="setting_login_state">登录态学习</string>
+    <string name="setting_login_state">记住登录状态</string>
     <string name="setting_site_health_sort">站点健康排序</string>
     <string name="setting_site_health_enable">启用站点健康排序</string>
     <string name="setting_site_health_dialog_sort">站点弹窗排序</string>
@@ -563,13 +562,13 @@
     <string name="setting_web_home_theme_recovery_success">主题版本已更新</string>
     <string name="setting_web_home_theme_recovery_failed">无法更新主题版本</string>
     <string name="setting_web_home_fullscreen">WebHome 主页全屏</string>
-    <string name="setting_csp_warmup">CSP预热</string>
+    <string name="setting_csp_warmup">站点预热</string>
     <string name="setting_csp_warmup_default">默认</string>
     <string name="setting_csp_warmup_custom">自定义</string>
     <string name="setting_csp_warmup_custom_count">自定义 · %1$d 个</string>
-    <string name="setting_csp_warmup_select_site">选择 CSP 站点</string>
-    <string name="setting_csp_warmup_no_site">没有可用的 Jar CSP 站点</string>
-    <string name="setting_csp_warmup_select_required">请至少选择一个 CSP 站点</string>
+    <string name="setting_csp_warmup_select_site">选择要预热的站点</string>
+    <string name="setting_csp_warmup_no_site">没有可预热的 Jar 站点</string>
+    <string name="setting_csp_warmup_select_required">请至少选择一个站点</string>
     <string name="setting_playback_artwork_wall">播放界面剧照</string>
     <string name="setting_viewing_record_sync">观影记录同步</string>
     <string name="viewing_record_sync_entry_summary">%1$s · 远端 %2$d/%3$d · Webhook %4$d/%5$d</string>
@@ -744,9 +743,9 @@
     <string name="web_home_extension_network_empty">当前过滤条件下没有请求</string>
     <string name="web_home_extension_network_select">选择一个请求查看详情。</string>
     <string name="web_home_extension_network_clear">清空请求</string>
-    <string name="setting_shell_proxy">Proxy</string>
-    <string name="setting_shell_proxy_config">Proxy</string>
-    <string name="setting_custom_csp">站点注入</string>
+    <string name="setting_shell_proxy">代理</string>
+    <string name="setting_shell_proxy_config">代理</string>
+    <string name="setting_custom_csp">自定义站点脚本</string>
     <string name="setting_custom_csp_add">新增</string>
     <string name="setting_custom_csp_insert_short">位置</string>
     <string name="setting_custom_csp_recognize">识别</string>
@@ -785,11 +784,11 @@
     <string name="setting_custom_csp_permission_required">站点注入需要文件访问权限。</string>
     <string name="setting_custom_csp_save_failed">站点注入保存失败：%1$s</string>
     <string name="setting_custom_csp_webhome">WebHome</string>
-    <string name="setting_custom_csp_common">通用 CSP</string>
+    <string name="setting_custom_csp_common">通用站点脚本</string>
     <string name="setting_custom_csp_live">直播</string>
     <string name="setting_custom_csp_other">其他</string>
     <string name="setting_custom_csp_webhome_name">WebHome %1$d</string>
-    <string name="setting_custom_csp_common_name">通用 CSP %1$d</string>
+    <string name="setting_custom_csp_common_name">通用站点脚本 %1$d</string>
     <string name="setting_custom_csp_live_name">直播 %1$d</string>
     <string name="setting_custom_csp_other_name">其他 %1$d</string>
     <string name="setting_custom_csp_other_fields">field</string>
@@ -826,7 +825,7 @@
     <string name="setting_custom_csp_up">上移</string>
     <string name="setting_proxy_url">socks5://127.0.0.1:9978</string>
     <string name="setting_proxy_hosts">匹配域名</string>
-    <string name="setting_proxy_rules">Proxy 规则</string>
+    <string name="setting_proxy_rules">代理规则</string>
     <string name="setting_proxy_rules_raw">Raw 规则</string>
     <string name="setting_proxy_rules_hint">Raw JSON：{&quot;proxy&quot;:[{&quot;hosts&quot;:[&quot;example.com&quot;],&quot;urls&quot;:[&quot;socks5://127.0.0.1:1080&quot;]}]}</string>
     <string name="setting_proxy_default_url">默认代理地址</string>
@@ -842,9 +841,9 @@
     <string name="setting_proxy_suggest">自动建议</string>
     <string name="setting_proxy_recognize">自动识别</string>
     <string name="setting_proxy_recognize_hint">粘贴完整配置、proxy 片段、规则数组或单个规则对象</string>
-    <string name="setting_proxy_recognize_empty">请先粘贴 Proxy 规则</string>
-    <string name="setting_proxy_recognize_failed">未识别到 Proxy 规则</string>
-    <string name="setting_proxy_recognize_done">已识别 %1$d 条 Proxy 规则</string>
+    <string name="setting_proxy_recognize_empty">请先粘贴 代理规则</string>
+    <string name="setting_proxy_recognize_failed">未识别到 代理规则</string>
+    <string name="setting_proxy_recognize_done">已识别 %1$d 条 代理规则</string>
     <string name="setting_proxy_test">测试代理</string>
     <string name="setting_proxy_select_site">选择站点</string>
     <string name="setting_proxy_no_site">暂无可选站点</string>
@@ -984,8 +983,14 @@
     <string name="setting_size">图片尺寸</string>
     <string name="setting_ui_scale">界面大小</string>
     <string name="dialog_close">关闭</string>
-    <string name="setting_doh">DoH</string>
-    <string name="setting_proxy">Proxy</string>
+    <string name="setting_doh">DoH（加密 DNS）</string>
+    <string name="setting_long_press_manage">长按管理</string>
+    <string name="setting_long_press_clear">长按清除</string>
+    <string name="setting_long_press_history">长按刷新看历史</string>
+    <string name="setting_long_press_system_caption">长按打开系统设置</string>
+    <string name="player_subtitle_style_entry">字幕大小与位置</string>
+    <string name="player_subtitle_style_summary">播放时在字幕面板调整</string>
+    <string name="setting_proxy">代理</string>
     <string name="setting_cache">缓存</string>
     <string name="cache_management_title">缓存管理</string>
     <string name="cache_management_scanning">计算中…</string>
@@ -1326,8 +1331,6 @@
     <string name="player_scale">缩放比例</string>
     <string name="player_lut">LUT 调色</string>
     <string name="player_mpv_config">MPV 配置管理</string>
-    <string name="player_mpv_render">MPV 渲染后端</string>
-    <string name="mpv_render_native_unavailable">当前不可用</string>
     <string name="player_bluray_menu">蓝光原盘菜单</string>
     <string name="disc_menu_root">主菜单</string>
     <string name="disc_menu_popup">弹出菜单</string>
@@ -1431,7 +1434,7 @@
     <string name="mpv_config_script_import_file">导入脚本文件</string>
     <string name="mpv_config_script_import_file_desc">从本地选择 Lua/JS 脚本文件</string>
     <string name="player_libass">字幕渲染</string>
-    <string name="player_caption">字幕样式</string>
+    <string name="player_caption">系统字幕样式</string>
     <string name="player_background">后台播放</string>
     <string name="player_audio_decode">音频软解</string>
     <string name="player_audio_passthrough">音频直通</string>
@@ -1462,11 +1465,12 @@
     <string name="player_auto_change">自动换源</string>
     <string name="player_defer_flag_switch">切换线路不自动播放</string>
     <string name="player_remember_brightness">记住播放亮度</string>
-    <string name="player_failure_fallback">播放失败回退</string>
+    <string name="player_failure_fallback">播放失败自动切换</string>
     <string name="player_speed">长按倍速</string>
-    <string name="player_ua">User-Agent</string>
-    <string name="player_osd">屏显设置</string>
+    <string name="player_ua">浏览器标识（User-Agent）</string>
+    <string name="player_osd">播放信息显示</string>
     <string name="player_stats">播放参数</string>
+    <string name="player_stats_master">显示播放参数</string>
     <string name="player_stats_summary_all">全部显示</string>
     <string name="player_stats_summary">显示 %1$d/%2$d 项</string>
     <string name="player_stats_font">字体大小</string>
@@ -1593,7 +1597,7 @@
 
     <!-- Danmaku -->
     <string name="danmaku_load">弹幕加载</string>
-    <string name="danmaku_api">搜索接口</string>
+    <string name="danmaku_api">弹幕搜索接口</string>
     <string name="danmaku_api_invalid">弹幕接口地址无效</string>
     <string name="danmaku_auto_load">自动搜索</string>
     <string name="danmaku_spider_first">爬虫优先</string>
@@ -1630,7 +1634,7 @@
     <string name="dialog_edit">修改</string>
     <string name="dialog_positive">确定</string>
     <string name="dialog_negative">取消</string>
-    <string name="setting_reset_app">重置APP</string>
+    <string name="setting_reset_app">重置应用</string>
     <string name="dialog_reset_app">重置App?</string>
     <string name="dialog_reset_app_data">所有数据将会被重置，App即将被关闭.</string>
     <string name="reset_app_failed">重置失败，请重试。</string>
@@ -1881,10 +1885,6 @@
         <item>系统</item>
         <item>MPV</item>
     </string-array>
-    <string-array name="select_mpv_render">
-        <item>OpenGL</item>
-        <item>Vulkan</item>
-    </string-array>
     <string-array name="select_buffer_bytes">
         <item>自动</item>
         <item>64MB</item>
@@ -1959,11 +1959,11 @@
 
     <string-array name="select_interface_failover_mode">
         <item>关闭</item>
-        <item>自动容灾</item>
+        <item>自动切换</item>
         <item>手动确认</item>
     </string-array>
 
-    <string name="setting_interface_failover">点播接口容灾</string>
+    <string name="setting_interface_failover">接口失效自动切换</string>
     <string name="interface_failover_title">接口加载失败</string>
     <string name="interface_failover_message">当前接口：%1$s</string>
     <string name="interface_failover_next">正在尝试下一个接口：%1$s</string>
@@ -2244,7 +2244,7 @@
     <string name="display_progress">进度</string>
     <string name="display_mini">迷你</string>
     <string name="display_title">标题</string>
-    <string name="display_media_badges">媒体信息</string>
+    <string name="display_media_badges">媒体信息常驻</string>
     <string name="osd_media_badge_position">媒体信息位置</string>
     <string-array name="select_media_badge_position">
         <item>左上角</item>
@@ -2780,7 +2780,6 @@
     <string name="ad_block_stats">广告拦截统计</string>
     <string name="ad_block_total">总拦截次数</string>
     <string name="ad_feedback_count">AI 反馈次数</string>
-    <string name="ad_ai_success_rate">AI 分析成功率</string>
     <string name="ad_site_rank">站点</string>
     <string name="ad_rule_rank">规则</string>
     <string name="ad_pipeline_rank">播放链路</string>

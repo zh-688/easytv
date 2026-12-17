@@ -201,7 +201,7 @@
     <string name="setting_danmaku">Danmaku setting</string>
     <string name="setting_subtitle">Subtitle setting</string>
     <string name="setting_enhance">Enhancements</string>
-    <string name="setting_tmdb">TMDB</string>
+    <string name="setting_tmdb">TMDB metadata</string>
     <string name="setting_personal">Personal</string>
     <string name="setting_group_rule">Group rules</string>
     <string name="setting_group_rule_summary">Enabled %1$d / %2$d</string>
@@ -225,13 +225,12 @@
     <string name="setting_auto_backup">Automatic backup</string>
     <string name="setting_fullscreen_menu_key">Fullscreen menu key</string>
     <string name="setting_home_menu_key">Home menu key</string>
-   <string name="setting_play_back_to_detail">Return playback to detail</string>
-   <string name="setting_playback_overlay">Playback menu overlay</string>
+   <string name="setting_playback_overlay">Control bar background gradient</string>
    <string name="setting_play_speed">Playback speed</string>
     <string name="setting_episode_history">Remember episode progress</string>
     <string name="setting_history_aggregation">Aggregate history by TMDB</string>
     <string name="setting_history_aggregation_hint">Unify history across sources based on TMDB match</string>
-    <string name="setting_global_history">Global history resume</string>
+    <string name="setting_global_history">Resume history across configs</string>
     <string name="history_other_config">Other config</string>
     <string name="history_source_unavailable">Source unavailable</string>
     <string name="history_source_searching">Matching a playable source…</string>
@@ -271,7 +270,7 @@
     <string name="intro_skip_notice_ended">Skipped %1$s, going to the next episode</string>
     <string name="personal_recommendation_confirm_title">Enable personal recommendations</string>
     <string name="personal_recommendation_confirm_message">Personal recommendations read movie and show titles from local viewing history, and may send the current title and history titles to TMDB or Douban as search keywords to build related lists.\n\nPlayback URLs, account information, source configuration, and playback progress are not sent. You can turn this off at any time.</string>
-    <string name="setting_search_thread">Search threads</string>
+    <string name="setting_search_thread">Search concurrency</string>
     <string name="setting_search_ui">Search layout</string>
     <string name="setting_search_column">Search results per row</string>
     <string name="setting_site_column">Site display mode</string>
@@ -279,7 +278,7 @@
     <string name="repo_github">GitHub repository</string>
     <string name="repo_cnb">CNB repository</string>
     <string name="setting_debug_log">Debug log</string>
-    <string name="setting_nsd_discovery">Device discovery broadcast</string>
+    <string name="setting_nsd_discovery">LAN device discovery</string>
     <string name="setting_server_lan">LAN management access</string>
     <string name="server_lan_disabled_hint">LAN access is off: the LAN URL above will not connect right now. To open it from another device, first enable "LAN management access" in Enhance settings. The local URL on this device is unaffected.</string>
     <string name="setting_manage_page">Management page</string>
@@ -489,7 +488,7 @@
     <string name="remote_trust_send_server_done">Relay URL saved on the other device</string>
     <string name="remote_trust_send_server_failed">Failed to save on the other device: %1$s</string>
     <string name="remote_trust_config_select">Select</string>
-    <string name="setting_login_state">Login state learning</string>
+    <string name="setting_login_state">Remember login state</string>
     <string name="setting_site_health_sort">Site health ranking</string>
     <string name="setting_site_health_enable">Enable site health ranking</string>
     <string name="setting_site_health_dialog_sort">Sort site dialog</string>
@@ -568,13 +567,13 @@
     <string name="setting_web_home_theme_recovery_success">Theme version updated</string>
     <string name="setting_web_home_theme_recovery_failed">Unable to update the theme version</string>
     <string name="setting_web_home_fullscreen">WebHome homepage fullscreen</string>
-    <string name="setting_csp_warmup">CSP warmup</string>
+    <string name="setting_csp_warmup">Site warmup</string>
     <string name="setting_csp_warmup_default">Default</string>
     <string name="setting_csp_warmup_custom">Custom</string>
     <string name="setting_csp_warmup_custom_count">Custom · %1$d sites</string>
-    <string name="setting_csp_warmup_select_site">Select CSP sites</string>
-    <string name="setting_csp_warmup_no_site">No jar CSP site available</string>
-    <string name="setting_csp_warmup_select_required">Select at least one CSP site</string>
+    <string name="setting_csp_warmup_select_site">Select sites to warm up</string>
+    <string name="setting_csp_warmup_no_site">No jar sites available to warm up</string>
+    <string name="setting_csp_warmup_select_required">Select at least one site</string>
     <string name="setting_playback_artwork_wall">Playback stills</string>
     <string name="setting_viewing_record_sync">Viewing record sync</string>
     <string name="viewing_record_sync_entry_summary">%1$s · Remote %2$d/%3$d · Webhook %4$d/%5$d</string>
@@ -751,7 +750,7 @@
     <string name="web_home_extension_network_clear">Clear requests</string>
     <string name="setting_shell_proxy">Proxy</string>
     <string name="setting_shell_proxy_config">Proxy</string>
-    <string name="setting_custom_csp">Site Injection</string>
+    <string name="setting_custom_csp">Custom site scripts</string>
     <string name="setting_custom_csp_add">Add</string>
     <string name="setting_custom_csp_insert_short">Pos</string>
     <string name="setting_custom_csp_recognize">Detect</string>
@@ -790,11 +789,11 @@
     <string name="setting_custom_csp_permission_required">Site injection needs file access permission.</string>
     <string name="setting_custom_csp_save_failed">Site injection save failed: %1$s</string>
     <string name="setting_custom_csp_webhome">WebHome</string>
-    <string name="setting_custom_csp_common">General CSP</string>
+    <string name="setting_custom_csp_common">General site script</string>
     <string name="setting_custom_csp_live">Live</string>
     <string name="setting_custom_csp_other">Other</string>
     <string name="setting_custom_csp_webhome_name">WebHome %1$d</string>
-    <string name="setting_custom_csp_common_name">General CSP %1$d</string>
+    <string name="setting_custom_csp_common_name">General site script %1$d</string>
     <string name="setting_custom_csp_live_name">Live %1$d</string>
     <string name="setting_custom_csp_other_name">Other %1$d</string>
     <string name="setting_custom_csp_other_fields">field</string>
@@ -989,7 +988,13 @@
     <string name="setting_size">Image size</string>
     <string name="setting_ui_scale">Interface size</string>
     <string name="dialog_close">Close</string>
-    <string name="setting_doh">DoH</string>
+    <string name="setting_doh">DoH (encrypted DNS)</string>
+    <string name="setting_long_press_manage">Long-press to manage</string>
+    <string name="setting_long_press_clear">Long-press to clear</string>
+    <string name="setting_long_press_history">Long-press refresh for history</string>
+    <string name="setting_long_press_system_caption">Long-press for system settings</string>
+    <string name="player_subtitle_style_entry">Subtitle size &amp; position</string>
+    <string name="player_subtitle_style_summary">Adjust in the subtitle panel while playing</string>
     <string name="setting_proxy">Proxy</string>
     <string name="setting_cache">Cache</string>
     <string name="cache_management_title">Cache management</string>
@@ -1331,8 +1336,6 @@
     <string name="player_scale">Scale</string>
     <string name="player_lut">LUT color</string>
     <string name="player_mpv_config">MPV config manager</string>
-    <string name="player_mpv_render">MPV renderer</string>
-    <string name="mpv_render_native_unavailable">Unavailable</string>
     <string name="player_bluray_menu">Blu-ray disc menu</string>
     <string name="disc_menu_root">Top menu</string>
     <string name="disc_menu_popup">Pop-up menu</string>
@@ -1436,7 +1439,7 @@
     <string name="mpv_config_apply_selected">Apply selected</string>
     <string name="mpv_config_close">Close</string>
     <string name="player_libass">libass</string>
-    <string name="player_caption">Caption style</string>
+    <string name="player_caption">System caption style</string>
     <string name="player_background">Background play</string>
     <string name="player_audio_decode">Audio software decode</string>
     <string name="player_audio_passthrough">Audio passthrough</string>
@@ -1467,11 +1470,12 @@
     <string name="player_auto_change">Auto source change</string>
     <string name="player_defer_flag_switch">Don\'t auto-play on line switch</string>
     <string name="player_remember_brightness">Remember playback brightness</string>
-    <string name="player_failure_fallback">Failure fallback</string>
+    <string name="player_failure_fallback">Auto-switch on playback failure</string>
     <string name="player_speed">Press speed</string>
-    <string name="player_ua">User-Agent</string>
-    <string name="player_osd">On-screen display</string>
+    <string name="player_ua">Browser identity (User-Agent)</string>
+    <string name="player_osd">Playback info display</string>
     <string name="player_stats">Playback stats</string>
+    <string name="player_stats_master">Show playback stats</string>
     <string name="player_stats_summary_all">All shown</string>
     <string name="player_stats_summary">%1$d/%2$d shown</string>
     <string name="player_stats_font">Font size</string>
@@ -1598,7 +1602,7 @@
 
     <!-- Danmaku -->
     <string name="danmaku_load">Danmaku load</string>
-    <string name="danmaku_api">Search API</string>
+    <string name="danmaku_api">Danmaku search API</string>
     <string name="danmaku_api_invalid">Invalid danmaku API URL</string>
     <string name="danmaku_auto_load">Auto search</string>
     <string name="danmaku_spider_first">Spider first</string>
@@ -1933,10 +1937,6 @@
         <item>System</item>
         <item>MPV</item>
     </string-array>
-    <string-array name="select_mpv_render">
-        <item>OpenGL</item>
-        <item>Vulkan</item>
-    </string-array>
     <string-array name="select_buffer_bytes">
         <item>Auto</item>
         <item>64MB</item>
@@ -2015,7 +2015,7 @@
         <item>Confirm</item>
     </string-array>
 
-    <string name="setting_interface_failover">VOD config failover</string>
+    <string name="setting_interface_failover">Auto-switch when config fails</string>
     <string name="interface_failover_title">Interface load failed</string>
     <string name="interface_failover_message">Current: %1$s</string>
     <string name="interface_failover_next">Trying next interface: %1$s</string>
@@ -2296,7 +2296,7 @@
     <string name="display_progress">Progress</string>
     <string name="display_mini">Mini</string>
     <string name="display_title">Title</string>
-    <string name="display_media_badges">Media info</string>
+    <string name="display_media_badges">Persistent media info</string>
     <string name="osd_media_badge_position">Media info position</string>
     <string-array name="select_media_badge_position">
         <item>Top left</item>
@@ -2450,7 +2450,6 @@
     <string name="ad_block_stats">Ad blocking stats</string>
     <string name="ad_block_total">Total blocked</string>
     <string name="ad_feedback_count">AI reports</string>
-    <string name="ad_ai_success_rate">AI success rate</string>
     <string name="ad_site_rank">Sites</string>
     <string name="ad_rule_rank">Rules</string>
     <string name="ad_pipeline_rank">Pipelines</string>
