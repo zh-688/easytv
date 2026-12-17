@@ -59,7 +59,7 @@ public class CacheSchedulerConvergenceTest {
         CleanupShadow.throwOnExecute = false;
         PlayerShadow.playing = false;
         CenterShadow.notified = false;
-        CenterShadow.throwOnQuota = false;
+        CenterShadow.throwOnNotify = false;
         InventoryShadow.throwOnScan = false;
         InventoryShadow.snapshot = snapshot(200, 0);
         CachePolicyStore.putTotalLimitBytes(100);
@@ -173,7 +173,7 @@ public class CacheSchedulerConvergenceTest {
 
     @Test public void raisingLimitWithVerificationExceptionClearsBlockedOnce() {
         int[] calls = startRaisedLimitCleanup();
-        CenterShadow.throwOnQuota = true;
+        CenterShadow.throwOnNotify = true;
         CleanupShadow.callback.accept(result(CacheCleanupStatus.COMPLETED));
         ShadowLooper.idleMainLooper();
         assertEquals("must wait for queued verification", 0, calls[0]);
@@ -312,13 +312,12 @@ public class CacheSchedulerConvergenceTest {
         @Implementation protected void onCreate() { }
     }
     @Implements(CacheCenter.class) public static class CenterShadow {
-        static boolean notified, throwOnQuota;
+        static boolean notified, throwOnNotify;
         @Implementation protected void requestSnapshot(boolean force, Consumer<CacheSnapshot> callback) { }
-        @Implementation protected long systemQuotaBytes() {
-            if (throwOnQuota) throw new IllegalStateException("quota fixture");
-            return 1000;
+        @Implementation protected void notifyChanged() {
+            if (throwOnNotify) throw new IllegalStateException("notify fixture");
+            notified = true;
         }
-        @Implementation protected void notifyChanged() { notified = true; }
     }
     @Implements(CacheInventory.class) public static class InventoryShadow {
         static CacheSnapshot snapshot;

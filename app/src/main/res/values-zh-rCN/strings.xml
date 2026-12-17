@@ -997,7 +997,7 @@
     <string name="cache_management_title">缓存管理</string>
     <string name="cache_management_scanning">计算中…</string>
     <string name="cache_management_summary">共 %1$s</string>
-    <string name="cache_management_summary_with_quota">共 %1$s / 系统配额 %2$s</string>
+    <string name="cache_management_summary_with_quota">共 %1$s / 系统建议配额 %2$s</string>
     <string name="cache_management_inline">%1$s / %2$s</string>
     <string name="cache_management_module_detail">%1$s · %2$d 个文件 · 最近 %3$s</string>
     <string name="cache_management_scanned_at">扫描于 %1$s</string>

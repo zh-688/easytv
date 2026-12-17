@@ -5,11 +5,17 @@ public final class CacheTotalLimitPolicy {
     private CacheTotalLimitPolicy() {
     }
 
-    public static long effectiveLimit(long configuredLimitBytes, long systemQuotaBytes) {
-        long configured = Math.max(0, configuredLimitBytes);
-        if (configured <= 0) return 0;
-        long quota = Math.max(0, systemQuotaBytes);
-        return quota > 0 ? Math.min(configured, quota) : configured;
+    /**
+     * The user's configured total is the effective limit, full stop.
+     *
+     * <p>The system cache quota (StorageManager.getCacheQuotaBytes) is only a suggestion the
+     * system uses to decide what to reclaim first under storage pressure, not a hard cap:
+     * clamping to it made a configured 1 GB total silently converge at the 64 MB quota some
+     * devices report, so the setting appeared to do nothing. The quota stays on the management
+     * panel as information; it no longer bounds convergence. Zero or less means unlimited.</p>
+     */
+    public static long effectiveLimit(long configuredLimitBytes) {
+        return Math.max(0, configuredLimitBytes);
     }
 
     public static boolean overLimit(long totalBytes, long effectiveLimitBytes) {

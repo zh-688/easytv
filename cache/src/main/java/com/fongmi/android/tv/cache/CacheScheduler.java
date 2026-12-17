@@ -210,8 +210,7 @@ public final class CacheScheduler {
             clearBlocked();
             return false;
         }
-        long effective = CacheTotalLimitPolicy.effectiveLimit(configured,
-                CacheCenter.get().systemQuotaBytes());
+        long effective = CacheTotalLimitPolicy.effectiveLimit(configured);
         CacheSnapshot snapshot = scanQuietly();
         if (snapshot == null) return false;
         if (!CacheTotalLimitPolicy.overLimit(snapshot.totalBytes(), effective)) {
@@ -255,8 +254,7 @@ public final class CacheScheduler {
             clearBlocked();
             return;
         }
-        long effective = CacheTotalLimitPolicy.effectiveLimit(configured,
-                CacheCenter.get().systemQuotaBytes());
+        long effective = CacheTotalLimitPolicy.effectiveLimit(configured);
         CacheSnapshot after = scanQuietly();
         if (after == null) return;
         CacheCleanupPlan plan = CachePolicyEngine.convergencePlan(AppContext.current().context().getCacheDir());
