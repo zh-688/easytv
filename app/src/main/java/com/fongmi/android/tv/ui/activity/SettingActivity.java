@@ -312,8 +312,8 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
     }
 
     /**
-     * The settings row's plain click: clear every cache at once, the way this row behaved before it
-     * opened the cache management panel.
+     * The settings row's plain click: confirm, then clear every cache at once, the way this row
+     * behaved before it opened the cache management panel.
      *
      * <p>The full clean runs in the background and reports itself through a notification without
      * opening the panel; the row re-reads itself when the cleanup publishes its change. With cache
@@ -321,6 +321,11 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
      * and its cleanup engine belong to the feature that switch turns off.</p>
      */
     private void onCacheClear(View view) {
+        // 点按先确认再全清（防误触）；长按管理面板不变。管理功能关闭时的旧路径同样确认。
+        CacheManagementDialog.confirmCleanEverything(this, () -> clearCacheNow());
+    }
+
+    private void clearCacheNow() {
         if (!CachePolicyStore.isManagementEnabled()) {
             FileUtil.clearCache(new Callback() {
                 @Override

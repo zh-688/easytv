@@ -10577,8 +10577,7 @@ private void renderLyricsSettingsPanel(BottomSheetDialog dialog, LinearLayout ro
                             getString(R.string.player_karaoke_track_search),
                             getString(R.string.player_karaoke_track_import_file),
                             getString(R.string.player_karaoke_track_import_url),
-                            getString(R.string.player_karaoke_track_sources),
-                            getKaraokeBasicPitchLabel()
+                            getString(R.string.player_karaoke_track_sources)
                     },
                     new Runnable[]{
                             this::generateKaraokePitchTrack,
@@ -10586,10 +10585,9 @@ private void renderLyricsSettingsPanel(BottomSheetDialog dialog, LinearLayout ro
                             this::showKaraokeTrackSearchDialog,
                             this::chooseKaraokeTrackFile,
                             this::showKaraokeTrackUrlDialog,
-                            this::showKaraokeTrackSourcesDialog,
-                            this::toggleKaraokeBasicPitchTfliteFromSettings
+                            this::showKaraokeTrackSourcesDialog
                     },
-                    new boolean[]{true, false, true, true, true, true, true},
+                    new boolean[]{true, false, true, true, true, true},
                     3), karaokeActionGridParams(8));
         } else {
             root.addView(createLyricsOffsetControl(), lyricsSettingRowParams(8, 42));
@@ -10711,14 +10709,12 @@ private void showKaraokeTrackAdvancedPanel() {
         root.addView(createAudioSheetSection(getString(R.string.player_karaoke_track)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(40)));
         root.addView(createKaraokeActionGrid(dialog, true,
                 new String[]{
-                        getKaraokeBasicPitchLabel(),
                         getString(R.string.player_karaoke_track_search),
                         getString(R.string.player_karaoke_track_import_file),
                         getString(R.string.player_karaoke_track_import_url),
                         getString(R.string.player_karaoke_track_sources)
                 },
                 new Runnable[]{
-                        this::toggleKaraokeBasicPitchTflite,
                         this::showKaraokeTrackSearchDialog,
                         this::chooseKaraokeTrackFile,
                         this::showKaraokeTrackUrlDialog,
@@ -10729,19 +10725,6 @@ private void showKaraokeTrackAdvancedPanel() {
         showLyricsSettingsSheet(dialog);
     }
 
-private String getKaraokeBasicPitchLabel() {
-        return getString(R.string.player_karaoke_track_basic_pitch_tflite, getString(PlayerSetting.isKaraokeBasicPitchTflite() ? R.string.player_karaoke_track_option_enabled : R.string.player_karaoke_track_option_disabled));
-    }
-
-private void toggleKaraokeBasicPitchTflite() {
-        PlayerSetting.putKaraokeBasicPitchTflite(!PlayerSetting.isKaraokeBasicPitchTflite());
-        showKaraokeTrackAdvancedPanel();
-    }
-
-private void toggleKaraokeBasicPitchTfliteFromSettings() {
-        PlayerSetting.putKaraokeBasicPitchTflite(!PlayerSetting.isKaraokeBasicPitchTflite());
-        showLyricsSettingsPanel(LYRICS_TAB_TRACK);
-    }
 
 private void chooseKaraokeTrackFile() {
         FileChooser.from(mKaraokeTrackFile).show("*/*", new String[]{"text/plain", "audio/midi", "audio/x-midi", "application/octet-stream", "*/*"});

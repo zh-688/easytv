@@ -5,7 +5,8 @@ public final class InterfaceFailoverPolicy {
     public static final int OFF = 0;
     public static final int AUTO = 1;
     public static final int CONFIRM = 2;
-    public static final int DEFAULT_MODE = AUTO;
+    // 默认关：接口失效直接报错，不自动切换到其他接口，避免掩盖当前接口的问题。
+    public static final int DEFAULT_MODE = OFF;
     public static final int MAX_ATTEMPTS = 3;
 
     private InterfaceFailoverPolicy() {

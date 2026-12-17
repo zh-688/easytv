@@ -19,6 +19,9 @@ public class DanmakuSetting {
 
     public static void putLoad(boolean danmakuLoad) {
         Prefers.put("danmaku_load", danmakuLoad);
+        // 开加载顺带开自动搜索（接口已配才强求；未配时不动，避免留下一个无接口的开状态）。
+        // 关加载不连带关自动搜索：下次再开加载时保持用户原来的自动搜索选择。
+        if (danmakuLoad && (hasValidApiUrl() || isBundleSource())) Prefers.put("danmaku_auto", true);
     }
 
     public static boolean isAuto() {

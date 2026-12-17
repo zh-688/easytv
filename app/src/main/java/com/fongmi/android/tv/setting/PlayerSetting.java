@@ -435,7 +435,8 @@ public class PlayerSetting {
     }
 
     public static boolean isAutoChange() {
-        return Prefers.getBoolean("player_auto_change", true);
+        // 默认关：播放失败停在当前源报错，避免自动换源掩盖源本身的问题；需要时在播放设置里开启。
+        return Prefers.getBoolean("player_auto_change", false);
     }
 
     public static void putAutoChange(boolean autoChange) {
@@ -504,6 +505,16 @@ public class PlayerSetting {
         Prefers.put("audio_book_notification", notification);
     }
 
+    /** 设置页合并行：音乐/有声书通知共用一个开关，两个旧 key 同步写入，AudioActivity 的分开读取不变。 */
+    public static boolean isAudioNotification() {
+        return isMusicNotification() && isAudioBookNotification();
+    }
+
+    public static void putAudioNotification(boolean notification) {
+        putMusicNotification(notification);
+        putAudioBookNotification(notification);
+    }
+
     public static boolean isBackgroundOff() {
         return !isBackgroundOn();
     }
@@ -513,11 +524,12 @@ public class PlayerSetting {
     }
 
     public static float getSpeed() {
-        return Math.min(Math.max(Prefers.getFloat("speed", 3), 2), 5);
+        // 长按倍速下限 1.25（原 2）：与设置页滑杆 dialog_speed_* 的 valueFrom 保持一致。
+        return Math.min(Math.max(Prefers.getFloat("speed", 3), 1.25f), 5);
     }
 
     public static void putSpeed(float speed) {
-        Prefers.put("speed", speed);
+        Prefers.put("speed", Math.min(Math.max(speed, 1.25f), 5));
     }
 
     public static float getDefaultSpeed() {
@@ -928,13 +940,6 @@ public class PlayerSetting {
         Prefers.put("karaoke_mic_delay", Math.min(Math.max(value, -1000L), 1000L));
     }
 
-    public static boolean isKaraokeBasicPitchTflite() {
-        return Prefers.getBoolean("karaoke_basic_pitch_tflite");
-    }
-
-    public static void putKaraokeBasicPitchTflite(boolean value) {
-        Prefers.put("karaoke_basic_pitch_tflite", value);
-    }
 
     public static String getKaraokeGithubSources() {
         return Prefers.getString("karaoke_github_sources");

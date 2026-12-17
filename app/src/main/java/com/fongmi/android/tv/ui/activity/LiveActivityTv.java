@@ -394,6 +394,8 @@ public class LiveActivityTv extends PlaybackActivity implements GroupAdapterTv.O
     private void renderLive(Live live) {
         if (live == null || live.getGroups().isEmpty()) {
             if (LiveSetting.isSourceFallback()) startSourceFallback();
+            // 自动切换关闭时停在当前源并报错，不能静默转圈掩盖源失效。
+            else showError(ResUtil.getString(R.string.error_config_get));
             return;
         }
         mViewModel.parseXml(live);
@@ -1181,6 +1183,7 @@ public class LiveActivityTv extends PlaybackActivity implements GroupAdapterTv.O
                 LiveSetting.isSourceFallback(),
                 next != null);
         if (action == LiveSourceFallbackPolicy.Action.NEXT_SOURCE) setLive(next);
+        else showError(ResUtil.getString(R.string.error_config_get));
     }
 
     /**

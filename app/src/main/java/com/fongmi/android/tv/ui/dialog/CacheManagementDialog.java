@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -81,9 +82,29 @@ public class CacheManagementDialog extends DialogFragment {
      * management split, and that one-key clear never opened a screen either: the click is the
      * deliberate act, the cleanup runs in the background, and the settings row re-reads itself once
      * the cleanup publishes its change. The panel - graded cleanup, module limits, auto cleanup -
-     * moved to the row's long press, which is now its only entry: the row stays single-line by user
+     * moved to the row's long press, which is now its only entry, and the click asks for
+     * confirmation first (see {@link #confirmCleanEverything}): the row stays single-line by user
      * request, so no gesture hint is printed under the title.</p>
      */
+    /**
+     * 设置页缓存行点按的确认弹窗：点按仍是一键全清（保留原习惯），但先确认防误触；
+     * 长按开管理面板不变。复用面板深度清理的确认文案，不新增字符串。
+     * 默认焦点落在取消上，遥控器连按确认也不会误删。
+     */
+    public static void confirmCleanEverything(Context context, Runnable onConfirm) {
+        AlertDialog dialog = new WebHtvAlertDialogBuilder(context)
+                .setTitle(R.string.cache_cleanup_confirm_title)
+                .setMessage(R.string.cache_cleanup_confirm_deep)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (ignored, which) -> onConfirm.run())
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (negative != null) negative.post(negative::requestFocus);
+        });
+        dialog.show();
+    }
+
     public static void cleanEverything() {
         if (CacheCleanupManager.isRunning()) {
             Resources resources = rowResources();

@@ -10,7 +10,6 @@ import androidx.media3.common.MediaMetadata;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.lyrics.LyricsLine;
-import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.Task;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Path;
@@ -152,32 +151,15 @@ public class KaraokeTrackRepository {
         if (input == null || input.isEmpty()) return ImportResult.fail("empty player");
         try {
             String signature = input.getSignature();
-            // BasicPitch TFLite 生成器只在全功能版（-PfullEdition）里编译进 APK；精简版没有这个类。
-            // 用反射探测，避免精简版产生硬引用导致 NoClassDefFoundError。
-            String text = buildWithBasicPitchIfAvailable(input, lines, progress);
-            if (text == null) text = KaraokePitchTrackGenerator.build(input, lines, progress);
+            // BasicPitch TFLite 生成器已摘除，音高生成统一走纯 Java 实现。
+            String text = KaraokePitchTrackGenerator.build(input, lines, progress);
             deleteGeneratedBoundIfAny(signature, input.getLegacySignature());
             delete(generatedFile(signature));
             delete(generatedFile(input.getLegacySignature()));
             return importText(generatedPitchFile(signature), "Generated pitch scoring track", text);
         } catch (Exception e) {
-            android.util.Log.e("karaoke-generate", "pitch generation failed basicPitch=" + PlayerSetting.isKaraokeBasicPitchTflite() + " url=" + input.getUrl() + " duration=" + input.getDuration() + " headers=" + input.getHeaders().size() + " lines=" + (lines == null ? 0 : lines.size()), e);
+            android.util.Log.e("karaoke-generate", "pitch generation failed url=" + input.getUrl() + " duration=" + input.getDuration() + " headers=" + input.getHeaders().size() + " lines=" + (lines == null ? 0 : lines.size()), e);
             return ImportResult.fail(e.getMessage());
-        }
-    }
-
-    /**
-     * 全功能版才带 BasicPitch TFLite 生成器；精简版没有这个类。
-     * 反射调用并在任何失败时返回 null，让调用方走纯 Java 降级，避免精简版崩溃。
-     */
-    private static String buildWithBasicPitchIfAvailable(MediaInput input, List<LyricsLine> lines, KaraokePitchTrackGenerator.Progress progress) {
-        if (!PlayerSetting.isKaraokeBasicPitchTflite()) return null;
-        try {
-            Class<?> cls = Class.forName("com.fongmi.android.tv.player.karaoke.BasicPitchTfliteGenerator");
-            java.lang.reflect.Method build = cls.getMethod("build", MediaInput.class, List.class, KaraokePitchTrackGenerator.Progress.class);
-            return (String) build.invoke(null, input, lines, progress);
-        } catch (Throwable ignored) {
-            return null;
         }
     }
 

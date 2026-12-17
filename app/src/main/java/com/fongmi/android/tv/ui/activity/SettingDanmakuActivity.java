@@ -58,6 +58,8 @@ public class SettingDanmakuActivity extends BaseActivity implements DanmakuListe
     private void setDanmakuLoad(View view) {
         DanmakuSetting.putLoad(!DanmakuSetting.isLoad());
         mBinding.danmakuLoadText.setText(getSwitch(DanmakuSetting.isLoad()));
+        // 开加载会顺带开自动搜索（见 DanmakuSetting.putLoad），摘要要跟着刷新。
+        mBinding.danmakuAutoText.setText(getSwitch(DanmakuSetting.isAuto()));
         updateApiVisibility();
     }
 

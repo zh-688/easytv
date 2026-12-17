@@ -33,7 +33,8 @@ public class LiveSetting {
     }
 
     public static boolean isSourceFallback() {
-        return Prefers.getBoolean("live_source_fallback", true);
+        // 默认关：直播源失效时停在当前源报错，不自动跳到下一个接口；手动换源入口不受影响。
+        return Prefers.getBoolean("live_source_fallback", false);
     }
 
     public static void putSourceFallback(boolean fallback) {

@@ -18,7 +18,6 @@ import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
 import com.fongmi.android.tv.setting.GroupRuleConfig;
-import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.base.BaseActivity;
@@ -26,14 +25,12 @@ import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.GroupRuleDialog;
 import com.fongmi.android.tv.ui.dialog.HomeButtonDialog;
 import com.fongmi.android.tv.ui.dialog.HomeMenuKeyDialog;
-import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
 import com.fongmi.android.tv.ui.helper.TouchOptimizationHelper;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.Util;
 
-import java.util.Locale;
 
 public class SettingPersonalActivity extends BaseActivity {
 
@@ -78,7 +75,6 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.episodeHistory.setOnClickListener(this::setEpisodeHistory);
         mBinding.globalHistory.setOnClickListener(this::setGlobalHistory);
         mBinding.interfaceFailover.setOnClickListener(this::setInterfaceFailover);
-        mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);
         mBinding.groupRule.setOnClickListener(this::setGroupRule);
         mBinding.homeHistory.setOnClickListener(this::setHomeHistory);
         mBinding.searchThread.setOnClickListener(this::setSearchThread);
@@ -108,7 +104,6 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.episodeHistoryText.setText(getSwitch(Setting.isEpisodeHistory()));
         mBinding.globalHistoryText.setText((globalHistoryMode = getResources().getStringArray(R.array.select_global_history_mode))[Setting.getGlobalHistoryMode()]);
         mBinding.interfaceFailoverText.setText((interfaceFailoverMode = getResources().getStringArray(R.array.select_interface_failover_mode))[Setting.getInterfaceFailoverMode()]);
-        mBinding.playSpeedText.setText(getSpeedText(PlayerSetting.getDefaultSpeed()));
         mBinding.groupRuleText.setText(getString(R.string.setting_group_rule_summary, GroupRuleConfig.enabledCount(), GroupRuleConfig.totalCount()));
         mBinding.homeHistoryText.setText(getSwitch(Setting.isHomeHistory()));
         mBinding.searchThreadText.setText(String.valueOf(Setting.getSearchThread()));
@@ -126,10 +121,6 @@ public class SettingPersonalActivity extends BaseActivity {
             return searchColumn[column];
         }
         return searchColumn[0]; // 默认返回第一项
-    }
-
-    private String getSpeedText(float speed) {
-        return String.format(Locale.US, "%.2f", speed);
     }
 
     private void setHomeVodAutoLoad(View view) {
@@ -216,12 +207,6 @@ public class SettingPersonalActivity extends BaseActivity {
         });
     }
 
-    private void setPlaySpeed(View view) {
-        SpeedSettingDialog.show(this, R.string.setting_play_speed, PlayerSetting.getDefaultSpeed(), 0.5f, 5f, 0.25f, value -> {
-            PlayerSetting.putDefaultSpeed(value);
-            setText();
-        });
-    }
 
     private void setGroupRule(View view) {
         GroupRuleDialog.create(this).onChanged(this::setText).show();

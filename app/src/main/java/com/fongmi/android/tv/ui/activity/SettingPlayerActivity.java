@@ -28,6 +28,7 @@ import com.fongmi.android.tv.ui.dialog.LutDialog;
 import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackPerformanceDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackStatsDialog;
+import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.tv.PlayerOsdDialogTv;
 import com.fongmi.android.tv.ui.dialog.PlayerButtonConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerKernelDialog;
@@ -71,7 +72,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     @Override
     protected void initView(Bundle savedInstanceState) {
         setVisible();
-        format = new DecimalFormat("0.#");
+        format = new DecimalFormat("0.##");
         PlaybackPerformanceSetting.ensureInitialized();
         mBinding.exo4kCompat.requestFocus();
         mBinding.uaText.setText(Setting.getUa());
@@ -79,6 +80,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.tunnelText.setText(getSwitch(PlayerSetting.isTunnel()));
         setPerformanceText();
         setPlayerButtonsText();
+        mBinding.playSpeedText.setText(String.format(java.util.Locale.US, "%.2f", PlayerSetting.getDefaultSpeed()));
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
         mBinding.bufferBytesText.setText((bufferBytes = ResUtil.getStringArray(R.array.select_buffer_bytes))[PlayerSetting.getBufferBytesOption()]);
@@ -91,8 +93,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
         mBinding.failureFallbackText.setText((failureFallback = ResUtil.getStringArray(R.array.select_player_failure_fallback))[PlayerSetting.getFailureFallback()]);
         mBinding.backgroundText.setText(getSwitch(PlayerSetting.isBackgroundOn()));
-        mBinding.musicNotificationText.setText(getSwitch(PlayerSetting.isMusicNotification()));
-        mBinding.audioBookNotificationText.setText(getSwitch(PlayerSetting.isAudioBookNotification()));
+        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
         mBinding.audioDecodeText.setText(getSwitch(PlayerSetting.isAudioPrefer()));
         mBinding.audioPassThroughText.setText(getSwitch(PlayerSetting.isAudioPassThrough()));
         mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
@@ -125,6 +126,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.playbackStats.setOnClickListener(view -> PlaybackStatsDialog.show(this, this::setPlaybackStatsText));
         mBinding.osdMediaBadgePosition.setOnClickListener(this::onBadgePosition);
         mBinding.playerButtons.setOnClickListener(view -> PlayerButtonConfigDialog.show(this, this::setPlayerButtonsText));
+        mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.buffer.setOnClickListener(this::onBuffer);
         mBinding.bufferBytes.setOnClickListener(this::setBufferBytes);
@@ -150,8 +152,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.caption.setOnClickListener(this::setCaption);
         mBinding.caption.setOnLongClickListener(this::onCaption);
         mBinding.background.setOnClickListener(this::onBackground);
-        mBinding.musicNotification.setOnClickListener(this::setMusicNotification);
-        mBinding.audioBookNotification.setOnClickListener(this::setAudioBookNotification);
+        mBinding.audioNotification.setOnClickListener(this::setAudioNotification);
         mBinding.audioDecode.setOnClickListener(this::setAudioDecode);
         mBinding.audioPassThrough.setOnClickListener(this::setAudioPassThrough);
         mBinding.videoDecode.setOnClickListener(this::setVideoDecode);
@@ -250,6 +251,14 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
             builder.append(items[i]);
         }
         return builder.length() == 0 ? getString(R.string.setting_off) : builder.toString();
+    }
+
+    // 播放倍速（默认倍速，key play_speed）从个性页搬来，与长按倍速相邻；旧 key 不变。
+    private void setPlaySpeed(View view) {
+        SpeedSettingDialog.show(this, R.string.setting_play_speed, PlayerSetting.getDefaultSpeed(), 0.5f, 5f, 0.25f, value -> {
+            PlayerSetting.putDefaultSpeed(value);
+            mBinding.playSpeedText.setText(String.format(java.util.Locale.US, "%.2f", PlayerSetting.getDefaultSpeed()));
+        });
     }
 
     private void onSpeed(View view) {
@@ -465,14 +474,10 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         return PlayerSetting.isCaption();
     }
 
-    private void setMusicNotification(View view) {
-        PlayerSetting.putMusicNotification(!PlayerSetting.isMusicNotification());
-        mBinding.musicNotificationText.setText(getSwitch(PlayerSetting.isMusicNotification()));
-    }
-
-    private void setAudioBookNotification(View view) {
-        PlayerSetting.putAudioBookNotification(!PlayerSetting.isAudioBookNotification());
-        mBinding.audioBookNotificationText.setText(getSwitch(PlayerSetting.isAudioBookNotification()));
+    // 音乐/有声书通知合并为一行：两个旧 key 同步开关（见 PlayerSetting.putAudioNotification）。
+    private void setAudioNotification(View view) {
+        PlayerSetting.putAudioNotification(!PlayerSetting.isAudioNotification());
+        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
     }
 
     private void setAudioDecode(View view) {

@@ -4341,8 +4341,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
                             getString(R.string.player_karaoke_track_search),
                             getString(R.string.player_karaoke_track_import_file),
                             getString(R.string.player_karaoke_track_import_url),
-                            getString(R.string.player_karaoke_track_sources),
-                            getKaraokeBasicPitchLabel()
+                            getString(R.string.player_karaoke_track_sources)
                     },
                     new Runnable[]{
                             this::generateKaraokePitchTrack,
@@ -4350,10 +4349,9 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
                             this::showKaraokeTrackSearchDialog,
                             this::chooseKaraokeTrackFile,
                             this::showKaraokeTrackUrlDialog,
-                            this::showKaraokeTrackSourcesDialog,
-                            this::toggleKaraokeBasicPitchTfliteFromSettings
+                            this::showKaraokeTrackSourcesDialog
                     },
-                    new boolean[]{true, false, true, true, true, true, true},
+                    new boolean[]{true, false, true, true, true, true},
                     3), karaokeActionGridParams(8));
         } else {
             root.addView(createLyricsOffsetControl(), lyricsSettingRowParams(8, 42));
@@ -4465,14 +4463,12 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         root.addView(createAudioSheetSection(getString(R.string.player_karaoke_track)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(40)));
         root.addView(createKaraokeActionGrid(dialog, true,
                 new String[]{
-                        getKaraokeBasicPitchLabel(),
                         getString(R.string.player_karaoke_track_search),
                         getString(R.string.player_karaoke_track_import_file),
                         getString(R.string.player_karaoke_track_import_url),
                         getString(R.string.player_karaoke_track_sources)
                 },
                 new Runnable[]{
-                        this::toggleKaraokeBasicPitchTflite,
                         this::showKaraokeTrackSearchDialog,
                         this::chooseKaraokeTrackFile,
                         this::showKaraokeTrackUrlDialog,
@@ -4483,19 +4479,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         showLyricsSettingsSheet(dialog);
     }
 
-    private String getKaraokeBasicPitchLabel() {
-        return getString(R.string.player_karaoke_track_basic_pitch_tflite, getString(PlayerSetting.isKaraokeBasicPitchTflite() ? R.string.player_karaoke_track_option_enabled : R.string.player_karaoke_track_option_disabled));
-    }
-
-    private void toggleKaraokeBasicPitchTflite() {
-        PlayerSetting.putKaraokeBasicPitchTflite(!PlayerSetting.isKaraokeBasicPitchTflite());
-        showKaraokeTrackAdvancedPanel();
-    }
-
-    private void toggleKaraokeBasicPitchTfliteFromSettings() {
-        PlayerSetting.putKaraokeBasicPitchTflite(!PlayerSetting.isKaraokeBasicPitchTflite());
-        showLyricsSettingsPanel(LYRICS_TAB_TRACK);
-    }
 
     private LinearLayout createKaraokeSheetHeader(BottomSheetDialog dialog, String title, Runnable backAction) {
         LinearLayout row = new LinearLayout(this);
@@ -4915,7 +4898,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private void generateKaraokePitchTrack() {
         List<LyricsLine> lines = getKaraokeGenerationLines();
         KaraokeTrackRepository.MediaInput input = service() == null ? null : KaraokeTrackRepository.snapshot(player());
-        android.util.Log.i("karaoke-generate", "pitch requested basicPitch=" + PlayerSetting.isKaraokeBasicPitchTflite() + " lines=" + lines.size() + " input=" + (input == null ? "null" : input.getUrl()));
+        android.util.Log.i("karaoke-generate", "pitch requested lines=" + lines.size() + " input=" + (input == null ? "null" : input.getUrl()));
         if (!KaraokeTrackRepository.canGeneratePitch(input, lines)) {
             Notify.show(R.string.player_karaoke_track_generate_no_lyrics);
             return;

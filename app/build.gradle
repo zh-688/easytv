@@ -12,8 +12,8 @@ if (localPropsFile.exists()) {
 def hasReleaseSigning = localProps['storeFile'] && localProps['keyAlias'] && localProps['storePassword']
 def releaseKeyPassword = localProps['keyPassword'] ?: localProps['storePassword']
 def fastRelease = (project.findProperty('fastRelease') ?: 'false').toString().toBoolean()
-// 全功能版开关（-PfullEdition=true）：与 chaquo 模块共用同一个属性。
-// 只在全功能版里打包 BasicPitch TFLite 音高生成器 + 模型；精简版保持原样。
+// 全功能版开关（-PfullEdition=true）：与 chaquo 模块共用同一个属性，决定是否带 Python 运行时。
+// （原 BasicPitch TFLite 音高生成器已摘除：不用卡拉 OK，音高生成走纯 Java 实现。）
 def fullEdition = (project.findProperty('fullEdition') ?: 'false').toString().toBoolean()
 def buildTimestamp = new Date().format('yyyyMMddHHmm', TimeZone.getTimeZone('Asia/Shanghai'))
 def buildTime = fastRelease ? "fast-${buildTimestamp}" : buildTimestamp
@@ -135,12 +135,6 @@ android {
     // ASS rendering is part of normal builds; package the matching prebuilt ABI.
     sourceSets.main.jniLibs.srcDir(rootProject.file('third_party/exo-ass-native/prebuilt'))
     sourceSets.androidTest.assets.srcDir(files("$projectDir/schemas").files)
-    // 全功能版：追加 BasicPitch TFLite 生成器（src/full/java）与模型（src/full/assets）。
-    // 精简版不追加，KaraokeTrackRepository 走纯 Java 降级实现。
-    if (fullEdition) {
-        sourceSets.main.java.srcDir('src/full/java')
-        sourceSets.main.assets.srcDir('src/full/assets')
-    }
 
     signingConfigs {
         release {
@@ -260,11 +254,6 @@ dependencies {
     implementation libs.permissionx
     implementation libs.simple.xml
     implementation libs.textdrawable
-    // PLUGIN-05: tensorflow-lite 曾随 BasicPitch 一并移除以缩小 APK。
-    // 全功能版（-PfullEdition=true）恢复它，配合 src/full 下的生成器；精简版不含。
-    if (fullEdition) {
-        implementation libs.tensorflow.lite
-    }
     implementation libs.zxing.core
     // 单包化前置（2.5-pre / ADR-0002）：把 main 侧最终要直接引用的依赖并入主配置，
     // 使 app/src/main 可以编译 androidx.leanback 控件；biometric 原仅 mobile 声明，

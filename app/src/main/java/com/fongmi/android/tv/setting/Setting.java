@@ -548,7 +548,7 @@ public class Setting {
     }
 
     public static boolean isSiteHealthSort() {
-        return Prefers.getBoolean("site_health_sort", true);
+        return Prefers.getBoolean("site_health_sort", false);
     }
 
     public static void putSiteHealthSort(boolean sort) {
@@ -1132,11 +1132,9 @@ public class Setting {
         if (mode == DETAIL_OPEN_CINEMA) {
             putDetailThemeMode(DETAIL_STYLE_CINEMA);
             mode = DETAIL_OPEN_ENHANCED;
-        } else if (mode == DETAIL_OPEN_FUSION) {
-            putDetailThemeMode(DETAIL_STYLE_PROFILE);
-        } else if (mode == DETAIL_OPEN_ORIGINAL_ENHANCED) {
-            putDetailThemeMode(DETAIL_STYLE_NATIVE);
         }
+        // 详情模式与详情主题解耦：选模式不再覆盖用户单独选的主题（detail_theme_mode/tmdb_detail_style）。
+        // 上面的 CINEMA 是旧版把主题编码进模式的遗留值，转换时保留其主题语义，不属于界面上的模式选择。
         int value = clampDetailOpenMode(mode);
         Prefers.put("detail_open_mode", value);
         Prefers.put("detail_interaction_mode", isTmdbMode(value) ? DETAIL_INTERACTION_SYSTEM : DETAIL_INTERACTION_ORIGINAL);
@@ -1515,7 +1513,7 @@ public class Setting {
     }
 
     public static int getSearchThread() {
-        return clampSearchThread(Prefers.getInt("search_thread", 20));
+        return clampSearchThread(Prefers.getInt("search_thread", 10));
     }
 
     public static void putSearchThread(int thread) {
@@ -1539,7 +1537,7 @@ public class Setting {
     }
 
     public static int getSearchResultSort() {
-        return Prefers.getInt("search_result_sort", 0);
+        return Prefers.getInt("search_result_sort", 1);
     }
 
     public static void putSearchResultSort(int sort) {
