@@ -87,7 +87,8 @@ public final class LightDialog {
         if (dialog == null || dialog.getWindow() == null) return;
         Window window = dialog.getWindow();
         Drawable background = shell(dialog.getContext());
-        Drawable current = window.getBackground();
+        // Window 没有 getBackground()，窗口底板挂在 decorView 上（同 ThemeDialog 的取法）。
+        Drawable current = window.getDecorView().getBackground();
         if (current instanceof InsetDrawable) {
             Rect padding = new Rect();
             current.getPadding(padding);
