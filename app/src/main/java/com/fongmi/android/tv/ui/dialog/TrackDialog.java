@@ -286,8 +286,12 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
             for (int j = 0; j < trackGroup.length; j++) {
                 Format format = trackGroup.getTrackFormat(j);
                 // One subtitle cannot occupy both roles (the same rule is enforced by MPV).
+                // 快照里被选中且不是第二字幕的，就是主字幕：第二字幕列表里不再显示。
+                // 引擎的 isPrimarySubtitleSelected 在挂字幕重启后可能还没跟上，快照更可靠。
                 if (type == C.TRACK_TYPE_TEXT && (secondarySubtitle
-                        ? player.isPrimarySubtitleSelected(format) : player.isSecondarySubtitleSelected(format))) continue;
+                        ? player.isPrimarySubtitleSelected(format)
+                                || (trackGroup.isTrackSelected(j) && !player.isSecondarySubtitleSelected(format))
+                        : player.isSecondarySubtitleSelected(format))) continue;
                 String name = provider.getTrackName(format);
                 Log.d("TrackDialog", "track type=" + type + " id=" + format.id + " label=" + format.label + " lang=" + format.language + " codec=" + format.codecs + " mime=" + format.sampleMimeType + " name=" + name);
                 // Keep the player's native track id with the visible item. Runtime track
@@ -332,7 +336,8 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     private void addPendingSubtitleTrack(List<Track> items) {
-        if (type != C.TRACK_TYPE_TEXT || !items.isEmpty()) return;
+        // 兜底项是已选的主字幕，第二字幕列表里不能再出现。
+        if (type != C.TRACK_TYPE_TEXT || secondarySubtitle || !items.isEmpty()) return;
         Track item = selectedSubtitleFallbackTrack(player.getSelectedSubtitleSub(), type);
         if (item != null) items.add(item);
     }
