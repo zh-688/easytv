@@ -64,8 +64,6 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     private PlayerManager player;
     private Runnable searchAction;
     private boolean secondarySubtitle;
-    private FrameLayout configuredSheet;
-    private boolean sheetRevealed;
     private int type;
 
     public static TrackDialog create() {
@@ -93,7 +91,13 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     public void show(FragmentActivity activity) {
-        for (Fragment f : activity.getSupportFragmentManager().getFragments()) if (f instanceof TrackDialog) return;
+        for (Fragment f : activity.getSupportFragmentManager().getFragments()) {
+            if (!(f instanceof TrackDialog existing)) continue;
+            // 只有真的开着才算重复点击；残留的未显示实例必须清掉，
+            // 否则之后每次点击都被这里吞掉、永远打不开。
+            if (existing.getDialog() != null && existing.getDialog().isShowing()) return;
+            existing.dismissAllowingStateLoss();
+        }
         show(activity.getSupportFragmentManager(), null);
     }
 
@@ -131,37 +135,12 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     @Override
-    public void onStart() {
-        // 能在 show 前拿到 sheet 就先配好展开状态，首帧布局直接按最终偏移定位；
-        // 拿不到时 onShow 的 setBehavior 兜底（面板先隐藏，落定再淡入）。
-        if (getDialog() instanceof BottomSheetDialog dialog
-                && dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet) != null) {
-            setBehavior(dialog);
-        }
-        super.onStart();
-        // 显示后对实际 sheet 再挂一次无条件兜底：无论前面哪条路径失效，
-        // 面板最迟 700ms 必须可见，绝不能透明占屏。
-        if (getDialog() instanceof BottomSheetDialog dialog) {
-            FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (sheet != null) sheet.postDelayed(() -> forceRevealSheet(sheet), 700);
-        }
-    }
-
-    @Override
     protected void setBehavior(BottomSheetDialog dialog) {
+        // 简单形态：不隐藏、不淡入、不预配置。之前为治偶发上跳加的
+        // “先透明、落定再显示”让面板可能一直不可见却占屏吃点击，
+        // 功能全废比偶发跳一下严重得多，这里只定宽度/边距后直接展开。
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        // show 前预配置与 onShow 各调用一次：同一 sheet 只配一次；若 show 时
-        // sheet 已被换成另一个（setContentView 重新包装），必须对新 sheet 重配，
-        // 否则隐藏/展开/兜底都落在旧 sheet 上，新面板会一直不可见却吃点击。
-        if (sheet != null && sheet == configuredSheet) return;
-        configuredSheet = sheet;
-        sheetRevealed = false;
-        // 首帧隐藏：展开偏移在 sheet 高度测准前可能按顶部算，面板会先窜到
-        // 顶部再落回底部（视轨/音轨/字幕三 tab 同路径）。等展开落定再显示，
-        // 跳动帧不被看见；落定回调不来时有超时兜底，不会一直空白。
-        if (sheet != null) sheet.setAlpha(0f);
         if (!DeviceModePolicy.current().isTv() && getContext() != null && sheet != null) {
-            // 先定宽度/边距再展开：展开后改边距会触发重新布局，偏移按旧尺寸算。
             // Phone only: same width as the subtitle search bar and source
             // picker (BottomPanelWidth), portrait keeps 16dp side margins.
             BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
@@ -176,51 +155,11 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
                 sheet.setLayoutParams(lp);
             }
         }
-        if (sheet != null) {
-            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
-            behavior.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
-                @Override
-                public void onStateChanged(@NonNull View bottomSheet, int newState) {
-                    if (newState == BottomSheetBehavior.STATE_EXPANDED) revealSheet(sheet);
-                }
-
-                @Override
-                public void onSlide(@NonNull View bottomSheet, float slideOffset) {
-                }
-            });
-        }
         super.setBehavior(dialog);
-        if (sheet == null) return;
-        // 已直接展开（show 前配置/无动画）下一帧显示；还在 settling 等回调。
-        if (BottomSheetBehavior.from(sheet).getState() == BottomSheetBehavior.STATE_EXPANDED) {
-            sheet.post(() -> revealSheet(sheet));
-        }
-        // 兜底必须无条件强制显示：若先到的显示被窗口动画/分离打断，
-        // sheetRevealed 已置位也不能挡住这里，否则面板永久透明却占屏吃点击。
-        sheet.postDelayed(() -> forceRevealSheet(sheet), 700);
-    }
-
-    private void revealSheet(FrameLayout sheet) {
-        if (sheetRevealed) return;
-        sheetRevealed = true;
-        forceRevealSheet(sheet);
-    }
-
-    private void forceRevealSheet(FrameLayout sheet) {
-        // 同步设 alpha，不用淡入动画：动画在窗口刚 attach 时可能被取消且
-        // 停在 0，面板就一直看不见。落定后直接显示即可，不需要过渡。
-        sheet.animate().cancel();
-        sheet.setAlpha(1f);
-        if (root != null) {
-            root.animate().cancel();
-            root.setAlpha(1f);
-        }
     }
 
     @Override
     protected void initView() {
-        // 不再把 root 也设透明：sheet 一层隐藏已足够，多一层 alpha 就多一个
-        // 显示不回来的失败点（root 在 sheet 内，sheet 透明时它本就看不见）。
         this.recycler.setItemAnimator(null);
         this.recycler.setHasFixedSize(true);
         this.recycler.setAdapter(adapter);

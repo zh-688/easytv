@@ -42,14 +42,14 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setDimAmount(0f);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+            // 窗口布局形态保持已知可用的样子（decor 接管系统栏），全屏时
+            // 只额外隐藏系统栏，不改 decorFits，避免面板布局被带偏。
+            WindowCompat.setDecorFitsSystemWindows(window, true);
             if (isHostFullscreen()) {
-                // 全屏播放时弹窗窗口继承全屏：状态栏/导航栏保持隐藏，
-                // 不能因为弹窗是非全屏窗口就把系统栏顶出来。
-                WindowCompat.setDecorFitsSystemWindows(window, false);
+                // 全屏播放时状态栏/导航栏保持隐藏，不能因为弹窗出现就顶出来。
                 Util.hideSystemUI(window);
             } else {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                WindowCompat.setDecorFitsSystemWindows(window, true);
             }
         } else {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
