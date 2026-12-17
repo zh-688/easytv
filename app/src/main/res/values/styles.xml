@@ -397,4 +397,9 @@
     <style name="ThemeOverlay.FloatingNav" parent="">
         <item name="colorSecondaryContainer">@color/transparent</item>
     </style>
+
+    <!-- 悬浮胶囊底栏标签：选中/未选中同字号，切换不跳动；颜色走 selector_nav -->
+    <style name="TextAppearance.FloatingNavLabel" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">11sp</item>
+    </style>
 </resources>

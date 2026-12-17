@@ -277,6 +277,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         }
         if (FollowingSettings.isEnabled() && menu.size() < 5) menu.add(0, R.id.following, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
         if (LabConfig.get().getNavEntry() && menu.size() < 5) menu.add(0, R.id.lab, order, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
+        FloatingNav.applyCapsuleMargins(mBinding.navigation);
         mBinding.navigation.setOnItemSelectedListener(this);
         View live = mBinding.navigation.findViewById(R.id.live);
         if (live != null) live.setOnLongClickListener(this::addShortcut);

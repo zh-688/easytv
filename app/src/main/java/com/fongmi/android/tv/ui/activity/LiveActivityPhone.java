@@ -435,6 +435,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
                 case "setting" -> menu.add(0, R.id.setting, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
             }
         }
+        FloatingNav.applyCapsuleMargins(mBinding.navigation);
         mBinding.navigation.setSelectedItemId(R.id.live);
         mBinding.navigation.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.live) return true;
