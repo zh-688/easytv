@@ -246,7 +246,7 @@ public final class ChoiceDialog extends DialogFragment {
         if (window != null) {
             WindowManager.LayoutParams params = window.getAttributes();
             boolean land = ResUtil.isLand(requireContext());
-            params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.9f));
+            params.width = Math.min(dp(380), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.82f)));
             params.height = WindowManager.LayoutParams.WRAP_CONTENT;
             params.dimAmount = 0.58f;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
