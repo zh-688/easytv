@@ -41,7 +41,111 @@ public class Backup {
     public static final String PREF_WEB_HOME_EXTENSION = "web_home_extension";
     public static final String PREF_WEB_HOME_EXTENSION_SOURCES = "web_home_extension_user_sources";
 
-    private static final Set<String> APP_PREFS = Set.of("doh", "ua", "wall", "wall_type", "reset", "site_mode", "site_block_keys", "site_names", "search_column", "sync_mode", "sync_paths", "incognito", "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title", "web_home_fullscreen", "web_home_theme_enabled", "web_home_theme_url", "audio_config", "short_drama_config", "tmdb_enabled", "tmdb_config", "tmdb_model", "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides", "detail_open_mode", "detail_interaction_mode", "detail_theme_mode", "tmdb_detail_theme", "tmdb_detail_backdrop_slide", "personal_recommendation", "episode_history", "global_history_mode", "history_aggregation_by_tmdb", "auto_skip_intro_outro", "viewing_record_sync_enabled", "viewing_record_sync_local_write", "playback_remote_sync_config", "playback_webhook_config", "playback_webhook_privacy_accepted", "shell_proxy", "shell_proxy_rules", "shell_proxy_url", "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "update", "adblock", "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema", "wall_color", "crash", "render", "pad_live_mode", "size", "scale", "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache", "preload", "preload_threads", "preload_size", "preload_time", "player_auto_change", "player_failure_fallback", "background", "speed", "play_speed", "caption", "tunnel", "exo_4k_compat", "playback_performance_profile", "playback_performance_initialized", "perf_codec_async_queueing", "perf_dynamic_scheduling", "perf_video_duration_progress", "perf_late_drop_input", "perf_load_only_selected_tracks", "perf_surface_fixed_size", "perf_decoder_fallback", "perf_soft_video_tune", "perf_high_buffer", "perf_bandwidth_meter", "perf_exo_network_protection_mode", "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac", "subtitle_text_size", "subtitle_position", "display_time", "display_traffic", "display_size", "display_progress", "display_mini", "display_title", "player_osd_title", "player_osd_resolution", "player_osd_time", "player_osd_progress", "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics", "player_stats_show_error", "player_stats_show_video", "player_stats_show_audio", "player_stats_show_network", "player_stats_show_network_protection", "player_stats_show_mpv_render", "player_stats_show_mpv_runtime", "player_stats_show_gpu", "player_stats_show_cpu", "player_stats_show_memory", "player_stats_show_frame_timing", "player_stats_show_playback", "player_stats_show_config", "player_stats_show_startup", "player_stats_show_conclusion", "player_stats_show_device", "player_stats_show_system", "player_stats_show_chip", "player_stats_show_screen", "player_stats_show_webview", "player_stats_show_network_env", "player_stats_font_sp", "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across", "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "update_source", "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "update_oci_mirror", "update_oci_mirror_url", "playback_bluray_menu", "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "following_enabled", "following_notifications", "following_source_probe", "following_server_import", "nav_history", "nav_keep", "nav_live", "nav_order");
+    /**
+     * 随「设置」同步/备份的应用设置键白名单。未在此名单、也不匹配 {@link #category}
+     * 的前缀规则的键会被当成爬虫数据（spider 兜底），所以新增设置键必须在这里登记，
+     * 或登记进 DEVICE_LOCAL_PREFS / SECURITY_LOCAL_PREFS 并说明理由；
+     * BackupPreferenceFilterTest 的源码扫描会让未分类的新键直接失败。
+     *
+     * <p>其中 update_github_proxy* / update_oci_mirror* / theme_profile_json 是已废弃
+     * 的旧键，但必须继续随「设置」走：从旧版备份恢复时它们要落盘，
+     * Setting.migrateLegacyGithubProxy() / ThemeProfileStore.migrateLegacy() 才会触发
+     * 并把用户当年的选择迁到新键。剔掉它们等于把那个选择丢弃而非迁移。
+     */
+    private static final Set<String> APP_PREFS = Set.of(
+            "doh", "ua", "wall", "wall_type", "reset", "site_mode",
+            "site_block_keys", "site_names", "search_column", "sync_mode", "sync_paths", "incognito",
+            "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title", "web_home_fullscreen",
+            "web_home_theme_enabled", "web_home_theme_url", "audio_config", "short_drama_config", "tmdb_enabled", "tmdb_config",
+            "tmdb_model", "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
+            "detail_open_mode", "detail_interaction_mode", "detail_theme_mode", "tmdb_detail_theme", "tmdb_detail_backdrop_slide", "personal_recommendation",
+            "episode_history", "global_history_mode", "history_aggregation_by_tmdb", "auto_skip_intro_outro", "viewing_record_sync_enabled", "viewing_record_sync_local_write",
+            "playback_remote_sync_config", "playback_webhook_config", "playback_webhook_privacy_accepted", "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
+            "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "update", "adblock",
+            "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
+            "wall_color", "crash", "render", "pad_live_mode", "size", "scale",
+            "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
+            "preload", "preload_threads", "preload_size", "preload_time", "player_auto_change", "player_failure_fallback",
+            "background", "speed", "play_speed", "caption", "tunnel", "exo_4k_compat",
+            "playback_performance_profile", "playback_performance_initialized", "perf_codec_async_queueing", "perf_dynamic_scheduling", "perf_video_duration_progress", "perf_late_drop_input",
+            "perf_load_only_selected_tracks", "perf_surface_fixed_size", "perf_decoder_fallback", "perf_soft_video_tune", "perf_high_buffer", "perf_bandwidth_meter",
+            "perf_exo_network_protection_mode", "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac",
+            "subtitle_text_size", "subtitle_position", "display_time", "display_traffic", "display_size", "display_progress",
+            "display_mini", "display_title", "player_osd_title", "player_osd_resolution", "player_osd_time", "player_osd_progress",
+            "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics", "player_stats_show_error", "player_stats_show_video", "player_stats_show_audio",
+            "player_stats_show_network", "player_stats_show_network_protection", "player_stats_show_mpv_render", "player_stats_show_mpv_runtime", "player_stats_show_gpu", "player_stats_show_cpu",
+            "player_stats_show_memory", "player_stats_show_frame_timing", "player_stats_show_playback", "player_stats_show_config", "player_stats_show_startup", "player_stats_show_conclusion",
+            "player_stats_show_device", "player_stats_show_system", "player_stats_show_chip", "player_stats_show_screen", "player_stats_show_webview", "player_stats_show_network_env",
+            "player_stats_font_sp", "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
+            "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "update_source",
+            "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "update_oci_mirror", "update_oci_mirror_url", "playback_bluray_menu",
+            "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "following_enabled", "following_notifications",
+            "following_source_probe", "following_server_import", "nav_history", "nav_keep", "nav_live", "nav_order",
+            // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
+            "ai_group_rules", "app_branding_icon", "audio_background", "audio_background_decorated", "audio_background_decoration_seed", "audio_background_light_effect",
+            "audio_background_seed", "audio_book_notification", "audio_cover_background", "audio_music_notification", "audio_pass_through", "audio_playlist_active",
+            "audio_playlist_metadata", "audio_playlists", "auto_backup", "comic_source_config", "csp_warmup", "csp_warmup_mode",
+            "csp_warmup_sites", "debug_log", "debug_log_categories", "desktop_lyrics", "episode_column", "fullscreen_menu_key",
+            "home_button", "home_button_sorted", "home_history", "home_menu_key", "home_site_lock", "home_vod_auto_load",
+            "immersive_audio_mode", "immersive_audio_playback", "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode", "karaoke_basic_pitch_tflite",
+            "karaoke_difficulty", "karaoke_github_sources", "karaoke_mic_delay", "karaoke_mode", "language", "live_list_style",
+            "live_source_fallback", "lyrics_rows", "lyrics_source_mode", "lyrics_text_size", "lyrics_time_offset", "mpv_render",
+            "night_mode_default", "night_mode_level", "novel_source_config", "play_back_to_detail", "playback_artwork_wall", "player",
+            "player_auto_play", "player_defer_flag_switch", "player_remember_brightness", "plugin_source_config", "recommendation_not_interested", "search_detail_page",
+            "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
+            "site_health_dialog_sort", "site_health_sort", "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language", "theme_color_enabled",
+            "theme_profile_json", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog",
+            "tmdb_match_mode", "ui_scale");
+
+    /**
+     * 已删除功能的死键黑名单：备份、恢复、同步共用，逐键列明，永不写出、永不落盘。
+     * 每一键都已确认现仓无读取方（旧 AI 分组/广告规则 ai_group_rules、user_group_rules、
+     * user_ad_rules 是活数据，不在此列）。旧备份里若还带着这些键，恢复时会被剔掉，
+     * 不会再把已删功能（尤其可能含旧 API Key 的 ai_config）复活。
+     */
+    private static final Set<String> DEAD_PREFS = Set.of(
+            // AI 服务已删除（AiConfig/SettingAi/Ai*Service 等）
+            "ai_config", "ai_ad_detection", "ai_recommendation", "ai_title_extraction",
+            "ai_group_rule_privacy_ack_v1",
+            // AI 字幕翻译/实时字幕（sherpa-onnx）已删除
+            "subtitle_ai_chunk_count", "subtitle_ai_max_concurrency", "subtitle_realtime_model",
+            // gitcloud 已删除（账号与收藏仓库；token 在独立 prefs 文件里，不走默认 prefs）
+            "git_cloud_accounts", "git_cloud_favorite_repos");
+    // 解析包（Thunder/Force/JianPian/TVBus）与 YouTube/NewPipe 已删除，
+    // 经核查它们不写默认 prefs，无死键可列。
+
+    /**
+     * 安全决定：默认不同步、也不进备份文件、恢复也不落盘的键。
+     * 局域网管理/设备发现是本机暴露面开关，同步到另一台设备等于替它开门；
+     * subtitle_source_environment 是字幕源参数 JSON，内含 ASSRT_TOKEN 等 token
+     * （subtitle_assrt_token 是其旧键），plugin_environment 是用户给插件填的参数，
+     * 同样可能含密钥。整键排除，不做部分同步；换机后需在本机重新开启/填写。
+     */
+    private static final Set<String> SECURITY_LOCAL_PREFS = Set.of(
+            "server_lan", "nsd_discovery",
+            "subtitle_assrt_token", "subtitle_source_environment", "plugin_environment");
+
+    /**
+     * 设备本地状态：不同步（同步恢复不写），但全量备份保留，
+     * 以便同机恢复时位置/标记不丢。包括窗口位置、统计、一次性标记、
+     * 迁移/种子标记、设备环境探测结果与本机信任决定。
+     */
+    private static final Set<String> DEVICE_LOCAL_PREFS = Set.of(
+            "ad_block_stats", "site_health",
+            "audio_mini_player_positioned", "audio_mini_player_x", "audio_mini_player_y",
+            "desktop_lyrics_x", "desktop_lyrics_y", "player_brightness",
+            "crash_restart_skip_config_once", "debug_last_process_exit_timestamp",
+            "following_work_cleaned",
+            "mpv_vulkan_stable_environment_v1",
+            "cache_mgmt_schema_version", "multi_thread_proxy_schema_version",
+            "perf_pause_preload_policy_v2_migrated", "player_brightness_migrated",
+            "player_button_hidden_seeded",
+            "playback_performance_profile_auto_light_v1",
+            "perf_exo_single_rate_rescue_enabled_v1",
+            "web_home_startup_chrome", "web_home_startup_config_url",
+            "web_home_startup_home_key", "web_home_startup_user_chrome",
+            // 本机对主题 URL 的信任决定，换机需重新确认
+            "web_home_theme_trusted_url");
 
     @SerializedName("site")
     private List<Site> site;
@@ -70,7 +174,8 @@ public class Backup {
 
     public static Backup create() {
         Backup backup = new Backup();
-        backup.setPrefers(Prefers.getPrefers().getAll());
+        // 全量备份也不带死键与安全本地键（见 DEAD_PREFS / SECURITY_LOCAL_PREFS）
+        backup.setPrefers(stripExcluded(Prefers.getPrefers().getAll()));
         backup.setSite(AppDatabase.get().getSiteDao().findAll());
         backup.setLive(AppDatabase.get().getLiveDao().findAll());
         backup.setKeep(AppDatabase.get().getKeepDao().findAll());
@@ -263,28 +368,74 @@ public class Backup {
         return result;
     }
 
+    /** 同步分类。SPIDER 是兜底：只有爬虫自己写的动态键才应落到这里。 */
+    private enum Category {NEVER, CONFIG, CONFIG_OR_SETTINGS, SEARCH, WEB_HOME, LOGIN, MPV, SETTINGS, SPIDER}
+
+    private static Category category(String key) {
+        if (DEAD_PREFS.contains(key) || SECURITY_LOCAL_PREFS.contains(key)
+                || DEVICE_LOCAL_PREFS.contains(key)) return Category.NEVER;
+        if (key.startsWith("playback_experiment_")
+                || key.startsWith("playback_performance_profile_merge_")
+                || key.startsWith("remote_trust_")
+                || key.startsWith("plugin_chip_pos:")) return Category.NEVER;
+        // 歌词缓存不带走；逐曲歌词偏移是用户数据，随设置走（须先于 audio_lyric_ 判断）
+        if (key.startsWith("audio_lyric_") && !key.startsWith("audio_lyric_offset_")) {
+            return Category.NEVER;
+        }
+        // cache_mgmt_* 是用户可调的缓存限额/保留天数（设置），不是缓存数据本身；
+        // 其 schema_version 标记已在 DEVICE_LOCAL_PREFS 里先行排除。
+        if (key.startsWith("cache_mgmt_")) return Category.SETTINGS;
+        if (key.startsWith("cache_")) return Category.NEVER;
+        if (isWebHomeExtensionPref(key)) return Category.WEB_HOME;
+        // 站点/分组排序键带 cid，只随配置走
+        if (key.startsWith("config_") || key.startsWith("site_dialog_order_")
+                || key.startsWith("site_group_order_")) return Category.CONFIG;
+        if ("site_names".equals(key)) return Category.CONFIG_OR_SETTINGS;
+        if ("keyword".equals(key) || "hot".equals(key) || key.startsWith("hot_")) {
+            return Category.SEARCH;
+        }
+        if (key.startsWith("login_state_")) return Category.LOGIN;
+        if (key.startsWith("mpv_config_")) return Category.MPV;
+        if (isAppPref(key)) return Category.SETTINGS;
+        return Category.SPIDER;
+    }
+
     static boolean include(String key, SyncOptions options) {
-        if (key.startsWith("playback_experiment_")) return false;
-        if (key.startsWith("playback_performance_profile_merge_")) {
-            return false;
+        return switch (category(key)) {
+            case NEVER -> false;
+            case CONFIG -> options.isConfig();
+            case CONFIG_OR_SETTINGS -> options.isConfig() || options.isSettings();
+            case SEARCH -> options.isSearch();
+            case WEB_HOME -> options.isWebHome();
+            case LOGIN -> options.isLoginState();
+            case MPV -> options.isMpvConfig();
+            case SETTINGS -> options.isSettings();
+            case SPIDER -> options.isSpider();
+        };
+    }
+
+    /**
+     * 键是否已被明确分类（不是爬虫兜底）。防漏测试用它扫描源码里的设置键：
+     * 新增设置键若未登记到任一名单/前缀规则，这里为 false，测试失败。
+     */
+    static boolean isClassified(String key) {
+        return category(key) != Category.SPIDER;
+    }
+
+    /**
+     * 剔除死键与安全本地键。全量备份写出与任何恢复落盘都先过这里，
+     * 保证备份/恢复/同步共用同一份黑名单；设备本地状态不在此列（全量备份保留）。
+     */
+    static Map<String, Object> stripExcluded(Map<String, ?> source) {
+        Map<String, Object> result = new HashMap<>();
+        if (source == null) return result;
+        for (Map.Entry<String, ?> entry : source.entrySet()) {
+            if (entry.getValue() == null) continue;
+            if (DEAD_PREFS.contains(entry.getKey())
+                    || SECURITY_LOCAL_PREFS.contains(entry.getKey())) continue;
+            result.put(entry.getKey(), entry.getValue());
         }
-        if ("playback_performance_profile_auto_light_v1".equals(key)) {
-            return false;
-        }
-        if ("perf_exo_single_rate_rescue_enabled_v1".equals(key)) {
-            return false;
-        }
-        if (key.startsWith("remote_trust_")) return false;
-        if (isWebHomeExtensionPref(key)) return options.isWebHome();
-        if (key.startsWith("cache_")) return false;
-        if (key.startsWith("config_")) return options.isConfig();
-        if ("site_names".equals(key)) return options.isConfig() || options.isSettings();
-        if ("keyword".equals(key) || "hot".equals(key) || key.startsWith("hot_")) return options.isSearch();
-        if ("git_cloud_accounts".equals(key)) return false; // gitcloud removed; do not carry legacy accounts into backups
-        if (key.startsWith("login_state_")) return options.isLoginState();
-        if (key.startsWith("mpv_config_")) return options.isMpvConfig();
-        if (isAppPref(key)) return options.isSettings();
-        return options.isSpider();
+        return result;
     }
 
     static boolean isWebHomeExtensionPref(String key) {
@@ -293,18 +444,30 @@ public class Backup {
 
     private static boolean isAppPref(String key) {
         return APP_PREFS.contains(key)
-                // 三个 update_github_proxy* 是已废弃的旧键，但必须继续随「设置」备份走：
-                // 从旧版备份恢复时它们要落盘，Setting.migrateLegacyGithubProxy() 才会触发
-                // 并把用户当年的代理选择迁到 github_proxy。剔掉它们等于把那个选择丢弃而非迁移。
-                || Set.of("update_source", "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "update_oci_mirror", "update_oci_mirror_url").contains(key)
-                || key.startsWith("danmaku_") || key.startsWith("playback_performance_") || key.startsWith("perf_exo_") || key.startsWith("perf_mpv_") || key.startsWith("perf_ijk_") || key.startsWith("perf_kernel_");
+                // 设置命名空间前缀：perf_*（含 perf_exo_/perf_mpv_/perf_ijk_/perf_kernel_，
+                // 其迁移/实验标记已在上方先行排除）、弹幕、播放性能、播放参数显示、
+                // LUT、多线程代理、逐曲歌词偏移。
+                || key.startsWith("danmaku_") || key.startsWith("playback_performance_")
+                || key.startsWith("perf_") || key.startsWith("player_stats_")
+                || key.startsWith("lut_") || key.startsWith("multi_thread_proxy_")
+                || key.startsWith("audio_lyric_offset_");
     }
 
-    private static void restorePrefers(Map<String, ?> values, boolean clear, boolean preserveMissingWebHomePrefs) {
+    private static void restorePrefers(Map<String, ?> rawValues, boolean clear, boolean preserveMissingWebHomePrefs) {
+        // 旧备份可能带着死键/安全本地键，落盘前统一剔除，不复活已删功能、不替本机开门
+        Map<String, Object> values = stripExcluded(rawValues);
         Map<String, Object> preserved = new HashMap<>();
-        if (clear && preserveMissingWebHomePrefs) {
+        if (clear) {
             for (Map.Entry<String, ?> entry : Prefers.getPrefers().getAll().entrySet()) {
-                if (isWebHomeExtensionPref(entry.getKey()) && !values.containsKey(entry.getKey())) preserved.put(entry.getKey(), entry.getValue());
+                // 安全本地键永不从备份文件导入，但全量恢复的 clear 不应顺手关掉
+                // 本机已开的局域网管理/已填的 token：保留本机现值。
+                if (SECURITY_LOCAL_PREFS.contains(entry.getKey())) {
+                    preserved.put(entry.getKey(), entry.getValue());
+                } else if (preserveMissingWebHomePrefs
+                        && isWebHomeExtensionPref(entry.getKey())
+                        && !values.containsKey(entry.getKey())) {
+                    preserved.put(entry.getKey(), entry.getValue());
+                }
             }
         }
         SharedPreferences.Editor editor = Prefers.getPrefers().edit();

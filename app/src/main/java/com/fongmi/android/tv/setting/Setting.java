@@ -1402,14 +1402,6 @@ public class Setting {
         Prefers.put("home_menu_key", menuKey);
     }
 
-    public static boolean isPlayBackToDetail() {
-        return Prefers.getBoolean("play_back_to_detail");
-    }
-
-    public static void putPlayBackToDetail(boolean backToDetail) {
-        Prefers.put("play_back_to_detail", backToDetail);
-    }
-
    public static boolean isSubtitleAutoMatchEnabled() {
        return Prefers.getBoolean("subtitle_auto_match", false);
    }

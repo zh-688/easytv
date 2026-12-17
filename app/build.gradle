@@ -243,7 +243,6 @@ dependencies {
     implementation libs.recyclerview
     implementation libs.room.runtime
     implementation libs.work.runtime
-    implementation libs.splashscreen
     implementation libs.swiperefreshlayout
     implementation libs.viewpager2
     implementation libs.webkit
@@ -257,7 +256,6 @@ dependencies {
     implementation libs.tukaani.xz
     implementation libs.lottie
     implementation libs.material
-    implementation libs.materialdesigncolors
     implementation libs.nanohttpd
     implementation libs.permissionx
     implementation libs.simple.xml

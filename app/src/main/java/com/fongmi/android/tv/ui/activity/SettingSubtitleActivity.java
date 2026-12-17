@@ -3,6 +3,7 @@ package com.fongmi.android.tv.ui.activity;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
 
@@ -66,6 +67,7 @@ public class SettingSubtitleActivity extends BaseActivity {
         mBinding.subtitleAutoMatch.setOnClickListener(this::setSubtitleAutoMatch);
         mBinding.subtitleLanguage.setOnClickListener(this::onSubtitleLanguage);
         mBinding.subtitleAssrtToken.setOnClickListener(this::onSubtitleSource);
+        mBinding.subtitleStyle.setOnClickListener(this::onSubtitleStyle);
     }
 
     private void setSubtitleAutoMatch(View view) {
@@ -91,6 +93,11 @@ public class SettingSubtitleActivity extends BaseActivity {
                 if (!isFinishing() && !isDestroyed()) SubtitleSettingsDialog.showSourceSummary(this, providers, () -> mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText()));
             });
         });
+    }
+
+    /** App subtitle size/position is adjusted in the player subtitle panel; this opens the system caption settings. */
+    private void onSubtitleStyle(View view) {
+        startActivity(new Intent(Settings.ACTION_CAPTIONING_SETTINGS));
     }
 
     private String getSubtitleLanguageText() {

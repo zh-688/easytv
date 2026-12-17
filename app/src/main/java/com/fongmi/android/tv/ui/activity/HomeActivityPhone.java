@@ -128,6 +128,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         setNavigation();
         PermissionUtil.requestFile(this, allGranted -> PermissionUtil.requestNotify(this));
         // 追更调度延后到首帧之后：WorkManager 初始化不抢冷启动主线程。
+        // 追更关着且已清理过时 FollowingScheduler 直接跳过，连库都不开。
         mBinding.getRoot().postDelayed(() -> {
             if (isFinishing() || isDestroyed()) return;
             FollowingScheduler.ensurePeriodic(this);

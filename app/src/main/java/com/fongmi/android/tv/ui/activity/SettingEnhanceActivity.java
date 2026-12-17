@@ -115,14 +115,15 @@ public class SettingEnhanceActivity extends BaseActivity {
     private void reorderItems() {
         ViewGroup parent = (ViewGroup) mBinding.customCsp.getParent();
         View[] order = {
-                mBinding.lab,
                 mBinding.customCsp,
                 mBinding.webHomeExtension,
                 mBinding.remoteTrust,
                 mBinding.oneKeySync,
+                mBinding.playbackWebhook,
                 mBinding.loginState,
                 mBinding.shellProxy,
                 mBinding.shellProxyConfig,
+                mBinding.serverLan,
                 mBinding.managePage,
                 mBinding.webHomeTheme,
                 mBinding.webHomeFullscreen,
@@ -135,9 +136,8 @@ public class SettingEnhanceActivity extends BaseActivity {
                 mBinding.siteHealthSort,
                 mBinding.debugLog,
                 mBinding.nsdDiscovery,
-                mBinding.serverLan,
-                mBinding.playbackWebhook,
-                mBinding.pluginManager
+                mBinding.pluginManager,
+                mBinding.lab
         };
         for (View view : order) parent.removeView(view);
         for (View view : order) parent.addView(view);

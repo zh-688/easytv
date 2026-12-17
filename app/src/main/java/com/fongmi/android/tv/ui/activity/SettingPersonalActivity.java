@@ -22,6 +22,7 @@ import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.GroupRuleDialog;
 import com.fongmi.android.tv.ui.dialog.HomeButtonDialog;
 import com.fongmi.android.tv.ui.dialog.HomeMenuKeyDialog;
@@ -73,7 +74,6 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.homeButtons.setOnClickListener(this::onHomeButtons);
         mBinding.fullscreenMenuKey.setOnClickListener(this::setFullscreenMenuKey);
         mBinding.homeMenuKey.setOnClickListener(this::setHomeMenuKey);
-        mBinding.playBackToDetail.setOnClickListener(this::setPlayBackToDetail);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
         mBinding.episodeHistory.setOnClickListener(this::setEpisodeHistory);
         mBinding.globalHistory.setOnClickListener(this::setGlobalHistory);
@@ -104,7 +104,6 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.homeButtonsText.setText(getString(R.string.home_buttons_selected, HomeButton.getButtons().size(), HomeButton.all().size()));
         mBinding.fullscreenMenuKeyText.setText((fullscreenMenuKey = getResources().getStringArray(R.array.select_fullscreen_menu_key))[Setting.getFullscreenMenuKey()]);
         mBinding.homeMenuKeyText.setText((homeMenuKey = getResources().getStringArray(R.array.select_home_menu_key))[Setting.getHomeMenuKey()]);
-        mBinding.playBackToDetailText.setText(getSwitch(Setting.isPlayBackToDetail()));
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
         mBinding.episodeHistoryText.setText(getSwitch(Setting.isEpisodeHistory()));
         mBinding.globalHistoryText.setText((globalHistoryMode = getResources().getStringArray(R.array.select_global_history_mode))[Setting.getGlobalHistoryMode()]);
@@ -182,8 +181,10 @@ public class SettingPersonalActivity extends BaseActivity {
     }
 
     private void setFullscreenMenuKey(View view) {
-        Setting.putFullscreenMenuKey((Setting.getFullscreenMenuKey() + 1) % fullscreenMenuKey.length);
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_fullscreen_menu_key, fullscreenMenuKey, Setting.getFullscreenMenuKey(), which -> {
+            Setting.putFullscreenMenuKey(which);
+            setText();
+        });
     }
 
     private void setHomeMenuKey(View view) {
@@ -195,25 +196,24 @@ public class SettingPersonalActivity extends BaseActivity {
         setText();
     }
 
-    private void setPlayBackToDetail(View view) {
-        Setting.putPlayBackToDetail(!Setting.isPlayBackToDetail());
-        setText();
-    }
-
     private void setEpisodeHistory(View view) {
         Setting.putEpisodeHistory(!Setting.isEpisodeHistory());
         setText();
     }
 
     private void setGlobalHistory(View view) {
-        Setting.putGlobalHistoryMode((Setting.getGlobalHistoryMode() + 1) % globalHistoryMode.length);
-        RefreshEvent.history();
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_global_history, globalHistoryMode, Setting.getGlobalHistoryMode(), which -> {
+            Setting.putGlobalHistoryMode(which);
+            RefreshEvent.history();
+            setText();
+        });
     }
 
     private void setInterfaceFailover(View view) {
-        Setting.putInterfaceFailoverMode((Setting.getInterfaceFailoverMode() + 1) % interfaceFailoverMode.length);
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_interface_failover, interfaceFailoverMode, Setting.getInterfaceFailoverMode(), which -> {
+            Setting.putInterfaceFailoverMode(which);
+            setText();
+        });
     }
 
     private void setPlaySpeed(View view) {

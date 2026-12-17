@@ -143,8 +143,9 @@ public final class AppBranding {
     public static void applyLauncherIcon(@NonNull Context context) {
         boolean history = getIconMode(context) == ICON_HISTORY;
         String homeActivity = HOME_ACTIVITY;
-        setComponentEnabled(context, launcherAliasClassName(homeActivity, ICON_CURRENT), !history);
-        setComponentEnabled(context, launcherAliasClassName(homeActivity, ICON_HISTORY), history);
+        // 清单默认：Current enabled=true、History enabled=false（见 AndroidManifest）。
+        setComponentEnabled(context, launcherAliasClassName(homeActivity, ICON_CURRENT), !history, true);
+        setComponentEnabled(context, launcherAliasClassName(homeActivity, ICON_HISTORY), history, false);
     }
 
     static String launcherAliasClassName(@NonNull String homeActivityClassName, int mode) {
@@ -160,10 +161,19 @@ public final class AppBranding {
                 .setComponent(new ComponentName(context.getPackageName(), alias));
     }
 
-    private static void setComponentEnabled(@NonNull Context context, @NonNull String className, boolean enabled) {
+    private static void setComponentEnabled(@NonNull Context context, @NonNull String className, boolean enabled, boolean defaultEnabled) {
         try {
-            context.getPackageManager().setComponentEnabledSetting(
-                    new ComponentName(context.getPackageName(), className),
+            PackageManager packageManager = context.getPackageManager();
+            ComponentName component = new ComponentName(context.getPackageName(), className);
+            // 冷启动每次都写桌面图标状态是白跑（还要惊动启动器刷新）：
+            // 先比对，一致就跳过。DEFAULT 表示从未写过，实际状态取清单的 enabled。
+            int state = packageManager.getComponentEnabledSetting(component);
+            boolean current = state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                    ? defaultEnabled
+                    : state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+            if (current == enabled) return;
+            packageManager.setComponentEnabledSetting(
+                    component,
                     enabled ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     PackageManager.DONT_KILL_APP);
         } catch (RuntimeException ignored) {

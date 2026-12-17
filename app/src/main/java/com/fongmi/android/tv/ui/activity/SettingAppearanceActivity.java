@@ -16,6 +16,7 @@ import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.tv.HistoryDialog;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -64,22 +65,25 @@ public class SettingAppearanceActivity extends BaseActivity {
     }
 
     private void setUiScale(View view) {
-        int index = (Setting.getUiScaleIndex() + 1) % uiScale.length;
-        Setting.putUiScaleIndex(index);
-        RefreshEvent.uiScale();
+        ChoiceDialog.showSingle(this, R.string.setting_ui_scale, uiScale, Setting.getUiScaleIndex(), which -> {
+            Setting.putUiScaleIndex(which);
+            RefreshEvent.uiScale();
+        });
     }
 
     private void setLanguage(View view) {
-        int index = (Setting.getLanguageIndex() + 1) % language.length;
-        Setting.putLanguageIndex(index);
-        RefreshEvent.language();
+        ChoiceDialog.showSingle(this, R.string.setting_language, language, Setting.getLanguageIndex(), which -> {
+            Setting.putLanguageIndex(which);
+            RefreshEvent.language();
+        });
     }
 
     private void setSize(View view) {
-        int index = (getSizeIndex() + 1) % size.length;
-        PlayerSetting.putSize(index);
-        RefreshEvent.size();
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_size, size, getSizeIndex(), which -> {
+            PlayerSetting.putSize(which);
+            RefreshEvent.size();
+            setText();
+        });
     }
 
     private int getSizeIndex() {

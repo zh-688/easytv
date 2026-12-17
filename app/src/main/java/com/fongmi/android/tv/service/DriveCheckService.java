@@ -6,6 +6,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.bean.drive.DriveCheckItem;
 import com.fongmi.android.tv.bean.drive.DriveCheckResponse;
 import com.fongmi.android.tv.bean.drive.DriveCheckResult;
+import com.fongmi.android.tv.setting.Setting;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Prefers;
 import com.google.gson.JsonObject;
@@ -101,6 +102,14 @@ public class DriveCheckService {
 
     public DriveCheckResponse check(List<DriveCheckItem> items) {
         if (items == null || items.isEmpty()) return new DriveCheckResponse(new ArrayList<>());
+        // 网盘检测开关在服务层统一尊重：WebHome / HTTP 入口之外，任何原生调用方关掉开关时也不发检测请求。
+        if (!Setting.isDriveCheck()) {
+            List<DriveCheckResult> disabled = new ArrayList<>(items.size());
+            for (DriveCheckItem item : items) {
+                disabled.add(result(item == null ? "" : item.getDiskType(), item == null ? "" : item.getUrl(), "", STATE_UNCERTAIN, false, "网盘检测未开启"));
+            }
+            return new DriveCheckResponse(disabled);
+        }
         SpiderDebug.log("pan-check", "check count=%s batchSize=%s", items.size(), BATCH_SIZE);
         DriveCheckResult[] results = new DriveCheckResult[items.size()];
         for (int start = 0; start < items.size(); start += BATCH_SIZE) {

@@ -18,6 +18,7 @@ import com.fongmi.android.tv.introskip.IntroSkipKinds;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.tv.AdBlockStatsDialogTv;
 import com.fongmi.android.tv.ui.dialog.tv.AdRuleManageDialogTv;
 import com.github.catvod.crawler.SpiderDebug;
@@ -141,8 +142,10 @@ public class SettingAdActivity extends BaseActivity {
 
 
     private void setAutoSkipIntroOutro(View view) {
-        Setting.putIntroSkipMode((Setting.getIntroSkipMode() + 1) % introSkipMode.length);
-        setText();
+        ChoiceDialog.showSingle(this, R.string.setting_auto_skip_intro_outro, introSkipMode, Setting.getIntroSkipMode(), which -> {
+            Setting.putIntroSkipMode(which);
+            setText();
+        });
     }
 
     @Override
