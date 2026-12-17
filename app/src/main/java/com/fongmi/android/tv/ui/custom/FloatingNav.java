@@ -31,9 +31,9 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * 互跳时 finish 当前页，避免两页来回叠栈；直播/追更/实验室直接打开并 finish 本页，
  * 返回时回首页而不是回到已经离开的列表页。
  *
- * <p>tab 式跳转（首页↔最近观看/收藏、两页互跳、回影视/设置）走 120ms 短淡入淡出
- * （{@code nav_fade_enter/exit}，无横向滑动），不用全局 220ms 滑入转场——点播/设置是
- * 首页内 Fragment hide/show 近乎瞬时，列表页套滑入转场会明显显卡。普通入口
+ * <p>tab 式跳转（首页↔最近观看/收藏、两页互跳、回影视/设置）对齐点播/设置
+ * Fragment 切换体感：新页 220ms 淡入 + 轻微上浮、旧页保持不透明垫底
+ * （{@code nav_fade_enter/exit}，无横向滑动、不透底不闪），不用全局滑入转场。普通入口
  * （工具栏、空态按钮等）不带 {@link #EXTRA_TAB}，保持原转场。
  */
 public final class FloatingNav {
