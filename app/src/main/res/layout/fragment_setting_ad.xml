@@ -36,7 +36,7 @@
                 android:id="@+id/adblock"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -68,7 +68,7 @@
                 android:id="@+id/adRuleManage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -97,7 +97,7 @@
                 android:id="@+id/adBlockStats"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -116,7 +116,7 @@
                 android:id="@+id/autoSkipIntroOutro"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -145,7 +145,7 @@
                 android:id="@+id/introSkipKinds"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 

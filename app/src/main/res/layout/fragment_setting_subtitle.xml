@@ -58,7 +58,7 @@
                 android:id="@+id/subtitleLanguage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -87,7 +87,7 @@
                 android:id="@+id/subtitleAssrtToken"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -117,7 +117,7 @@
                 android:id="@+id/subtitleStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 

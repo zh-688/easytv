@@ -40,8 +40,10 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -76,30 +78,32 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/vodHome"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/selector_wall_icon_chip"
-                    android:padding="10dp"
+                    android:padding="8dp"
                     android:src="@drawable/ic_setting_home" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/vodHistory"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/selector_wall_icon_chip"
-                    android:padding="10dp"
+                    android:padding="8dp"
                     android:src="@drawable/ic_setting_history" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:id="@+id/live"
@@ -132,20 +136,20 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/liveHome"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/selector_wall_icon_chip"
-                    android:padding="10dp"
+                    android:padding="8dp"
                     android:src="@drawable/ic_setting_home" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/liveHistory"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/selector_wall_icon_chip"
-                    android:padding="10dp"
+                    android:padding="8dp"
                     android:src="@drawable/ic_setting_history" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -162,7 +166,7 @@
                 android:id="@+id/player"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -178,7 +182,7 @@
                 android:id="@+id/subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -194,7 +198,7 @@
                 android:id="@+id/danmaku"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -210,7 +214,7 @@
                 android:id="@+id/ad"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -237,7 +241,7 @@
                 android:id="@+id/enhance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -262,7 +266,7 @@
                 android:id="@+id/appearance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -289,10 +293,12 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:id="@+id/wall"
@@ -333,20 +339,20 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/wallDefault"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/selector_wall_icon_chip"
-                    android:padding="10dp"
+                    android:padding="8dp"
                     android:src="@drawable/ic_setting_home" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/wallRefresh"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/selector_wall_icon_chip"
-                    android:padding="10dp"
+                    android:padding="8dp"
                     android:src="@drawable/ic_setting_refresh" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -354,7 +360,7 @@
                 android:id="@+id/personal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -370,7 +376,7 @@
                 android:id="@+id/tmdb"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -395,7 +401,7 @@
                 android:id="@+id/incognito"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -421,7 +427,7 @@
                 android:id="@+id/doh"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -446,7 +452,7 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal"
                 android:padding="0dp">
@@ -485,7 +491,7 @@
                 android:id="@+id/cache"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -519,7 +525,7 @@
                 android:id="@+id/version"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 

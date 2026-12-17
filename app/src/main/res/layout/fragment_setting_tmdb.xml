@@ -37,7 +37,7 @@
                 android:id="@+id/tmdbSource"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -67,7 +67,7 @@
                 android:id="@+id/detailInteractionMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -94,7 +94,7 @@
                 android:id="@+id/detailThemeMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal"
                 android:visibility="gone">
@@ -124,7 +124,7 @@
                 android:id="@+id/tmdbMatchMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -151,7 +151,7 @@
                 android:id="@+id/tmdbEpisodeFileSize"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -178,7 +178,7 @@
                 android:id="@+id/historyAggregation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal"
                 android:visibility="gone">

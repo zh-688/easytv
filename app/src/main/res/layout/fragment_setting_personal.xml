@@ -57,7 +57,7 @@
                 android:id="@+id/following"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -83,7 +83,7 @@
                 android:id="@+id/personalRecommendation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -109,7 +109,7 @@
                 android:id="@+id/recommendationFeedback"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -137,7 +137,7 @@
                 android:id="@+id/autoBackup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -165,7 +165,7 @@
                 android:id="@+id/playbackOverlay"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -191,7 +191,7 @@
                 android:id="@+id/episodeHistory"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -217,7 +217,7 @@
                 android:id="@+id/globalHistory"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -243,7 +243,7 @@
                 android:id="@+id/interfaceFailover"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -269,7 +269,7 @@
                 android:id="@+id/groupRule"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -295,7 +295,7 @@
                 android:id="@+id/searchThread"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -321,7 +321,7 @@
                 android:id="@+id/searchUi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -347,7 +347,7 @@
                 android:id="@+id/searchColumn"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -373,7 +373,7 @@
                 android:id="@+id/siteColumn"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -399,7 +399,7 @@
                 android:id="@+id/searchResultSort"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -425,7 +425,7 @@
                 android:id="@+id/appBranding"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
