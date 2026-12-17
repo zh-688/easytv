@@ -61,7 +61,7 @@ public final class DialogSystemBars {
     /** 关闭后把宿主系统栏恢复到打开前状态；宿主期间真进全屏则保持隐藏。 */
     public void restore(Activity activity) {
         if (activity == null || activity.getWindow() == null) return;
-        public boolean hostFullscreen = (activity.getWindow().getAttributes().flags
+        boolean hostFullscreen = (activity.getWindow().getAttributes().flags
                 & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
         if (DeviceModePolicy.current().isTv() || hostFullscreen) Util.hideSystemUI(activity);
         else Util.showSystemUI(activity);
