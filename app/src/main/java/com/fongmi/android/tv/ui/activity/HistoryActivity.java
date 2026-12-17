@@ -74,7 +74,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
         activity.startActivity(new Intent(activity, HistoryActivity.class));
     }
 
-    /** 底栏 tab 式进入：短淡入淡出转场（普通入口走 start，保持原转场）。 */
+    /** 底栏 tab 式进入：无动画转场（普通入口走 start，保持原转场）。 */
     public static void startTab(Activity activity) {
         FloatingNav.startTab(activity, new Intent(activity, HistoryActivity.class));
     }

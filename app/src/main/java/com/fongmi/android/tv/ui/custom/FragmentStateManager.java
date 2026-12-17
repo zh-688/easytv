@@ -31,9 +31,8 @@ public class FragmentStateManager {
     }
 
     /**
-     * @param animate 是否播淡入上浮。从最近观看/收藏 tab 跳回首页时 Activity
-     *                转场（nav_fade_enter）已经在播同样的淡入上浮，这里再播一层
-     *                就是双重动画、画面抽动，故回首页传 false 只留一层。
+     * @param animate 是否播淡入上浮。底栏 tab 跳转全无动画，从最近观看/收藏
+     *                跳回首页传 false；首页内点播↔设置传 true 保持原体感。
      */
     public boolean change(int position, boolean animate) {
         String tag = getTag(position);
@@ -55,6 +54,14 @@ public class FragmentStateManager {
         boolean switching = current != null && current != fragment;
         ft.show(fragment).setPrimaryNavigationFragment(fragment).setReorderingAllowed(true).commitNowAllowingStateLoss();
         if (switching && animate) animateIn(fragment.getView());
+        else if (fragment.getView() != null) {
+            // 无动画切换必须清掉上一次 animateIn 的残留：快速点播→最近观看→设置时
+            // 设置页的淡入上浮可能播到一半就被窗口遮住暂停，回来再续播半截，
+            // alpha/位移没归位，画面抽一下。取消动画并复位到完全不透明、无位移。
+            fragment.getView().animate().cancel();
+            fragment.getView().setAlpha(1f);
+            fragment.getView().setTranslationY(0f);
+        }
         return true;
     }
 

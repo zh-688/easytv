@@ -32,50 +32,59 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * 互跳时 finish 当前页，避免两页来回叠栈；直播/追更/实验室直接打开并 finish 本页，
  * 返回时回首页而不是回到已经离开的列表页。
  *
- * <p>tab 式跳转（首页↔最近观看/收藏、两页互跳、回影视/设置）对齐点播/设置
- * Fragment 切换体感：新页 220ms 淡入 + 轻微上浮、旧页保持不透明垫底
- * （{@code nav_fade_enter/exit}，无横向滑动、不透底不闪），不用全局滑入转场。普通入口
- * （工具栏、空态按钮等）不带 {@link #EXTRA_TAB}，保持原转场。
+ * <p>tab 式跳转（影视/最近观看/收藏/直播/设置互跳）完全无动画：打开与关闭两侧
+ * 转场都压成 0，瞬间切换。淡入版在回首页方向仍有抽动（旧页垫底 + 新页淡入的
+ * 合成过程肉眼可见），Aurora 要求去掉动画验证。普通入口（工具栏、空态按钮等）
+ * 不带 {@link #EXTRA_TAB}，保持原转场；返回键退出同样保持原转场。
  */
 public final class FloatingNav {
 
-    /** tab 式跳转标记：目标页凭它在 onCreate 阶段登记短淡入淡出（API 34+）。 */
+    /** tab 式跳转标记：目标页凭它在 onCreate 阶段登记无动画转场（API 34+）。 */
     public static final String EXTRA_TAB = "floating_nav_tab";
 
     private FloatingNav() {
     }
 
     /**
-     * 以 tab 式短淡入淡出打开目标页。API 34+ 的转场由目标页自己登记
-     * （见 {@link #applyTabOpenTransition}），这里只带标记；API 34 以下没有
-     * overrideActivityTransition，退回调用方在 startActivity 后
-     * overridePendingTransition（该方法 API 34 起已弃用，故只在旧系统走）。
+     * 以 tab 式无动画打开目标页。三重保险压掉打开转场：Intent 带
+     * FLAG_ACTIVITY_NO_ANIMATION；API 34+ 目标页自己登记 OPEN 为 0
+     * （见 {@link #applyTabOpenTransition}）；API 34 以下调用方在 startActivity 后
+     * overridePendingTransition(0, 0)（该方法 API 34 起已弃用，故只在旧系统走）。
+     * 回首页是 CLEAR_TOP 复用已有实例，旧页（最近观看/收藏）由系统随之出栈，
+     * 它的退出动画就是打开转场的 exit 一侧，同样被压成 0。
      */
     public static void startTab(Activity activity, Intent intent) {
         intent.putExtra(EXTRA_TAB, true);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         activity.startActivity(intent);
         applyPendingTabTransition(activity);
     }
 
-    /** tab 互跳时 finish 当前页；finish 后再登记一次待定转场，覆盖 finish 的关闭动画。 */
+    /**
+     * tab 互跳时 finish 当前页，关闭转场同样压成 0：API 34+ 必须在 finish 前
+     * 登记 CLOSE（只登记这一次，不影响之后返回键的关闭转场——本页已出栈）；
+     * API 34 以下 finish 后 overridePendingTransition(0, 0) 覆盖。
+     */
     public static void finishTab(Activity activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0);
         activity.finish();
         applyPendingTabTransition(activity);
     }
 
     private static void applyPendingTabTransition(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overridePendingTransition(R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+            activity.overridePendingTransition(0, 0);
     }
 
     /**
      * 目标页在 onCreate 阶段调用（initView 亦在 onCreate 调用栈内）：API 34+ 登记
-     * 打开转场为短淡入淡出。只登记 OPEN，返回（CLOSE）仍走全局关闭转场；
+     * 打开转场为无动画。只登记 OPEN 不登记 CLOSE，返回键退出仍走全局关闭转场；
      * 普通入口不带 {@link #EXTRA_TAB} 时不调用，保持原转场。
      */
     public static void applyTabOpenTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0);
     }
 
     /** 本页是否由底栏 tab 跳转打开（普通入口为 false）。 */
@@ -139,14 +148,20 @@ public final class FloatingNav {
      * paddingBottom+clipToPadding=false 让最后一行能滚到胶囊上方。inset 原样返回
      * 不消费，胶囊自己的监听器照常收到。可重复调用（幂等）。
      */
+    /** 已装过 inset 监听器的 View，避免每次 setup/onResume 重装 + 重分发 inset。 */
+    private static final java.util.Set<View> INSET_WIRED =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     private static void extendContentUnderNav(BottomNavigationView navigation) {
         if (!(navigation.getParent() instanceof ViewGroup parent) || parent.getChildCount() < 2) return;
         View content = parent.getChildAt(0);
-        if (content == navigation) return;
+        if (content == navigation || INSET_WIRED.contains(content)) return;
+        INSET_WIRED.add(content);
         content.setFitsSystemWindows(false);
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
             int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-            view.setPadding(view.getPaddingLeft(), top, view.getPaddingRight(), 0);
+            if (view.getPaddingTop() != top || view.getPaddingBottom() != 0)
+                view.setPadding(view.getPaddingLeft(), top, view.getPaddingRight(), 0);
             return insets;
         });
         ViewCompat.requestApplyInsets(content);
@@ -179,28 +194,46 @@ public final class FloatingNav {
         // 56×48：圆角半径 24dp，上下弧线完整，只剩 8dp 直段。四页都经
         // 这里（首页/直播直接调，最近观看/收藏经 setup），尺寸一致。
         float density = navigation.getResources().getDisplayMetrics().density;
-        navigation.setItemActiveIndicatorWidth(Math.round(56 * density));
-        navigation.setItemActiveIndicatorHeight(Math.round(48 * density));
-        navigation.setPadding(0, 0, 0, 0);
+        int indicatorWidth = Math.round(56 * density);
+        int indicatorHeight = Math.round(48 * density);
+        if (navigation.getItemActiveIndicatorWidth() != indicatorWidth)
+            navigation.setItemActiveIndicatorWidth(indicatorWidth);
+        if (navigation.getItemActiveIndicatorHeight() != indicatorHeight)
+            navigation.setItemActiveIndicatorHeight(indicatorHeight);
+        if (navigation.getPaddingLeft() != 0 || navigation.getPaddingTop() != 0
+                || navigation.getPaddingRight() != 0 || navigation.getPaddingBottom() != 0)
+            navigation.setPadding(0, 0, 0, 0);
         View menuView = navigation.getChildCount() > 0 ? navigation.getChildAt(0) : null;
-        if (menuView != null) menuView.setPadding(0, 0, 0, 0);
+        if (menuView != null && (menuView.getPaddingLeft() != 0 || menuView.getPaddingTop() != 0
+                || menuView.getPaddingRight() != 0 || menuView.getPaddingBottom() != 0))
+            menuView.setPadding(0, 0, 0, 0);
         ViewGroup.LayoutParams params = navigation.getLayoutParams();
         int height = Math.round(60 * navigation.getResources().getDisplayMetrics().density);
         if (params != null && params.height != height) {
             params.height = height;
             navigation.setLayoutParams(params);
         }
-        ViewCompat.setOnApplyWindowInsetsListener(navigation, (view, insets) -> {
-            view.setPadding(0, 0, 0, 0);
-            if (menuView != null) menuView.setPadding(0, 0, 0, 0);
-            ViewGroup.LayoutParams lp = view.getLayoutParams();
-            if (lp != null && lp.height != height) {
-                lp.height = height;
-                view.setLayoutParams(lp);
-            }
-            return insets;
-        });
-        ViewCompat.requestApplyInsets(navigation);
+        // 监听器只装一次、inset 只在首次重分发：setup 在每次 onResume 都会走到
+        // 这里，无条件重装 + requestApplyInsets 会让整窗 inset 重走一遍、各处
+        // padding/布局跟着重算，tab 切换回来时胶囊肉眼抽动。
+        if (!INSET_WIRED.contains(navigation)) {
+            INSET_WIRED.add(navigation);
+            ViewCompat.setOnApplyWindowInsetsListener(navigation, (view, insets) -> {
+                if (view.getPaddingLeft() != 0 || view.getPaddingTop() != 0
+                        || view.getPaddingRight() != 0 || view.getPaddingBottom() != 0)
+                    view.setPadding(0, 0, 0, 0);
+                if (menuView != null && (menuView.getPaddingLeft() != 0 || menuView.getPaddingTop() != 0
+                        || menuView.getPaddingRight() != 0 || menuView.getPaddingBottom() != 0))
+                    menuView.setPadding(0, 0, 0, 0);
+                ViewGroup.LayoutParams lp = view.getLayoutParams();
+                if (lp != null && lp.height != height) {
+                    lp.height = height;
+                    view.setLayoutParams(lp);
+                }
+                return insets;
+            });
+            ViewCompat.requestApplyInsets(navigation);
+        }
     }
 
     /**
@@ -235,8 +268,8 @@ public final class FloatingNav {
             return true;
         }
         if (itemId == R.id.live) {
-            LiveActivityPhone.start(activity);
-            activity.finish();
+            LiveActivityPhone.startTab(activity);
+            finishTab(activity);
             return true;
         }
         if (itemId == R.id.following) {

@@ -184,6 +184,11 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         context.startActivity(new Intent(context, LiveActivityPhone.class).putExtra("empty", LiveConfig.isEmpty()));
     }
 
+    /** 底栏 tab 式进入：无动画转场（普通入口走 start，保持原转场）。 */
+    public static void startTab(android.app.Activity activity) {
+        FloatingNav.startTab(activity, new Intent(activity, LiveActivityPhone.class).putExtra("empty", LiveConfig.isEmpty()));
+    }
+
     private boolean isEmpty() {
         return getIntent().getBooleanExtra("empty", true);
     }
@@ -278,6 +283,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
         super.initView(savedInstanceState);
         applyPlaybackOverlay();
         mKeyDown = CustomKeyDown.create(this, mBinding.exo);
@@ -441,15 +447,20 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
             if (item.getItemId() == R.id.live) return true;
             if (item.getItemId() == R.id.history) {
                 HistoryActivity.startTab(this);
+                FloatingNav.finishTab(this);
                 return false;
             }
             if (item.getItemId() == R.id.keep) {
                 KeepActivity.startTab(this);
+                FloatingNav.finishTab(this);
                 return false;
             }
             int position = item.getItemId() == R.id.setting ? 1 : 0;
-            startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(HomeActivity.EXTRA_NAV_POSITION, position));
-            finish();
+            // 直达手机实现而非转发壳 HomeActivity（同 FloatingNav 回首页）：
+            // 壳不在栈里，CLEAR_TOP 清不掉直播页、还会新建首页实例整页重建。
+            FloatingNav.startTab(this, new Intent(this, HomeActivityPhone.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .putExtra(HomeActivityPhone.EXTRA_NAV_POSITION, position));
             return true;
         });
     }

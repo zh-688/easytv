@@ -105,7 +105,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.Theme_App);
-        // 首页是底栏 tab 根：打开一律短淡入淡出。预先登记是因为从最近观看/收藏
+        // 首页是底栏 tab 根：打开一律无动画。预先登记是因为从最近观看/收藏
         // CLEAR_TOP 回来时复用已有实例（只走 onNewIntent），那时再登记可能赶不上转场；
         // 冷启动是跨任务转场，系统会忽略此登记，不受影响。
         FloatingNav.applyTabOpenTransition(this);
@@ -157,13 +157,21 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     private void checkAction(Intent intent) {
+        // 底栏 tab 跳回只切 Fragment、不加载配置，不必等崩溃恢复门控：门控未决时
+        // 它会把切页停车到异步查询回来，首页先露旧页一帧再跳到目标页，正是
+        // 「最近观看/收藏跳回点播/设置抽动、反过来没有」的来源之一。同步切完，
+        // 窗口可见前目标页就已就位。
+        if (intent.hasExtra(EXTRA_NAV_POSITION)) {
+            handleAction(intent);
+            return;
+        }
         PreviousProcessCrashRecovery.checkBeforeConfig(this, () -> handleAction(intent));
     }
 
     private void handleAction(Intent intent) {
         if (intent.hasExtra(EXTRA_NAV_POSITION)) {
-            // 从最近观看/收藏 tab 跳回：Activity 转场已在播淡入上浮，
-            // Fragment 再播一层 animateIn 就是双重动画、画面抽动，抑制之。
+            // 从最近观看/收藏 tab 跳回：tab 跳转全无动画，Fragment 也不播
+            // animateIn，瞬间切换。
             suppressFragmentAnim = intent.getBooleanExtra(FloatingNav.EXTRA_TAB, false);
             change(intent.getIntExtra(EXTRA_NAV_POSITION, 0));
             suppressFragmentAnim = false;
@@ -312,7 +320,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     private boolean openLive() {
-        LiveActivityPhone.start(this);
+        LiveActivityPhone.startTab(this);
         return false;
     }
 
@@ -410,8 +418,15 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             mBinding.navigation.removeBadge(R.id.following);
             return;
         }
-        if (unread > 0) mBinding.navigation.getOrCreateBadge(R.id.following).setNumber(unread);
-        else mBinding.navigation.removeBadge(R.id.following);
+        // 数字没变就不动 badge：onResume 与 setNavigation 各调一次，
+        // 反复建/删 badge 会让底栏重排，tab 切回来时胶囊抽动。
+        com.google.android.material.badge.BadgeDrawable badge = mBinding.navigation.getBadge(R.id.following);
+        if (unread > 0) {
+            if (badge == null || badge.getNumber() != unread)
+                mBinding.navigation.getOrCreateBadge(R.id.following).setNumber(unread);
+        } else if (badge != null) {
+            mBinding.navigation.removeBadge(R.id.following);
+        }
     }
 
     private void selectNavigation(int position) {

@@ -199,8 +199,13 @@ final class WebHomeChromeController {
         // 海报画不到胶囊背后。列表靠自身 paddingBottom+clipToPadding=false 让最后一行
         // 能滚到胶囊上方；WebHome 的 safeBottom 仍经 viewport 上报，网页自己留白。
         RelativeLayout.LayoutParams container = (RelativeLayout.LayoutParams) binding.container.getLayoutParams();
-        container.removeRule(RelativeLayout.ABOVE);
-        binding.container.setLayoutParams(container);
+        // applyLayout 每次 root inset 分发都跑（回首页窗口重新可见就会分发一次）：
+        // 规则本来就没有时别 setLayoutParams，无谓 requestLayout 会让整页重排、
+        // tab 切回来时画面抽一下。
+        if (container.getRules()[RelativeLayout.ABOVE] != 0) {
+            container.removeRule(RelativeLayout.ABOVE);
+            binding.container.setLayoutParams(container);
+        }
     }
 
     private void dispatchViewport() {
