@@ -83,6 +83,7 @@ import com.fongmi.android.tv.ui.adapter.phone.EpgDataAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.phone.GroupAdapterPhone;
 import com.fongmi.android.tv.ui.custom.CustomKeyDown;
 import com.fongmi.android.tv.ui.custom.CustomSeekView;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.PlayerOsdController;
 import com.fongmi.android.tv.ui.dialog.CastDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackSpeedDialog;
@@ -421,6 +422,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
     }
 
     private void setNavigation() {
+        FloatingNav.ignoreSystemBarInsets(mBinding.navigation);
         android.view.Menu menu = mBinding.navigation.getMenu();
         menu.clear();
         int order = 0;

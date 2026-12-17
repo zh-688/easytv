@@ -115,6 +115,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         mStartupConfig = Config.vod();
         mChrome = new WebHomeChromeController(this, mBinding, this, savedInstanceState, WebHomeChromeStartup.restore(mStartupConfig));
         mBinding.getRoot().addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> checkWindowShape(right - left, bottom - top));
+        FloatingNav.ignoreSystemBarInsets(mBinding.navigation);
         mBinding.navigation.setOnItemSelectedListener(this);
         setNavigation();
         PermissionUtil.requestFile(this, allGranted -> PermissionUtil.requestNotify(this));

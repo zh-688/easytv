@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.os.Build;
 import android.view.Menu;
 
+import androidx.core.view.ViewCompat;
+
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.following.FollowingSettings;
@@ -84,6 +86,7 @@ public final class FloatingNav {
      */
     public static void setup(Activity activity, BottomNavigationView navigation, int currentId) {
         if (navigation == null) return;
+        ignoreSystemBarInsets(navigation);
         Menu menu = navigation.getMenu();
         navigation.setOnItemSelectedListener(null);
         menu.clear();
@@ -112,6 +115,28 @@ public final class FloatingNav {
             menu.add(0, R.id.lab, order, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
         if (menu.findItem(currentId) != null) navigation.setSelectedItemId(currentId);
         navigation.setOnItemSelectedListener(item -> onSelected(activity, item.getItemId(), currentId));
+    }
+
+    /**
+     * 悬浮胶囊不受系统栏（手势条）inset 影响：四页一致 52dp、图标垂直居中。
+     *
+     * <p>Material 的 {@code BottomNavigationView} 构造时自带一个 inset 监听器，会把
+     * navigationBar 的底部 inset 加成自己的 paddingBottom（左右同理）。胶囊本来就靠
+     * layout_marginBottom=12dp 悬在手势条上方，再吃一遍 inset 就会被撑高、图标被顶到
+     * 上方不居中。收藏/最近观看页没中招，是因为内层 fitsSystemWindows 布局先把 inset
+     * 消费掉了；首页/直播没有这层，inset 直达胶囊，于是四页高度不一致。
+     *
+     * <p>这里用自己的监听器顶掉 Material 那个（同一 View 上后装的覆盖先装的），padding
+     * 恒清零；inset 原样返回不消费，不影响其他 View。fitsSystemWindows=false 挡不住
+     * Material 自带监听器，所以必须在代码里覆盖。可重复调用（幂等）。
+     */
+    public static void ignoreSystemBarInsets(BottomNavigationView navigation) {
+        if (navigation == null) return;
+        navigation.setPadding(0, 0, 0, 0);
+        ViewCompat.setOnApplyWindowInsetsListener(navigation, (view, insets) -> {
+            view.setPadding(0, 0, 0, 0);
+            return insets;
+        });
     }
 
     private static boolean onSelected(Activity activity, int itemId, int currentId) {
