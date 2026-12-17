@@ -64,6 +64,10 @@ public final class ChoiceDialog extends DialogFragment {
     private OnApply apply;
     private OnItemEnabled itemEnabled;
     private OnNeutral neutralAction;
+    // 中性按钮「关闭后执行」变体（重置/新增等要跳到下一个弹窗的动作）；
+    // 与 neutralAction（不关闭、只换按钮文字，如 LUT 强度）二选一。
+    private Runnable neutralDismissAction;
+    private OnToggle toggleAction;
     private Runnable positiveAction;
     private OnChoice positiveChoice;
     private Runnable negativeAction;
@@ -83,6 +87,11 @@ public final class ChoiceDialog extends DialogFragment {
 
     public interface OnNeutral {
         CharSequence onNeutral();
+    }
+
+    /** 多选即时生效回调：每点一行立刻回调，不等正按钮确认。 */
+    public interface OnToggle {
+        void onToggle(int which, boolean checked);
     }
 
     public interface OnTmdbSeasonChoice {
@@ -201,6 +210,47 @@ public final class ChoiceDialog extends DialogFragment {
         dialog.positive = ResUtil.getString(R.string.dialog_positive);
         dialog.dismissOnChoice = false;
         dialog.show(manager, ChoiceDialog.class.getSimpleName());
+    }
+
+    /**
+     * 单选列表 + 中性按钮：点行即回调并关闭（同普通单选），中性按钮关闭后执行
+     * {@code neutralAction}（如站点改名的「重置」要打开重置确认），负按钮为取消。
+     * 替代裸 setItems + setNeutralButton。
+     */
+    public static void showSingleWithNeutral(FragmentManager manager, CharSequence title, CharSequence[] items, int selected,
+                                             String neutral, Runnable neutralAction, OnChoice choice) {
+        ChoiceDialog dialog = new ChoiceDialog();
+        dialog.title = title;
+        dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
+        dialog.selected = selected;
+        dialog.neutral = neutral;
+        dialog.neutralDismissAction = neutralAction;
+        dialog.negative = ResUtil.getString(R.string.dialog_negative);
+        dialog.choice = choice;
+        dialog.show(manager, ChoiceDialog.class.getSimpleName());
+    }
+
+    /**
+     * 多选即时生效 + 三按钮：点行立刻回调 {@code toggle} 并保持打开，正按钮只关闭，
+     * 中性/负按钮关闭后执行各自动作（如分组规则的「新增」/「管理」）。
+     * 替代裸 setMultiChoiceItems + 三按钮（原语义就是即时生效，不能换成确认式多选）。
+     */
+    public static ChoiceDialog showMultiImmediate(FragmentManager manager, CharSequence title, CharSequence[] items, boolean[] checked,
+                                          String positive, String neutral, Runnable neutralAction,
+                                          String negative, Runnable negativeAction, OnToggle toggle) {
+        ChoiceDialog dialog = new ChoiceDialog();
+        dialog.title = title;
+        dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
+        dialog.checked = checked == null ? new boolean[dialog.items.length] : Arrays.copyOf(checked, dialog.items.length);
+        dialog.multi = true;
+        dialog.toggleAction = toggle;
+        dialog.positive = positive;
+        dialog.neutral = neutral;
+        dialog.neutralDismissAction = neutralAction;
+        dialog.negative = negative;
+        dialog.negativeAction = negativeAction;
+        dialog.show(manager, ChoiceDialog.class.getSimpleName());
+        return dialog;
     }
 
     public static void showMulti(FragmentActivity activity, int titleRes, CharSequence[] items, boolean[] checked, OnApply apply) {
@@ -631,6 +681,7 @@ public final class ChoiceDialog extends DialogFragment {
         if (!itemEnabled(position)) return;
         if (multi) {
             if (position >= 0 && position < checked.length) checked[position] = !checked[position];
+            if (toggleAction != null && position >= 0 && position < checked.length) toggleAction.onToggle(position, checked[position]);
             View root = viewRoot();
             refreshItems(root == null ? null : root.findViewWithTag("choice_list"));
         } else {
@@ -670,11 +721,23 @@ public final class ChoiceDialog extends DialogFragment {
         boolean compact = actionCount() >= 3;
         int index = 0;
         if (neutral != null) actions.addView(actionButton(neutral, false, view -> {
+            if (neutralDismissAction != null) {
+                // 先关再执行：动作通常要打开下一个弹窗，同 tag 的两个 ChoiceDialog 不能叠。
+                dismiss();
+                neutralDismissAction.run();
+                return;
+            }
             if (neutralAction == null || !(view instanceof MaterialButton button)) return;
             CharSequence next = neutralAction.onNeutral();
             if (next != null) button.setText(next);
         }, compact, index++ == 0));
         if (negative != null) actions.addView(actionButton(negative, false, view -> {
+            if (toggleAction != null) {
+                // 即时多选的负按钮是「管理」这类跳转动作，同样先关再执行。
+                dismiss();
+                if (negativeAction != null) negativeAction.run();
+                return;
+            }
             if (negativeAction != null) negativeAction.run();
             dismiss();
         }, compact, index++ == 0));

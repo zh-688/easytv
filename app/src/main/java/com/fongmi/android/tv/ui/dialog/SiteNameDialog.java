@@ -47,12 +47,11 @@ public final class SiteNameDialog {
         }
         CharSequence[] labels = new CharSequence[sites.size()];
         for (int i = 0; i < sites.size(); i++) labels[i] = label(sites.get(i));
-        new WebHtvAlertDialogBuilder(activity)
-                .setTitle(R.string.setting_site_name)
-                .setItems(labels, (dialog, which) -> showEditor(sites.get(which)))
-                .setNeutralButton(R.string.setting_reset, (dialog, which) -> confirmReset())
-                .setNegativeButton(R.string.dialog_negative, null)
-                .show();
+        // 裸列表换统一 ChoiceDialog；「重置」中性按钮保留（关闭后打开重置确认）。
+        ChoiceDialog.showSingleWithNeutral(activity.getSupportFragmentManager(),
+                activity.getString(R.string.setting_site_name), labels, -1,
+                activity.getString(R.string.setting_reset), this::confirmReset,
+                which -> showEditor(sites.get(which)));
     }
 
     private CharSequence label(Site site) {

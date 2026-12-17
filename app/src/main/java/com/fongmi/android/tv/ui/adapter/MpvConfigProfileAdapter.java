@@ -1,7 +1,6 @@
 package com.fongmi.android.tv.ui.adapter;
 
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.KeyEvent;
 import android.view.View;
@@ -13,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fongmi.android.tv.databinding.AdapterMpvConfigProfileBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.device.DeviceModePolicy;
+import com.fongmi.android.tv.ui.dialog.LightDialog;
 import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
 
 import java.text.DateFormat;
@@ -61,15 +61,17 @@ public class MpvConfigProfileAdapter extends RecyclerView.Adapter<MpvConfigProfi
         MpvConfigStore.ConfigProfile profile = items.get(position);
         boolean disabled = scripts && !profile.scriptEnabled;
         holder.binding.name.setText(profile.name);
-        holder.binding.name.setTextColor(Color.parseColor(disabled ? "#8A8D91" : "#202124"));
+        android.content.Context context = holder.itemView.getContext();
+        holder.binding.name.setTextColor(disabled ? LightDialog.textSecondary(context) : LightDialog.text(context));
         holder.binding.detail.setText(detail(profile));
-        holder.binding.detail.setTextColor(Color.parseColor(disabled ? "#9AA0A6" : "#80868B"));
+        holder.binding.detail.setTextColor(disabled ? LightDialog.outline(context) : LightDialog.textSecondary(context));
         holder.binding.active.setVisibility(scripts || profile.active ? View.VISIBLE : View.GONE);
         holder.binding.active.setText(scripts
                 ? (disabled ? R.string.setting_disable : R.string.setting_enable) : R.string.mpv_config_in_use);
-        holder.binding.active.setTextColor(Color.parseColor(scripts ? (disabled ? "#6F7378" : "#137333") : "#0B57D0"));
-        holder.binding.active.setBackgroundTintList(scripts
-                ? ColorStateList.valueOf(Color.parseColor(disabled ? "#E8EAED" : "#E6F4EA")) : null);
+        holder.binding.active.setTextColor(scripts && disabled ? LightDialog.textSecondary(context) : LightDialog.text(context));
+        // 启用/在用徽标统一紫色选中态（rowSelected），禁用退回普通行色。
+        holder.binding.active.setBackgroundTintList(ColorStateList.valueOf(
+                scripts && disabled ? LightDialog.row(context) : LightDialog.rowSelected(context)));
         holder.binding.root.setBackgroundResource(disabled
                 ? R.drawable.selector_mpv_script_disabled_card : R.drawable.selector_mpv_profile_card);
         holder.binding.root.setSelected(!scripts && profile.active);

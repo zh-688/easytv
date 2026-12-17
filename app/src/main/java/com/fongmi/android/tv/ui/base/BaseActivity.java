@@ -353,29 +353,4 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (color != 0) DynamicColors.applyToActivityIfAvailable(this, new DynamicColorsOptions.Builder().setContentBasedSource(color).build());
     }
 
-    /**
-     * 找出列表里垂直可见的连续区间 [first, last]，用于「跑马灯只滚动可见行」。
-     * 命中不了任何行时返回 {NO_POSITION, NO_POSITION}。
-     *
-     * 原本在 HistoryActivity 与 KeepActivity 里各有一份逐字相同的私有实现
-     * （两者都渲染 {@code R.id.history_info} 这一行结构）。
-     */
-    protected int[] findMarqueeRange(RecyclerView recyclerView) {
-        int first = RecyclerView.NO_POSITION;
-        int last = RecyclerView.NO_POSITION;
-        int top = recyclerView.getPaddingTop();
-        int bottom = recyclerView.getHeight() - recyclerView.getPaddingBottom();
-        for (int i = 0; i < recyclerView.getChildCount(); i++) {
-            View child = recyclerView.getChildAt(i);
-            View info = child.findViewById(com.fongmi.android.tv.R.id.history_info);
-            int infoTop = child.getTop() + info.getTop();
-            int infoBottom = child.getTop() + info.getBottom();
-            if (infoBottom <= top || infoTop >= bottom) continue;
-            int position = recyclerView.getChildAdapterPosition(child);
-            if (position == RecyclerView.NO_POSITION) continue;
-            first = first == RecyclerView.NO_POSITION ? position : Math.min(first, position);
-            last = Math.max(last, position);
-        }
-        return new int[]{first, last};
-    }
 }

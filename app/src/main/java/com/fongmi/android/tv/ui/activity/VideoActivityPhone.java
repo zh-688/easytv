@@ -547,6 +547,8 @@ private int mAudioBackgroundRandomNonce;
         super.startPlayer(key, result, useParse, timeout, metadata, startPositionMs);
     }
     private History mHistory;
+    /** 上次周期全量保存时的历史身份指纹（不含进度）；指纹变了说明切集/换线路等，周期写入走全量。 */
+    private String mHistorySavedFingerprint;
     private OriginHistoryPlayback mOrigin;
     private boolean mOriginFallbackPending;
     private History mOriginFallbackHistory;
@@ -5478,26 +5480,21 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void onChoose() {
-        String[] kernel = PlayerKernelDialog.kernels(getResources());
-        String[] items = new String[kernel.length + 1];
-        System.arraycopy(kernel, 0, items, 0, kernel.length);
-        items[kernel.length] = getString(R.string.player_kernel_external);
-        new WebHtvAlertDialogBuilder(this).setItems(items, (dialog, index) -> {
-            if (index < kernel.length) {
-                int which = PlayerSetting.kernelAt(index);
-                if (!refreshAndSwitchPlayerKernel(which)) {
-                    clearLyrics();
-                    player().switchPlayerManually(which);
-                    setPlayer();
-                    setDecode();
-                    rememberPlayerKernel(kernelFlag(), which);
-                }
-            } else {
-                playerKernelSwitchRequestId++;
-                PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.control.title.getText());
-                setRedirect(true);
+        // 与倍速弹窗同一套 ChoiceDialog 深色 player 变体（经 PlayerKernelDialog 封装，
+        // 带标题与当前内核选中态）；切换/外部播放动作与原裸列表一致。
+        PlayerKernelDialog.show(this, player().getPlayerType(), which -> {
+            if (!refreshAndSwitchPlayerKernel(which)) {
+                clearLyrics();
+                player().switchPlayerManually(which);
+                setPlayer();
+                setDecode();
+                rememberPlayerKernel(kernelFlag(), which);
             }
-        }).show();
+        }, () -> {
+            playerKernelSwitchRequestId++;
+            PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.control.title.getText());
+            setRedirect(true);
+        });
     }
 
     private void onPlayerKernel() {
@@ -5864,7 +5861,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         if (controlRoot.getVisibility() == View.VISIBLE && !mControlHiding) {
             mControlHiding = true;
             controlRoot.animate().cancel();
-            controlRoot.animate().alpha(0f).setDuration(160)
+            controlRoot.animate().alpha(0f).setDuration(150)
                     .setInterpolator(new android.view.animation.AccelerateInterpolator())
                     .withEndAction(() -> {
                         if (!mControlHiding) return;
@@ -6393,6 +6390,37 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         if (mHistory == null || SettingSource.current().getBoolean("incognito", false)) return;
         History history = mHistory.copy();
         Task.execute(history::save);
+    }
+
+    /**
+     * 播放中周期写入（Clock 每秒 tick，canSync 节流到 5 秒）：只有进度在变时走
+     * 轻量三列 UPDATE；身份字段（集/线路/内核/倍速等）变了——含首次保存——走全量
+     * save（墓碑/季进度/trim/FollowingStore 投影都在全量里）。退出保存不经这里，
+     * 仍是 saveHistory(true) 全量。
+     */
+    private void syncHistoryProgress() {
+        if (isOriginSession()) { persistOriginProgress(false); return; }
+        if (mHistory == null || SettingSource.current().getBoolean("incognito", false)) return;
+        mHistory.touchUpdateTime();
+        String fingerprint = historyFingerprint(mHistory);
+        History history = mHistory.copy();
+        if (fingerprint.equals(mHistorySavedFingerprint)) {
+            Task.execute(history::saveProgress);
+        } else {
+            mHistorySavedFingerprint = fingerprint;
+            Task.execute(history::save);
+        }
+    }
+
+    /** 历史身份指纹：除 position/duration/createTime 外全部落库字段，任一变化都值得一次全量保存。 */
+    private static String historyFingerprint(History h) {
+        return h.getCid() + "|" + h.getKey() + "|" + h.getVodName() + "|" + h.getVodPic() + "|" + h.getWallPic()
+                + "|" + h.getVodFlag() + "|" + h.getSourceBindingKey() + "|" + h.getVodRemarks() + "|" + h.getEpisodeUrl()
+                + "|" + h.isRevSort() + "|" + h.isRevPlay() + "|" + h.getOpening() + "|" + h.getEnding()
+                + "|" + h.getSpeed() + "|" + h.getSpeedOverride() + "|" + h.getScale() + "|" + h.getPlayer()
+                + "|" + h.getKernelByFlag() + "|" + h.getSubtitleSource() + "|" + h.getTypeName() + "|" + h.getArea()
+                + "|" + h.getActor() + "|" + h.getDirector() + "|" + h.getYear() + "|" + h.getTmdbId()
+                + "|" + h.getMediaType() + "|" + h.getLegacyKey() + "|" + h.getTmdbSeasonNumber() + "|" + h.getTmdbEpisodeNumber();
     }
 
     private void updateHistory(Episode item) {
@@ -8264,14 +8292,13 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     @Override
     public void onTimeChanged(long time) {
-        android.util.Log.d("VideoActivityPhone", "onTimeChanged: isOwner=" + isOwner() + " mHistory=" + (mHistory != null));
         // 控制栏可见时每秒刷新一次电量与时间（与沉浸融合模式刷新内联时间的节奏一致）。
         if (isVisible(mBinding.control.getRoot())) updateBatteryInfo();
         if (!isOwner() || mHistory == null) return;
         long position, duration;
         mHistory.setCreateTime(time);
         if (hasDiscNavigationTimeline()) {
-            if (canSavePlaybackHistory(mHistory) && mHistory.canSync()) syncHistory();
+            if (canSavePlaybackHistory(mHistory) && mHistory.canSync()) syncHistoryProgress();
             return;
         }
         updatePlaybackHistoryPosition();
@@ -8281,9 +8308,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         if (mKaraoke != null) mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());
         position = mHistory.getPosition();
         duration = mHistory.getDuration();
-        android.util.Log.d("VideoActivityPhone", "onTimeChanged: position=" + position + " duration=" + duration + " canSave=" + mHistory.canSave());
         PlaybackEventCollector.get().onProgress(mHistory, player());
-        if (mHistory.canSave() && mHistory.canSync()) syncHistory();
+        if (mHistory.canSave() && mHistory.canSync()) syncHistoryProgress();
         if (applyAutoIntroSkip()) return;
         if (mHistory.isEndingReached(position, duration)) {
             checkEnded(false);

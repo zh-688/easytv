@@ -3,7 +3,6 @@ package com.fongmi.android.tv.ui.dialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -66,7 +65,7 @@ public final class CspWarmupDialog {
 
         MaterialTextView title = new MaterialTextView(context);
         title.setText(R.string.setting_csp_warmup);
-        title.setTextColor(Color.parseColor("#202124"));
+        title.setTextColor(LightDialog.text(context));
         title.setTextSize(18);
         title.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);

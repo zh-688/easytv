@@ -8414,7 +8414,10 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         String[] kernels = PlayerKernelDialog.kernels(getResources());
         String[] items = Arrays.copyOf(kernels, kernels.length + 1);
         items[kernels.length] = getString(R.string.player_kernel_external);
-        new WebHtvAlertDialogBuilder(this).setItems(items, (dialog, which) -> onInlinePlayerChoice(kernels, which)).show();
+        // 与倍速/内核弹窗同款固定深色小面板，并标出当前内核（原裸列表无标题无选中态）。
+        ChoiceDialog.showSinglePlayerNoCancel(this, R.string.player_kernel, items,
+                PlayerSetting.kernelRank(player().getPlayerType()),
+                which -> onInlinePlayerChoice(kernels, which));
         return true;
     }
 

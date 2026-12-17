@@ -114,6 +114,7 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
 
     @Override
     protected void initView() {
+        applyDefaultOptions();
         Server.get().start();
         binding.recycler.setHasFixedSize(false);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 8));
@@ -219,6 +220,22 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
 
     private void updateSyncPathsVisible() {
         binding.syncPaths.setVisibility(binding.spider.isChecked() ? View.VISIBLE : View.GONE);
+    }
+
+    /** 勾选框初始状态以 SyncOptions.defaults() 为唯一真相，不依赖布局里的 checked。 */
+    private void applyDefaultOptions() {
+        SyncOptions defaults = SyncOptions.defaults();
+        binding.config.setChecked(defaults.isConfig());
+        binding.spider.setChecked(defaults.isSpider());
+        binding.mpvConfig.setChecked(defaults.isMpvConfig());
+        binding.loginState.setChecked(defaults.isLoginState());
+        binding.webHome.setChecked(defaults.isWebHome());
+        binding.search.setChecked(defaults.isSearch());
+        binding.history.setChecked(defaults.isHistory());
+        binding.keep.setChecked(defaults.isKeep());
+        binding.follow.setChecked(defaults.isFollow());
+        binding.settings.setChecked(defaults.isSettings());
+        binding.remoteRelay.setChecked(defaults.isRemoteRelay());
     }
 
     private SyncOptions options() {

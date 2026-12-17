@@ -110,6 +110,7 @@ public class PlayerGesture extends GestureDetector.SimpleOnGestureListener imple
 
     public void resetScale() {
         if (scale == 1.0f) return;
+        // 手势专用时长（缩放回弹 250 / 切集回弹 150+100），不入 UI 分档。
         videoView.animate().scaleX(1.0f).scaleY(1.0f).translationX(0f).translationY(0f).setDuration(250).withEndAction(() -> {
             videoView.setPivotY(videoView.getHeight() / 2.0f);
             videoView.setPivotX(videoView.getWidth() / 2.0f);

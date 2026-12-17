@@ -142,7 +142,7 @@ public class LutQuickPanel extends FrameLayout {
     }
 
     private void hide() {
-        panel.animate().translationX(panel.getWidth()).setDuration(160).withEndAction(() -> {
+        panel.animate().translationX(panel.getWidth()).setDuration(180).withEndAction(() -> {
             setVisibility(GONE);
             panel.setTranslationX(0);
         }).start();

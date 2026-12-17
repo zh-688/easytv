@@ -127,7 +127,7 @@ public class EpisodeTitlePopup {
         if (!TextUtils.isEmpty(overview)) {
             MaterialTextView overviewView = new MaterialTextView(context);
             overviewView.setText(overview);
-            overviewView.setTextColor(0xFFCCCCCC);
+            overviewView.setTextColor(0xFFCFC4E8);
             overviewView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             overviewView.setLineSpacing(ResUtil.dp2px(2), 1.0f);
             overviewView.setSingleLine(false);
@@ -148,7 +148,8 @@ public class EpisodeTitlePopup {
 
     private static GradientDrawable background() {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(0xF0222730);
+        // 与播放器面板同款固定深梅玻璃（不随深浅模式），次要字用深色板淡紫。
+        drawable.setColor(0xF22E2742);
         drawable.setCornerRadius(ResUtil.dp2px(8));
         drawable.setStroke(ResUtil.dp2px(1), 0x66FFFFFF);
         return drawable;

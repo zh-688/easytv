@@ -57,12 +57,22 @@ public final class GroupRuleDialog {
             checked[i] = entry.enabled();
         }
 
-        View title = LayoutInflater.from(builder().getContext()).inflate(R.layout.dialog_group_rule_title, null);
-
-        AlertDialog dialog = builder()
-                .setCustomTitle(title)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> {
-                    if (!ensureCurrentConfig(configKey, d)) return;
+        // 裸多选列表换统一 ChoiceDialog（即时生效语义不变：点行立刻落盘）；
+        // 确定只关闭，新增/管理两个跳转按钮保留。
+        ChoiceDialog[] holder = new ChoiceDialog[1];
+        holder[0] = ChoiceDialog.showMultiImmediate(activity.getSupportFragmentManager(),
+                activity.getString(R.string.setting_group_rule), labels, checked,
+                activity.getString(R.string.dialog_positive),
+                activity.getString(R.string.group_rule_add), () -> showEditor(null, ""),
+                activity.getString(R.string.group_rule_manage), this::showManage,
+                (which, isChecked) -> {
+                    if (!TextUtils.equals(configKey, currentConfigKey())) {
+                        // 配置已切换：关掉本弹窗再按新配置重开（原裸列表传 dialog 关闭）。
+                        if (holder[0] != null) holder[0].dismissAllowingStateLoss();
+                        Notify.show(R.string.group_rule_config_changed);
+                        showIfActive();
+                        return;
+                    }
                     GroupRule rule = entries.get(which).rule();
                     if (rule.isUser()) {
                         rule.setEnabled(isChecked);
@@ -74,13 +84,7 @@ public final class GroupRuleDialog {
                         GroupRuleStore.setEnabled(rule.getId(), isChecked);
                     }
                     changed();
-                })
-                .setPositiveButton(R.string.dialog_positive, null)
-                .setNeutralButton(R.string.group_rule_add, (d, which) -> showEditor(null, ""))
-                .setNegativeButton(R.string.group_rule_manage, (d, which) -> showManage())
-                .create();
-        dialog.show();
-        LightDialog.apply(dialog);
+                });
     }
 
 

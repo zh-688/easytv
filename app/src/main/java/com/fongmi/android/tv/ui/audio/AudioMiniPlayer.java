@@ -300,7 +300,7 @@ public final class AudioMiniPlayer implements ServiceConnection {
 
     private void finishDrag(boolean save) {
         dragging = false;
-        root.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+        root.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
         if (root.getParent() != null) root.getParent().requestDisallowInterceptTouchEvent(false);
         if (!save || !dragMoved) return;
         Prefers.put(PREF_POSITIONED, true);

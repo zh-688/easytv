@@ -38,6 +38,11 @@ import com.google.android.material.textview.MaterialTextView;
 
 public final class LightDialog {
 
+    // applyShell 幂等标记：Builder.create() 已换过底板的弹窗，BaseAlertDialog
+    // 再调一次时直接跳过，避免重复换底/重复 bindWindowBackground。
+    private static final java.util.Set<Dialog> SHELL_APPLIED =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     private LightDialog() {
     }
 
@@ -85,6 +90,9 @@ public final class LightDialog {
      */
     public static void applyShell(Dialog dialog) {
         if (dialog == null || dialog.getWindow() == null) return;
+        synchronized (SHELL_APPLIED) {
+            if (!SHELL_APPLIED.add(dialog)) return;
+        }
         Window window = dialog.getWindow();
         Drawable background = shell(dialog.getContext());
         // Window 没有 getBackground()，窗口底板挂在 decorView 上（同 ThemeDialog 的取法）。
