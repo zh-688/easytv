@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
@@ -71,6 +72,30 @@ public final class LightDialog {
         ThemeController.bindDialog(dialog);
         ThemeController.bindWindowBackground(background);
         if (window.getDecorView() != null) window.getDecorView().post(() -> applyDarkContent(window.getDecorView()));
+    }
+
+    /**
+     * 只换窗口底板为统一 shell（24dp + 1dp 紫描边 + 同一面板色），保留 Material
+     * 原背景的 inset，弹窗大小/位置不变。
+     *
+     * <p>Material 自带底板的问题：样式里的 strokeWidth/strokeColor 它并不读，边缘
+     * 没有描边；填充又会被主题绑定改写成 token 色，比 LightDialog/ChoiceDialog 的
+     * 面板深一截。分类/筛选等 BaseAlertDialog 弹窗因此和其它弹窗对不上，统一走
+     * 这里换成同一块 shell。</p>
+     */
+    public static void applyShell(Dialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        Window window = dialog.getWindow();
+        Drawable background = shell(dialog.getContext());
+        Drawable current = window.getBackground();
+        if (current instanceof InsetDrawable) {
+            Rect padding = new Rect();
+            current.getPadding(padding);
+            window.setBackgroundDrawable(new InsetDrawable(background, padding.left, padding.top, padding.right, padding.bottom));
+        } else {
+            window.setBackgroundDrawable(background);
+        }
+        ThemeController.bindWindowBackground(background);
     }
 
     /**

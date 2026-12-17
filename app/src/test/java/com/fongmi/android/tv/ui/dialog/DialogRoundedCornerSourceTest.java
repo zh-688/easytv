@@ -61,6 +61,8 @@ public class DialogRoundedCornerSourceTest {
         String baseDialog = Files.readString(Path.of("src/main/java/com/fongmi/android/tv/ui/dialog/BaseAlertDialog.java"), StandardCharsets.UTF_8);
         assertTrue("BaseAlertDialog must apply a theme overlay, not leak widget tint into the floating toolbar",
                 baseDialog.contains("new WebHtvAlertDialogBuilder(requireActivity(), R.style.ThemeOverlay_WebHTV_Dialog)"));
+        assertTrue("BaseAlertDialog must swap the Material window background for the unified shell (Material ignores the style stroke and its fill is recoloured deeper)",
+                baseDialog.contains("LightDialog.applyShell(dialog)"));
 
         String themes = Files.readString(Path.of("src/main/res/values/webhtv_styles.xml"), StandardCharsets.UTF_8);
         int overlayStart = themes.indexOf("<style name=\"ThemeOverlay.WebHTV.Dialog\"");
