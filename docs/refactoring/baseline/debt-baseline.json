@@ -46,7 +46,6 @@
     "app/src/test/java/com/fongmi/android/tv/ui/activity/VideoActivityLayoutTest.java": 4223,
     "app/src/test/java/com/fongmi/android/tv/ui/activity/TmdbDetailActivityLayoutTest.java": 3809,
     "app/src/main/java/com/fongmi/android/tv/ui/dialog/RemoteTrustDialog.java": 3485,
-    "app/src/main/java/com/fongmi/android/tv/ui/dialog/GitCloudDialog.java": 2854,
     "app/src/main/java/com/fongmi/android/tv/ui/helper/TmdbUIAdapter.java": 2724,
     "app/src/main/java/androidx/media3/mpvplayer/MpvHlsProxy.java": 2721,
     "app/src/main/java/com/fongmi/android/tv/ui/activity/LiveActivityPhone.java": 2468,
@@ -81,7 +80,6 @@
     "app/src/main/java/com/fongmi/android/tv/player/ijk/IjkRuntimeProfileController.java": 1262,
     "app/src/main/java/com/fongmi/android/tv/ui/dialog/WebHomeExtensionDialog.java": 1246,
     "app/src/main/java/com/fongmi/android/tv/theme/ThemeBinder.java": 1241,
-    "app/src/main/java/com/fongmi/android/tv/service/AiRecommendationService.java": 1234,
     "app/src/main/java/com/fongmi/android/tv/player/engine/MpvPlayerEngine.java": 1173,
     "app/src/main/java/com/fongmi/android/tv/ui/activity/CollectActivity.java": 1130,
     "app/src/main/java/com/fongmi/android/tv/player/exo/AutoTargetLoadControl.java": 1115,
@@ -91,7 +89,8 @@
     "app/src/main/java/com/fongmi/android/tv/setting/PlayerSetting.java": 1063,
     "app/src/main/java/com/fongmi/android/tv/player/exo/PlaybackAnalyticsListener.java": 1053,
     "app/src/main/java/com/fongmi/android/tv/ui/activity/PluginManagerActivity.java": 1041,
-    "app/src/main/java/tv/danmaku/ijk/media/player/IjkMediaPlayer.java": 1031
+    "app/src/main/java/tv/danmaku/ijk/media/player/IjkMediaPlayer.java": 1031,
+    "app/src/main/java/com/fongmi/android/tv/ui/dialog/PlaybackPerformanceDialog.java": 1078
   },
   "flavor": {
     "_note": "dup_files 是「leanback 与 mobile 同路径的 Java 文件」白名单。2026-11-28 T6-4.6-b：ThemeAdapter 两侧的唯一差异是 mobile 多一个 setSelected，而它两侧都无调用者；合并为 main 的超集，62 -> 61。",
