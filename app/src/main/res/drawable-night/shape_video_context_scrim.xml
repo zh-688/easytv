@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 详情页背景遮罩（深色模式）：深梅 #2E2742、80% 浓度，与深色弹窗面板同色，
-     替代旧纯黑 60%，保持深色观感但色调与主题统一。浅色见 drawable 同名文件。 -->
+<!-- 详情页背景遮罩（深色模式）：全透明，壁纸原色直出，与浅色一致。
+     此前深梅 #2E2742 80% 实心让详情页比其他页深一截；Aurora 要求
+     先看原色效果，蒙层全去掉、不加压暗层。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#CC2E2742" />
+    <solid android:color="@color/transparent" />
 </shape>
