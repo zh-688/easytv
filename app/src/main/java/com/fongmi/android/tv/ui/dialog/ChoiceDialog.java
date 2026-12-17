@@ -442,7 +442,7 @@ public final class ChoiceDialog extends DialogFragment {
             // 与视轨面板同款：#F22E2742 深色玻璃 + 28dp 圆角 + 细亮描边，固定深色。
             root.setBackground(ThemeEditorUi.shape(requireContext(), 0xF22E2742, 0x33FFFFFF, 1, 28));
         } else {
-            root.setBackground(ThemeEditorUi.shape(requireContext(), LightDialog.dialogSurfaceColor(requireContext()), 0, 0, 22));
+            root.setBackground(ThemeEditorUi.shape(requireContext(), LightDialog.dialogSurfaceColor(requireContext()), LightDialog.outline(requireContext()), 1, 24));
         }
         int vertical = dp(playerStyle ? 16 : 24);
         int horizontal = dp(playerStyle ? 16 : actionCount() >= 3 ? 18 : 24);

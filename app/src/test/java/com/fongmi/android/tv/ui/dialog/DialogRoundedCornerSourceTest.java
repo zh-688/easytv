@@ -57,8 +57,8 @@ public class DialogRoundedCornerSourceTest {
     public void materialDialogShapeUsesTheUnifiedTwentyTwoDpRadius() throws Exception {
         String styles = Files.readString(Path.of("src/main/res/values/styles.xml"), StandardCharsets.UTF_8)
                 .replace("\r\n", "\n");
-        assertTrue("Material dialog shape should use the unified 22dp corner radius",
-                styles.contains("<style name=\"ShapeAppearance.WebHTV.Dialog\" parent=\"\">\n        <item name=\"cornerFamily\">rounded</item>\n        <item name=\"cornerSize\">22dp</item>\n    </style>"));
+        assertTrue("Material dialog shape should use the unified 24dp corner radius",
+                styles.contains("<style name=\"ShapeAppearance.WebHTV.Dialog\" parent=\"\">\n        <item name=\"cornerFamily\">rounded</item>\n        <item name=\"cornerSize\">24dp</item>\n    </style>"));
 
         String baseDialog = Files.readString(Path.of("src/main/java/com/fongmi/android/tv/ui/dialog/BaseAlertDialog.java"), StandardCharsets.UTF_8);
         assertTrue("BaseAlertDialog must apply a theme overlay, not leak widget tint into the floating toolbar",

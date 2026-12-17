@@ -82,7 +82,7 @@ public final class LightDialog {
      * rewrite can still find the role).
      */
     public static Drawable shell(Context context) {
-        return ThemeEditorUi.shape(context, dialogSurfaceColor(context), 0, 0, 28);
+        return ThemeEditorUi.shape(context, dialogSurfaceColor(context), outline(context), 1, 24);
     }
 
     /**

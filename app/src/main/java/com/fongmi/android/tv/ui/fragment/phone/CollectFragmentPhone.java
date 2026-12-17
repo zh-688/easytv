@@ -641,7 +641,7 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
         // 同 SearchFragment.getScopePopupBackground()：下拉随深浅模式。
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(LightDialog.dialogSurfaceColor(requireContext()));
-        drawable.setCornerRadius(ResUtil.dp2px(20));
+        drawable.setCornerRadius(ResUtil.dp2px(24));
         drawable.setStroke(ResUtil.dp2px(1), LightDialog.outline(requireContext()));
         return drawable;
     }

@@ -46,6 +46,7 @@ import com.fongmi.android.tv.ui.adapter.RecordAdapter;
 import com.fongmi.android.tv.ui.adapter.WordAdapter;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
+import com.fongmi.android.tv.ui.dialog.LightDialog;
 import com.fongmi.android.tv.ui.dialog.phone.SiteDialogPhone;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -414,13 +415,11 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     }
 
     private GradientDrawable getScopePopupBackground() {
-        // 与字幕搜索面板同一套深色半透明语言（bg_subtitle_search_panel 的
-        // #E62B2B30 + 白描边），不再是压在壁纸上的白色/浅色实底板；
-        // item 文字固定白色，深色面板上浅/深主题都可读。
+        // 下拉弹窗随深浅模式：浅色浅薰衣草卡、深色深梅面板（弹窗双色板）。
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(0xE62B2B30);
-        drawable.setCornerRadius(ResUtil.dp2px(20));
-        drawable.setStroke(ResUtil.dp2px(1), 0x33FFFFFF);
+        drawable.setColor(LightDialog.dialogSurfaceColor(requireContext()));
+        drawable.setCornerRadius(ResUtil.dp2px(24));
+        drawable.setStroke(ResUtil.dp2px(1), LightDialog.outline(requireContext()));
         return drawable;
     }
 
@@ -447,11 +446,11 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         view.setSingleLine(true);
         view.setGravity(Gravity.CENTER_VERTICAL);
         view.setIncludeFontPadding(false);
-        view.setTextColor(Color.WHITE);
+        view.setTextColor(LightDialog.text(requireContext()));
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         view.setPadding(ResUtil.dp2px(16), 0, ResUtil.dp2px(16), 0);
-        // 药丸行与轨道/字幕来源选择一致：选中更亮+描边，未选中同色药丸底。
-        view.setBackgroundResource(R.drawable.selector_track_pill);
+        // 药丸行随深浅模式：选中浅紫/深梅+紫描边。
+        view.setBackgroundResource(R.drawable.selector_dialog_pill);
         view.setActivated(selected);
         view.setOnClickListener(v -> {
             if (scopePopup != null) scopePopup.dismiss();

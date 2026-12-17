@@ -262,8 +262,8 @@ public class CacheManagementDialog extends DialogFragment {
         GradientDrawable surface = new GradientDrawable();
         surface.setShape(GradientDrawable.RECTANGLE);
         surface.setColor(LightDialog.dialogSurfaceColor(requireContext()));
-        surface.setCornerRadius(ResUtil.dp2px(22));
-        surface.setStroke(ResUtil.dp2px(1), ThemeController.current().colorOutlineVariant());
+        surface.setCornerRadius(ResUtil.dp2px(24));
+        surface.setStroke(ResUtil.dp2px(1), LightDialog.outline(requireContext()));
         binding.getRoot().setBackground(surface);
     }
 

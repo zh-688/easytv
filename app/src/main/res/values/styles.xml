@@ -139,13 +139,16 @@
     -->
     <style name="MaterialAlertDialog.WebHTV.Rounded" parent="MaterialAlertDialog.Material3">
         <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+        <!-- 居中弹窗统一描边：与 LightDialog/ChoiceDialog/下拉弹窗同一圈 1dp 紫描边。 -->
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/dialog_dark_outline</item>
         <item name="shapeAppearance">@style/ShapeAppearance.WebHTV.Dialog</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.WebHTV.Dialog</item>
     </style>
 
     <style name="ShapeAppearance.WebHTV.Dialog" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">22dp</item>
+        <item name="cornerSize">24dp</item>
     </style>
 
     <style name="MaterialAlertDialog.WebHTV.NoInset" parent="MaterialAlertDialog.Material3">
