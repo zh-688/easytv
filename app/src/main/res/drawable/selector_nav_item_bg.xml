@@ -2,7 +2,7 @@
 <!-- 底部导航选中胶囊：半透明紫底（随壁纸/深浅都和谐），未选中透明，按下浅一档 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
-        <inset android:insetLeft="12dp" android:insetTop="8dp" android:insetRight="12dp" android:insetBottom="8dp">
+        <inset android:insetLeft="48dp" android:insetTop="8dp" android:insetRight="48dp" android:insetBottom="8dp">
             <shape android:shape="rectangle">
                 <solid android:color="#407A63B8" />
                 <corners android:radius="20dp" />
@@ -10,7 +10,7 @@
         </inset>
     </item>
     <item android:state_pressed="true">
-        <inset android:insetLeft="12dp" android:insetTop="8dp" android:insetRight="12dp" android:insetBottom="8dp">
+        <inset android:insetLeft="48dp" android:insetTop="8dp" android:insetRight="48dp" android:insetBottom="8dp">
             <shape android:shape="rectangle">
                 <solid android:color="#267A63B8" />
                 <corners android:radius="20dp" />
