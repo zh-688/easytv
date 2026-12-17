@@ -37,6 +37,8 @@ public class ManageService extends Service {
     private static final String ACTION_STOP = BuildConfig.APPLICATION_ID + ".manage.STOP";
     private static final long IDLE_TIMEOUT = 600_000L;
     private static final long CHECK_INTERVAL = 15_000L;
+    /** WakeLock 单次持有上限：checker 每 15 秒续期，服务异常退出时锁最多再挂这么久自动释放。 */
+    private static final long WAKE_LOCK_TIMEOUT = CHECK_INTERVAL * 4;
     private static volatile ManageService instance;
     private static volatile boolean running;
     private static volatile boolean backgroundPowerGuided;
@@ -54,6 +56,8 @@ public class ManageService extends Service {
                 return;
             }
             Server.get().startManage();
+            // 绑定范围可能已被设置切换/局域网自动关改变，锁跟随当前绑定同步（续 WakeLock、按需拿/放 WiFi 锁）。
+            syncLocks();
             App.post(this, CHECK_INTERVAL);
         }
     };
@@ -190,7 +194,7 @@ public class ManageService extends Service {
         Server.get().startManage();
         touch();
         startForegroundCompat(notification());
-        acquireLocks();
+        syncLocks();
         App.removeCallbacks(checker);
         App.post(checker, CHECK_INTERVAL);
         SpiderDebug.log("server", "manage service started url=%s lan=%s ip=%s batteryOptimized=%s wake=%s wifi=%s", getLocalUrl(), getLanUrl(), Util.getIp(), !isIgnoringBatteryOptimizations(this), isWakeLockHeld(), isWifiLockHeld());
@@ -203,6 +207,7 @@ public class ManageService extends Service {
             return START_NOT_STICKY;
         }
         touch();
+        syncLocks();
         return START_STICKY;
     }
 
@@ -232,23 +237,37 @@ public class ManageService extends Service {
         }
     }
 
-    private void acquireLocks() {
+    /**
+     * 锁与当前绑定范围同步，可重复调用（onCreate/onStartCommand/checker 每 15 秒）：
+     * WakeLock 带超时续期；WiFi 锁只在局域网绑定时拿——纯回环时本机访问不经 WiFi，
+     * 拿高性能 WiFi 锁纯属耗电。两把锁都是非引用计数，重复 acquire 只刷新持有状态，
+     * release 前都查 isHeld，不会重复释放崩溃。
+     */
+    private void syncLocks() {
         try {
-            PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            if (powerManager != null) {
-                wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, BuildConfig.APPLICATION_ID + ":manage");
-                wakeLock.setReferenceCounted(false);
-                wakeLock.acquire();
+            if (wakeLock == null) {
+                PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (powerManager != null) {
+                    wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, BuildConfig.APPLICATION_ID + ":manage");
+                    wakeLock.setReferenceCounted(false);
+                }
             }
+            if (wakeLock != null) wakeLock.acquire(WAKE_LOCK_TIMEOUT);
         } catch (Throwable e) {
             SpiderDebug.log("server", e);
         }
         try {
-            WifiManager wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (wifiManager != null) {
-                wifiLock = wifiManager.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, BuildConfig.APPLICATION_ID + ":manage");
-                wifiLock.setReferenceCounted(false);
-                wifiLock.acquire();
+            if (Server.get().isLanBound()) {
+                if (wifiLock == null) {
+                    WifiManager wifiManager = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                    if (wifiManager != null) {
+                        wifiLock = wifiManager.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, BuildConfig.APPLICATION_ID + ":manage");
+                        wifiLock.setReferenceCounted(false);
+                    }
+                }
+                if (wifiLock != null && !wifiLock.isHeld()) wifiLock.acquire();
+            } else if (wifiLock != null && wifiLock.isHeld()) {
+                wifiLock.release();
             }
         } catch (Throwable e) {
             SpiderDebug.log("server", e);

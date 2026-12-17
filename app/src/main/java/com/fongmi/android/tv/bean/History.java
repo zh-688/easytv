@@ -1231,7 +1231,7 @@ public class History implements Diffable<History>, HistoryView {
                 AppDatabase.get().getTrackDao().delete(previous);
             }
             AppDatabase.get().getHistoryDao().insertOrUpdate(this);
-            AppDatabase.get().getHistoryDao().trim(getCid(), 500);
+            trimIfNeeded();
             TmdbSeasonProgressStore.write(this);
             saved[0] = true;
             return null;
@@ -1242,6 +1242,35 @@ public class History implements Diffable<History>, HistoryView {
 
     public History save(int cid) {
         return cid(cid).merge(true).save();
+    }
+
+    /** trim 前先 count：没超限就不跑带子查询的 DELETE（全量 save 的固定开销）。 */
+    private void trimIfNeeded() {
+        if (AppDatabase.get().getHistoryDao().count(getCid()) > 500) {
+            AppDatabase.get().getHistoryDao().trim(getCid(), 500);
+        }
+    }
+
+    /** 标记刚完成一次周期写入，让 {@link #canSync()} 的 5 秒节流真正生效（save 跑在副本上，改不到本体）。 */
+    public void touchUpdateTime() {
+        updateTime = System.currentTimeMillis();
+    }
+
+    /**
+     * 播放中周期轻量写入：只 UPDATE position/duration/createTime 三列，
+     * 跳过全量 save 的墓碑快照、季进度事务、trim 与 FollowingStore 投影——
+     * 那些在退出/切集/首次保存的全量 save 里仍会执行，不丢。
+     *
+     * <p>行不存在（首次保存，或播放中被删）时 UPDATE 影响 0 行，回落全量
+     * {@link #save()}，墓碑/季进度判定照旧在 save 里执行，与改动前的周期全量
+     * 保存语义一致；轻量路径本身永不 INSERT。
+     */
+    public History saveProgress() {
+        updateTime = System.currentTimeMillis();
+        if (createTime < updateTime) createTime = updateTime;
+        int updated = AppDatabase.get().getHistoryDao().updateProgress(getCid(), getKey(), position, duration, createTime);
+        if (updated > 0) return this;
+        return save();
     }
 
     /**
@@ -1260,7 +1289,7 @@ public class History implements Diffable<History>, HistoryView {
             if (originDuration > 0) duration = originDuration;
             createTime = updateTime = System.currentTimeMillis();
             AppDatabase.get().getHistoryDao().insertOrUpdate(this);
-            AppDatabase.get().getHistoryDao().trim(getCid(), 500);
+            trimIfNeeded();
             TmdbSeasonProgressStore.write(this);
             saved[0] = true;
             return null;
@@ -1293,7 +1322,7 @@ public class History implements Diffable<History>, HistoryView {
                 AppDatabase.get().getTmdbSeasonProgressDao().deleteBySource(getCid(), getKey());
             }
             AppDatabase.get().getHistoryDao().insertOrUpdate(this);
-            AppDatabase.get().getHistoryDao().trim(getCid(), 500);
+            trimIfNeeded();
             TmdbSeasonProgressStore.write(this);
             saved[0] = true;
             return null;

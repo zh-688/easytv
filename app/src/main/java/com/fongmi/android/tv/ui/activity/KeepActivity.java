@@ -172,15 +172,6 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
         recycler.setLayoutManager(new GridLayoutManager(this, Product.getColumn(this)));
         recycler.setAdapter(mPhoneAdapter = new KeepAdapterPhone(this));
         mAdapter = mPhoneAdapter;
-        recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                recyclerView.post(() -> {
-                    if (newState == RecyclerView.SCROLL_STATE_IDLE) updateMarquee();
-                    else mPhoneAdapter.setMarqueeRange(RecyclerView.NO_POSITION, RecyclerView.NO_POSITION);
-                });
-            }
-        });
         mPhoneAdapter.setSize(Product.getSpec(this));
     }
 
@@ -193,20 +184,11 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
             runOnUiThread(() -> {
                 if (generation != loadGeneration.get() || isFinishing() || isDestroyed()) return;
                 if (isTv()) mAdapter.setItems(items);
-                else mPhoneAdapter.setItems(items, () -> recycler.post(this::updateMarquee));
+                else mPhoneAdapter.setItems(items);
             });
         });
     }
 
-    private void updateMarquee() {
-        if (mPhoneAdapter == null) return;
-        if (recycler.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) {
-            mPhoneAdapter.setMarqueeRange(RecyclerView.NO_POSITION, RecyclerView.NO_POSITION);
-            return;
-        }
-        int[] range = findMarqueeRange(recycler);
-        mPhoneAdapter.setMarqueeRange(range[0], range[1]);
-    }
 
     private void onSync() {
         SyncDialog.create().keep().show(this);
@@ -280,7 +262,6 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
             // 状态由 BaseDiffAdapter 的 setOnCountChanged 钩子统一驱动，这里不再手写——
             // 「手写」正是此前漏掉删除全部那条路径的原因。
             if (mAdapter.getItemCount() == 0) setDeleteMode(false);
-            if (mPhoneAdapter != null) recycler.post(this::updateMarquee);
         });
     }
 

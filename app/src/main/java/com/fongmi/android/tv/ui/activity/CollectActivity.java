@@ -326,6 +326,8 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
     }
 
     private void saveKeyword() {
+        // 无痕模式不记录搜索词（与历史记录的无痕判断一致，走 Setting.isIncognito()）
+        if (Setting.isIncognito()) return;
         List<String> items = Setting.getKeyword().isEmpty() ? new ArrayList<>() : App.gson().fromJson(Setting.getKeyword(), TypeToken.getParameterized(List.class, String.class).getType());
         items.remove(getKeyword());
         items.add(0, getKeyword());

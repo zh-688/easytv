@@ -3439,7 +3439,6 @@ HPLokhttp3/internal/ws/WebSocketReader$FrameCallback;->onReadMessage(Ljava/lang/
 HPLokhttp3/internal/ws/WebSocketReader$FrameCallback;->onReadMessage(Lokio/ByteString;)V
 HPLokhttp3/internal/ws/WebSocketReader$FrameCallback;->onReadPing(Lokio/ByteString;)V
 HPLokhttp3/internal/ws/WebSocketReader$FrameCallback;->onReadPong(Lokio/ByteString;)V
-HPLokhttp3/logging/HttpLoggingInterceptor$Logger;->log(Ljava/lang/String;)V
 HPLokhttp3/MediaType$Companion;->get(Ljava/lang/String;)Lokhttp3/MediaType;
 HPLokhttp3/Request$Builder;->header(Ljava/lang/String;Ljava/lang/String;)Lokhttp3/Request$Builder;
 HPLokhttp3/Request;-><init>(Lokhttp3/Request$Builder;)V
@@ -14883,8 +14882,6 @@ Lokhttp3/internal/tls/BasicCertificateChainCleaner;
 Lokhttp3/internal/tls/BasicTrustRootIndex;
 Lokhttp3/internal/tls/CertificateChainCleaner;
 Lokhttp3/internal/tls/TrustRootIndex;
-Lokhttp3/logging/HttpLoggingInterceptor$Level;
-Lokhttp3/logging/HttpLoggingInterceptor;
 Lokhttp3/OkHttpClient$Builder;
 Lokhttp3/OkHttpClient;
 Lokhttp3/Protocol;
@@ -31208,16 +31205,6 @@ PLokhttp3/internal/tls/CertificateChainCleaner;-><init>()V
 PLokhttp3/internal/tls/OkHostnameVerifier;-><init>()V
 PLokhttp3/internal/UnreadableResponseBody;-><init>(Lokhttp3/MediaType;J)V
 PLokhttp3/internal/UnreadableResponseBodyKt;->stripBody(Lokhttp3/Response;)Lokhttp3/Response;
-PLokhttp3/logging/HttpLoggingInterceptor$Companion;-><init>()V
-PLokhttp3/logging/HttpLoggingInterceptor$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-PLokhttp3/logging/HttpLoggingInterceptor$Level;->$values()[Lokhttp3/logging/HttpLoggingInterceptor$Level;
-PLokhttp3/logging/HttpLoggingInterceptor$Level;-><init>(Ljava/lang/String;I)V
-PLokhttp3/logging/HttpLoggingInterceptor$Logger$Companion$DefaultLogger;-><init>()V
-PLokhttp3/logging/HttpLoggingInterceptor$Logger$Companion;-><init>()V
-PLokhttp3/logging/HttpLoggingInterceptor;-><init>()V
-PLokhttp3/logging/HttpLoggingInterceptor;-><init>(Lokhttp3/logging/HttpLoggingInterceptor$Logger;)V
-PLokhttp3/logging/HttpLoggingInterceptor;-><init>(Lokhttp3/logging/HttpLoggingInterceptor$Logger;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-PLokhttp3/logging/HttpLoggingInterceptor;->setLevel(Lokhttp3/logging/HttpLoggingInterceptor$Level;)Lokhttp3/logging/HttpLoggingInterceptor;
 PLokhttp3/MediaType$Companion;-><init>()V
 PLokhttp3/MediaType$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 PLokhttp3/MediaType$Companion;->parse(Ljava/lang/String;)Lokhttp3/MediaType;

@@ -24,6 +24,18 @@ public abstract class HistoryDao extends BaseDao<History> {
     @Query("DELETE FROM History WHERE cid = :cid AND `key` NOT IN (SELECT `key` FROM History WHERE cid = :cid ORDER BY createTime DESC LIMIT :limit)")
     public abstract int trim(int cid, int limit);
 
+    @Query("SELECT COUNT(*) FROM History WHERE cid = :cid")
+    public abstract int count(int cid);
+
+    /**
+     * 播放中周期轻量写入：只更新进度三列（position/duration/createTime）。
+     * {@code updateTime} 是 transient 字段不落库，持久化的更新时间就是 createTime
+     * （播放页每秒把 createTime 刷新为当前时间）。行不存在时返回 0，调用方回落全量 save；
+     * 行已被删除时同样返回 0，绝不靠这条 UPDATE 把记录复活。
+     */
+    @Query("UPDATE History SET position = :position, duration = :duration, createTime = :createTime WHERE cid = :cid AND `key` = :key")
+    public abstract int updateProgress(int cid, String key, long position, long duration, long createTime);
+
     @Query("SELECT * FROM History WHERE cid = :cid")
     public abstract List<History> findAll(int cid);
 

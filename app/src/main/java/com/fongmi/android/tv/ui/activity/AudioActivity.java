@@ -1003,10 +1003,12 @@ public class AudioActivity extends PlaybackActivity {
         PlayerManager manager = player();
         if (manager == null || manager.isReleased()) return;
         binding.play.setImageResource(manager.isPlaying() ? R.drawable.ic_audio_pause : R.drawable.ic_audio_play);
+        binding.play.setContentDescription(getString(manager.isPlaying() ? R.string.pause : R.string.play));
     }
 
     private void updatePlayIcon(boolean isPlaying) {
         binding.play.setImageResource(isPlaying ? R.drawable.ic_audio_pause : R.drawable.ic_audio_play);
+        binding.play.setContentDescription(getString(isPlaying ? R.string.pause : R.string.play));
     }
 
     private void loadLyrics(Result result) {

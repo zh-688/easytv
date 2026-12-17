@@ -105,7 +105,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     File temporary = new File(Path.tv(), BACKUP_TEMP_FILE);
                     try {
                         AppBackup.CreateResult result = AppBackup.create(temporary, progress);
-                        File target = new File(Path.tv(), AppBackup.fileName(result.hasWarning()));
+                        File target = new File(Path.tv(), AppBackup.uniqueFileName(Path.tv(), result.hasWarning()));
                         publishBackup(temporary, target);
                         App.post(() -> {
                             callback.success();
@@ -170,6 +170,9 @@ public abstract class AppDatabase extends RoomDatabase {
         if (files == null) return;
         for (File file : files) {
             if (!AppBackup.isBackup(file)) continue;
+            // 恢复前快照单独保留一份（AppBackup 生成时清理旧的），
+            // 不占普通备份的保留名额，也不被这里误删。
+            if (AppBackup.isPreRestoreBackupName(file.getName())) continue;
             if (AppBackup.isPartialBackupName(file.getName())) partial.add(file);
             else complete.add(file);
         }

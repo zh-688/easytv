@@ -219,7 +219,7 @@ public class SettingPersonalActivity extends BaseActivity {
     }
 
     private void setSearchThread(View view) {
-        SliderNumberDialog.show(this, R.string.setting_search_thread, Setting.getSearchThread(), 1, 100, value -> {
+        SliderNumberDialog.show(this, R.string.setting_search_thread, Setting.getSearchThread(), 1, 30, value -> {
             Setting.putSearchThread(value);
             setText();
         });

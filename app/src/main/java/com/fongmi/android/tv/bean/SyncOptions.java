@@ -23,10 +23,14 @@ public class SyncOptions {
     private boolean follow;
     @SerializedName("webHome")
     private boolean webHome = true;
+    // 默认值的唯一真相在这里：一键同步对话框的勾选框在初始化时按 defaults() 设置，
+    // 布局里的 android:checked 只是首帧占位，必须与这里保持一致。
+    // settings=true 与对话框原有默认勾选一致；loginState 默认不勾，
+    // 登录态含 Cookie/凭据，经局域网明文同步须由用户主动勾选。
     @SerializedName("settings")
-    private boolean settings;
+    private boolean settings = true;
     @SerializedName("loginState")
-    private boolean loginState = true;
+    private boolean loginState;
     @SerializedName("remoteRelay")
     private boolean remoteRelay;
     @SerializedName("mpvConfig")

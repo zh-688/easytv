@@ -27,7 +27,9 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import fi.iki.elonen.NanoHTTPD;
 
@@ -92,7 +94,7 @@ public class Nano extends NanoHTTPD {
         String url = session.getUri().trim();
         Map<String, String> files = new HashMap<>();
         if (session.getMethod() == Method.POST && shouldParseBody(url)) parse(session, files);
-        if (shouldLogRequest(url)) SpiderDebug.log("server", "%s %s params=%s", session.getMethod(), url, session.getParms());
+        if (shouldLogRequest(url)) SpiderDebug.log("server", "%s %s params=%s", session.getMethod(), redactUrlForLog(url), redactParamsForLog(session.getParms()));
         if (url.startsWith("/device")) return ok(Device.get().toString());
         // 实验室模板从外部目录下载脚本；未放置离线包时退回内置版本，不覆盖用户脚本。
         if ("/file/WebHTV/EnvFiles/T4Proxy.js".equals(url)
@@ -114,6 +116,52 @@ public class Nano extends NanoHTTPD {
 
     private boolean shouldLogRequest(String url) {
         return !url.startsWith("/debug/");
+    }
+
+    // 调试日志脱敏：只影响日志文本，不动业务参数。
+    // 敏感键的值整体替换为 ***；普通值截断，避免把整包备份 JSON、
+    // 登录态等大段内容写进日志；值里内嵌的 token=… 查询串同样脱敏。
+    private static final int LOG_VALUE_MAX = 160;
+    private static final Pattern SENSITIVE_PAIR = Pattern.compile(
+            "(?i)(token|password|passwd|pwd|cookie|authorization|secret|credential|session|api[-_]?key|access[-_]?key|private[-_]?key)=[^&\\s\"']*");
+
+    private static boolean isSensitiveKey(String key) {
+        if (key == null) return false;
+        String lower = key.toLowerCase(Locale.ROOT);
+        return lower.contains("token") || lower.contains("password") || lower.contains("passwd")
+                || lower.equals("pwd") || lower.contains("cookie") || lower.contains("authorization")
+                || lower.contains("secret") || lower.contains("credential") || lower.contains("session")
+                || lower.contains("api_key") || lower.contains("apikey")
+                || lower.contains("access_key") || lower.contains("private_key");
+    }
+
+    private static String redactValueForLog(String value) {
+        if (value == null) return "null";
+        String redacted = SENSITIVE_PAIR.matcher(value).replaceAll("$1=***");
+        if (redacted.length() <= LOG_VALUE_MAX) return redacted;
+        return redacted.substring(0, LOG_VALUE_MAX) + "…(" + value.length() + " chars)";
+    }
+
+    /** 参数表脱敏后的日志文本，形如 {do=sync, token=***}。 */
+    public static String redactParamsForLog(Map<String, String> params) {
+        if (params == null) return "null";
+        StringBuilder builder = new StringBuilder("{");
+        boolean first = true;
+        for (Map.Entry<String, String> entry : params.entrySet()) {
+            if (!first) builder.append(", ");
+            first = false;
+            builder.append(entry.getKey()).append('=');
+            builder.append(isSensitiveKey(entry.getKey()) ? "***" : redactValueForLog(entry.getValue()));
+        }
+        return builder.append('}').toString();
+    }
+
+    /** URL 脱敏：查询串里敏感键的值替换为 ***，整串截断。 */
+    public static String redactUrlForLog(String url) {
+        if (url == null) return "null";
+        String redacted = SENSITIVE_PAIR.matcher(url).replaceAll("$1=***");
+        if (redacted.length() <= LOG_VALUE_MAX) return redacted;
+        return redacted.substring(0, LOG_VALUE_MAX) + "…(" + url.length() + " chars)";
     }
 
     private void parse(IHTTPSession session, Map<String, String> files) {

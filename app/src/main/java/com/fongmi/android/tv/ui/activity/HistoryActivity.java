@@ -188,15 +188,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
         recycler.setLayoutManager(new GridLayoutManager(this, column));
         recycler.setAdapter(mPhoneAdapter = new HistoryAdapterPhone(this));
         mAdapter = mPhoneAdapter;
-        recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                recyclerView.post(() -> {
-                    if (newState == RecyclerView.SCROLL_STATE_IDLE) updateMarquee();
-                    else mPhoneAdapter.setMarqueeRange(RecyclerView.NO_POSITION, RecyclerView.NO_POSITION);
-                });
-            }
-        });
         mPhoneAdapter.setSize(Product.getSpec(this, column));
     }
 
@@ -218,7 +209,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
                 } else {
                     mPhoneAdapter.setItems(items, (hasChange) -> {
                         if (hasChange) recycler.scrollToPosition(0);
-                        recycler.post(this::updateMarquee);
                     });
                 }
             });
@@ -246,15 +236,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
         mFocusRestorer.restore(recycler, position);
     }
 
-    private void updateMarquee() {
-        if (mPhoneAdapter == null) return;
-        if (recycler.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) {
-            mPhoneAdapter.setMarqueeRange(RecyclerView.NO_POSITION, RecyclerView.NO_POSITION);
-            return;
-        }
-        int[] range = findMarqueeRange(recycler);
-        mPhoneAdapter.setMarqueeRange(range[0], range[1]);
-    }
 
     private void onSync() {
         SyncDialog.create().history().show(this);
@@ -307,12 +288,11 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
         });
     }
 
-    /** 触屏侧：删除后重算跑马灯可见区间。 */
+    /** 触屏侧删除。 */
     @Override
     public void onItemDelete(History item) {
         mAdapter.remove(item.deleteDisplayItem(), () -> {
             if (mAdapter.getItemCount() == 0) setDeleteMode(false);
-            recycler.post(this::updateMarquee);
         });
     }
 

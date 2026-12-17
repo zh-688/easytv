@@ -230,47 +230,73 @@ public class Backup {
     }
 
     public void restore(boolean preserveMissingWebHomePrefs) {
-        AppDatabase.get().clearAllTables();
-        AppDatabase.get().getSiteDao().insertOrUpdate(getSite());
-        AppDatabase.get().getLiveDao().insertOrUpdate(getLive());
-        AppDatabase.get().getKeepDao().insertOrUpdate(getKeep());
-        AppDatabase.get().getConfigDao().insertOrUpdate(getConfig());
+        // 主库整表替换包进单个事务：中途失败整体回滚，不留清了一半的库。
+        // 不用 clearAllTables()：它删完还要做 WAL checkpoint + VACUUM，
+        // VACUUM 不能在事务内执行，嵌进 runInTransaction 会直接抛错；
+        // 改为事务内逐表 DELETE（等价的整表清空，只是不回收文件空间）。
+        // PlaybackDeleteTombstoneDao 没有全删方法，deleteBefore(MAX) 即全删。
+        AppDatabase.get().runInTransaction(() -> {
+            AppDatabase.get().getSiteDao().delete();
+            AppDatabase.get().getLiveDao().delete();
+            AppDatabase.get().getKeepDao().deleteAll();
+            AppDatabase.get().getConfigDao().delete();
+            AppDatabase.get().getHistoryDao().delete();
+            AppDatabase.get().getTmdbSeasonProgressDao().deleteAll();
+            AppDatabase.get().getTrackDao().deleteAll();
+            AppDatabase.get().getDeviceDao().delete();
+            AppDatabase.get().getPlaybackDeleteTombstoneDao().deleteBefore(Long.MAX_VALUE);
+            AppDatabase.get().getSiteDao().insertOrUpdate(getSite());
+            AppDatabase.get().getLiveDao().insertOrUpdate(getLive());
+            AppDatabase.get().getKeepDao().insertOrUpdate(getKeep());
+            AppDatabase.get().getConfigDao().insertOrUpdate(getConfig());
+            AppDatabase.get().getHistoryDao().insertOrUpdate(getHistory());
+            restoreTmdbSeasonProgress(Collections.emptyMap());
+            AppDatabase.get().getTrackDao().insertOrUpdate(getTrack());
+            AppDatabase.get().getDeviceDao().insertOrUpdate(getDevice());
+        });
         // 恢复是直接写 DAO 的整表替换，绕开了 Config 的写路径，必须自己失效播放身份缓存，
         // 否则 KEY_CACHE/NAME_CACHE 会一直回放恢复前的 cid→interfaceKey 映射。
+        // 放在事务提交之后：回滚时缓存映射仍然有效，不能提前失效。
         PlaybackConfigIdentity.invalidateAll();
-        AppDatabase.get().getHistoryDao().insertOrUpdate(getHistory());
-        restoreTmdbSeasonProgress(Collections.emptyMap());
-        AppDatabase.get().getTrackDao().insertOrUpdate(getTrack());
-        AppDatabase.get().getDeviceDao().insertOrUpdate(getDevice());
+        // 追更是独立数据库（自带事务），SharedPreferences 也不是主库的一部分，
+        // 两者都在主库事务之外；失败时的兜底是恢复前的 pre-restore 快照。
         if (hasFollowingPayload()) FollowingBackupCodec.restoreFull(following, followingSource);
         restorePrefers(getPrefers(), true, preserveMissingWebHomePrefs);
     }
 
     public void restore(SyncOptions options, boolean force) {
         Map<Integer, Integer> cids = new HashMap<>();
-        if (options.isConfig()) {
-            if (force) {
-                AppDatabase.get().getSiteDao().delete();
-                AppDatabase.get().getLiveDao().delete();
-                AppDatabase.get().getConfigDao().delete();
+        List<Config> restoredConfigs = new ArrayList<>();
+        // 主库部分（配置/收藏/历史）包进单个事务，中途失败整体回滚；
+        // 追更合并是独立数据库、偏好与配置重载在事务外，顺序不变。
+        AppDatabase.get().runInTransaction(() -> {
+            if (options.isConfig()) {
+                if (force) {
+                    AppDatabase.get().getSiteDao().delete();
+                    AppDatabase.get().getLiveDao().delete();
+                    AppDatabase.get().getConfigDao().delete();
+                }
+                AppDatabase.get().getSiteDao().insertOrUpdate(getSite());
+                AppDatabase.get().getLiveDao().insertOrUpdate(getLive());
+                cids.putAll(restoreConfig(restoredConfigs));
             }
-            AppDatabase.get().getSiteDao().insertOrUpdate(getSite());
-            AppDatabase.get().getLiveDao().insertOrUpdate(getLive());
-            cids.putAll(restoreConfig());
-            PlaybackConfigIdentity.invalidateAll();
-        }
-        if (options.isKeep()) {
-            if (force) AppDatabase.get().getKeepDao().deleteAll();
-            for (Keep item : getKeep()) if (cids.containsKey(item.getCid())) item.setCid(cids.get(item.getCid()));
-            AppDatabase.get().getKeepDao().insertOrUpdate(getKeep());
-        }
-        if (options.isHistory()) {
-            if (force) AppDatabase.get().getHistoryDao().delete();
-            if (force) AppDatabase.get().getTmdbSeasonProgressDao().deleteAll();
-            for (History item : getHistory()) if (cids.containsKey(item.getCid())) item.setCid(cids.get(item.getCid()));
-            AppDatabase.get().getHistoryDao().insertOrUpdate(getHistory());
-            restoreTmdbSeasonProgress(cids);
-        }
+            if (options.isKeep()) {
+                if (force) AppDatabase.get().getKeepDao().deleteAll();
+                for (Keep item : getKeep()) if (cids.containsKey(item.getCid())) item.setCid(cids.get(item.getCid()));
+                AppDatabase.get().getKeepDao().insertOrUpdate(getKeep());
+            }
+            if (options.isHistory()) {
+                if (force) AppDatabase.get().getHistoryDao().delete();
+                if (force) AppDatabase.get().getTmdbSeasonProgressDao().deleteAll();
+                for (History item : getHistory()) if (cids.containsKey(item.getCid())) item.setCid(cids.get(item.getCid()));
+                AppDatabase.get().getHistoryDao().insertOrUpdate(getHistory());
+                restoreTmdbSeasonProgress(cids);
+            }
+        });
+        // 事务提交后才失效播放身份缓存，回滚时旧映射仍然有效；
+        // resolveSaved 是异步读库的，也必须等提交后才能看到恢复的配置。
+        if (options.isConfig()) PlaybackConfigIdentity.invalidateAll();
+        for (Config item : restoredConfigs) com.fongmi.android.tv.playback.PlaybackIdentityResolver.resolveSaved(item);
         if (options.isFollow() && hasFollowingPayload()) FollowingBackupCodec.merge(following, followingSource);
         Map<String, ?> prefers = filter(getPrefers(), options);
         if (options.isMpvConfig()) clearMpvConfigPreferences();
@@ -290,7 +316,7 @@ public class Backup {
         RefreshHooks.configCommon();
     }
 
-    private Map<Integer, Integer> restoreConfig() {
+    private Map<Integer, Integer> restoreConfig(List<Config> restoredConfigs) {
         Map<Integer, Integer> cids = new HashMap<>();
         for (Config item : getConfig()) {
             int source = item.getId();
@@ -306,7 +332,7 @@ public class Backup {
             long id = AppDatabase.get().getConfigDao().insert(item);
             if (id == -1) AppDatabase.get().getConfigDao().update(item);
             else item.setId(Math.toIntExact(id));
-            com.fongmi.android.tv.playback.PlaybackIdentityResolver.resolveSaved(item);
+            restoredConfigs.add(item);
             if (source > 0) cids.put(source, item.getId());
         }
         return cids;

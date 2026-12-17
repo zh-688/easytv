@@ -218,6 +218,11 @@ androidComponents {
     }
 }
 
+// fastRelease 日常测试包跳过 Baseline Profile 编译（compile<Variant>ArtProfile，
+// 如 compileArm64_v8aReleaseArtProfile）：src/main/baseline-prof.txt 仍在，
+// 正式包照常编译打包；测试包不带 baseline.prof 不影响功能，只少了冷启动预编译优化。
+tasks.matching { it.name ==~ /compile.*ArtProfile/ }.configureEach { enabled = !fastRelease }
+
 dependencies {
     implementation fileTree(dir: "libs", include: ["*.aar", "*.jar"])
     implementation project(':catvod')

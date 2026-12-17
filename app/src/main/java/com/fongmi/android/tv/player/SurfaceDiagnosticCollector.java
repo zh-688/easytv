@@ -28,26 +28,50 @@ public final class SurfaceDiagnosticCollector implements SurfaceHolder.Callback 
     private View surfaceView;
     private String trace = "none", resizeOperation = "none";
     private final PixelDiagnosticProbe pixelProbe = new PixelDiagnosticProbe();
+    private boolean tickScheduled;
     private final Runnable tick = new Runnable() {
-        @Override public void run() { snapshot("periodic"); if (playerView != null) handler.postDelayed(this, 5000); }
+        @Override public void run() {
+            tickScheduled = false;
+            if (playerView == null || !PlaybackDiagnosticCollector.enabled()) return;
+            snapshot("periodic");
+            syncTick();
+        }
     };
+
+    /**
+     * 5 秒周期快照只在诊断开启时调度：未开启时不排 tick（省每 5 秒一次主线程唤醒）；
+     * 播放中途开启诊断时，下一次 bind（状态变化/切集必经）会把 tick 补上；
+     * 中途关闭时 tick 到期自停，不再续排。
+     */
+    private void syncTick() {
+        if (playerView != null && PlaybackDiagnosticCollector.enabled()) {
+            if (!tickScheduled) {
+                tickScheduled = true;
+                handler.postDelayed(tick, 5000);
+            }
+        } else if (tickScheduled) {
+            tickScheduled = false;
+            handler.removeCallbacks(tick);
+        }
+    }
 
     public void bind(PlayerView view, String trace) {
         if (!this.trace.equals(trace)) { this.trace = trace; log.begin(trace, "foreground-window"); }
         View target = view.getVideoSurfaceView();
-        if (playerView == view && target == surfaceView) return;
+        if (playerView == view && target == surfaceView) { syncTick(); return; }
         unbind(); playerView = view; surfaceView = target;
         if (target instanceof SurfaceView sv) {
             sv.getHolder().addCallback(this);
             state(sv.getHolder(), "surface.bind", "existing-holder");
         }
-        snapshot("bind"); handler.postDelayed(tick, 5000);
+        snapshot("bind"); syncTick();
     }
 
     public void unbind() {
         if (surfaceView instanceof SurfaceView sv) {
             state(sv.getHolder(), "surface.bind", "detach-observer"); sv.getHolder().removeCallback(this);
         }
+        tickScheduled = false;
         handler.removeCallbacks(tick); playerView = null; surfaceView = null;
     }
 

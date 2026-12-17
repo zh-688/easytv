@@ -948,7 +948,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
             view.animate().scaleX(1.08f).scaleY(1.08f).alpha(0.82f).setDuration(90).start();
         } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-            view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(130).start();
+            view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(140).start();
         }
         return false;
     }

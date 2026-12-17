@@ -1513,7 +1513,7 @@ public class Setting {
     }
 
     private static int clampSearchThread(int thread) {
-        return Math.max(1, Math.min(thread, 100));
+        return Math.max(1, Math.min(thread, 30));
     }
 
     public static int getSearchColumn() {
