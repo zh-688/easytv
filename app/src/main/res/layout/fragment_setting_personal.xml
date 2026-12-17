@@ -515,7 +515,7 @@
                android:id="@+id/resetApp"
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
-               android:layout_marginTop="40dp"
+               android:layout_marginTop="6dp"
                android:paddingStart="12dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="12dp"
