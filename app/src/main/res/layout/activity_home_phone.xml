@@ -14,7 +14,7 @@
         android:id="@+id/navigation"
         android:theme="@style/ThemeOverlay.FloatingNav"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="56dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="12dp"
