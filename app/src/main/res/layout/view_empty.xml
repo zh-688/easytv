@@ -7,13 +7,12 @@
     android:orientation="vertical"
     android:translationY="-40dp">
 
-    <com.airbnb.lottie.LottieAnimationView
+    <ImageView
         android:id="@+id/illustration"
-        android:layout_width="160dp"
-        android:layout_height="180dp"
-        app:lottie_autoPlay="true"
-        app:lottie_loop="true"
-        app:lottie_rawRes="@raw/empty" />
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_empty_state" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/text"

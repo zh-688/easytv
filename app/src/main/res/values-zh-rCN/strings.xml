@@ -1630,6 +1630,8 @@
     <string name="search_hot_movie">电影榜</string>
     <string name="search_hot_variety">综艺榜</string>
     <string name="search_loading">搜索中...</string>
+    <string name="loading_plain">正在加载…</string>
+    <string name="loading_site">正在加载 %1$s…</string>
     <string name="search_progress">(%1$d/%2$d)</string>
     <string name="search_no_result">没有搜到</string>
 
@@ -1664,6 +1666,11 @@
 
     <!-- Error -->
     <string name="error_config_get">配置取得失败</string>
+    <string name="error_config_timeout">接口加载超时，检查网络后重试</string>
+    <string name="error_config_network">网络不通，检查连接后重试</string>
+    <string name="error_config_http">接口服务器错误：%1$s</string>
+    <string name="error_config_parse">接口格式错误，该接口可能已失效</string>
+    <string name="config_cache_fallback">接口更新失败，正在用上次配置</string>
     <!-- 内容源加载失败时的错误态：设计文档 §9.9 要求「错误色 + 原因 + 重试动作」。 -->
     <string name="error_config_load">内容源加载失败</string>
     <!-- 首页空态（确实没有内容，与"加载失败"是两件事）：设计文档 §9.9 的三件套。 -->

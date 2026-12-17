@@ -37,8 +37,12 @@
                 android:id="@+id/tmdbSource"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -67,8 +71,12 @@
                 android:id="@+id/detailInteractionMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -94,8 +102,12 @@
                 android:id="@+id/detailThemeMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal"
                 android:visibility="gone">
 
@@ -124,8 +136,12 @@
                 android:id="@+id/tmdbMatchMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -151,8 +167,12 @@
                 android:id="@+id/tmdbEpisodeFileSize"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -178,8 +198,12 @@
                 android:id="@+id/historyAggregation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal"
                 android:visibility="gone">
 

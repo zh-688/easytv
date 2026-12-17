@@ -40,10 +40,12 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="@drawable/shape_item_touch"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -98,12 +100,14 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="@drawable/shape_item_touch"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:id="@+id/live"
@@ -166,8 +170,12 @@
                 android:id="@+id/player"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -182,8 +190,12 @@
                 android:id="@+id/subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -198,8 +210,12 @@
                 android:id="@+id/danmaku"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -214,8 +230,12 @@
                 android:id="@+id/ad"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -241,8 +261,12 @@
                 android:id="@+id/enhance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -266,8 +290,12 @@
                 android:id="@+id/appearance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -293,12 +321,14 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="@drawable/shape_item_touch"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
 
                 <androidx.appcompat.widget.LinearLayoutCompat
                     android:id="@+id/wall"
@@ -360,8 +390,12 @@
                 android:id="@+id/personal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -376,8 +410,12 @@
                 android:id="@+id/tmdb"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -401,8 +439,12 @@
                 android:id="@+id/incognito"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -427,8 +469,12 @@
                 android:id="@+id/doh"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -452,10 +498,11 @@
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal"
-                android:padding="0dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/backup"
@@ -491,8 +538,12 @@
                 android:id="@+id/cache"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -525,8 +576,12 @@
                 android:id="@+id/version"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/shape_item"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:background="@drawable/shape_item_touch"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView

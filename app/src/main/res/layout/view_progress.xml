@@ -21,6 +21,21 @@
         app:trackThickness="4dp" />
 
     <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/loadingText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="64dp"
+        android:ellipsize="end"
+        android:maxWidth="280dp"
+        android:singleLine="true"
+        android:textColor="?attr/webhtvColorOnWallpaper"
+        android:textSize="14sp"
+        android:visibility="gone"
+        tools:text="正在加载 热播·APP…"
+        tools:visibility="visible" />
+
+    <com.google.android.material.textview.MaterialTextView
         android:id="@+id/traffic"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
