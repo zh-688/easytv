@@ -172,6 +172,15 @@ public final class FloatingNav {
      */
     public static void ignoreSystemBarInsets(BottomNavigationView navigation) {
         if (navigation == null) return;
+        // 选中胶囊尺寸：Material 只从 BottomNavigationView 自己的
+        // itemActiveIndicatorWidth/Height 读宽高，ActiveIndicator 样式里的
+        // android:width/height 不生效——之前样式写了 56×48，实际却是默认
+        // 56×32 的扁药丸，上下直边长、看着像被削平。用官方 API 钉成
+        // 56×48：圆角半径 24dp，上下弧线完整，只剩 8dp 直段。四页都经
+        // 这里（首页/直播直接调，最近观看/收藏经 setup），尺寸一致。
+        float density = navigation.getResources().getDisplayMetrics().density;
+        navigation.setItemActiveIndicatorWidth(Math.round(56 * density));
+        navigation.setItemActiveIndicatorHeight(Math.round(48 * density));
         navigation.setPadding(0, 0, 0, 0);
         View menuView = navigation.getChildCount() > 0 ? navigation.getChildAt(0) : null;
         if (menuView != null) menuView.setPadding(0, 0, 0, 0);

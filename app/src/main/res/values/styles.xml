@@ -397,8 +397,9 @@
     <!-- 悬浮底栏选中胶囊：Material 官方 active indicator（定宽定高、bounds 由
          Material 自己算，不再用 itemBackground selector 画椭圆——单项实际高度
          约 92dp 溢出 60dp 胶囊，椭圆老是探出/弧线交叉）。浅薰衣草实心大胶囊
-         + 深紫图标（selector_nav 的 checked 色），外层深梅玻璃保留。宽 56dp：
-         5 项时每项约 60dp+ 也不溢出邻项；高 48dp，胶囊内上下各留 6dp。 -->
+         + 深紫图标（selector_nav 的 checked 色），外层深梅玻璃保留。宽高由 FloatingNav 用 setItemActiveIndicatorWidth/Height 钉成 56×48dp
+         （样式里的 android:width/height Material 不读，实际会退回默认 56×32 扁药丸、
+         上下像被削平）；5 项时每项约 60dp+ 也不溢出邻项，胶囊内上下各留 6dp。 -->
     <!-- 底栏无动画：选中 indicator 瞬间到位。Material 的 indicator 动画时长取主题
          motionDurationLong2（默认约 500ms，滑动时拉伸形变，末项看着像被切平），
          在底栏自己的 theme overlay 里置 0，只影响底栏，不动全局动效。 -->
