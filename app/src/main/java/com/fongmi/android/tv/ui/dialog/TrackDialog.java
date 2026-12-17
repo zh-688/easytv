@@ -64,6 +64,8 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     private PlayerManager player;
     private Runnable searchAction;
     private boolean secondarySubtitle;
+    private boolean behaviorConfigured;
+    private boolean sheetRevealed;
     private int type;
 
     public static TrackDialog create() {
@@ -129,39 +131,73 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     @Override
+    public void onStart() {
+        // 能在 show 前拿到 sheet 就先配好展开状态，首帧布局直接按最终偏移定位；
+        // 拿不到时 onShow 的 setBehavior 兜底（面板先隐藏，落定再淡入）。
+        if (getDialog() instanceof BottomSheetDialog dialog
+                && dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet) != null) {
+            setBehavior(dialog);
+        }
+        super.onStart();
+    }
+
+    @Override
     protected void setBehavior(BottomSheetDialog dialog) {
-        // 先定宽度/边距再展开：展开后改边距会触发重新布局，偏移按旧尺寸算，
-        // 偶发面板先窜到顶部再落回底部。
-        // Phone only: same width as the subtitle search bar and source
-        // picker (BottomPanelWidth). The sheet previously relied on the
-        // Material default cap in landscape and ran edge to edge in
-        // portrait; now the cap is explicit and portrait keeps the same
-        // 16dp side margins as the other panels.
-        if (DeviceModePolicy.current().isTv() || getContext() == null) {
-            super.setBehavior(dialog);
-            return;
-        }
+        if (behaviorConfigured) return;
+        behaviorConfigured = true;
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (sheet == null) {
-            super.setBehavior(dialog);
-            return;
-        }
-        BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
-        behavior.setMaxWidth(BottomPanelWidth.maxWidthPx(getContext()));
-        if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-            int sideMargin = BottomPanelWidth.sideMarginPx(getContext());
-            lp.leftMargin = sideMargin;
-            lp.rightMargin = sideMargin;
-            if (lp instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams coordinator) {
-                coordinator.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        // 首帧隐藏：展开偏移在 sheet 高度测准前可能按顶部算，面板会先窜到
+        // 顶部再落回底部（视轨/音轨/字幕三 tab 同路径）。等展开落定再淡入，
+        // 跳动帧不被看见；落定回调不来时有超时兜底，不会一直空白。
+        if (sheet != null) sheet.setAlpha(0f);
+        if (!DeviceModePolicy.current().isTv() && getContext() != null && sheet != null) {
+            // 先定宽度/边距再展开：展开后改边距会触发重新布局，偏移按旧尺寸算。
+            // Phone only: same width as the subtitle search bar and source
+            // picker (BottomPanelWidth), portrait keeps 16dp side margins.
+            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
+            behavior.setMaxWidth(BottomPanelWidth.maxWidthPx(getContext()));
+            if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
+                int sideMargin = BottomPanelWidth.sideMarginPx(getContext());
+                lp.leftMargin = sideMargin;
+                lp.rightMargin = sideMargin;
+                if (lp instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams coordinator) {
+                    coordinator.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+                }
+                sheet.setLayoutParams(lp);
             }
-            sheet.setLayoutParams(lp);
+        }
+        if (sheet != null) {
+            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
+            behavior.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
+                @Override
+                public void onStateChanged(@NonNull View bottomSheet, int newState) {
+                    if (newState == BottomSheetBehavior.STATE_EXPANDED) revealSheet(sheet);
+                }
+
+                @Override
+                public void onSlide(@NonNull View bottomSheet, float slideOffset) {
+                }
+            });
         }
         super.setBehavior(dialog);
+        if (sheet == null) return;
+        // 已直接展开（show 前配置/无动画）下一帧淡入；还在 settling 等回调。
+        if (BottomSheetBehavior.from(sheet).getState() == BottomSheetBehavior.STATE_EXPANDED) {
+            sheet.post(() -> revealSheet(sheet));
+        }
+        sheet.postDelayed(() -> revealSheet(sheet), 700);
+    }
+
+    private void revealSheet(FrameLayout sheet) {
+        if (sheetRevealed) return;
+        sheetRevealed = true;
+        sheet.animate().alpha(1f).setDuration(120).start();
+        if (root != null) root.animate().alpha(1f).setDuration(120).start();
     }
 
     @Override
     protected void initView() {
+        if (root != null) root.setAlpha(0f);
         this.recycler.setItemAnimator(null);
         this.recycler.setHasFixedSize(true);
         this.recycler.setAdapter(adapter);

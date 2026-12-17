@@ -86,9 +86,11 @@ public final class SubtitleDialog extends BaseBottomSheetDialog {
 
     @Override
     protected void initView() {
-        // 浮条上提，离底边留足操作距离
+        // 浮条垂直居中：底抽屉贴底展开，用下边距把浮条顶到屏幕中间
+        // （浮条高约 56dp，减半高后中心与屏中心重合）。
         if (root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams params) {
-            params.bottomMargin = ResUtil.dp2px(48);
+            int screenHeight = getContext() == null ? 0 : ResUtil.getScreenHeight(getContext());
+            params.bottomMargin = Math.max(ResUtil.dp2px(48), screenHeight / 2 - ResUtil.dp2px(28));
             root.setLayoutParams(params);
         }
         int count = root.getChildCount();
