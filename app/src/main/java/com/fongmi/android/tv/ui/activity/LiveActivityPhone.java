@@ -458,6 +458,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
             int position = item.getItemId() == R.id.setting ? 1 : 0;
             // 直达手机实现而非转发壳 HomeActivity（同 FloatingNav 回首页）：
             // 壳不在栈里，CLEAR_TOP 清不掉直播页、还会新建首页实例整页重建。
+            FloatingNav.applyTabCloseTransition(this);
             FloatingNav.startTab(this, new Intent(this, HomeActivityPhone.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra(HomeActivityPhone.EXTRA_NAV_POSITION, position));

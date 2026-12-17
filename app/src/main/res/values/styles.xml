@@ -397,14 +397,25 @@
     <!-- 悬浮底栏选中胶囊：Material 官方 active indicator（定宽定高、bounds 由
          Material 自己算，不再用 itemBackground selector 画椭圆——单项实际高度
          约 92dp 溢出 60dp 胶囊，椭圆老是探出/弧线交叉）。浅薰衣草实心大胶囊
-         + 深紫图标（selector_nav 的 checked 色），外层深梅玻璃保留。宽高由 FloatingNav 用 setItemActiveIndicatorWidth/Height 钉成 56×48dp
-         （样式里的 android:width/height Material 不读，实际会退回默认 56×32 扁药丸、
-         上下像被削平）；5 项时每项约 60dp+ 也不溢出邻项，胶囊内上下各留 6dp。 -->
-    <!-- 底栏无动画：选中 indicator 瞬间到位。Material 的 indicator 动画时长取主题
-         motionDurationLong2（默认约 500ms，滑动时拉伸形变，末项看着像被切平），
-         在底栏自己的 theme overlay 里置 0，只影响底栏，不动全局动效。 -->
+         + 深紫图标（selector_nav 的 checked 色），外层深梅玻璃保留。宽高 56×48dp：
+         样式里的 android:width/height Material 构造时会读，FloatingNav 再用
+         setItemActiveIndicatorWidth/Height 钉一遍。光这样还不够——单项内容容器
+         上下各有 itemPaddingTop 边距（主题默认 12dp），60dp 胶囊里只剩 36dp
+         可用高，48dp 的 indicator 被测量上限压成 36dp 扁药丸、上下像被削平
+         （实测截图 142×91px≈56×36dp）。四页布局因此另设 itemPaddingTop=4dp，
+         可用高 52dp，48dp 胶囊完整显示、上下各留 6dp；5 项时每项约 60dp+
+         也不溢出邻项。 -->
+    <!-- 底栏无动画：选中 indicator 瞬间到位。两处时长都要归零：indicator 自身
+         动画取 motionDurationLong2（默认约 500ms，滑动时拉伸形变）；菜单内部
+         NavigationBarMenuView 构造时还建了一个 AutoTransition，时长取
+         motionDurationMedium4，选中项变更时 beginDelayedTransition 动画单项
+         布局——从最近观看/收藏跳回首页时选中项在窗口恢复可见的同一帧变更，
+         胶囊跟着动，就是「回点播/设置抽动、反过来没有」的来源（反方向新页
+         菜单建好时选中项已定型，不触发）。只在底栏 theme overlay 里置 0，
+         不动全局动效。 -->
     <style name="ThemeOverlay.FloatingNav" parent="">
         <item name="motionDurationLong2">0</item>
+        <item name="motionDurationMedium4">0</item>
     </style>
     <style name="Widget.FloatingNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:width">56dp</item>

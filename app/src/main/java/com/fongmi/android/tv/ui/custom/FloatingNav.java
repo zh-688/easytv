@@ -87,6 +87,16 @@ public final class FloatingNav {
             activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0);
     }
 
+    /**
+     * 回首页时本页被 CLEAR_TOP 由系统出栈、不走 {@link #finishTab}，关闭转场
+     * 在 startActivity 前预登记为 0（API 34+；低版本靠 startTab 的
+     * overridePendingTransition(0, 0) 覆盖）。
+     */
+    public static void applyTabCloseTransition(Activity activity) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0);
+    }
+
     /** 本页是否由底栏 tab 跳转打开（普通入口为 false）。 */
     public static boolean isTabEntry(Activity activity) {
         return activity.getIntent() != null && activity.getIntent().getBooleanExtra(EXTRA_TAB, false);
@@ -187,11 +197,11 @@ public final class FloatingNav {
      */
     public static void ignoreSystemBarInsets(BottomNavigationView navigation) {
         if (navigation == null) return;
-        // 选中胶囊尺寸：Material 只从 BottomNavigationView 自己的
-        // itemActiveIndicatorWidth/Height 读宽高，ActiveIndicator 样式里的
-        // android:width/height 不生效——之前样式写了 56×48，实际却是默认
-        // 56×32 的扁药丸，上下直边长、看着像被削平。用官方 API 钉成
-        // 56×48：圆角半径 24dp，上下弧线完整，只剩 8dp 直段。四页都经
+        // 选中胶囊尺寸钉成 56×48（样式里也写了同值，Material 构造时会读；
+        // 这里再钉一遍防菜单重建后回默认）。注意光钉尺寸不够：单项内容容器
+        // 上下 itemPaddingTop 边距（主题默认 12dp）把可用高卡在 36dp，
+        // 48dp 会被测量上限压扁、上下像被削平——四页布局已设
+        // itemPaddingTop=4dp 放行。圆角半径 24dp，上下弧线完整。四页都经
         // 这里（首页/直播直接调，最近观看/收藏经 setup），尺寸一致。
         float density = navigation.getResources().getDisplayMetrics().density;
         int indicatorWidth = Math.round(56 * density);
@@ -286,6 +296,10 @@ public final class FloatingNav {
         // 直达手机实现而非转发壳 HomeActivity：壳不在栈里，CLEAR_TOP 清不掉本页、
         // 还会新建一个首页实例（整页重建正是回 tab 卡顿的一部分）；直达时 CLEAR_TOP
         // 复用栈里已有首页、只切 Fragment，本页随之出栈。底栏只在手机端出现，不涉及 TV。
+        // 本页是被 CLEAR_TOP 由系统出栈、不走 finishTab，关闭转场要在这里预登记
+        // 为 0（首页 onCreate 登记的 OPEN 只对首次打开有效，复用实例时不再登记）；
+        // 打开侧靠 startTab 的 FLAG_ACTIVITY_NO_ANIMATION 压掉。
+        applyTabCloseTransition(activity);
         startTab(activity, new Intent(activity, HomeActivityPhone.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(HomeActivityPhone.EXTRA_NAV_POSITION, position));

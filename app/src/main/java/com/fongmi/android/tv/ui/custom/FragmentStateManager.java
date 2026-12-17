@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.custom;
 
 import static androidx.fragment.app.FragmentTransaction.TRANSIT_FRAGMENT_OPEN;
+import static androidx.fragment.app.FragmentTransaction.TRANSIT_NONE;
 
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,11 +40,19 @@ public class FragmentStateManager {
         Fragment expected = factory.apply(position);
         if (expected == null) return false;
         Fragment fragment = fm.findFragmentByTag(tag);
-        FragmentTransaction ft = fm.beginTransaction().setTransition(TRANSIT_FRAGMENT_OPEN);
+        // 无动画切换必须连事务转场一起关：此前 animate=false 只抑制了 animateIn，
+        // ft 仍带 TRANSIT_FRAGMENT_OPEN，hide/show 照样播主题的 fragment 进出
+        // 动画，从最近观看/收藏跳回首页时画面抽一下。animate=true（首页内
+        // 点播↔设置）保持原转场。
+        FragmentTransaction ft = fm.beginTransaction()
+                .setTransition(animate ? TRANSIT_FRAGMENT_OPEN : TRANSIT_NONE);
+        if (!animate) ft.setCustomAnimations(0, 0, 0, 0);
         if (fragment != null && fragment.getClass() != expected.getClass()) {
             ft.remove(fragment).commitNowAllowingStateLoss();
             fragment = null;
-            ft = fm.beginTransaction().setTransition(TRANSIT_FRAGMENT_OPEN);
+            ft = fm.beginTransaction()
+                    .setTransition(animate ? TRANSIT_FRAGMENT_OPEN : TRANSIT_NONE);
+            if (!animate) ft.setCustomAnimations(0, 0, 0, 0);
         }
         if (fragment == null) {
             fragment = expected;

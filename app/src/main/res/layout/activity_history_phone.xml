@@ -52,6 +52,7 @@
         android:background="@drawable/shape_floating_nav"
         app:elevation="6dp"
         app:itemActiveIndicatorStyle="@style/Widget.FloatingNav.ActiveIndicator"
+        app:itemPaddingTop="4dp"
         app:itemRippleColor="@color/transparent"
         app:itemIconTint="@color/selector_nav"
         app:itemTextColor="@color/selector_nav"
