@@ -134,7 +134,8 @@ final class PlaybackPerformanceModal {
 
         dialog.setContentView(root);
         dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnShowListener(ignored -> resize(dialog, context));
+        // Prefit window size before show so opening does not bounce on resize.
+        resize(dialog, context);
         return new Shell(dialog, body, footer);
     }
 
@@ -185,7 +186,7 @@ final class PlaybackPerformanceModal {
         button.setMinHeight(dp(context, 48));
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setCornerRadius(dp(context, 6));
+        button.setCornerRadius(dp(context, 14));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         styleListButton(button, selected, false);
@@ -252,7 +253,7 @@ final class PlaybackPerformanceModal {
         button.setInsetBottom(0);
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
-        button.setCornerRadius(dp(context, 6));
+        button.setCornerRadius(dp(context, 19));
         styleActionButton(button, primary, false);
         button.setOnFocusChangeListener((view, focused) ->
                 styleActionButton(button, primary, focused));
@@ -293,7 +294,7 @@ final class PlaybackPerformanceModal {
         button.setInsetBottom(0);
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
-        button.setCornerRadius(dp(context, 6));
+        button.setCornerRadius(dp(context, 21));
         styleCloseButton(button, false);
         button.setOnFocusChangeListener((view, focused) ->
                 styleCloseButton(button, focused));

@@ -260,7 +260,7 @@ public class ViewingRecordSyncDialog extends BaseAlertDialog {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(ThemeController.current().colorSurfaceContainerLow());
         drawable.setStroke(dp(1), ThemeController.current().colorOutlineVariant());
-        drawable.setCornerRadius(dp(6));
+        drawable.setCornerRadius(dp(14));
         return drawable;
     }
 

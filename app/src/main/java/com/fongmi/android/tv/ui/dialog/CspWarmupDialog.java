@@ -184,7 +184,7 @@ public final class CspWarmupDialog {
         button.setMinHeight(dp(context, 36));
         button.setMinimumHeight(dp(context, 36));
         button.setPadding(dp(context, 10), 0, dp(context, 10), 0);
-        button.setCornerRadius(dp(context, 6));
+        button.setCornerRadius(dp(context, 18));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         styleTopSwitch(button);
@@ -213,7 +213,7 @@ public final class CspWarmupDialog {
         button.setMinHeight(dp(context, 40));
         button.setMinimumHeight(dp(context, 40));
         button.setPadding(dp(context, 8), 0, dp(context, 8), 0);
-        button.setCornerRadius(dp(context, 6));
+        button.setCornerRadius(dp(context, 14));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         styleModeButton(button, selected);

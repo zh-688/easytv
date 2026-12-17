@@ -160,7 +160,7 @@ public final class CodecCapabilityDialog {
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setPadding(ResUtil.dp2px(4), 0, ResUtil.dp2px(4), 0);
-        button.setCornerRadius(ResUtil.dp2px(6));
+        button.setCornerRadius(ResUtil.dp2px(14));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         button.setOnFocusChangeListener((view, hasFocus) -> styleTab(button, button.isSelected()));
@@ -200,7 +200,7 @@ public final class CodecCapabilityDialog {
     private GradientDrawable searchBackground() {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(LightDialog.row(activity));
-        drawable.setCornerRadius(ResUtil.dp2px(6));
+        drawable.setCornerRadius(ResUtil.dp2px(14));
         drawable.setStroke(ResUtil.dp2px(1), LightDialog.outline(activity));
         return drawable;
     }
@@ -208,7 +208,7 @@ public final class CodecCapabilityDialog {
     private GradientDrawable reportBackground() {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(LightDialog.row(activity));
-        drawable.setCornerRadius(ResUtil.dp2px(6));
+        drawable.setCornerRadius(ResUtil.dp2px(14));
         drawable.setStroke(ResUtil.dp2px(1), LightDialog.outline(activity));
         return drawable;
     }
@@ -295,7 +295,7 @@ public final class CodecCapabilityDialog {
         item.setInsetTop(0);
         item.setInsetBottom(0);
         item.setPadding(ResUtil.dp2px(12), ResUtil.dp2px(8), ResUtil.dp2px(12), ResUtil.dp2px(8));
-        item.setCornerRadius(ResUtil.dp2px(6));
+        item.setCornerRadius(ResUtil.dp2px(14));
         item.setFocusable(true);
         item.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         item.setOnFocusChangeListener((view, hasFocus) -> styleItem(item, selected, matched, risk, hasFocus));

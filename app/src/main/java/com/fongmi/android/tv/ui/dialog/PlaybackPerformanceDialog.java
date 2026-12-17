@@ -210,7 +210,8 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         Dialog dialog = new Dialog(requireContext(), R.style.Theme_WebHTV_Dialog);
         dialog.setContentView(root);
         dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnShowListener(ignored -> resizeHelpDialog(dialog));
+        // Prefit window size before show so opening does not bounce on resize.
+        resizeHelpDialog(dialog);
         dialog.setOnDismissListener(ignored -> {
             if (helpDialog == dialog) helpDialog = null;
         });
@@ -303,7 +304,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         button.setInsetBottom(0);
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
-        button.setCornerRadius(dp(6));
+        button.setCornerRadius(dp(18));
         button.setTextColor(ColorStateList.valueOf(ThemeController.current().colorPrimary()));
         button.setBackgroundTintList(ColorStateList.valueOf(ThemeController.current().colorSurfaceContainerLowest()));
         button.setStrokeColor(ColorStateList.valueOf(ThemeController.current().colorOutline()));
@@ -329,6 +330,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         button.setInsetBottom(0);
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setCornerRadius(dp(21));
         button.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_bg));
         button.setTextColor(ThemeController.current().colorOnSurfaceVariant());
         button.setOnClickListener(listener);
@@ -752,7 +754,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         button.setTextColor(ColorStateList.valueOf(ThemeController.current().colorOnSurface()));
         button.setBackgroundTintList(ColorStateList.valueOf(overridden
                 ? ThemeController.current().colorPrimaryContainer() : ThemeController.current().colorSurfaceContainerLowest()));
-        button.setCornerRadius(dp(6));
+        button.setCornerRadius(dp(14));
         button.setStrokeColor(ColorStateList.valueOf(overridden
                 ? ThemeController.current().colorPrimary() : ThemeController.current().colorOutlineVariant()));
         button.setStrokeWidth(dp(1));

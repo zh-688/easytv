@@ -574,7 +574,7 @@ public class PlaybackWebhookDialog extends BaseAlertDialog {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(ThemeController.current().colorSurfaceContainerLowest());
         drawable.setStroke(dp(1), color);
-        drawable.setCornerRadius(dp(6));
+        drawable.setCornerRadius(dp(11));
         view.setBackground(drawable);
         return view;
     }
@@ -596,7 +596,7 @@ public class PlaybackWebhookDialog extends BaseAlertDialog {
         drawable.setStroke(dp(1), config.suspended
                 ? ThemeController.current().colorError()
                 : ThemeController.current().colorOutlineVariant());
-        drawable.setCornerRadius(dp(6));
+        drawable.setCornerRadius(dp(14));
         return drawable;
     }
 
