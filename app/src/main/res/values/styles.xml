@@ -394,8 +394,21 @@
         <item name="android:textColor">@color/dialog_dark_text</item>
         <item name="android:textSize">15sp</item>
     </style>
-    <style name="ThemeOverlay.FloatingNav" parent="">
-        <item name="colorSecondaryContainer">@color/transparent</item>
+    <!-- 悬浮底栏选中胶囊：Material 官方 active indicator（定宽定高、bounds 由
+         Material 自己算，不再用 itemBackground selector 画椭圆——单项实际高度
+         约 92dp 溢出 60dp 胶囊，椭圆老是探出/弧线交叉）。浅薰衣草实心大胶囊
+         + 深紫图标（selector_nav 的 checked 色），外层深梅玻璃保留。宽 56dp：
+         5 项时每项约 60dp+ 也不溢出邻项；高 48dp，胶囊内上下各留 6dp。 -->
+    <style name="ThemeOverlay.FloatingNav" parent="" />
+    <style name="Widget.FloatingNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">56dp</item>
+        <item name="android:height">48dp</item>
+        <item name="android:color">#D9D3F7</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.FloatingNavIndicator</item>
+    </style>
+    <style name="ShapeAppearance.FloatingNavIndicator" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
     </style>
 
 </resources>

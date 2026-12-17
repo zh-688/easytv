@@ -68,6 +68,9 @@ import com.github.catvod.net.OkHttp;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.gson.JsonObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
@@ -83,6 +86,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     private Config mStartupConfig;
     private boolean wideWindow;
     private int currentPosition;
+    /** tab 跳回首页时抑制 Fragment 上浮动画，只留 Activity 转场一层（防抽动）。 */
+    private boolean suppressFragmentAnim;
     private boolean returnVodFromEnhance;
 
     @Override
@@ -157,7 +162,11 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     private void handleAction(Intent intent) {
         if (intent.hasExtra(EXTRA_NAV_POSITION)) {
+            // 从最近观看/收藏 tab 跳回：Activity 转场已在播淡入上浮，
+            // Fragment 再播一层 animateIn 就是双重动画、画面抽动，抑制之。
+            suppressFragmentAnim = intent.getBooleanExtra(FloatingNav.EXTRA_TAB, false);
             change(intent.getIntExtra(EXTRA_NAV_POSITION, 0));
+            suppressFragmentAnim = false;
             intent.removeExtra(EXTRA_NAV_POSITION);
         } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
             VideoActivity.push(this, intent.getStringExtra(Intent.EXTRA_TEXT));
@@ -262,23 +271,40 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     private void setNavigation() {
         // 底栏最多 5 项，动态重建：影视/设置保底，其余按设置勾选与各自开关，
         // 超出时优先保留最近观看/收藏/直播，追更/实验室靠后。
-        android.view.Menu menu = mBinding.navigation.getMenu();
-        mBinding.navigation.setOnItemSelectedListener(null);
-        menu.clear();
-        int order = 0;
+        List<Integer> ids = new ArrayList<>();
         for (String key : Setting.getNavOrder()) {
             switch (key) {
-                case "vod" -> menu.add(0, R.id.vod, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
-                case "history" -> { if (Setting.isNavHistory()) menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history); }
-                case "keep" -> { if (Setting.isNavKeep()) menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep); }
-                case "live" -> { if (Setting.isNavLive() && LiveConfig.hasUrl()) menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live); }
-                case "setting" -> menu.add(0, R.id.setting, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+                case "vod" -> ids.add(R.id.vod);
+                case "history" -> { if (Setting.isNavHistory()) ids.add(R.id.history); }
+                case "keep" -> { if (Setting.isNavKeep()) ids.add(R.id.keep); }
+                case "live" -> { if (Setting.isNavLive() && LiveConfig.hasUrl()) ids.add(R.id.live); }
+                case "setting" -> ids.add(R.id.setting);
             }
         }
-        if (FollowingSettings.isEnabled() && menu.size() < 5) menu.add(0, R.id.following, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
-        if (LabConfig.get().getNavEntry() && menu.size() < 5) menu.add(0, R.id.lab, order, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
+        if (FollowingSettings.isEnabled() && ids.size() < 5) ids.add(R.id.following);
+        if (LabConfig.get().getNavEntry() && ids.size() < 5) ids.add(R.id.lab);
+        android.view.Menu menu = mBinding.navigation.getMenu();
+        // 菜单没变就不重建：onResume 每次 menu.clear()+重加会让单项视图与
+        // 选中 indicator 全部重建再重新定位选中项，从最近观看/收藏跳回首页时
+        // 胶囊肉眼可见地抽动一下（反方向新页只建一次，所以没事）。
+        boolean same = menu.size() == ids.size();
+        for (int i = 0; same && i < ids.size(); i++) same = menu.getItem(i).getItemId() == ids.get(i);
+        if (!same) {
+            mBinding.navigation.setOnItemSelectedListener(null);
+            menu.clear();
+            int order = 0;
+            for (int id : ids) {
+                if (id == R.id.vod) menu.add(0, id, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
+                else if (id == R.id.history) menu.add(0, id, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
+                else if (id == R.id.keep) menu.add(0, id, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
+                else if (id == R.id.live) menu.add(0, id, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
+                else if (id == R.id.setting) menu.add(0, id, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+                else if (id == R.id.following) menu.add(0, id, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
+                else if (id == R.id.lab) menu.add(0, id, order++, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
+            }
+            mBinding.navigation.setOnItemSelectedListener(this);
+        }
         FloatingNav.applyCapsuleMargins(mBinding.navigation);
-        mBinding.navigation.setOnItemSelectedListener(this);
         View live = mBinding.navigation.findViewById(R.id.live);
         if (live != null) live.setOnLongClickListener(this::addShortcut);
         updateFollowingBadge();
@@ -305,10 +331,15 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     public void setNavigationVisible(boolean visible) {
+        int visibility = visible ? View.VISIBLE : View.GONE;
         RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) mBinding.container.getLayoutParams();
-        // 容器恒全屏、胶囊悬浮其上，不再 ABOVE 截断内容（见 WebHomeChromeController）。
+        boolean above = params.getRules()[RelativeLayout.ABOVE] != 0;
+        // 没变化就别 setLayoutParams/requestApplyInsets：回首页切 tab 时无谓的
+        // 重新布局 + inset 重分发会让胶囊位置抽动。容器恒全屏、胶囊悬浮其上，
+        // 不再 ABOVE 截断内容（见 WebHomeChromeController）。
+        if (mBinding.navigation.getVisibility() == visibility && !above) return;
         params.removeRule(RelativeLayout.ABOVE);
-        mBinding.navigation.setVisibility(visible ? View.VISIBLE : View.GONE);
+        mBinding.navigation.setVisibility(visibility);
         mBinding.container.setLayoutParams(params);
         mBinding.getRoot().requestApplyInsets();
     }
@@ -398,7 +429,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     private boolean changeFragment(int position) {
-        boolean changed = mManager.change(position);
+        boolean changed = mManager.change(position, !suppressFragmentAnim);
         if (changed) currentPosition = position;
         refreshWebHomeChromeLayout();
         return changed;

@@ -91,34 +91,42 @@ public final class FloatingNav {
         if (navigation == null) return;
         ignoreSystemBarInsets(navigation);
         extendContentUnderNav(navigation);
-        Menu menu = navigation.getMenu();
-        navigation.setOnItemSelectedListener(null);
-        menu.clear();
-        int order = 0;
+        java.util.List<Integer> ids = new java.util.ArrayList<>();
         for (String key : Setting.getNavOrder()) {
             switch (key) {
-                case "vod" -> menu.add(0, R.id.vod, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
-                case "history" -> {
-                    if (Setting.isNavHistory() || currentId == R.id.history)
-                        menu.add(0, R.id.history, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
-                }
-                case "keep" -> {
-                    if (Setting.isNavKeep() || currentId == R.id.keep)
-                        menu.add(0, R.id.keep, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
-                }
-                case "live" -> {
-                    if (Setting.isNavLive() && LiveConfig.hasUrl())
-                        menu.add(0, R.id.live, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
-                }
-                case "setting" -> menu.add(0, R.id.setting, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+                case "vod" -> ids.add(R.id.vod);
+                case "history" -> { if (Setting.isNavHistory() || currentId == R.id.history) ids.add(R.id.history); }
+                case "keep" -> { if (Setting.isNavKeep() || currentId == R.id.keep) ids.add(R.id.keep); }
+                case "live" -> { if (Setting.isNavLive() && LiveConfig.hasUrl()) ids.add(R.id.live); }
+                case "setting" -> ids.add(R.id.setting);
             }
         }
-        if (FollowingSettings.isEnabled() && menu.size() < 5)
-            menu.add(0, R.id.following, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
-        if (LabConfig.get().getNavEntry() && menu.size() < 5)
-            menu.add(0, R.id.lab, order, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
+        if (FollowingSettings.isEnabled() && ids.size() < 5) ids.add(R.id.following);
+        if (LabConfig.get().getNavEntry() && ids.size() < 5) ids.add(R.id.lab);
+        Menu menu = navigation.getMenu();
+        // 菜单没变就不重建（同 HomeActivityPhone.setNavigation）：重建会让单项与
+        // 选中 indicator 全部重建再重新定位，胶囊抽动。
+        boolean same = menu.size() == ids.size();
+        for (int i = 0; same && i < ids.size(); i++) same = menu.getItem(i).getItemId() == ids.get(i);
+        if (!same) {
+            navigation.setOnItemSelectedListener(null);
+            menu.clear();
+            int order = 0;
+            for (int id : ids) {
+                if (id == R.id.vod) menu.add(0, id, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
+                else if (id == R.id.history) menu.add(0, id, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
+                else if (id == R.id.keep) menu.add(0, id, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
+                else if (id == R.id.live) menu.add(0, id, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
+                else if (id == R.id.setting) menu.add(0, id, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
+                else if (id == R.id.following) menu.add(0, id, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
+                else if (id == R.id.lab) menu.add(0, id, order++, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
+            }
+        }
         applyCapsuleMargins(navigation);
-        if (menu.findItem(currentId) != null) navigation.setSelectedItemId(currentId);
+        if (menu.findItem(currentId) != null && navigation.getSelectedItemId() != currentId) {
+            navigation.setOnItemSelectedListener(null);
+            navigation.setSelectedItemId(currentId);
+        }
         navigation.setOnItemSelectedListener(item -> onSelected(activity, item.getItemId(), currentId));
     }
 
@@ -203,34 +211,6 @@ public final class FloatingNav {
             marginParams.rightMargin = margin;
             navigation.setLayoutParams(marginParams);
         }
-        normalizeItemHeight(navigation);
-    }
-
-    /**
-     * 把每个单项的高度钉回胶囊的 60dp。Material 单项实测约 92dp 高、居中
-     * 溢出 60dp 胶囊（真机截图量得：椭圆高约 83dp+上下内缩），itemBackground
-     * 的 bounds 随单项走，选中椭圆于是上下探出胶囊、弧线与外层胶囊交叉，
-     * 靠加大内缩救不回来。钉住单项高度后椭圆四边内缩 5dp 即高 50dp、
-     * 圆角 25dp 标准胶囊形，与外层 30dp 圆角同心。菜单重建后经
-     * {@link #applyCapsuleMargins} 调用；post 一次兜住单项尚未建好的时机。
-     */
-    private static void normalizeItemHeight(BottomNavigationView navigation) {
-        navigation.setClipChildren(true);
-        Runnable apply = () -> {
-            if (!(navigation.getChildAt(0) instanceof ViewGroup menuView)) return;
-            menuView.setClipChildren(true);
-            int height = Math.round(60 * navigation.getResources().getDisplayMetrics().density);
-            for (int i = 0; i < menuView.getChildCount(); i++) {
-                View item = menuView.getChildAt(i);
-                ViewGroup.LayoutParams lp = item.getLayoutParams();
-                if (lp != null && lp.height != height) {
-                    lp.height = height;
-                    item.setLayoutParams(lp);
-                }
-            }
-        };
-        apply.run();
-        navigation.post(apply);
     }
 
     private static boolean onSelected(Activity activity, int itemId, int currentId) {

@@ -27,6 +27,15 @@ public class FragmentStateManager {
     }
 
     public boolean change(int position) {
+        return change(position, true);
+    }
+
+    /**
+     * @param animate 是否播淡入上浮。从最近观看/收藏 tab 跳回首页时 Activity
+     *                转场（nav_fade_enter）已经在播同样的淡入上浮，这里再播一层
+     *                就是双重动画、画面抽动，故回首页传 false 只留一层。
+     */
+    public boolean change(int position, boolean animate) {
         String tag = getTag(position);
         Fragment expected = factory.apply(position);
         if (expected == null) return false;
@@ -45,7 +54,7 @@ public class FragmentStateManager {
         if (current != null && current != fragment) ft.hide(current);
         boolean switching = current != null && current != fragment;
         ft.show(fragment).setPrimaryNavigationFragment(fragment).setReorderingAllowed(true).commitNowAllowingStateLoss();
-        if (switching) animateIn(fragment.getView());
+        if (switching && animate) animateIn(fragment.getView());
         return true;
     }
 
