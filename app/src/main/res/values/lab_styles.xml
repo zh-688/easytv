@@ -42,8 +42,8 @@
              edge-to-edge）；此前写死 #111318，顶部是一条与紫色壁纸脱节的黑带。 -->
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="colorSurface">#111318</item>
         <item name="colorOnSurface">#FFFFFFFF</item>
         <item name="colorSurfaceContainer">#1B1B1F</item>

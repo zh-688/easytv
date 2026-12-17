@@ -25,7 +25,7 @@ final class LabEdgeToEdge {
 
     static void enable(ComponentActivity activity) {
         if (DeviceModePolicy.current().isTv()) return;
-        EdgeToEdge.enable(activity, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
+        EdgeToEdge.enable(activity, SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             activity.getWindow().setStatusBarContrastEnforced(false);
             activity.getWindow().setNavigationBarContrastEnforced(false);
