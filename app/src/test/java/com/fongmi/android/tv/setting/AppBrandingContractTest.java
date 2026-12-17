@@ -181,27 +181,23 @@ public class AppBrandingContractTest {
     }
 
     @Test
-    public void tvBannerIsProvidedPerDensityAtFullResolution() throws Exception {
+    public void tvBannerIsProvidedAtFullResolution() throws Exception {
         // c5 把两侧清单合并成单份，TV 横幅现在写在 main 清单里。
         String manifest = read("app/src/main/AndroidManifest.xml");
         // 两个启动器入口（application 与 current alias）都必须带横幅，
         // 只给 application 会让 TV 桌面的 alias 磁贴缺图。
         assertEquals(2, countOccurrences(manifest, "android:banner=\"@mipmap/ic_banner\""));
 
-        // 每档按 320x180 dp 出图，即官方 xhdpi 最小尺寸 320x180 px 的 2 倍。
-        // 磁贴按 dp 画，只给最小尺寸时 1080p/4K 电视只能放大位图，字标出锯齿。
-        int[][] expected = {{320, 180}, {480, 270}, {640, 360}, {960, 540}, {1280, 720}};
-        String[] density = {"mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"};
-        for (int i = 0; i < density.length; i++) {
-            Path file = banner(density[i]);
-            assertTrue("missing banner for " + density[i], Files.exists(file));
-            int[] size = pngSize(Files.readAllBytes(file));
-            assertEquals("width of " + density[i], expected[i][0], size[0]);
-            assertEquals("height of " + density[i], expected[i][1], size[1]);
-            // 16:9 是 Android TV 横幅的硬性规格，比例不对会被启动器拉伸。
-            assertEquals("aspect of " + density[i], 16.0 / 9.0,
-                    (double) size[0] / size[1], 0.001);
-        }
+        // 只留 xxxhdpi 一档（1280x720，即 320x180 dp）：低密度电视由系统
+        // 缩小显示，不放大、不出锯齿，其余四档约 1.2MB 是死体积已删。
+        Path file = banner("xxxhdpi");
+        assertTrue("missing banner for xxxhdpi", Files.exists(file));
+        int[] size = pngSize(Files.readAllBytes(file));
+        assertEquals("width of xxxhdpi", 1280, size[0]);
+        assertEquals("height of xxxhdpi", 720, size[1]);
+        // 16:9 是 Android TV 横幅的硬性规格，比例不对会被启动器拉伸。
+        assertEquals("aspect of xxxhdpi", 16.0 / 9.0,
+                (double) size[0] / size[1], 0.001);
     }
 
     @Test
