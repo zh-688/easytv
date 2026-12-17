@@ -22,6 +22,18 @@ import android.app.Activity;
  */
 public final class UiNavigationHooks {
 
+    /** 选择弹窗回调：下层只依赖本接口，不 import ui.dialog 的 ChoiceDialog。 */
+    public interface ChoiceCallback {
+        /** 单选确认弹窗点正按钮，带选中下标。 */
+        default void onPositive(int selected) {}
+        /** 多选弹窗点确定，带勾选数组副本。 */
+        default void onApply(boolean[] checked) {}
+        /** 单选确认弹窗点负按钮。 */
+        default void onNegative() {}
+        /** 弹窗以任何方式关闭后回调（在正/负回调之后）；调用方自行区分取消与已确认。 */
+        default void onDismiss() {}
+    }
+
     /** 由 {@code ui} 层实现；两个方法都允许在任意线程被调用。 */
     public interface Impl {
         /** 打开播放页播放给定 URL。 */
@@ -38,6 +50,22 @@ public final class UiNavigationHooks {
          * {@code CustomWebView} 用它避免 import ui.dialog 的 TV/phone 两个 WebDialog 实现。
          */
         Object showWebSnifferDialog(android.view.View parent, boolean tv);
+
+        /**
+         * 弹出统一选择弹窗（单选 + 确认按钮）：点行只改选中态，正按钮回调
+         * {@link ChoiceCallback#onPositive}。返回不透明句柄，供 {@link #dismissChoice} 主动关闭；
+         * Activity 不是 FragmentActivity 时返回 null，调用方走降级路径。
+         */
+        Object showSingleConfirmChoice(Activity activity, CharSequence title, CharSequence message,
+                                       CharSequence[] items, int selected, String positive, String negative,
+                                       ChoiceCallback callback);
+
+        /** 弹出统一选择弹窗（多选）：确定回调 {@link ChoiceCallback#onApply}。句柄语义同上。 */
+        Object showMultiChoice(Activity activity, CharSequence title, CharSequence[] items,
+                               boolean[] checked, ChoiceCallback callback);
+
+        /** 关闭 {@link #showSingleConfirmChoice}/{@link #showMultiChoice} 返回的句柄。 */
+        void dismissChoice(Object handle);
     }
 
     private static volatile Impl impl;
@@ -80,5 +108,27 @@ public final class UiNavigationHooks {
     public static Object showWebSnifferDialog(android.view.View parent, boolean tv) {
         Impl value = impl;
         return value == null ? null : value.showWebSnifferDialog(parent, tv);
+    }
+
+    /** 未注册或 Activity 不支持时返回 null，调用方应走降级路径。 */
+    public static Object showSingleConfirmChoice(Activity activity, CharSequence title, CharSequence message,
+                                                 CharSequence[] items, int selected, String positive, String negative,
+                                                 ChoiceCallback callback) {
+        Impl value = impl;
+        return value == null || activity == null ? null
+                : value.showSingleConfirmChoice(activity, title, message, items, selected, positive, negative, callback);
+    }
+
+    /** 未注册或 Activity 不支持时返回 null，调用方应走降级路径。 */
+    public static Object showMultiChoice(Activity activity, CharSequence title, CharSequence[] items,
+                                         boolean[] checked, ChoiceCallback callback) {
+        Impl value = impl;
+        return value == null || activity == null ? null
+                : value.showMultiChoice(activity, title, items, checked, callback);
+    }
+
+    public static void dismissChoice(Object handle) {
+        Impl value = impl;
+        if (value != null && handle != null) value.dismissChoice(handle);
     }
 }

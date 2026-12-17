@@ -20,6 +20,7 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/back"
+            android:contentDescription="@string/control_back"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -94,6 +95,7 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/info"
+                android:contentDescription="@string/control_info"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
@@ -113,6 +115,7 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/setting"
+                android:contentDescription="@string/control_setting"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
@@ -135,6 +138,8 @@
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/battery"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
                     android:layout_width="22dp"
                     android:layout_height="18dp"
                     android:layout_marginTop="3dp"
@@ -209,6 +214,7 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/prev"
+            android:contentDescription="@string/play_prev"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@drawable/shape_control"
@@ -218,6 +224,7 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/play"
+            android:contentDescription="@string/control_play_pause"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginStart="40dp"
@@ -227,6 +234,7 @@
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/next"
+            android:contentDescription="@string/play_next"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@drawable/shape_control"
@@ -283,6 +291,7 @@
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/fullscreen"
+                android:contentDescription="@string/play_fullscreen"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"

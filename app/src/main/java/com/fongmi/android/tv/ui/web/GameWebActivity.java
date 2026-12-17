@@ -13,11 +13,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.utils.Notify;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -125,14 +125,14 @@ public class GameWebActivity extends AppCompatActivity {
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 // 游戏页渲染进程崩溃：避免整 app 闪退，直接关闭游戏页
                 renderedGone = true;
-                Toast.makeText(GameWebActivity.this, "游戏页面已崩溃退出", Toast.LENGTH_SHORT).show();
+                Notify.showShort(R.string.game_page_crashed);
                 finish();
                 return true;
             }
         });
 
         if (!isWebUrl(loadUrl)) {
-            Toast.makeText(this, loadUrl.isEmpty() ? "游戏地址为空" : "网页地址无效", Toast.LENGTH_SHORT).show();
+            Notify.showShort(loadUrl.isEmpty() ? R.string.game_url_empty : R.string.toast_invalid_web_url);
             finish();
             return;
         }

@@ -55,18 +55,40 @@
                 app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                 tools:listitem="@layout/adapter_search" />
 
-            <com.google.android.material.textview.MaterialTextView
+            <!-- 空态：解释文案 + 重试按钮。筛选无结果与搜索无结果共用，文案由代码切换。 -->
+            <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/empty"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
                 android:padding="24dp"
-                android:text="@string/search_filter_empty"
-                android:textColor="@color/white"
-                android:textSize="16sp"
                 android:visibility="gone"
-                tools:visibility="visible" />
+                tools:visibility="visible">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/emptyText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:maxWidth="300dp"
+                    android:text="@string/search_no_result_title"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/emptyAction"
+                    style="@style/Widget.WebHTV.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:minWidth="120dp"
+                    android:singleLine="true"
+                    android:text="@string/home_empty_action"
+                    android:textSize="14sp" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
         </FrameLayout>
 

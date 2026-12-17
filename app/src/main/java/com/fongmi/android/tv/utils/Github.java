@@ -2,12 +2,12 @@ package com.fongmi.android.tv.utils;
 
 public class Github {
 
-    private static final String GITHUB_LATEST = "https://github.com/hjdhnx/easytv/releases/latest/download";
-    private static final String GITHUB_RELEASE = "https://github.com/hjdhnx/easytv/releases/download";
+    private static final String GITHUB_LATEST = "https://github.com/zh-688/easytv/releases/latest/download";
+    private static final String GITHUB_RELEASE = "https://github.com/zh-688/easytv/releases/download";
     private static final String GITHUB_UPDATE_CHANNEL = GITHUB_RELEASE + "/update-channel";
-    private static final String GITHUB_API = "https://api.github.com/repos/hjdhnx/easytv/releases/tags";
-    private static final String GITHUB_RELEASES_API = "https://api.github.com/repos/hjdhnx/easytv/releases";
-    private static final String GITHUB_RELEASE_ASSETS_API = "https://api.github.com/repos/hjdhnx/easytv/releases/assets";
+    private static final String GITHUB_API = "https://api.github.com/repos/zh-688/easytv/releases/tags";
+    private static final String GITHUB_RELEASES_API = "https://api.github.com/repos/zh-688/easytv/releases";
+    private static final String GITHUB_RELEASE_ASSETS_API = "https://api.github.com/repos/zh-688/easytv/releases/assets";
 
     public static String getChannelAsset(String name) {
         return GITHUB_UPDATE_CHANNEL + "/" + name;

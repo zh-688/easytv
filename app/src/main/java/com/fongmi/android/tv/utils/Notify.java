@@ -52,7 +52,16 @@ public class Notify {
     }
 
     public static void show(String text) {
-        if (!TextUtils.isEmpty(text)) get().makeText(text);
+        if (!TextUtils.isEmpty(text)) get().makeText(text, Toast.LENGTH_LONG);
+    }
+
+    /** 短提示：与 {@link #show(String)} 同一样式/单例复用，只是时长短。原裸 Toast.makeText(SHORT) 迁到这里。 */
+    public static void showShort(int resId) {
+        if (resId != 0) showShort(ResUtil.getString(resId));
+    }
+
+    public static void showShort(String text) {
+        if (!TextUtils.isEmpty(text)) get().makeText(text, Toast.LENGTH_SHORT);
     }
 
     public static void progress(Context context) {
@@ -81,9 +90,9 @@ public class Notify {
         mDialog.show();
     }
 
-    private void makeText(String text) {
+    private void makeText(String text, int duration) {
         if (mToast != null) mToast.cancel();
-        mToast = Toast.makeText(AppContext.current().context(), text, Toast.LENGTH_LONG);
+        mToast = Toast.makeText(AppContext.current().context(), text, duration);
         mToast.show();
     }
 }

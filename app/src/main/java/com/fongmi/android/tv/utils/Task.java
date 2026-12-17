@@ -28,6 +28,8 @@ public class Task {
     private static final ListeningExecutorService largeExecutor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(20));
     private static final ListeningExecutorService loaderExecutor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor());
     private static final ListeningExecutorService recommendationExecutor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(3));
+    // 详情专用小池：不被首页/分类慢请求占满的通用池队头阻塞，进详情自动播放不等队。
+    private static final ListeningExecutorService detailExecutor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(2));
     private static final ThreadPoolExecutor searchPool = createSearchPool();
     private static final ListeningExecutorService searchExecutor = MoreExecutors.listeningDecorator(searchPool);
     private static final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -52,6 +54,10 @@ public class Task {
 
     public static ListeningExecutorService loaderExecutor() {
         return loaderExecutor;
+    }
+
+    public static ListeningExecutorService detailExecutor() {
+        return detailExecutor;
     }
 
     public static ListeningExecutorService recommendationExecutor() {

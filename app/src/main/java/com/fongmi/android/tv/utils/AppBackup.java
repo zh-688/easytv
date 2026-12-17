@@ -39,6 +39,9 @@ public final class AppBackup {
     private static final String LOGIN = "login-state.zip";
     private static final String APP_FILES = "app-files/";
     private static final int BUFFER_SIZE = 128 * 1024;
+    // 恢复上限：防损坏/恶意 zip 撑爆内存或磁盘（正常备份远小于此）
+    private static final long MAX_ENTRY_BYTES = 256L * 1024 * 1024;
+    private static final long MAX_TOTAL_BYTES = 1024L * 1024 * 1024;
 
     private AppBackup() {
     }
@@ -163,9 +166,13 @@ public final class AppBackup {
         if (!isZip(source)) return restoreLegacy(source, progress);
         File shared = null;
         File login = null;
+        // app-files 先落临时暂存目录，校验通过才搬进正式目录：
+        // 选错/损坏的 zip 不会先覆盖现状再报错。
+        File staging = new File(Path.cache(), "restore-staging-" + System.currentTimeMillis());
         String json = "";
         String manifestJson = "";
-        int appFiles = 0;
+        int stagedFiles = 0;
+        long[] total = {0};
         byte[] buffer = new byte[BUFFER_SIZE];
         try {
             try (ZipInputStream input = new ZipInputStream(new BufferedInputStream(new FileInputStream(source), BUFFER_SIZE))) {
@@ -177,38 +184,35 @@ public final class AppBackup {
                         continue;
                     }
                     if (DATA.equals(name)) {
-                        json = new String(readEntry(input, buffer), StandardCharsets.UTF_8);
+                        json = new String(readEntry(input, buffer, total), StandardCharsets.UTF_8);
                     } else if (MANIFEST.equals(name)) {
-                        manifestJson = new String(readEntry(input, buffer), StandardCharsets.UTF_8);
+                        manifestJson = new String(readEntry(input, buffer, total), StandardCharsets.UTF_8);
                     } else if (SHARED.equals(name)) {
-                        shared = extractTemp(input, "webhtv-shared-restore-", buffer);
+                        shared = extractTemp(input, "webhtv-shared-restore-", buffer, total);
                     } else if (LOGIN.equals(name)) {
-                        login = extractTemp(input, "webhtv-login-restore-", buffer);
+                        login = extractTemp(input, "webhtv-login-restore-", buffer, total);
                     } else if (name.startsWith(APP_FILES)) {
                         String relative = safe(name.substring(APP_FILES.length()));
                         if (!relative.isEmpty()) {
-                            File target = new File(Path.files(), relative).getCanonicalFile();
-                            if (inside(Path.files().getCanonicalFile(), target)) {
-                                copyEntry(input, target, buffer);
-                                appFiles++;
+                            File target = new File(staging, relative).getCanonicalFile();
+                            if (inside(staging.getCanonicalFile(), target)) {
+                                copyEntry(input, target, buffer, total);
+                                stagedFiles++;
                             }
                         }
+                    } else {
+                        drainEntry(input, buffer, total);
                     }
                     input.closeEntry();
                 }
             }
             notifyProgress(progress, "校验备份内容", 45, sourceSize, sourceSize);
-        } catch (Throwable e) {
-            Path.clear(shared);
-            Path.clear(login);
-            if (e instanceof IOException) throw (IOException) e;
-            throw new IOException(e);
-        }
-        Backup backup = Backup.objectFrom(json);
-        try {
+            Backup backup = Backup.objectFrom(json);
             if (backup.getConfig().isEmpty()) throw new IOException("备份缺少接口配置数据");
             String warning = validateManifest(manifestJson, shared, backup);
             StringBuilder restoreWarning = new StringBuilder(warning);
+            // 校验通过，暂存的 app-files 才落位
+            int appFiles = stagedFiles == 0 ? 0 : moveStaged(staging, Path.files());
             notifyProgress(progress, "恢复共享数据文件", 55, sourceSize, sourceSize);
             int sharedFiles = 0;
             try {
@@ -233,10 +237,58 @@ public final class AppBackup {
             notifyProgress(progress, warningText.isEmpty() ? "恢复完成" : "恢复完成，但部分数据缺失", 100, sourceSize, sourceSize);
             SpiderDebug.log("backup", "restore complete shared=%d login=%d app=%d warning=%s", sharedFiles, loginFiles, appFiles, warningText);
             return new RestoreResult(sharedFiles, loginFiles, appFiles, false, warningText);
+        } catch (Throwable e) {
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException(e);
         } finally {
             Path.clear(shared);
             Path.clear(login);
+            deleteTree(staging);
         }
+    }
+
+    private static int moveStaged(File staging, File root) throws IOException {
+        int[] count = {0};
+        moveStaged(staging, staging, root, count);
+        return count[0];
+    }
+
+    private static void moveStaged(File staging, File file, File root, int[] count) throws IOException {
+        File[] children = file.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                moveStaged(staging, child, root, count);
+                continue;
+            }
+            String relative = staging.toPath().relativize(child.toPath()).toString();
+            File target = new File(root, relative).getCanonicalFile();
+            if (!inside(root.getCanonicalFile(), target)) continue;
+            Path.create(target);
+            if (!child.renameTo(target)) {
+                try (FileInputStream input = new FileInputStream(child);
+                     BufferedOutputStream output = new BufferedOutputStream(new FileOutputStream(target), BUFFER_SIZE)) {
+                    byte[] buffer = new byte[BUFFER_SIZE];
+                    int read;
+                    while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+                }
+            }
+            count[0]++;
+        }
+    }
+
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteTree(child);
+        Path.clear(file);
+    }
+
+    private static void checkLimit(long chunk, long[] entryTotal, long[] total) throws IOException {
+        entryTotal[0] += chunk;
+        total[0] += chunk;
+        if (entryTotal[0] > MAX_ENTRY_BYTES) throw new IOException("备份条目过大，疑似损坏文件");
+        if (total[0] > MAX_TOTAL_BYTES) throw new IOException("备份解压总量过大，疑似损坏文件");
     }
 
     private static RestoreResult restoreLegacy(File source, Progress progress) throws IOException {
@@ -380,26 +432,44 @@ public final class AppBackup {
         output.closeEntry();
     }
 
-    private static byte[] readEntry(ZipInputStream input, byte[] buffer) throws IOException {
+    private static byte[] readEntry(ZipInputStream input, byte[] buffer, long[] total) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
+        long[] entryTotal = {0};
         int read;
-        while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+        while ((read = input.read(buffer)) != -1) {
+            checkLimit(read, entryTotal, total);
+            output.write(buffer, 0, read);
+        }
         return output.toByteArray();
     }
 
-    private static File extractTemp(ZipInputStream input, String prefix, byte[] buffer) throws IOException {
+    private static void drainEntry(ZipInputStream input, byte[] buffer, long[] total) throws IOException {
+        long[] entryTotal = {0};
+        int read;
+        while ((read = input.read(buffer)) != -1) checkLimit(read, entryTotal, total);
+    }
+
+    private static File extractTemp(ZipInputStream input, String prefix, byte[] buffer, long[] total) throws IOException {
         File file = File.createTempFile(prefix, ".zip", Path.cache());
+        long[] entryTotal = {0};
         try (FileOutputStream output = new FileOutputStream(file)) {
             int read;
-            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+            while ((read = input.read(buffer)) != -1) {
+                checkLimit(read, entryTotal, total);
+                output.write(buffer, 0, read);
+            }
         }
         return file;
     }
 
-    private static void copyEntry(ZipInputStream input, File target, byte[] buffer) throws IOException {
+    private static void copyEntry(ZipInputStream input, File target, byte[] buffer, long[] total) throws IOException {
+        long[] entryTotal = {0};
         try (BufferedOutputStream output = new BufferedOutputStream(new FileOutputStream(Path.create(target)), BUFFER_SIZE)) {
             int read;
-            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+            while ((read = input.read(buffer)) != -1) {
+                checkLimit(read, entryTotal, total);
+                output.write(buffer, 0, read);
+            }
         }
     }
 

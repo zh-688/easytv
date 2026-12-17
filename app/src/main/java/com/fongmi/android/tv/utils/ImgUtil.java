@@ -102,7 +102,10 @@ public class ImgUtil {
     public static void preload(Context context, String url) {
         if (TextUtils.isEmpty(url)) return;
         try {
-            Glide.with(context).load(getUrl(url)).override(ResUtil.getScreenWidth(), ResUtil.getScreenHeight()).preload();
+            // 壁纸背景有遮罩，全屏原图预载与起播抢带宽/CPU；边长封顶 1280 足够。
+            int width = Math.min(ResUtil.getScreenWidth(), 1280);
+            int height = Math.min(ResUtil.getScreenHeight(), 1280);
+            Glide.with(context).load(getUrl(url)).override(width, height).preload();
         } catch (Throwable e) {
             e.printStackTrace();
         }

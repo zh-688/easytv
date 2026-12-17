@@ -8,6 +8,7 @@
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/lock"
+        android:contentDescription="@string/control_lock"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -16,6 +17,7 @@
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/rotate"
+        android:contentDescription="@string/control_rotate"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"

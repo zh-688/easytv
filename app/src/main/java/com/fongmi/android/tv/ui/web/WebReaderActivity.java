@@ -15,7 +15,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -26,6 +25,7 @@ import com.fongmi.android.tv.service.ReaderTtsService;
 import com.fongmi.android.tv.ui.novel.NovelReaderHost;
 import com.fongmi.android.tv.ui.novel.NovelRouter;
 import com.fongmi.android.tv.ui.novel.ReaderHistory;
+import com.fongmi.android.tv.utils.Notify;
 import com.github.catvod.crawler.SpiderDebug;
 
 import org.json.JSONArray;
@@ -1115,7 +1115,7 @@ public class WebReaderActivity extends AppCompatActivity {
 
     @JavascriptInterface
     public void toast(String msg) {
-        runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show());
+        runOnUiThread(() -> Notify.showShort(msg));
     }
 
     /**
@@ -1250,7 +1250,7 @@ public class WebReaderActivity extends AppCompatActivity {
     }
 
     private void chapterFailedWithToast(boolean ownHostRequest) {
-        Toast.makeText(this, R.string.reader_chapter_failed, Toast.LENGTH_SHORT).show();
+        Notify.showShort(R.string.reader_chapter_failed);
         chapterFailed(ownHostRequest);
     }
 
