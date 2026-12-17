@@ -14,15 +14,28 @@ public final class VideoAspectModeDialog {
     private VideoAspectModeDialog() {
     }
 
+    /** 播放器内选缩放：固定深色小面板。设置页请用 {@link #showSetting}。 */
     public static void show(FragmentActivity activity, int currentMode, IntConsumer onSelect) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        ChoiceDialog.showSinglePlayer(activity, R.string.player_scale, labels(), VideoAspectMode.displayIndex(currentMode),
+                which -> select(activity, which, onSelect));
+    }
+
+    public static void showSetting(FragmentActivity activity, int currentMode, IntConsumer onSelect) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         ChoiceDialog.showSingle(activity, R.string.player_scale, labels(), VideoAspectMode.displayIndex(currentMode),
                 which -> select(activity, which, onSelect));
     }
 
-    public static void show(Fragment fragment, int currentMode, IntConsumer onSelect) {
+    public static void showSetting(Fragment fragment, int currentMode, IntConsumer onSelect) {
         if (fragment == null || !fragment.isAdded()) return;
         ChoiceDialog.showSingle(fragment, R.string.player_scale, labels(), VideoAspectMode.displayIndex(currentMode),
+                which -> select(fragment.requireActivity(), which, onSelect));
+    }
+
+    public static void show(Fragment fragment, int currentMode, IntConsumer onSelect) {
+        if (fragment == null || !fragment.isAdded()) return;
+        ChoiceDialog.showSinglePlayer(fragment, R.string.player_scale, labels(), VideoAspectMode.displayIndex(currentMode),
                 which -> select(fragment.requireActivity(), which, onSelect));
     }
 

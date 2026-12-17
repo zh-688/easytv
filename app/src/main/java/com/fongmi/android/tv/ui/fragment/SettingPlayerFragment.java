@@ -186,7 +186,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     }
 
     private void onKernel(View view) {
-        PlayerKernelDialog.show(this, PlayerSetting.getPlayer(), which -> {
+        PlayerKernelDialog.showSetting(this, PlayerSetting.getPlayer(), which -> {
             mBinding.kernelText.setText(kernel[which]);
             PlayerSetting.putPlayer(which);
             setMpvRows();
@@ -195,7 +195,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     }
 
     private void onScale(View view) {
-        VideoAspectModeDialog.show(this, PlayerSetting.getScale(), mode -> {
+        VideoAspectModeDialog.showSetting(this, PlayerSetting.getScale(), mode -> {
             mBinding.scaleText.setText(scale[mode]);
             PlayerSetting.putScale(mode);
         });

@@ -183,7 +183,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void setKernel(View view) {
-        PlayerKernelDialog.show(this, PlayerSetting.getPlayer(), index -> {
+        PlayerKernelDialog.showSetting(this, PlayerSetting.getPlayer(), index -> {
             mBinding.kernelText.setText(kernel[index]);
             PlayerSetting.putPlayer(index);
             setMpvRows();
@@ -192,7 +192,7 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void setScale(View view) {
-        VideoAspectModeDialog.show(this, PlayerSetting.getScale(), mode -> {
+        VideoAspectModeDialog.showSetting(this, PlayerSetting.getScale(), mode -> {
             mBinding.scaleText.setText(scale[mode]);
             PlayerSetting.putScale(mode);
         });

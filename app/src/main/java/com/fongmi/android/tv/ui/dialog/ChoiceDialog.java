@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -34,6 +35,7 @@ import com.fongmi.android.tv.theme.ThemeEditorUi;
 import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.ui.helper.TmdbSeasonResolver;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
@@ -56,6 +58,8 @@ public final class ChoiceDialog extends DialogFragment {
     private boolean multi;
     private boolean showCancel = true;
     private boolean dismissOnChoice = true;
+    // 播放器变体：压在视频上的选择弹窗固定深色小面板，不随浅色模式变浅。
+    private boolean playerStyle;
     private OnChoice choice;
     private OnApply apply;
     private OnItemEnabled itemEnabled;
@@ -147,16 +151,38 @@ public final class ChoiceDialog extends DialogFragment {
         showSingle(activity.getSupportFragmentManager(), activity.getString(titleRes), items, selected, false, choice);
     }
 
+    /** 播放器内选择（倍速/内核/缩放）：固定深色面板、尺寸收窄、全屏不顶状态栏。 */
+    public static void showSinglePlayer(Fragment fragment, int titleRes, CharSequence[] items, int selected, OnChoice choice) {
+        showSingle(fragment.getChildFragmentManager(), fragment.getString(titleRes), items, selected, true, true, choice);
+    }
+
+    public static void showSinglePlayer(FragmentActivity activity, int titleRes, CharSequence[] items, int selected, OnChoice choice) {
+        showSingle(activity.getSupportFragmentManager(), activity.getString(titleRes), items, selected, true, true, choice);
+    }
+
+    public static void showSinglePlayerNoCancel(Fragment fragment, int titleRes, CharSequence[] items, int selected, OnChoice choice) {
+        showSingle(fragment.getChildFragmentManager(), fragment.getString(titleRes), items, selected, false, true, choice);
+    }
+
+    public static void showSinglePlayerNoCancel(FragmentActivity activity, int titleRes, CharSequence[] items, int selected, OnChoice choice) {
+        showSingle(activity.getSupportFragmentManager(), activity.getString(titleRes), items, selected, false, true, choice);
+    }
+
     public static void showSingle(FragmentManager manager, CharSequence title, CharSequence[] items, int selected, OnChoice choice) {
         showSingle(manager, title, items, selected, true, choice);
     }
 
     private static void showSingle(FragmentManager manager, CharSequence title, CharSequence[] items, int selected, boolean showCancel, OnChoice choice) {
+        showSingle(manager, title, items, selected, showCancel, false, choice);
+    }
+
+    private static void showSingle(FragmentManager manager, CharSequence title, CharSequence[] items, int selected, boolean showCancel, boolean playerStyle, OnChoice choice) {
         ChoiceDialog dialog = new ChoiceDialog();
         dialog.title = title;
         dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
         dialog.selected = selected;
         dialog.showCancel = showCancel;
+        dialog.playerStyle = playerStyle;
         dialog.choice = choice;
         dialog.show(manager, ChoiceDialog.class.getSimpleName());
     }
@@ -246,7 +272,9 @@ public final class ChoiceDialog extends DialogFragment {
         if (window != null) {
             WindowManager.LayoutParams params = window.getAttributes();
             boolean land = ResUtil.isLand(requireContext());
-            params.width = Math.min(dp(380), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.82f)));
+            params.width = playerStyle
+                    ? Math.min(dp(300), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.42f : 0.78f)))
+                    : Math.min(dp(380), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.82f)));
             params.height = WindowManager.LayoutParams.WRAP_CONTENT;
             params.dimAmount = 0.58f;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -254,6 +282,7 @@ public final class ChoiceDialog extends DialogFragment {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setAttributes(params);
             window.setLayout(params.width, params.height);
+            if (playerStyle && isHostFullscreen()) Util.hideSystemUI(window);
         }
         return dialog;
     }
@@ -264,10 +293,33 @@ public final class ChoiceDialog extends DialogFragment {
         Dialog dialog = getDialog();
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
+        if (playerStyle && isHostFullscreen()) {
+            Util.hideSystemUI(window);
+            window.getDecorView().post(() -> Util.hideSystemUI(window));
+        }
         window.getDecorView().post(() -> {
             adaptListHeight(window);
+            if (playerStyle) scrollSelectedIntoView();
             if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusSelectedItem);
         });
+    }
+
+    private boolean isHostFullscreen() {
+        return getActivity() != null && Util.isFullscreen(getActivity());
+    }
+
+    @Override
+    public void onDismiss(@NonNull DialogInterface dialog) {
+        super.onDismiss(dialog);
+        if (playerStyle && isHostFullscreen()) Util.hideSystemUI(getActivity());
+    }
+
+    private void scrollSelectedIntoView() {
+        View root = viewRoot();
+        View listView = root == null ? null : root.findViewWithTag("choice_list");
+        if (!(listView instanceof ViewGroup list) || selected < 0 || selected >= list.getChildCount()) return;
+        View child = list.getChildAt(selected);
+        child.post(() -> ensureItemVisible(list, child));
     }
 
     private void focusSelectedItem() {
@@ -315,7 +367,9 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     private int adaptiveListHeight(int screenHeight, int chromeHeight) {
-        int desired = Math.min(dp(360), Math.max(dp(56), items.length * dp(54)));
+        int desired = playerStyle
+                ? Math.min(dp(252), Math.max(dp(42), items.length * dp(42)))
+                : Math.min(dp(360), Math.max(dp(56), items.length * dp(54)));
         return calculateAdaptiveListHeight(desired, dp(56), screenHeight, chromeHeight, dp(32));
     }
 
@@ -390,9 +444,14 @@ public final class ChoiceDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         ThemeTokens tokens = ThemeController.current();
-        root.setBackground(ThemeEditorUi.shape(requireContext(), LightDialog.dialogSurfaceColor(requireContext()), 0, 0, 22));
-        int vertical = dp(24);
-        int horizontal = dp(actionCount() >= 3 ? 18 : 24);
+        if (playerStyle) {
+            // 与视轨面板同款：#E62B2B30 深色玻璃 + 28dp 圆角 + 细亮描边，固定深色。
+            root.setBackground(ThemeEditorUi.shape(requireContext(), 0xE62B2B30, 0x33FFFFFF, 1, 28));
+        } else {
+            root.setBackground(ThemeEditorUi.shape(requireContext(), LightDialog.dialogSurfaceColor(requireContext()), 0, 0, 22));
+        }
+        int vertical = dp(playerStyle ? 16 : 24);
+        int horizontal = dp(playerStyle ? 16 : actionCount() >= 3 ? 18 : 24);
         root.setPadding(horizontal, vertical, horizontal, vertical);
 
         MaterialTextView titleView = new MaterialTextView(requireContext());
@@ -401,8 +460,8 @@ public final class ChoiceDialog extends DialogFragment {
         // the TV flavour compiles to the dark table (#2A2F34). A fixed #202124 title was
         // therefore invisible there - measured 1.00:1 on device - while the very same
         // AppearanceDialog rows were being opened from this dialog. Use the active palette.
-        titleView.setTextColor(LightDialog.text(requireContext()));
-        titleView.setTextSize(18);
+        titleView.setTextColor(playerStyle ? Color.WHITE : LightDialog.text(requireContext()));
+        titleView.setTextSize(playerStyle ? 15 : 18);
         titleView.setGravity(Gravity.CENTER_VERTICAL);
         titleView.setSingleLine(false);
         root.addView(titleView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -435,9 +494,11 @@ public final class ChoiceDialog extends DialogFragment {
         scroll.addView(list, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         for (int i = 0; i < items.length; i++) list.addView(createItem(i));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(16);
-        int initialMaxHeight = dp(actionCount() > 0 ? 300 : 360);
-        params.height = Math.min(initialMaxHeight, Math.max(dp(56), items.length * dp(54)));
+        params.topMargin = dp(playerStyle ? 12 : 16);
+        int initialMaxHeight = dp(playerStyle ? 252 : actionCount() > 0 ? 300 : 360);
+        params.height = playerStyle
+                ? Math.min(initialMaxHeight, Math.max(dp(42), items.length * dp(42)))
+                : Math.min(initialMaxHeight, Math.max(dp(56), items.length * dp(54)));
         root.addView(scroll, params);
     }
 
@@ -446,11 +507,15 @@ public final class ChoiceDialog extends DialogFragment {
         button.setAllCaps(false);
         button.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         button.setSingleLine(false);
-        button.setMinHeight(dp(44));
+        button.setMinHeight(dp(playerStyle ? 36 : 44));
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setStrokeWidth(dp(1));
-        button.setCornerRadius(dp(6));
+        button.setCornerRadius(dp(playerStyle ? 12 : 6));
+        if (playerStyle) {
+            button.setTextSize(14);
+            button.setPadding(dp(14), 0, dp(14), 0);
+        }
         setItemEnabled(button, position);
         button.setText(itemText(position));
         styleItem(button, position);
@@ -465,8 +530,8 @@ public final class ChoiceDialog extends DialogFragment {
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return focusAdjacentItem(position, -1);
             return false;
         });
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-        params.bottomMargin = dp(8);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(playerStyle ? 36 : 46));
+        params.bottomMargin = dp(playerStyle ? 6 : 8);
         button.setLayoutParams(params);
         return button;
     }
@@ -491,6 +556,20 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     private void styleItem(MaterialButton button, int position) {
+        if (playerStyle) {
+            boolean on = itemSelected(position);
+            boolean focused = button.isFocused();
+            if (!itemEnabled(position)) {
+                button.setTextColor(ColorStateList.valueOf(0x73B8B8C0));
+                button.setBackgroundTintList(ColorStateList.valueOf(0xFF3A3A40));
+                button.setStrokeColor(ColorStateList.valueOf(0xFF55555E));
+                return;
+            }
+            button.setTextColor(ColorStateList.valueOf(Color.WHITE));
+            button.setBackgroundTintList(ColorStateList.valueOf(focused || on ? 0xFF4E4E57 : 0xFF3A3A40));
+            button.setStrokeColor(ColorStateList.valueOf(focused || on ? 0xFFC9B4FF : 0xFF55555E));
+            return;
+        }
         ThemeTokens tokens = ThemeController.current();
         if (!itemEnabled(position)) {
             button.setTextColor(ColorStateList.valueOf(ThemeEditorUi.withAlpha(LightDialog.textSecondary(requireContext()), 0.45f)));
@@ -562,7 +641,7 @@ public final class ChoiceDialog extends DialogFragment {
             dismiss();
         }, compact, index == 0));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(18);
+        params.topMargin = dp(playerStyle ? 12 : 18);
         root.addView(actions, params);
     }
 
@@ -590,10 +669,19 @@ public final class ChoiceDialog extends DialogFragment {
         button.setCornerRadius(dp(6));
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
-        LightDialog.applyButtonColors(button, primary);
-        if (!primary) button.setStrokeWidth(dp(1));
+        if (playerStyle) {
+            button.setTextSize(14);
+            button.setBackgroundTintList(ColorStateList.valueOf(primary ? 0xFF4E4E57 : 0xFF3A3A40));
+            button.setTextColor(ColorStateList.valueOf(Color.WHITE));
+            button.setStrokeColor(ColorStateList.valueOf(0xFF55555E));
+            button.setStrokeWidth(dp(1));
+            button.setCornerRadius(dp(12));
+        } else {
+            LightDialog.applyButtonColors(button, primary);
+            if (!primary) button.setStrokeWidth(dp(1));
+        }
         button.setOnClickListener(listener);
-        LinearLayout.LayoutParams params = compact ? new LinearLayout.LayoutParams(0, dp(40), 1) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        LinearLayout.LayoutParams params = compact ? new LinearLayout.LayoutParams(0, dp(playerStyle ? 36 : 40), 1) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(playerStyle ? 36 : 40));
         params.leftMargin = first ? 0 : dp(compact ? 6 : 12);
         button.setLayoutParams(params);
         return button;
