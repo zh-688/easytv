@@ -90,7 +90,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     @Override
     public void setSupportActionBar(@Nullable Toolbar bar) {
         super.setSupportActionBar(bar);
-        if (getSupportActionBar() != null) getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (getSupportActionBar() != null) getSupportActionBar().setDisplayHomeAsUpEnabled(false);
     }
 
     @Override

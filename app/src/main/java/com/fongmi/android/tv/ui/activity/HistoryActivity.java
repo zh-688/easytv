@@ -96,7 +96,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     @Override
     public void setSupportActionBar(@Nullable Toolbar bar) {
         super.setSupportActionBar(bar);
-        if (getSupportActionBar() != null) getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (getSupportActionBar() != null) getSupportActionBar().setDisplayHomeAsUpEnabled(false);
     }
 
     @Override

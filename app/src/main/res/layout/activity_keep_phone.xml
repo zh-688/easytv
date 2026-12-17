@@ -16,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:menu="@menu/menu_keep"
-            app:navigationIconTint="@android:color/white"
+            app:contentInsetStart="16dp"
             app:title="@string/app_keep"
             app:titleTextAppearance="@style/ToolbarTextAppearance" />
 
