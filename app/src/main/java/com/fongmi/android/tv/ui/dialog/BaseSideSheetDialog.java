@@ -15,12 +15,12 @@ import androidx.appcompat.app.AppCompatDialogFragment;
 import androidx.core.view.WindowCompat;
 import androidx.viewbinding.ViewBinding;
 
-import com.fongmi.android.tv.utils.Util;
 import com.google.android.material.sidesheet.SideSheetDialog;
 
 public abstract class BaseSideSheetDialog extends AppCompatDialogFragment {
 
     private boolean fullscreen;
+    private final DialogSystemBars systemBars = new DialogSystemBars();
 
     protected abstract ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container);
 
@@ -33,16 +33,14 @@ public abstract class BaseSideSheetDialog extends AppCompatDialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
+        systemBars.capture(getActivity());
         SideSheetDialog dialog = new SideSheetDialog(requireContext());
         dialog.getBehavior().setDraggable(false);
         Window window = dialog.getWindow();
         if (window == null) return dialog;
-        fullscreen = Util.isFullscreen(getActivity());
-        if (fullscreen) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-            Util.hideSystemUI(window);
-            if (edgeToEdgeOnFullscreen()) WindowCompat.setDecorFitsSystemWindows(window, false);
-        }
+        fullscreen = systemBars.hostFullscreen(getActivity());
+        systemBars.apply(window);
+        if (fullscreen && edgeToEdgeOnFullscreen()) WindowCompat.setDecorFitsSystemWindows(window, false);
         return dialog;
     }
 
@@ -83,11 +81,17 @@ public abstract class BaseSideSheetDialog extends AppCompatDialogFragment {
         sheet.setLayoutParams(params);
     }
 
+    @Override
+    public void onDismiss(@NonNull android.content.DialogInterface dialog) {
+        super.onDismiss(dialog);
+        systemBars.restore(getActivity());
+    }
+
     private void applyWindow() {
-        if (!fullscreen || getDialog() == null || getDialog().getWindow() == null) return;
+        if (getDialog() == null || getDialog().getWindow() == null) return;
         Window window = getDialog().getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        Util.hideSystemUI(window);
+        systemBars.applyPosted(window);
+        if (!fullscreen) return;
         if (!edgeToEdgeOnFullscreen()) return;
         WindowCompat.setDecorFitsSystemWindows(window, false);
         window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);

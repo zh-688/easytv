@@ -18,23 +18,26 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.utils.Util;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
 
+    private final DialogSystemBars systemBars = new DialogSystemBars();
+
     protected abstract ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container);
 
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
+        // 打开前先记录宿主系统栏状态；弹窗上屏后宿主 insets 会误报不可见。
+        systemBars.capture(getActivity());
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
         dialog.setOnShowListener(d -> {
             if (!isAdded() || getContext() == null) return;
             setBehavior(dialog);
-            hideSystemBarsIfFullscreen(dialog);
+            systemBars.applyPosted(dialog.getWindow());
         });
         Window window = dialog.getWindow();
         if (window == null) return dialog;
@@ -45,15 +48,11 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
             // 窗口布局形态保持已知可用的样子（decor 接管系统栏），全屏时
             // 只额外隐藏系统栏，不改 decorFits，避免面板布局被带偏。
             WindowCompat.setDecorFitsSystemWindows(window, true);
-            if (isHostFullscreen()) {
-                // 全屏播放时状态栏/导航栏保持隐藏，不能因为弹窗出现就顶出来。
-                Util.hideSystemUI(window);
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-            }
+            // 全屏播放时保持隐藏不顶出来；竖屏详情保持显示，不误伤。
+            systemBars.apply(window);
         } else {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            if (isHostFullscreen()) Util.hideSystemUI(window);
+            systemBars.apply(window);
         }
         return dialog;
     }
@@ -80,24 +79,11 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
         ThemeController.bindDialog(dialog);
     }
 
-    /** 宿主是否全屏（手机全屏播放/直播；TV 恒全屏）。竖屏详情态为 false，保持原样。 */
-    private boolean isHostFullscreen() {
-        return getActivity() != null && Util.isFullscreen(getActivity());
-    }
-
-    private void hideSystemBarsIfFullscreen(Dialog dialog) {
-        if (!isHostFullscreen() || dialog.getWindow() == null) return;
-        Window window = dialog.getWindow();
-        Util.hideSystemUI(window);
-        // 窗口刚 attach 时 insets 请求可能被系统吞掉，下一帧再补一次。
-        window.getDecorView().post(() -> Util.hideSystemUI(window));
-    }
-
     @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
         super.onDismiss(dialog);
-        // 弹窗关闭后宿主仍是全屏播放，系统栏继续保持隐藏。
-        if (isHostFullscreen()) Util.hideSystemUI(getActivity());
+        // 精确恢复到打开前：竖屏详情恢复显示，真全屏保持隐藏。
+        systemBars.restore(getActivity());
     }
 
     protected void initView() {
@@ -130,6 +116,8 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
         window.setDimAmount(0f);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         WindowCompat.setDecorFitsSystemWindows(window, true);
+        // 上面清掉 FLAG_FULLSCREEN 后按打开前记录重设系统栏，子类 onStart 调用不带偏。
+        systemBars.apply(window);
     }
 
     protected void setBehavior(BottomSheetDialog dialog) {

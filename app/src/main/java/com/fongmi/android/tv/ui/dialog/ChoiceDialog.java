@@ -35,7 +35,6 @@ import com.fongmi.android.tv.theme.ThemeEditorUi;
 import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.ui.helper.TmdbSeasonResolver;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
@@ -60,6 +59,7 @@ public final class ChoiceDialog extends DialogFragment {
     private boolean dismissOnChoice = true;
     // 播放器变体：压在视频上的选择弹窗固定深色小面板，不随浅色模式变浅。
     private boolean playerStyle;
+    private final DialogSystemBars systemBars = new DialogSystemBars();
     private OnChoice choice;
     private OnApply apply;
     private OnItemEnabled itemEnabled;
@@ -260,6 +260,7 @@ public final class ChoiceDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        if (playerStyle) systemBars.capture(getActivity());
         Dialog dialog = new Dialog(requireContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(createView(LayoutInflater.from(requireContext())));
@@ -282,7 +283,7 @@ public final class ChoiceDialog extends DialogFragment {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setAttributes(params);
             window.setLayout(params.width, params.height);
-            if (playerStyle && isHostFullscreen()) Util.hideSystemUI(window);
+            if (playerStyle) systemBars.apply(window);
         }
         return dialog;
     }
@@ -293,10 +294,7 @@ public final class ChoiceDialog extends DialogFragment {
         Dialog dialog = getDialog();
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
-        if (playerStyle && isHostFullscreen()) {
-            Util.hideSystemUI(window);
-            window.getDecorView().post(() -> Util.hideSystemUI(window));
-        }
+        if (playerStyle) systemBars.applyPosted(window);
         window.getDecorView().post(() -> {
             adaptListHeight(window);
             if (playerStyle) scrollSelectedIntoView();
@@ -304,14 +302,10 @@ public final class ChoiceDialog extends DialogFragment {
         });
     }
 
-    private boolean isHostFullscreen() {
-        return getActivity() != null && Util.isFullscreen(getActivity());
-    }
-
     @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
         super.onDismiss(dialog);
-        if (playerStyle && isHostFullscreen()) Util.hideSystemUI(getActivity());
+        if (playerStyle) systemBars.restore(getActivity());
     }
 
     private void scrollSelectedIntoView() {

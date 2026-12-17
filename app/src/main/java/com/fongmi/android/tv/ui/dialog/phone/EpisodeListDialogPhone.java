@@ -33,11 +33,11 @@ import com.fongmi.android.tv.ui.adapter.EpisodeGroupAdapter;
 import com.fongmi.android.tv.ui.adapter.phone.FlagAdapterPhone;
 import com.fongmi.android.tv.bean.ViewType;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
+import com.fongmi.android.tv.ui.dialog.DialogSystemBars;
 import com.fongmi.android.tv.ui.helper.EpisodeRangePolicy;
 import com.fongmi.android.tv.ui.helper.EpisodeSeasonSegments;
 import com.fongmi.android.tv.utils.EpisodeTitleCompact;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.utils.Util;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,6 +60,7 @@ public class EpisodeListDialogPhone extends AppCompatDialogFragment implements F
     private Map<Integer, Integer> tmdbSeasonCounts = Map.of();
     private List<EpisodeSeasonSegments.Segment> seasonSegments = List.of();
     private int selectedSeason = Integer.MIN_VALUE;
+    private final DialogSystemBars systemBars = new DialogSystemBars();
 
     public static EpisodeListDialogPhone create() {
         return new EpisodeListDialogPhone();
@@ -99,6 +100,7 @@ public class EpisodeListDialogPhone extends AppCompatDialogFragment implements F
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
+        systemBars.capture(getActivity());
         Dialog dialog = super.onCreateDialog(savedInstanceState);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         configureWindow(dialog);
@@ -109,6 +111,12 @@ public class EpisodeListDialogPhone extends AppCompatDialogFragment implements F
     public void onStart() {
         super.onStart();
         configureWindow(getDialog());
+    }
+
+    @Override
+    public void onDismiss(@NonNull android.content.DialogInterface dialog) {
+        super.onDismiss(dialog);
+        systemBars.restore(getActivity());
     }
 
     @Nullable
@@ -140,12 +148,11 @@ public class EpisodeListDialogPhone extends AppCompatDialogFragment implements F
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         window.setDimAmount(0f);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         WindowCompat.setDecorFitsSystemWindows(window, false);
         window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-        Util.hideSystemUI(window);
+        systemBars.apply(window);
     }
 
     private void initView() {

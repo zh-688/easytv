@@ -161,6 +161,7 @@ public final class DanmakuSettingDialog {
 
     public static final class SideSheet extends AppCompatDialogFragment {
 
+        private final DialogSystemBars systemBars = new DialogSystemBars();
         private ViewBinding binding;
         private final DanmakuPlayer player;
         private final boolean restoreParent;
@@ -173,6 +174,7 @@ public final class DanmakuSettingDialog {
         @NonNull
         @Override
         public Dialog onCreateDialog(Bundle savedInstanceState) {
+            systemBars.capture(getActivity());
             Dialog dialog = super.onCreateDialog(savedInstanceState);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             configureWindow(dialog);
@@ -208,6 +210,7 @@ public final class DanmakuSettingDialog {
         @Override
         public void onDismiss(@NonNull DialogInterface dialog) {
             super.onDismiss(dialog);
+            systemBars.restore(getActivity());
             DanmakuSettingDialog.restoreParent(this, player, restoreParent);
         }
 
@@ -220,12 +223,11 @@ public final class DanmakuSettingDialog {
             Window window = dialog.getWindow();
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             window.setDimAmount(0f);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
             WindowCompat.setDecorFitsSystemWindows(window, false);
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-            Util.hideSystemUI(window);
+            systemBars.apply(window);
         }
     }
 
