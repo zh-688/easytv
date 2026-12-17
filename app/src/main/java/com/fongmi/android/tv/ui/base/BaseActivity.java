@@ -329,7 +329,19 @@ public abstract class BaseActivity extends AppCompatActivity {
     }
 
     private void enableEdgeToEdge() {
-        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
+        // 状态栏/导航栏图标随深浅模式：浅色黑图标、深色白图标，与首页
+        // WebHomeChromeController 的 auto 逻辑一致。此前恒为白图标，浅色模式下
+        // 独立页面（最近观看/收藏等）与首页颜色相反。有自己系统栏覆盖的页面
+        // （首页 WebHome、直播、TMDB 详情）都在此之后覆盖，不受影响。
+        // 本方法在 super.onCreate 之前调用，Activity 的 configuration 未必已反映
+        // 强制的 theme_mode，故按设置值判：0 浅色 / 1 深色 / 其余跟随系统。
+        int themeMode = Setting.getThemeMode();
+        boolean night = themeMode == 1 || (themeMode != 0
+                && (Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+        SystemBarStyle style = night
+                ? SystemBarStyle.dark(Color.TRANSPARENT)
+                : SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT);
+        EdgeToEdge.enable(this, style, style);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             getWindow().setStatusBarContrastEnforced(false);
             getWindow().setNavigationBarContrastEnforced(false);
