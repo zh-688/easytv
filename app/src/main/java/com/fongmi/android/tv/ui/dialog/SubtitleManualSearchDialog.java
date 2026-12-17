@@ -82,6 +82,7 @@ public final class SubtitleManualSearchDialog {
         LinearLayout panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.HORIZONTAL);
         panel.setGravity(Gravity.CENTER_VERTICAL);
+        panel.setTag("webhtv:ignore");
         panel.setBackgroundResource(R.drawable.bg_subtitle_search_panel);
         panel.setPadding(14 * dp, 10 * dp, 10 * dp, 10 * dp);
 
@@ -188,6 +189,7 @@ public final class SubtitleManualSearchDialog {
                 });
         wrapper.setOnClickListener(view -> dialog.dismiss());
         dialog.show();
+        panel.post(() -> forceWhiteText(panel));
         // Focus + raise the keyboard once, after the window is laid out.
         // requestFocus() before show() is dropped (view unattached), so the
         // dialog auto-focused after show and the IME restarted — another
@@ -249,7 +251,15 @@ public final class SubtitleManualSearchDialog {
             lp.windowAnimations = 0;
             window.setAttributes(lp);
         }
+        dialog.setOnShowListener(d -> content.post(() -> forceWhiteText(content)));
         return dialog;
+    }
+
+    private static void forceWhiteText(android.view.View view) {
+        if (view instanceof android.widget.TextView text) text.setTextColor(Color.WHITE);
+        if (view instanceof android.view.ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) forceWhiteText(group.getChildAt(i));
+        }
     }
 
     private static LinearLayout panelLayout(FragmentActivity activity) {
@@ -257,6 +267,7 @@ public final class SubtitleManualSearchDialog {
         int dp = (int) density;
         LinearLayout panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setTag("webhtv:ignore");
         panel.setBackgroundResource(R.drawable.bg_subtitle_search_panel);
         panel.setPadding(20 * dp, 14 * dp, 20 * dp, 14 * dp);
         return panel;
