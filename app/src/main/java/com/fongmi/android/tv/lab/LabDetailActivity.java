@@ -10,7 +10,6 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -21,6 +20,7 @@ import com.fongmi.android.tv.databinding.ActivityLabDetailBinding;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -90,7 +90,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
             public void onLoaded(LabModels.LabRoot root) {
                 item = findItem(root);
                 if (item == null) {
-                    Toast.makeText(LabDetailActivity.this, "找不到模块: " + itemName, Toast.LENGTH_SHORT).show();
+                    Notify.showShort(ResUtil.getString(R.string.lab_module_missing, itemName));
                     finish();
                     return;
                 }
@@ -100,7 +100,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
 
             @Override
             public void onError(String message) {
-                Toast.makeText(LabDetailActivity.this, "配置加载失败: " + message, Toast.LENGTH_SHORT).show();
+                Notify.showShort(ResUtil.getString(R.string.lab_config_load_failed, message));
                 finish();
             }
         });
@@ -176,7 +176,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
 
     private void onDownload() {
         if (!item.available) {
-            Toast.makeText(this, "该包暂未上线", Toast.LENGTH_SHORT).show();
+            Notify.showShort(R.string.lab_package_not_online);
             return;
         }
         if (LabEnv.installed(this, item) && hasNewVersion()) {
@@ -225,7 +225,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
             return;
         }
         if (!command.isSupported(LabEnv.appVersionCode(this))) {
-            Toast.makeText(this, "需要更新影视+至 v" + command.min_version + " 以上", Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_update_required, command.min_version));
             return;
         }
         new LabCommandSheet(this, item, command, this::updateButtons).show();
@@ -285,7 +285,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
 
     private void exportPackage() {
         if (!LabEnv.installed(this, item)) {
-            Toast.makeText(this, "该包尚未安装", Toast.LENGTH_SHORT).show();
+            Notify.showShort(R.string.lab_package_not_installed);
             return;
         }
         TextView progress = new TextView(this);

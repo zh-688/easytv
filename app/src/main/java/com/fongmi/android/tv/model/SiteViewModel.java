@@ -152,7 +152,9 @@ public class SiteViewModel extends ViewModel {
     }
 
     public void detailContent(String key, String id, boolean refresh) {
-        execute(TaskType.RESULT, result, () -> SiteApi.detailContent(key, id, refresh));
+        // 仍走 RESULT 槽位保持取消语义（新请求取消旧的），但执行走详情专用池，
+        // 不被首页/分类慢请求在通用池里排队堵住。
+        execute(TaskType.RESULT, result, () -> SiteApi.detailContent(key, id, refresh), null, null, Task.detailExecutor());
     }
 
     public void playerContent(String key, String flag, String id) {
@@ -318,12 +320,17 @@ public class SiteViewModel extends ViewModel {
     }
 
     private void execute(TaskType type, MutableLiveData<Result> liveData, Callable<Result> callable, Consumer<Result> onSuccess, Consumer<Throwable> onError) {
+        execute(type, liveData, callable, onSuccess, onError, null);
+    }
+
+    private void execute(TaskType type, MutableLiveData<Result> liveData, Callable<Result> callable, Consumer<Result> onSuccess, Consumer<Throwable> onError, ListeningExecutorService executorOverride) {
         if (cleared) return;
         AtomicInteger taskId = Objects.requireNonNull(taskIds.get(type));
         int currentId = taskId.incrementAndGet();
         ListenableFuture<?> old = futures.get(type);
         if (old != null) old.cancel(true);
-        ListeningExecutorService executor = type == TaskType.PLAYER ? playerExecutor : Task.executor();
+        ListeningExecutorService executor = executorOverride != null ? executorOverride
+                : type == TaskType.PLAYER ? playerExecutor : Task.executor();
         FluentFuture<Result> future;
         try {
             future = FluentFuture.from(executor.submit(callable)).withTimeout(Constant.TIMEOUT_VOD, TimeUnit.MILLISECONDS, Task.scheduler());

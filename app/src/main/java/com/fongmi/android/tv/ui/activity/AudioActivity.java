@@ -42,7 +42,6 @@ import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
-import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.service.AudioHistory;
 import com.fongmi.android.tv.ui.audio.AudioMiniPlayer;
 import com.fongmi.android.tv.ui.audio.AudioPlaybackReconciliation;
@@ -50,6 +49,7 @@ import com.fongmi.android.tv.ui.audio.AudioPlaybackResolver;
 import com.fongmi.android.tv.ui.custom.CustomSeekView;
 import com.fongmi.android.tv.ui.custom.CustomWallView;
 import com.fongmi.android.tv.ui.dialog.AudioCommentDialog;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.utils.ActivityLaunch;
 import com.fongmi.android.tv.utils.AudioUtil;
 import com.fongmi.android.tv.utils.FileUtil;
@@ -723,7 +723,7 @@ public class AudioActivity extends PlaybackActivity {
     private void browseLyricLine(int targetIndex) {
         if (lyrics == null || lyrics.isEmpty()) return;
         if (targetIndex < 0 || targetIndex >= lyrics.size()) {
-            Notify.show(targetIndex < 0 ? "已经是第一句" : "已经是最后一句");
+            Notify.show(targetIndex < 0 ? R.string.audio_lyric_first_line : R.string.audio_lyric_last_line);
             return;
         }
         lyricBrowseIndex = targetIndex;
@@ -741,21 +741,19 @@ public class AudioActivity extends PlaybackActivity {
         String title = getTitleText();
         String subtitle = getSubtitleText();
         long duration = getPlayerDuration();
-        Notify.show("正在搜索歌词");
+        Notify.show(R.string.audio_lyric_searching);
         Task.execute(() -> {
             List<LyricUtil.Option> options = LyricUtil.findOptions(title, subtitle, duration);
             App.post(() -> {
                 if (!isCurrentLyricSearch(request, title, subtitle)) return;
                 if (options.isEmpty()) {
-                    Notify.show("没有找到可选歌词");
+                    Notify.show(R.string.audio_lyric_none);
                     return;
                 }
-                String[] labels = new String[options.size()];
+                CharSequence[] labels = new CharSequence[options.size()];
                 for (int i = 0; i < options.size(); i++) labels[i] = options.get(i).getLabel();
-                new WebHtvAlertDialogBuilder(this)
-                        .setTitle("选择歌词")
-                        .setItems(labels, (dialog, which) -> applyManualLyric(request, options.get(which), title, subtitle, duration))
-                        .show();
+                ChoiceDialog.showSingle(this, R.string.audio_lyric_choose, labels, -1,
+                        which -> applyManualLyric(request, options.get(which), title, subtitle, duration));
             });
         });
     }

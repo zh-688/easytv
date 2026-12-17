@@ -9,11 +9,13 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
+import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -116,7 +118,7 @@ public final class LabVariableDialog {
                 } else if (edit != null) {
                     String text = edit.getText() == null ? "" : edit.getText().toString().trim();
                     if (variable.required && text.isEmpty()) {
-                        Toast.makeText(context, "请填写必填项: " + variable.name, Toast.LENGTH_SHORT).show();
+                        Notify.showShort(ResUtil.getString(R.string.lab_fill_required, variable.name));
                         return;
                     }
                     if ("select".equals(variable.type) && variable.options != null) {

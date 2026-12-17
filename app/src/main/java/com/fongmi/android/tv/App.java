@@ -215,6 +215,26 @@ public class App extends Application implements Application.ActivityLifecycleCal
             @Override public void applyDialogShell(androidx.appcompat.app.AlertDialog dialog) {
                 com.fongmi.android.tv.ui.dialog.LightDialog.apply(dialog);
             }
+            @Override public Object showSingleConfirmChoice(Activity activity, CharSequence title, CharSequence message,
+                    CharSequence[] items, int selected, String positive, String negative,
+                    com.fongmi.android.tv.core.UiNavigationHooks.ChoiceCallback callback) {
+                if (!(activity instanceof androidx.fragment.app.FragmentActivity fragmentActivity)) return null;
+                return com.fongmi.android.tv.ui.dialog.ChoiceDialog.showSingleConfirm(
+                        fragmentActivity.getSupportFragmentManager(), title, message, items, selected, positive, negative,
+                        which -> { if (callback != null) callback.onPositive(which); },
+                        () -> { if (callback != null) callback.onNegative(); },
+                        () -> { if (callback != null) callback.onDismiss(); });
+            }
+            @Override public Object showMultiChoice(Activity activity, CharSequence title, CharSequence[] items,
+                    boolean[] checked, com.fongmi.android.tv.core.UiNavigationHooks.ChoiceCallback callback) {
+                if (!(activity instanceof androidx.fragment.app.FragmentActivity fragmentActivity)) return null;
+                return com.fongmi.android.tv.ui.dialog.ChoiceDialog.showMulti(
+                        fragmentActivity.getSupportFragmentManager(), title, items, checked,
+                        result -> { if (callback != null) callback.onApply(result); });
+            }
+            @Override public void dismissChoice(Object handle) {
+                if (handle instanceof androidx.fragment.app.DialogFragment fragment) fragment.dismissAllowingStateLoss();
+            }
             @Override public void openRecovery(Context context, String token) {
                 context.startActivity(new Intent(context, com.fongmi.android.tv.ui.activity.PlaybackRecoveryActivity.class)
                         .putExtra(PlaybackRecoveryMonitor.EXTRA_TOKEN, token)

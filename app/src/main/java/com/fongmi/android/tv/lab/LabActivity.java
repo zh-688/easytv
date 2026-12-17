@@ -15,7 +15,6 @@ import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.view.ContextThemeWrapper;
@@ -288,7 +287,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
                 String text = edit.getText() == null ? "" : edit.getText().toString().trim();
                 String json = decodeImport(text);
                 if (json == null || json.isEmpty()) {
-                    Toast.makeText(this, "无效的导入数据", Toast.LENGTH_SHORT).show();
+                    Notify.showShort(R.string.lab_import_invalid);
                     return;
                 }
                 LabConfig.get().saveImported(json);
@@ -344,7 +343,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
     }
 
     private void importArchive(Uri uri) {
-        Toast.makeText(this, "导入中…", Toast.LENGTH_SHORT).show();
+        Notify.showShort(R.string.lab_importing);
         new Thread(() -> {
             try {
                 File cache = new File(getCacheDir(), "import_" + System.currentTimeMillis() + ".lab.7z");
@@ -427,7 +426,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
                     int selected = dropdown.getText() == null ? LabConfig.SOURCE_LOCAL : SOURCE_MODES[Math.max(0, indexOf(items, dropdown.getText().toString()))];
                     LabConfig.get().setSource(selected);
                     if (selected == LabConfig.SOURCE_LOCAL && TextUtils.isEmpty(LabConfig.get().getLocalPath())) {
-                        Toast.makeText(this, "未选择文件，将自动搜索手机常见目录", Toast.LENGTH_SHORT).show();
+                        Notify.showShort(R.string.lab_import_auto_search);
                     }
                     if (selected == LabConfig.SOURCE_URL) {
                         String url = input.getText() == null ? "" : input.getText().toString().trim();

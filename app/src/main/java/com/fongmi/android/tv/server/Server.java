@@ -4,6 +4,10 @@ import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.player.PlaybackRouteRegistry;
 import com.fongmi.android.tv.utils.Task;
+import android.os.Handler;
+import android.os.Looper;
+
+import com.fongmi.android.tv.utils.Notify;
 import com.github.catvod.Proxy;
 import com.github.catvod.utils.Util;
 
@@ -18,6 +22,10 @@ public class Server {
     /** 与 setting.Setting.isServerLan() 同一个键；这里经 core 的 SettingSource 读，避免 server 反向依赖 setting 门面。 */
     private static final String LAN_KEY = "server_lan";
     private static final String LOOPBACK = "127.0.0.1";
+    /** 局域网管理开启后自动关闭时长：端点无鉴权，防开一次忘关长期暴露。 */
+    private static final long LAN_AUTO_OFF_MS = 30L * 60 * 1000;
+    private final Handler lanHandler = new Handler(Looper.getMainLooper());
+    private final Runnable lanAutoOff = this::expireLan;
 
     private volatile Nano nano;
     private volatile boolean manage;
@@ -111,6 +119,25 @@ public class Server {
      */
     public synchronized void applyBindSetting() {
         if (nano != null && lan != isLanEnabled()) restartLocked();
+        scheduleLanAutoOff();
+    }
+
+    /** 局域网绑定生效时排 30 分钟自动关；已关/未绑则取消计时。重复调用重置计时。 */
+    private void scheduleLanAutoOff() {
+        lanHandler.removeCallbacks(lanAutoOff);
+        if (isLanBound()) lanHandler.postDelayed(lanAutoOff, LAN_AUTO_OFF_MS);
+    }
+
+    private void expireLan() {
+        synchronized (this) {
+            if (!isLanEnabled()) return;
+            try {
+                SettingSource.current().put(LAN_KEY, false);
+            } catch (Throwable ignored) {
+            }
+            if (nano != null && lan) restartLocked();
+        }
+        Notify.show("局域网管理已自动关闭（开启满 30 分钟）");
     }
 
     public synchronized void start() {
@@ -150,6 +177,7 @@ public class Server {
                 Proxy.set(port);
                 if (routeRegistration != null) routeRegistration.close();
                 routeRegistration = PlaybackRouteRegistry.registerAppService(port, PlaybackRouteRegistry.AppOwner.MAIN_SERVER);
+                scheduleLanAutoOff();
                 return;
             } catch (Throwable e) {
                 nano = null;
@@ -178,6 +206,7 @@ public class Server {
     }
 
     private void stopNow() {
+        lanHandler.removeCallbacks(lanAutoOff);
         if (nano != null) nano.stop();
         nano = null;
         lan = false;

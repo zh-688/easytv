@@ -2,13 +2,10 @@ package com.fongmi.android.tv.introskip;
 
 import android.app.Activity;
 
-import androidx.appcompat.app.AlertDialog;
-
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.service.IntroSkipService.Segment;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.setting.SettingSource;
-import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.core.UiNavigationHooks;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -113,20 +110,18 @@ public final class IntroSkipKinds {
             labels[i] = ResUtil.getString(LABELS[i]);
             checked[i] = (kinds & FLAGS[i]) != 0;
         }
-        AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
-                .setTitle(R.string.setting_intro_skip_kinds)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton(R.string.dialog_positive, (d, w) -> {
-                    int result = 0;
-                    for (int i = 0; i < FLAGS.length; i++) if (checked[i]) result |= FLAGS[i];
-                    SettingSource.current().put(SettingKeys.INTRO_SKIP_KINDS, result & KIND_ALL);
-                    if (onChanged != null) onChanged.run();
-                })
-                .setNegativeButton(R.string.dialog_negative, null)
-                .create();
-        dialog.show();
-        // 必须在 show() 之后：外壳绑定要量列表高度，并接上 TV 的 D-pad 焦点。
-        // 经 :core 的契约调用，避免 player 直接 import ui.dialog（ADR-0029）。
-        UiNavigationHooks.applyDialogShell(dialog);
+        // 统一选择弹窗多选模式（药丸行+选中态）经 :core 契约弹出，避免 player 直引
+        // ui.dialog（ADR-0029）。勾选缓存在弹窗内部，只有点确定才回调落库，取消即真的取消，
+        // 与旧多选裸列表语义一致。ChoiceDialog 自带主题绑定与 TV D-pad 焦点。
+        UiNavigationHooks.showMultiChoice(activity,
+                ResUtil.getString(R.string.setting_intro_skip_kinds), labels, checked,
+                new UiNavigationHooks.ChoiceCallback() {
+                    @Override public void onApply(boolean[] result) {
+                        int kinds = 0;
+                        for (int i = 0; i < FLAGS.length && i < result.length; i++) if (result[i]) kinds |= FLAGS[i];
+                        SettingSource.current().put(SettingKeys.INTRO_SKIP_KINDS, kinds & KIND_ALL);
+                        if (onChanged != null) onChanged.run();
+                    }
+                });
     }
 }

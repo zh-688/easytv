@@ -53,7 +53,7 @@ public class Backup {
      * 并把用户当年的选择迁到新键。剔掉它们等于把那个选择丢弃而非迁移。
      */
     private static final Set<String> APP_PREFS = Set.of(
-            "doh", "ua", "wall", "wall_type", "reset", "site_mode",
+            "doh", "ua", "wall", "wall_type", "reset",
             "site_block_keys", "site_names", "search_column", "sync_mode", "sync_paths", "incognito",
             "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title", "web_home_fullscreen",
             "web_home_theme_enabled", "web_home_theme_url", "audio_config", "short_drama_config", "tmdb_enabled", "tmdb_config",
@@ -110,7 +110,9 @@ public class Backup {
             // AI 字幕翻译/实时字幕（sherpa-onnx）已删除
             "subtitle_ai_chunk_count", "subtitle_ai_max_concurrency", "subtitle_realtime_model",
             // gitcloud 已删除（账号与收藏仓库；token 在独立 prefs 文件里，不走默认 prefs）
-            "git_cloud_accounts", "git_cloud_favorite_repos");
+            "git_cloud_accounts", "git_cloud_favorite_repos",
+            // site_mode 无任何读取方（getSiteMode 已删）
+            "site_mode");
     // 解析包（Thunder/Force/JianPian/TVBus）与 YouTube/NewPipe 已删除，
     // 经核查它们不写默认 prefs，无死键可列。
 

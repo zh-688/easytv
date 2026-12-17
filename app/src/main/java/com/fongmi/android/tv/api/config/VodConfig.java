@@ -2,8 +2,6 @@ package com.fongmi.android.tv.api.config;
 
 import android.text.TextUtils;
 
-import androidx.appcompat.app.AlertDialog;
-
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.CatSource;
@@ -29,7 +27,7 @@ import com.fongmi.android.tv.setting.GroupRuleConfig;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.SettingKeys;
-import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
+import com.fongmi.android.tv.core.UiNavigationHooks;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
@@ -80,7 +78,7 @@ public class VodConfig extends BaseConfig {
     private List<String> flags;
     private List<Parse> parses;
     private volatile FailoverRound failoverRound;
-    private volatile AlertDialog failoverDialog;
+    private volatile Object failoverDialog;
 
     public static VodConfig get() {
         return Loader.INSTANCE;
@@ -451,20 +449,38 @@ public class VodConfig extends BaseConfig {
         }
         CharSequence[] labels = new CharSequence[round.candidates.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = round.candidates.get(i).getDesc();
-        final int[] selected = {0};
-        AlertDialog dialog = new WebHtvAlertDialogBuilder(activity)
-                .setTitle(R.string.interface_failover_title)
-                .setMessage(ResUtil.getString(R.string.interface_failover_message, round.originDesc))
-                .setSingleChoiceItems(labels, 0, (dialog1, which) -> selected[0] = which)
-                .setPositiveButton(R.string.interface_failover_switch, (dialog1, which) -> startSelectedAttempt(round, selected[0]))
-                .setNegativeButton(R.string.dialog_cancel, (dialog1, which) -> cancelFailover(round))
-                .create();
-        failoverDialog = dialog;
-        dialog.setOnCancelListener(dialog1 -> cancelFailover(round));
-        dialog.setOnDismissListener(dialog1 -> {
-            if (failoverDialog == dialog) failoverDialog = null;
-        });
-        dialog.show();
+        // 统一选择弹窗（药丸行+选中态）经 :core 契约弹出，api 不直引 ui.dialog。
+        // resolved 区分「点按钮确认/取消」与「划掉/返回键取消」：后者只走 onDismiss，
+        // 语义与旧裸列表弹窗的 OnCancelListener 一致。stop/cancel/abandon 主动关闭时
+        // 先把 failoverDialog 置空，onDismiss 见句柄对不上便不再重复取消。
+        final boolean[] resolved = {false};
+        final Object[] handle = new Object[1];
+        handle[0] = UiNavigationHooks.showSingleConfirmChoice(activity,
+                ResUtil.getString(R.string.interface_failover_title),
+                ResUtil.getString(R.string.interface_failover_message, round.originDesc),
+                labels, 0,
+                ResUtil.getString(R.string.interface_failover_switch),
+                ResUtil.getString(R.string.dialog_cancel),
+                new UiNavigationHooks.ChoiceCallback() {
+                    @Override public void onPositive(int selected) {
+                        resolved[0] = true;
+                        startSelectedAttempt(round, selected);
+                    }
+                    @Override public void onNegative() {
+                        resolved[0] = true;
+                        cancelFailover(round);
+                    }
+                    @Override public void onDismiss() {
+                        if (failoverDialog == handle[0]) failoverDialog = null;
+                        else return;
+                        if (!resolved[0]) cancelFailover(round);
+                    }
+                });
+        if (handle[0] == null) {
+            finishFailure(round, round.lastError);
+            return;
+        }
+        failoverDialog = handle[0];
     }
 
     private void cancelFailover(FailoverRound round) {
@@ -480,9 +496,9 @@ public class VodConfig extends BaseConfig {
         boolean loading = round.attemptCallback != null;
         if (loading) cancelLoad(true);
         failoverRound = null;
-        AlertDialog dialog = failoverDialog;
+        Object dialog = failoverDialog;
         failoverDialog = null;
-        if (dialog != null) dialog.dismiss();
+        UiNavigationHooks.dismissChoice(dialog);
         round.callback.error(errorMessage(round.lastError));
     }
 
@@ -491,9 +507,9 @@ public class VodConfig extends BaseConfig {
         round.state.cancel();
         if (round.attemptCallback != null) cancelLoad(true);
         failoverRound = null;
-        AlertDialog dialog = failoverDialog;
+        Object dialog = failoverDialog;
         failoverDialog = null;
-        if (dialog != null) dialog.dismiss();
+        UiNavigationHooks.dismissChoice(dialog);
         round.callback.error(errorMessage(round.lastError));
     }
 
@@ -528,9 +544,9 @@ public class VodConfig extends BaseConfig {
             cancelLoad(false);
         }
         failoverRound = null;
-        AlertDialog dialog = failoverDialog;
+        Object dialog = failoverDialog;
         failoverDialog = null;
-        if (dialog != null) App.post(dialog::dismiss);
+        if (dialog != null) App.post(() -> UiNavigationHooks.dismissChoice(dialog));
     }
 
     private List<String> urls(List<Config> configs) {

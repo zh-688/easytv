@@ -7,7 +7,6 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -16,6 +15,8 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.web.GameWebActivity;
+import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.net.OkHttp;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -52,7 +53,7 @@ public final class ActionCardHelper {
         if (self != null) {
             String url = normalizeUrl(GameContentHandler.urlOf(self));
             if (!GameContentHandler.isWebUrl(url)) {
-                Toast.makeText(activity, "网页地址无效", Toast.LENGTH_SHORT).show();
+                Notify.showShort(R.string.toast_invalid_web_url);
                 return;
             }
             GameWebActivity.start(activity, url, GameContentHandler.titleOf(self, ""),
@@ -114,7 +115,7 @@ public final class ActionCardHelper {
             // 动作接口允许以 null / 空串表示“已执行但无回传内容”，不能把成功动作误报为无响应。
             // 非空文本仍原样提示，保留服务端返回的失败原因。
             String message = nonJsonResponse(resp);
-            if (!TextUtils.isEmpty(message)) Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
+            if (!TextUtils.isEmpty(message)) Notify.showShort(message);
             return;
         }
         // 嵌套变体：{"action":{...}}（py 端 _open_url_action / toast 响应）→ 取内层对象分发，
@@ -126,7 +127,7 @@ public final class ActionCardHelper {
         if (browser != null) {
             String url = normalizeUrl(stringOf(browser, "url"));
             if (!GameContentHandler.isWebUrl(url)) {
-                Toast.makeText(activity, "网页地址无效", Toast.LENGTH_SHORT).show();
+                Notify.showShort(R.string.toast_invalid_web_url);
                 return;
             }
             GameWebActivity.start(activity, url, stringOf(browser, "title"), null, null);
@@ -145,7 +146,7 @@ public final class ActionCardHelper {
         }
         // 4. msg 提示
         String msg = stringOf(obj, "msg");
-        Toast.makeText(activity, TextUtils.isEmpty(msg) ? "操作完成" : msg, Toast.LENGTH_LONG).show();
+        Notify.show(TextUtils.isEmpty(msg) ? ResUtil.getString(R.string.toast_action_done) : msg);
     }
 
     static String nonJsonResponse(String response) {
@@ -190,7 +191,7 @@ public final class ActionCardHelper {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String text = edit.getText().toString().trim();
             if (TextUtils.isEmpty(text)) {
-                Toast.makeText(activity, "内容不能为空", Toast.LENGTH_SHORT).show();
+                Notify.showShort(R.string.toast_content_empty);
                 return;
             }
             dialog.dismiss();

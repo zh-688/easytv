@@ -9,13 +9,14 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
+import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -322,18 +323,18 @@ public final class LabCommandSheet implements LabRunner.OutputListener {
             return;
         }
         if (!LabEnv.installed(activity, item)) {
-            Toast.makeText(activity, "请先安装 " + item.name, Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_install_first, item.name));
             return;
         }
         if (!command.isSupported(LabEnv.appVersionCode(activity))) {
-            Toast.makeText(activity, "需要更新影视+至 v" + command.min_version + " 以上", Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_update_required, command.min_version));
             return;
         }
         for (LabModels.Variable variable : command.getVariables()) {
             if (variable.required) {
                 String value = vars.get(variable.key);
                 if (TextUtils.isEmpty(value) && TextUtils.isEmpty(variable.defaultValue)) {
-                    Toast.makeText(activity, "请填写必填项: " + variable.name, Toast.LENGTH_SHORT).show();
+                    Notify.showShort(ResUtil.getString(R.string.lab_fill_required, variable.name));
                     return;
                 }
             }
@@ -411,7 +412,7 @@ public final class LabCommandSheet implements LabRunner.OutputListener {
         running = true;
         syncRunning();
         if (!command.isShowOutput()) {
-            Toast.makeText(activity, "已在后台运行: " + command.name, Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_running_background, command.name));
         }
         if (dialog != null && dialog.isShowing()) dialog.dismiss();
         if (callback != null) callback.onChanged();

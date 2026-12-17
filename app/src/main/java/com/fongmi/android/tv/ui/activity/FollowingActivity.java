@@ -43,6 +43,7 @@ import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.adapter.FollowingAdapter;
 import com.fongmi.android.tv.ui.custom.CustomWallView;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.Util;
@@ -384,18 +385,14 @@ public class FollowingActivity extends AppCompatActivity implements FollowingAda
                 getString(R.string.following_change_source),
                 getString(R.string.following_cancel)
         };
-        new WebHtvAlertDialogBuilder(this)
-                .setTitle(item.vodName)
-                .setMessage(message)
-                .setNegativeButton(R.string.dialog_close, null)
-                .setItems(actions, (dialog, which) -> {
+        ChoiceDialog.showActions(getSupportFragmentManager(), item.vodName, message, actions,
+                getString(R.string.dialog_close), which -> {
                     if (which == 0) onContinue(item, source);
                     else if (which == 1) onCheck(item);
                     else if (which == 2) onRead(item);
                     else if (which == 3) onChangeSource(item);
                     else if (which == 4) onDelete(item);
-                })
-                .show();
+                });
     }
 
     @Override

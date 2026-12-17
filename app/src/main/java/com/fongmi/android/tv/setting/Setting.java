@@ -344,10 +344,6 @@ public class Setting {
         Prefers.put("reset", reset);
     }
 
-    public static int getSiteMode() {
-        return Prefers.getInt("site_mode");
-    }
-
     public static int getSyncMode() {
         return Prefers.getInt("sync_mode");
     }
@@ -537,10 +533,6 @@ public class Setting {
 
     private static int clampSiteColumn(int column) {
         return column == 2 ? 2 : 1;
-    }
-
-    public static boolean isCompactEpisodeTitle() {
-        return Prefers.getBoolean("compact_episode_title");
     }
 
     public static void putCompactEpisodeTitle(boolean compact) {
@@ -740,7 +732,7 @@ public class Setting {
     }
 
     public static boolean getUpdate() {
-        return Prefers.getBoolean("update", true);
+        return Prefers.getBoolean("update", false); // 定制版默认关自动更新检查（已手动开启的用户不受影响）
     }
 
     public static String getUpdateSource() {
@@ -786,7 +778,7 @@ public class Setting {
     }
 
     public static boolean isGithubProxyEnabled() {
-        return Prefers.getBoolean("github_proxy_enabled", true);
+        return Prefers.getBoolean("github_proxy_enabled", false); // 默认直连 GitHub，代理手动开
     }
 
     public static void putGithubProxyEnabled(boolean enabled) {

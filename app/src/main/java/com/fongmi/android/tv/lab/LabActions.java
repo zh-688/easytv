@@ -18,7 +18,6 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
@@ -28,6 +27,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.common.BitMatrix;
@@ -340,15 +340,15 @@ public final class LabActions {
 
     public static void runCommand(Activity activity, LabModels.Item item, LabModels.Command command, DoneCallback done) {
         if (item == null) {
-            Toast.makeText(activity, "未找到所属模块", Toast.LENGTH_SHORT).show();
+            Notify.showShort(R.string.lab_module_not_found);
             return;
         }
         if (!LabEnv.installed(activity, item)) {
-            Toast.makeText(activity, "请先安装 " + item.name, Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_install_first, item.name));
             return;
         }
         if (!command.isSupported(LabEnv.appVersionCode(activity))) {
-            Toast.makeText(activity, "需要更新影视+至 v" + command.min_version + " 以上", Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_update_required, command.min_version));
             return;
         }
         Map<String, String> vars = defaults(command);
@@ -409,7 +409,7 @@ public final class LabActions {
     private static void startCommandInner(Activity activity, LabModels.Item item, LabModels.Command command, Map<String, String> vars, DoneCallback done) {
         String key = item.name + "/" + command.id;
         if (!command.isShowOutput()) {
-            Toast.makeText(activity, "已在后台运行: " + command.name, Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_running_background, command.name));
             LabRunner.run(activity, item, command, vars, new LabRunner.OutputListener() {
                 @Override
                 public void onOutput(String text) {
@@ -437,7 +437,7 @@ public final class LabActions {
 
     public static void runCustom(Activity activity, LabModels.Item item, LabCustomCommands.CustomCommand custom, DoneCallback done) {
         if (item == null || custom == null || custom.command == null) {
-            Toast.makeText(activity, "未找到所属模块", Toast.LENGTH_SHORT).show();
+            Notify.showShort(R.string.lab_module_not_found);
             return;
         }
         String commandText = custom.command;
@@ -498,7 +498,7 @@ public final class LabActions {
                 try {
                     activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(value)));
                 } catch (Exception e) {
-                    Toast.makeText(activity, "无法打开: " + value, Toast.LENGTH_SHORT).show();
+                    Notify.showShort(ResUtil.getString(R.string.lab_cannot_open, value));
                 }
                 break;
             case "webview":
@@ -523,7 +523,7 @@ public final class LabActions {
             case "copy":
                 ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("lab", value));
-                Toast.makeText(activity, "已复制", Toast.LENGTH_SHORT).show();
+                Notify.showShort(R.string.lab_copied);
                 break;
             case "alert":
                 new WebHtvAlertDialogBuilder(activity, R.style.Theme_App_Lab_Dialog)
@@ -533,7 +533,7 @@ public final class LabActions {
                         .show();
                 break;
             case "toast":
-                Toast.makeText(activity, value, Toast.LENGTH_LONG).show();
+                Notify.show(value);
                 break;
             case "share":
                 Intent share = new Intent(Intent.ACTION_SEND);
@@ -542,7 +542,7 @@ public final class LabActions {
                 activity.startActivity(Intent.createChooser(share, "分享"));
                 break;
             default:
-                Toast.makeText(activity, "暂不支持: " + click.action, Toast.LENGTH_SHORT).show();
+                Notify.showShort(ResUtil.getString(R.string.lab_unsupported, click.action));
                 break;
         }
     }
@@ -632,7 +632,7 @@ public final class LabActions {
             bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             bitmap.setPixels(pixels, 0, size, 0, 0, size, size);
         } catch (Exception e) {
-            Toast.makeText(activity, "二维码生成失败: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Notify.showShort(ResUtil.getString(R.string.lab_qr_failed, e.getMessage()));
             return;
         }
         View root = activity.getLayoutInflater().inflate(R.layout.dialog_lab_qrcode, null, false);
@@ -652,7 +652,7 @@ public final class LabActions {
                 .setPositiveButton("复制链接", (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("lab", value));
-                    Toast.makeText(activity, "已复制", Toast.LENGTH_SHORT).show();
+                    Notify.showShort(R.string.lab_copied);
                 })
                 .show();
     }
@@ -677,7 +677,7 @@ public final class LabActions {
                 .setPositiveButton("复制", (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("lab", log));
-                    Toast.makeText(activity, "已复制", Toast.LENGTH_SHORT).show();
+                    Notify.showShort(R.string.lab_copied);
                 })
                 .show();
     }

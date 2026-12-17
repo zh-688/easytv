@@ -3,13 +3,12 @@ package com.fongmi.android.tv.plugin;
 import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.device.DeviceModePolicy;
-import com.fongmi.android.tv.core.AppContext;
+import com.fongmi.android.tv.utils.Notify;
 import com.google.gson.JsonObject;
 
 import java.util.List;
@@ -250,7 +249,7 @@ public final class PluginController {
         String text = result.length() > MAX_PREVIEW_LENGTH ? result.substring(0, MAX_PREVIEW_LENGTH) + "…" : result;
         handler.post(() -> {
             try {
-                Toast.makeText(AppContext.current().context(), text, Toast.LENGTH_SHORT).show();
+                Notify.showShort(text);
             } catch (Throwable ignored) {
             }
         });

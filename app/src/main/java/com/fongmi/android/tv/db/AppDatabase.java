@@ -204,6 +204,12 @@ public abstract class AppDatabase extends RoomDatabase {
                 .addMigrations(Migrations.MIGRATION_47_48)
                 .addMigrations(Migrations.MIGRATION_48_49)
                 .openHelperFactory(new IntegrityRecoveringOpenHelperFactory(new FrameworkSQLiteOpenHelperFactory()))
+                .addCallback(new RoomDatabase.Callback() {
+                    @Override
+                    public void onDestructiveMigration(@NonNull SupportSQLiteDatabase db) {
+                        notifyRebuilt();
+                    }
+                })
                 .fallbackToDestructiveMigration(true)
                 .allowMainThreadQueries().build();
     }
@@ -288,6 +294,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 SpiderDebug.log("database", "integrity check failed, rebuilding %s error=%s",
                         getDatabaseName(), e.getMessage());
                 quarantine(configuration, getDatabaseName());
+                notifyRebuilt();
                 try {
                     delegate.close();
                 } catch (RuntimeException ignored) {
@@ -297,6 +304,11 @@ public abstract class AppDatabase extends RoomDatabase {
                 return writable ? delegate.getWritableDatabase() : delegate.getReadableDatabase();
             }
         }
+    }
+
+    /** 数据库被隔离/重建后提示用户一次，避免历史收藏无声消失。 */
+    private static void notifyRebuilt() {
+        App.post(() -> Notify.show("数据库已重建，旧数据已隔离保留在应用目录，可联系开发者恢复"));
     }
 
     private static boolean isIdentityFailure(Throwable error) {
