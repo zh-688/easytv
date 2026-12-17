@@ -439,8 +439,8 @@ public final class ChoiceDialog extends DialogFragment {
         root.setOrientation(LinearLayout.VERTICAL);
         ThemeTokens tokens = ThemeController.current();
         if (playerStyle) {
-            // 与视轨面板同款：#E62B2B30 深色玻璃 + 28dp 圆角 + 细亮描边，固定深色。
-            root.setBackground(ThemeEditorUi.shape(requireContext(), 0xE62B2B30, 0x33FFFFFF, 1, 28));
+            // 与视轨面板同款：#F22E2742 深色玻璃 + 28dp 圆角 + 细亮描边，固定深色。
+            root.setBackground(ThemeEditorUi.shape(requireContext(), 0xF22E2742, 0x33FFFFFF, 1, 28));
         } else {
             root.setBackground(ThemeEditorUi.shape(requireContext(), LightDialog.dialogSurfaceColor(requireContext()), 0, 0, 22));
         }

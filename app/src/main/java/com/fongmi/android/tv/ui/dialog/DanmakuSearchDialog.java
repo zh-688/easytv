@@ -208,7 +208,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         root.setPadding(dp(24), dp(22), dp(24), dp(24));
         root.setClipChildren(false);
         root.setClipToPadding(false);
-        root.setBackground(round(Color.parseColor("#E62B2B30"), 28, Color.parseColor("#33FFFFFF")));
+        root.setBackground(round(Color.parseColor("#F22E2742"), 28, Color.parseColor("#33FFFFFF")));
         root.addView(createTitleRow(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
         root.addView(createSearchRow(), createTopParams(16));
         root.addView(createSourceScroller(), createTopParams(14));

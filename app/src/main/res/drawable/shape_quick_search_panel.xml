@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 播放器内面板统一：#E62B2B30 + 28dp + #33FFFFFF 描边（同 shape_dialog_glass_panel）。 -->
+<!-- 播放器内面板统一：#F22E2742 + 28dp + #33FFFFFF 描边（同 shape_dialog_glass_panel）。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#E62B2B30" />
+    <solid android:color="#F22E2742" />
 
     <corners android:topLeftRadius="28dp"
         android:topRightRadius="28dp" />

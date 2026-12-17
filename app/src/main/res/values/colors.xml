@@ -152,8 +152,8 @@
         播放器/直播底部抽屉固定深色：压在视频画面上，不随深浅模式变，
         与字幕搜索/轨道面板同一套深色玻璃语言。
     -->
-    <color name="player_panel">#E62B2B30</color>
-    <color name="player_panel_solid">#2B2B30</color>
+    <color name="player_panel">#F22E2742</color>
+    <color name="player_panel_solid">#2E2742</color>
     <color name="player_row">#3A3A40</color>
     <color name="player_row_selected">#4E4E57</color>
     <color name="player_text">#FFFFFF</color>

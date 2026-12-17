@@ -61,7 +61,7 @@ public class SearchScopePopupLayoutTest {
      * {@code #E2E2E9}，压在写死白底上实测 <b>1.29:1</b>，即用户报告的「深色模式搜索界面的
      * 分组下拉界面看不清文字」。之后改用语义容器色虽可读，但浅色主题下仍是压在
      * 壁纸上的浅色实底板，与全 App 的深色药丸 UI 不统一；现统一为
-     * {@code bg_subtitle_search_panel} 的深色半透明 {@code #E62B2B30} + 白字 +
+     * {@code bg_subtitle_search_panel} 的深色半透明 {@code #F22E2742} + 白字 +
      * {@code selector_track_pill} 药丸行，浅/深主题下都可读。
      */
     @Test

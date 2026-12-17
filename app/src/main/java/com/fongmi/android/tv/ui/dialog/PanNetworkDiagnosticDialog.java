@@ -118,7 +118,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         runner = new PanNetworkDiagnosticRunner();
         root = vertical(0);
         root.setPadding(dp(DeviceModePolicy.current().isTv() ? 24 : 18), dp(DeviceModePolicy.current().isTv() ? 20 : 16), dp(DeviceModePolicy.current().isTv() ? 24 : 18), dp(DeviceModePolicy.current().isTv() ? 18 : 14));
-        root.setBackground(round(Color.parseColor("#E62B2B30"), 28, 1, Color.parseColor("#33FFFFFF")));
+        root.setBackground(round(Color.parseColor("#F22E2742"), 28, 1, Color.parseColor("#33FFFFFF")));
         addHeader();
         contentScroll = new ScrollView(requireContext());
         contentScroll.setFillViewport(false);

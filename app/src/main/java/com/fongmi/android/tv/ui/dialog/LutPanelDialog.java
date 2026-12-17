@@ -41,8 +41,8 @@ import java.util.Set;
 public class LutPanelDialog extends BaseBottomSheetDialog {
 
     private static final long FAVORITE_DOUBLE_CLICK_MS = 450;
-    // 与 shape_dialog_glass_panel 统一的播放器深色面板：#E62B2B30 + 顶部 28dp + #33FFFFFF 描边。
-    private static final int PANEL_COLOR = 0xE62B2B30;
+    // 与 shape_dialog_glass_panel 统一的播放器深色面板：#F22E2742 + 顶部 28dp + #33FFFFFF 描边。
+    private static final int PANEL_COLOR = 0xF22E2742;
     private static final int BUTTON_COLOR = 0x1FFFFFFF;
     private static final int BUTTON_FOCUS_COLOR = 0x2EFFFFFF;
     private static final int BUTTON_SELECTED_COLOR = 0x3DFFFFFF;

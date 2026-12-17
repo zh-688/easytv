@@ -49,7 +49,7 @@ public class DialogRoundedCornerSourceTest {
             assertTrue(drawable + " should use the unified 28dp corner radius",
                     source.contains("<corners android:radius=\"28dp\" />"));
             assertTrue(drawable + " should use the unified player panel fill",
-                    source.contains("#E62B2B30"));
+                    source.contains("#F22E2742"));
         }
     }
 
