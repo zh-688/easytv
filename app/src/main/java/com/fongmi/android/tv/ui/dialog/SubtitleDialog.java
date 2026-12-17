@@ -86,6 +86,11 @@ public final class SubtitleDialog extends BaseBottomSheetDialog {
 
     @Override
     protected void initView() {
+        // 浮条上提，离底边留足操作距离
+        if (root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams params) {
+            params.bottomMargin = ResUtil.dp2px(48);
+            root.setLayoutParams(params);
+        }
         int count = root.getChildCount();
         if (isFull()) for (int i = 0; i < count; i++) ((ImageView) root.getChildAt(i)).getDrawable().setTint(MDColor.WHITE);
         this.search.setVisibility(searchAction == null ? View.GONE : View.VISIBLE);

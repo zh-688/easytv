@@ -222,7 +222,7 @@ public class LutQuickPanel extends FrameLayout {
         FrameLayout container = new FrameLayout(getContext());
         FrameLayout.LayoutParams containerParams = new FrameLayout.LayoutParams(dp(PANEL_WIDTH_DP), LayoutParams.MATCH_PARENT, Gravity.END);
         container.setLayoutParams(containerParams);
-        container.setBackgroundColor(0xE6101118);
+        container.setBackgroundColor(0xE62B2B30);
         container.setPadding(dp(12), dp(12), dp(12), dp(12));
         androidx.appcompat.widget.LinearLayoutCompat column = new androidx.appcompat.widget.LinearLayoutCompat(getContext());
         column.setOrientation(androidx.appcompat.widget.LinearLayoutCompat.VERTICAL);
@@ -384,9 +384,9 @@ public class LutQuickPanel extends FrameLayout {
 
     private void applyBg(MaterialTextView view, boolean selected, boolean focused) {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(selected ? 0xFF2F80ED : focused ? 0x55FFFFFF : 0x22FFFFFF);
+        drawable.setColor(selected ? 0xFF6D4FC2 : focused ? 0x55FFFFFF : 0x22FFFFFF);
         drawable.setStroke(dp(1), selected || focused ? 0xFFFFFFFF : 0x33FFFFFF);
-        drawable.setCornerRadius(dp(6));
+        drawable.setCornerRadius(dp(14));
         view.setTextColor(Color.WHITE);
         view.setBackground(drawable);
     }
