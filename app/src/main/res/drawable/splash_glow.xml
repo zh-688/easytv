@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 开屏标志后的柔光 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerColor="#2EC9B4FF"
+        android:endColor="#00C9B4FF"
+        android:gradientRadius="50%"
+        android:type="radial" />
+</shape>

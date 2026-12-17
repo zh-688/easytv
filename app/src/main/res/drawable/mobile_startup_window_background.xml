@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 紫映开屏（手机）：深梅渐变 + 柔光 + 居中标志 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/mobile_startup" />
-    </item>
+    <item android:drawable="@drawable/splash_background" />
+    <item
+        android:width="320dp"
+        android:height="320dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_glow" />
+    <item
+        android:width="240dp"
+        android:height="300dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_logo" />
 </layer-list>

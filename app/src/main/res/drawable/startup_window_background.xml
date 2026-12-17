@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 紫映开屏（TV）：与手机同一套，深梅渐变 + 柔光 + 居中标志 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/startup_background" />
-    <item>
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/startup_logo" />
-    </item>
+    <item android:drawable="@drawable/splash_background" />
+    <item
+        android:width="320dp"
+        android:height="320dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_glow" />
+    <item
+        android:width="240dp"
+        android:height="300dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_logo" />
 </layer-list>
