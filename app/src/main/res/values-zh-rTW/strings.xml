@@ -1057,6 +1057,7 @@
     <string name="restore_select">選擇備份</string>
     <string name="restore_success">還原成功</string>
     <string name="restore_fail">還原失敗</string>
+    <string name="restore_failed_snapshot">還原失敗。還原前的資料快照已儲存到 %1$s，可在備份清單中選它還原。</string>
     <string name="backup_success">備份成功</string>
     <string name="backup_fail">備份失敗</string>
     <string name="backup_permission_denied">需要儲存權限才能備份或恢復資料</string>
@@ -3029,6 +3030,13 @@
     <string name="audio_lyric_none">沒有找到可選歌詞</string>
     <string name="audio_lyric_first_line">已經是第一句</string>
     <string name="audio_lyric_last_line">已經是最後一句</string>
+    <string name="audio_minimize">最小化</string>
+    <string name="audio_comment">評論</string>
+    <string name="audio_lyric_advance">歌詞提前</string>
+    <string name="audio_lyric_delay">歌詞延後</string>
+    <string name="audio_disc_lyric_toggle">切換唱片/歌詞</string>
+    <string name="audio_cover_background">封面背景</string>
+    <string name="audio_playlist_locate">定位目前曲目</string>
     <string name="home_error_title">內容載入失敗</string>
     <string name="home_error_description">內容源沒有回傳資料，可重試或切換內容源。</string>
     <string name="search_no_result_title">沒有找到相關內容</string>

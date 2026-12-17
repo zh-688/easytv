@@ -26,13 +26,16 @@ dependencies {
     // 运行期由 :app 的 fileTree 注入，避免同一个 aar 同时出现在两个模块的类路径上。
     compileOnly files(rootProject.file("app/libs/hook-release.aar"))
     // UiNavigationHooks.applyDialogShell 的形参是 androidx.appcompat.app.AlertDialog
-    // JsonHooks 暴露共享 Gson 实例（gitcloud 的仓库/账户持久化需要）
-    api libs.gson
+    // JsonHooks 暴露共享 Gson 实例，但消费者都另有 gson 来源：app 经 :catvod 的
+    // api gson，tts/cache/update 自己声明，device 不碰 JsonHooks。故 implementation。
+    implementation libs.gson
     // MpvConfigStore/MpvConfigSync 从 :app 的 mpvconf 包下沉到 :core 后，
     // 仍需要 catvod 的 OkHttp/Path/Prefers/SpiderDebug。依赖方向已核实：
     // :catvod 不依赖 :core（见 catvod/build.gradle），因此不会成环；
     // update/tts/cache/gitcloud 本来就同时依赖两者，无新增冲突。
-    api project(':catvod')
+    // 消费者中 app/tts/cache/update 都自己声明 :catvod；device 只用 AppContext
+    // （签名只有 android Context），不向消费者传递 :catvod。
+    implementation project(':catvod')
     compileOnly libs.appcompat
     coreLibraryDesugaring libs.desugar
 }

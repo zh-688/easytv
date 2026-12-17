@@ -24,11 +24,12 @@ dependencies {
     //   AppContext —— TtsEngines 用它在缓存目录落 TTS 音频、读写自定义引擎 JSON
     // 包内零 R / 零 databinding（实测 14 文件 2,718 行，R 依赖 = 0），
     // 因此不需要资源下沉或 R 转发。
-    api project(':core')
+    // 唯一消费者 app 直接声明 :core/:catvod，gson/okhttp 经 :catvod 的 api 传递。
+    implementation project(':core')
     // SpiderDebug：引擎里的非致命失败按统一日志口径记录，不属于 :core 契约。
-    api project(':catvod')
-    api libs.gson
-    api libs.bundles.okhttp
+    implementation project(':catvod')
+    implementation libs.gson
+    implementation libs.bundles.okhttp
     // 包内唯一的 androidx 依赖是 HttpTtsEngine 的 @Nullable 注解。
     implementation libs.annotation
     coreLibraryDesugaring libs.desugar

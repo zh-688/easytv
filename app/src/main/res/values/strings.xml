@@ -1108,6 +1108,7 @@
     <string name="restore_select">Select backup</string>
     <string name="restore_success">Restore successful</string>
     <string name="restore_fail">Restore failed</string>
+    <string name="restore_failed_snapshot">Restore failed. A snapshot of your data before the restore was saved to %1$s and can be restored from the backup list.</string>
     <string name="backup_success">Backup successful</string>
     <string name="backup_fail">Backup failed</string>
     <string name="backup_permission_denied">Storage permission is required to back up or restore data</string>
@@ -3164,6 +3165,13 @@
     <string name="audio_lyric_none">No lyrics found</string>
     <string name="audio_lyric_first_line">Already at the first line</string>
     <string name="audio_lyric_last_line">Already at the last line</string>
+    <string name="audio_minimize">Minimize</string>
+    <string name="audio_comment">Comments</string>
+    <string name="audio_lyric_advance">Advance lyrics</string>
+    <string name="audio_lyric_delay">Delay lyrics</string>
+    <string name="audio_disc_lyric_toggle">Toggle disc / lyrics</string>
+    <string name="audio_cover_background">Cover background</string>
+    <string name="audio_playlist_locate">Locate current track</string>
     <string name="home_error_title">Failed to load content</string>
     <string name="home_error_description">The content source returned no data. Retry or switch sources.</string>
     <string name="search_no_result_title">No matching content</string>

@@ -14,7 +14,7 @@ public class AppBackupTest {
     @Test
     public void newBackupsUseShortPrefix() {
         String name = AppBackup.fileName();
-        assertTrue(name.matches("bak-\\d{8}-\\d{4}\\.zip"));
+        assertTrue(name.matches("bak-\\d{8}-\\d{6}\\.zip"));
     }
 
     @Test
@@ -36,7 +36,7 @@ public class AppBackupTest {
     public void partialBackupsAreMarkedAndRecognized() {
         String name = AppBackup.fileName(true);
 
-        assertTrue(name.matches("bak-\\d{8}-\\d{4}-partial\\.zip"));
+        assertTrue(name.matches("bak-\\d{8}-\\d{6}-partial\\.zip"));
         assertTrue(AppBackup.isBackupZipName(name));
         assertTrue(AppBackup.isPartialBackupName(name));
         assertFalse(AppBackup.isPartialBackupName("bak-20260718-2226.zip"));
@@ -63,4 +63,31 @@ public class AppBackupTest {
         assertTrue(partial.hasWarning());
     }
 
+    @Test
+    public void preRestoreBackupsAreMarkedAndRecognized() {
+        String name = AppBackup.preRestoreFileName();
+
+        assertTrue(name.matches("bak-\\d{8}-\\d{6}-pre-restore\\.zip"));
+        assertTrue(AppBackup.isBackupZipName(name));
+        assertTrue(AppBackup.isPreRestoreBackupName(name));
+        assertFalse(AppBackup.isPartialBackupName(name));
+        assertEquals("20260718-222600", AppBackup.backupSortKey("bak-20260718-222600-pre-restore.zip"));
+    }
+
+    @Test
+    public void uniqueFileNameDoesNotOverwriteSameSecondBackup() throws Exception {
+        java.nio.file.Path directory = java.nio.file.Files.createTempDirectory("webhtv-backup-unique-");
+        try {
+            String first = AppBackup.uniqueFileName(directory.toFile(), false);
+            java.nio.file.Files.writeString(directory.resolve(first), "first", java.nio.charset.StandardCharsets.UTF_8);
+            String second = AppBackup.uniqueFileName(directory.toFile(), false);
+
+            assertFalse(first.equals(second));
+            assertTrue(AppBackup.isBackupZipName(second));
+        } finally {
+            java.io.File[] files = directory.toFile().listFiles();
+            if (files != null) for (java.io.File file : files) java.nio.file.Files.deleteIfExists(file.toPath());
+            java.nio.file.Files.deleteIfExists(directory);
+        }
+    }
 }

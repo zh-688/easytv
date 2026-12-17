@@ -1103,6 +1103,7 @@
     <string name="restore_select">选择备份</string>
     <string name="restore_success">恢复成功</string>
     <string name="restore_fail">恢复失败</string>
+    <string name="restore_failed_snapshot">恢复失败。恢复前的数据快照已保存到 %1$s，可在备份列表中选它恢复。</string>
     <string name="backup_success">备份成功</string>
     <string name="backup_fail">备份失败</string>
     <string name="backup_permission_denied">需要存储权限才能备份或恢复数据</string>
@@ -3122,6 +3123,13 @@
     <string name="audio_lyric_none">没有找到可选歌词</string>
     <string name="audio_lyric_first_line">已经是第一句</string>
     <string name="audio_lyric_last_line">已经是最后一句</string>
+    <string name="audio_minimize">最小化</string>
+    <string name="audio_comment">评论</string>
+    <string name="audio_lyric_advance">歌词提前</string>
+    <string name="audio_lyric_delay">歌词延后</string>
+    <string name="audio_disc_lyric_toggle">切换唱片/歌词</string>
+    <string name="audio_cover_background">封面背景</string>
+    <string name="audio_playlist_locate">定位当前曲目</string>
     <string name="home_error_title">内容加载失败</string>
     <string name="home_error_description">内容源没有返回数据，可重试或切换内容源。</string>
     <string name="search_no_result_title">没有找到相关内容</string>

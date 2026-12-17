@@ -89,8 +89,8 @@ public class HistoryAdapterTest {
                         && "@drawable/shape_vod_remark".equals(androidAttribute(playback, "background")));
         assertStaticEllipsis(owner + " source tag", site);
         assertStaticEllipsis(owner + " playback tag", playback);
-        assertMarquee(owner + " title", name);
-        assertMarquee(owner + " episode", remark);
+        assertStaticEllipsis(owner + " title", name);
+        assertStaticEllipsis(owner + " episode", remark);
     }
 
     private static void assertMobileDeleteOverlayIsCentered(String layout, String adapter) throws Exception {
@@ -268,13 +268,6 @@ public class HistoryAdapterTest {
         return -1;
     }
 
-    private static void assertMarquee(String owner, Element element) {
-        assertTrue(owner + " must marquee only when its text overflows",
-                "marquee".equals(androidAttribute(element, "ellipsize"))
-                        && "marquee_forever".equals(androidAttribute(element, "marqueeRepeatLimit"))
-                        && "true".equals(androidAttribute(element, "scrollHorizontally"))
-                        && "true".equals(androidAttribute(element, "singleLine")));
-    }
 
     private static void assertStaticEllipsis(String owner, Element element) {
         assertTrue(owner + " must stay static and truncate at the end",
@@ -296,25 +289,13 @@ public class HistoryAdapterTest {
     }
 
     private static void assertVisibleMobileMarquee(String owner, String adapter, String activity, String marqueeHost) {
-        assertTrue(owner + " adapter must activate every card in the visible range",
-                adapter.contains("public void setMarqueeRange(int firstPosition, int lastPosition)")
-                        && adapter.contains("binding.name.setSelected(active);")
-                        && adapter.contains("binding.remark.setSelected(active);"));
-        assertFalse(owner + " adapter must not change text layer types while scrolling",
-                adapter.contains("setLayerType("));
-        assertFalse(owner + " must not animate source and playback labels",
-                adapter.contains("binding.site.setSelected(true);")
-                        || adapter.contains("binding.playback.setSelected(true);"));
-        // activity 侧只负责「滚动状态 -> 区间」的接线；区间本体的计算已提到 BaseActivity。
-        assertTrue(owner + " must pause while scrolling and activate the visible range when idle",
-                activity.contains("RecyclerView.SCROLL_STATE_IDLE")
-                        && activity.contains("setMarqueeRange(RecyclerView.NO_POSITION, RecyclerView.NO_POSITION)")
-                        && activity.contains("findMarqueeRange("));
-        // BaseActivity 用的是全限定名 com.fongmi.android.tv.R.id.history_info（基类里没有单行 import R），
-        // 因此只断言 id 名本身，避免把书写形式钉成契约。
-        assertTrue(owner + " must compute the visible range from history row bounds",
-                marqueeHost.contains("R.id.history_info")
-                        && marqueeHost.contains("getChildAdapterPosition(child)"));
+        // 手机历史/收藏标题已改静态省略号：不再有可见区间跑马灯接线。
+        assertTrue(owner + " adapter must not run a visible-range marquee",
+                !adapter.contains("setMarqueeRange") && !adapter.contains("setSelected(active)"));
+        assertTrue(owner + " activity must not wire scroll-state marquee ranges",
+                !activity.contains("setMarqueeRange") && !activity.contains("findMarqueeRange("));
+        assertTrue(owner + " host must not keep the marquee range helper",
+                !marqueeHost.contains("findMarqueeRange"));
     }
 
     private static void assertPersistsTmdbScrapedHistoryLabels(String owner, String source) {

@@ -27,10 +27,12 @@ dependencies {
     api libs.guava
     api libs.juniversalchardet
     api libs.logger
-    api libs.preference
+    // preference 只有本模块 Prefers 内部用（公开签名只暴露 android SharedPreferences），下游零 import。
+    implementation libs.preference
     // PLUGIN-05: SMB/WebDAV spider support removed (no first-party source references).
     api libs.startup
-    api libs.zxing.core
+    // zxing 本模块零引用；app 直接声明了 zxing-core，其余下游零 import。
+    implementation libs.zxing.core
     coreLibraryDesugaring libs.desugar
     testImplementation libs.junit
     testImplementation libs.okhttp.mockwebserver

@@ -22,9 +22,10 @@ android {
 dependencies {
     // 本模块只依赖 :core（ThreadingHooks / GithubRewrite）与 :catvod（utils.Path），
     // 对 com.fongmi.android.tv.* 的 import 只有这两条模块依赖（ADR-0031）。
-    api project(':core')
-    api project(':catvod')
-    api libs.bundles.okhttp
-    api libs.gson
+    // 唯一消费者 app 直接声明 :core/:catvod，okhttp/gson 经 :catvod 的 api 传递。
+    implementation project(':core')
+    implementation project(':catvod')
+    implementation libs.bundles.okhttp
+    implementation libs.gson
     coreLibraryDesugaring libs.desugar
 }

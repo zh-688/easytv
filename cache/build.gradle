@@ -35,8 +35,9 @@ dependencies {
     //   MpvHlsCacheCoordinator  -> CacheHooks.clearMpvHlsCache()
     //   Glide                   -> CacheHooks.clearGlideDiskCache()
     // 包内零 R / 零 databinding。
-    api project(':core')
-    api project(':catvod')
-    api libs.gson
+    // 唯一消费者 app 直接声明 :core/:catvod，gson 经 :catvod 的 api 传递。
+    implementation project(':core')
+    implementation project(':catvod')
+    implementation libs.gson
     coreLibraryDesugaring libs.desugar
 }

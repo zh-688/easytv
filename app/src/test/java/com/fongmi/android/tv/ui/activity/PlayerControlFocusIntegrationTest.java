@@ -116,10 +116,10 @@ public class PlayerControlFocusIntegrationTest {
                         && activity.indexOf("String[] items = Arrays.copyOf(kernels, kernels.length + 1);", show) > show
                         && activity.indexOf("items[kernels.length] = getString(R.string.player_kernel_external);", show) > show);
         assertTrue("inline player choice dialog must show the expanded item list",
-                show >= 0 && activity.indexOf("setItems(items", show) > show);
+                show >= 0 && activity.indexOf("ChoiceDialog.showSinglePlayerNoCancel(this, R.string.player_kernel, items", show) > show);
         assertTrue("inline player choice dialog should stay compact on mobile like native enhanced",
                 show >= 0 && switchMethod > show
-                        && activity.indexOf("setTitle(R.string.player_kernel)", show) < 0);
+                        && activity.indexOf("WebHtvAlertDialogBuilder", show) > switchMethod);
         assertTrue("choosing the appended external option must dispatch to external player flow",
                 show >= 0 && switchMethod > show
                         && activity.indexOf("openInlineExternal()", show) > show

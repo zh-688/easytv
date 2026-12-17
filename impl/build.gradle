@@ -21,13 +21,13 @@ android {
 
 dependencies {
     // 本模块只有回调接口，没有任何 com.fongmi.android.tv.* 依赖（见 ADR-0028）。
-    // 下面这些是接口签名里出现的外部类型：
-    //   PermissionCallback    -> PermissionX 的 ChainTask/ExplainScope/ForwardScope
-    //   Callback / CustomTarget -> Glide 的 Transition，以及 OkHttp 的回调类型
-    api libs.annotation
-    api libs.bundles.okhttp
-    api libs.permissionx
-    api libs.bundles.glide
-    api project(':catvod')
+    // 接口签名里出现的外部类型（PermissionX / Glide Transition / OkHttp 回调）
+    // 唯一消费者 app 都另有来源：permissionx、glide、catvod 是 app 直接声明，
+    // annotation、okhttp 经 :catvod 的 api 传递。故全部 implementation。
+    implementation libs.annotation
+    implementation libs.bundles.okhttp
+    implementation libs.permissionx
+    implementation libs.bundles.glide
+    implementation project(':catvod')
     coreLibraryDesugaring libs.desugar
 }
