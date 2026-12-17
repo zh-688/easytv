@@ -15,21 +15,28 @@ def fastRelease = (project.findProperty('fastRelease') ?: 'false').toString().to
 // 全功能版开关（-PfullEdition=true）：与 chaquo 模块共用同一个属性，决定是否带 Python 运行时。
 // （原 BasicPitch TFLite 音高生成器已摘除：不用卡拉 OK，音高生成走纯 Java 实现。）
 def fullEdition = (project.findProperty('fullEdition') ?: 'false').toString().toBoolean()
-def buildTimestamp = new Date().format('yyyyMMddHHmm', TimeZone.getTimeZone('Asia/Shanghai'))
+// fastRelease 日常测试包的时间戳只精确到天：精确到分钟会让 BuildConfig 每次打包都变，
+// 连带重编译所有引用 BuildConfig 的类并重新合并 dex，增量打包白白变慢。
+// 正式包保持精确到分钟，版本号仍能区分到具体构建时刻。
+def buildTimestamp = new Date().format(fastRelease ? 'yyyyMMdd' : 'yyyyMMddHHmm', TimeZone.getTimeZone('Asia/Shanghai'))
 def buildTime = fastRelease ? "fast-${buildTimestamp}" : buildTimestamp
 def releaseTag = (System.getenv('WEBHTV_RELEASE_TAG') ?: '').replace('\\', '\\\\').replace('"', '\\"')
 def apkSuffix = (System.getenv('WEBHTV_APK_SUFFIX') ?: '').replaceAll('[^A-Za-z0-9._-]', '')
-def gitRevision = 'unavailable'
-def gitState = 'unavailable'
+// fastRelease 跳过配置期的 git 子进程：每次同步新提交都会让 GIT_REVISION 变化、
+// 同样连带重编译 BuildConfig 引用方；日常测试包不需要精确到提交号，正式包照常记录。
+def gitRevision = fastRelease ? 'fast' : 'unavailable'
+def gitState = fastRelease ? 'fast' : 'unavailable'
 def mpvSourceLock = new groovy.json.JsonSlurper().parse(rootProject.file('third_party/mpv-native-lock.json'))
 def mpvSourceRevisions = ['mpv', 'ffmpeg', 'libplacebo'].collect { name -> "${name}=${mpvSourceLock.sources[name].commit}" }.join(' ') + " framework=${mpvSourceLock.builder.commit}"
-try {
-    def revision = providers.exec { workingDir rootDir; commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.get().trim()
-    if (revision ==~ /[0-9a-f]{40}/) {
-        gitRevision = revision
-        gitState = providers.exec { workingDir rootDir; commandLine 'git', 'status', '--porcelain', '--untracked-files=no' }.standardOutput.asText.get().trim().isEmpty() ? 'clean' : 'dirty'
-    }
-} catch (Exception ignored) { /* Source archives may not contain Git metadata. */ }
+if (!fastRelease) {
+    try {
+        def revision = providers.exec { workingDir rootDir; commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.get().trim()
+        if (revision ==~ /[0-9a-f]{40}/) {
+            gitRevision = revision
+            gitState = providers.exec { workingDir rootDir; commandLine 'git', 'status', '--porcelain', '--untracked-files=no' }.standardOutput.asText.get().trim().isEmpty() ? 'clean' : 'dirty'
+        }
+    } catch (Exception ignored) { /* Source archives may not contain Git metadata. */ }
+}
 
 android {
     namespace = 'com.fongmi.android.tv'
@@ -125,7 +132,9 @@ android {
             // PLUGIN-06: store native libs Deflate-compressed in the APK (dsplayer
             // measured ~57%). System extracts on install; absolute-path System.load
             // of external cores still works. Trades install time for APK size.
-            useLegacyPackaging = true
+            // fastRelease 日常测试包反过来：原生库不压缩存储，省掉打包时的压缩耗时、
+            // 安装也更快，代价只是测试包体积变大；正式包仍压缩。
+            useLegacyPackaging = !fastRelease
             excludes += ["**/libexo_dovi_renderer.so", "**/libexo_ass.so",
                          "**/libavcodec.so", "**/libavutil.so", "**/libswresample.so",
                          "**/libswscale.so", "**/libmedia3ext.so"]
