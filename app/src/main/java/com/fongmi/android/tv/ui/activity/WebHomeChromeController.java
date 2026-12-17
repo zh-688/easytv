@@ -194,9 +194,12 @@ final class WebHomeChromeController {
             params.height = height;
             binding.navigation.setLayoutParams(params);
         }
+        // 内容容器恒全屏延伸到屏幕底边，胶囊悬浮其上（真悬浮）：此前这里给容器加
+        // RelativeLayout.ABOVE 规则，内容被截断在胶囊上方，胶囊左右/底部只剩壁纸、
+        // 海报画不到胶囊背后。列表靠自身 paddingBottom+clipToPadding=false 让最后一行
+        // 能滚到胶囊上方；WebHome 的 safeBottom 仍经 viewport 上报，网页自己留白。
         RelativeLayout.LayoutParams container = (RelativeLayout.LayoutParams) binding.container.getLayoutParams();
-        if (binding.navigation.getVisibility() == View.VISIBLE) container.addRule(RelativeLayout.ABOVE, binding.navigation.getId());
-        else container.removeRule(RelativeLayout.ABOVE);
+        container.removeRule(RelativeLayout.ABOVE);
         binding.container.setLayoutParams(container);
     }
 

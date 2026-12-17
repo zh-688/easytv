@@ -306,13 +306,9 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     public void setNavigationVisible(boolean visible) {
         RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) mBinding.container.getLayoutParams();
-        if (visible) {
-            params.addRule(RelativeLayout.ABOVE, R.id.navigation);
-            mBinding.navigation.setVisibility(View.VISIBLE);
-        } else {
-            params.removeRule(RelativeLayout.ABOVE);
-            mBinding.navigation.setVisibility(View.GONE);
-        }
+        // 容器恒全屏、胶囊悬浮其上，不再 ABOVE 截断内容（见 WebHomeChromeController）。
+        params.removeRule(RelativeLayout.ABOVE);
+        mBinding.navigation.setVisibility(visible ? View.VISIBLE : View.GONE);
         mBinding.container.setLayoutParams(params);
         mBinding.getRoot().requestApplyInsets();
     }

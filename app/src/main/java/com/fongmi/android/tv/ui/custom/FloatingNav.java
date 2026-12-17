@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.LiveConfig;
@@ -89,6 +90,7 @@ public final class FloatingNav {
     public static void setup(Activity activity, BottomNavigationView navigation, int currentId) {
         if (navigation == null) return;
         ignoreSystemBarInsets(navigation);
+        extendContentUnderNav(navigation);
         Menu menu = navigation.getMenu();
         navigation.setOnItemSelectedListener(null);
         menu.clear();
@@ -118,6 +120,28 @@ public final class FloatingNav {
         applyCapsuleMargins(navigation);
         if (menu.findItem(currentId) != null) navigation.setSelectedItemId(currentId);
         navigation.setOnItemSelectedListener(item -> onSelected(activity, item.getItemId(), currentId));
+    }
+
+
+    /**
+     * 最近观看/收藏：内容全屏延伸到屏幕底边、胶囊悬浮其上（真悬浮，海报能透到
+     * 胶囊两侧/底部/背后）。内层布局原本 fitsSystemWindows=true，底部手势条 inset
+     * 会变成它的 paddingBottom，内容在胶囊下方被截断一截、只剩壁纸。这里改成只吃
+     * 顶部状态栏 inset（工具栏不被状态栏压），底部不留白；列表靠自身
+     * paddingBottom+clipToPadding=false 让最后一行能滚到胶囊上方。inset 原样返回
+     * 不消费，胶囊自己的监听器照常收到。可重复调用（幂等）。
+     */
+    private static void extendContentUnderNav(BottomNavigationView navigation) {
+        if (!(navigation.getParent() instanceof ViewGroup parent) || parent.getChildCount() < 2) return;
+        View content = parent.getChildAt(0);
+        if (content == navigation) return;
+        content.setFitsSystemWindows(false);
+        ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
+            int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+            view.setPadding(view.getPaddingLeft(), top, view.getPaddingRight(), 0);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(content);
     }
 
     /**
