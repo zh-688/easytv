@@ -56,6 +56,7 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     private boolean motionEnabled = true;
     private boolean videoRestorePending;
     private boolean started;
+    private String loadedKey;
 
     public CustomWallView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -82,6 +83,10 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
         }
         removeCallbacks(refreshRunnable);
         if (loadedPlaceholder && isStaticBuiltInWall()) theme();
+        // 从收藏/最近观看等上层页返回时本页只是重新挂载，壁纸没变就别重刷：
+        // 重刷会在主线程重新解码整张壁纸图，首帧卡顿/闪一下。换壁纸走
+        // ConfigEvent.WALL 强制 refresh，不受影响；视频/动图由生命周期恢复。
+        else if (!loadedPlaceholder && wallKey().equals(loadedKey)) theme();
         else post(refreshRunnable);
     }
 
@@ -96,11 +101,18 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
         if (event.type() == ConfigEvent.Type.WALL) refresh();
     }
 
+    private String wallKey() {
+        File cache = FileUtil.getWallCache();
+        return Setting.getWall() + "|" + Setting.getWallType() + "|" + motionEnabled
+                + "|" + (cache.exists() ? cache.lastModified() + ":" + cache.length() : "none");
+    }
+
     private void refresh() {
         if (!isReady()) return;
         long start = System.currentTimeMillis();
         stop();
         load();
+        loadedKey = wallKey();
         theme();
         SpiderDebug.log("startup", "wall refresh cost=%sms", System.currentTimeMillis() - start);
     }

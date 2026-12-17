@@ -38,7 +38,11 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
-    <style name="Theme.App" parent="Theme.Base" />
+    <style name="Theme.App" parent="Theme.Base">
+        <!-- 首帧窗口底色对齐壁纸紫：收藏/最近观看跳回首页时，首页窗口先露
+             windowBackground 一帧，colorSurface 浅薰衣草与壁纸反差大就是闪一下。 -->
+        <item name="android:windowBackground">@color/tab_window_bg</item>
+    </style>
 
     <!-- 最近观看/收藏（底栏 tab 页）：窗口底色对齐壁纸紫，避免新窗口首帧
          近白底闪一下（见 colors.xml tab_window_bg）。其余与 Theme.App 一致，
