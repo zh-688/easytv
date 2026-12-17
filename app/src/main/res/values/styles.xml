@@ -40,6 +40,13 @@
 
     <style name="Theme.App" parent="Theme.Base" />
 
+    <!-- 最近观看/收藏（底栏 tab 页）：窗口底色对齐壁纸紫，避免新窗口首帧
+         近白底闪一下（见 colors.xml tab_window_bg）。其余与 Theme.App 一致，
+         工具栏入口/返回动画不受影响。 -->
+    <style name="Theme.App.TabPage" parent="Theme.App">
+        <item name="android:windowBackground">@color/tab_window_bg</item>
+    </style>
+
     <style name="Theme.Crash" parent="Theme.Base">
         <item name="android:windowDisablePreview">true</item>
         <item name="android:windowBackground">@color/grey_700</item>

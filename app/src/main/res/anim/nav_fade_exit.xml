@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 底栏 tab 式跳转：旧页短淡出到 0.6（与 activity_open_exit 同理，避免全黑/壁纸闪烁），
-     与 nav_fade_enter 成对，时长 120ms、无横向滑动。 -->
+<!-- 底栏 tab 式跳转：旧页保持完全不透明（alpha 恒 1），新页在其上 120ms 淡入。
+     旧版旧页淡到 0.6：中间帧新页半透明 + 旧页半透明，合成后露出窗口后面的
+     亮色背景，点最近观看/收藏会闪一下。旧页不淡出则任意一帧都是两页壁纸的
+     混合，不透底、不闪。与 nav_fade_enter 成对，无横向滑动。 -->
 <alpha xmlns:android="http://schemas.android.com/apk/res/android"
     android:duration="120"
     android:fromAlpha="1.0"
     android:interpolator="@android:anim/decelerate_interpolator"
-    android:toAlpha="0.6" />
+    android:toAlpha="1.0" />
