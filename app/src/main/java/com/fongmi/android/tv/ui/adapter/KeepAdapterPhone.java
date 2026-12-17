@@ -24,6 +24,7 @@ public class KeepAdapterPhone extends BaseDiffAdapter<Keep, KeepAdapterPhone.Vie
 
     public KeepAdapterPhone(OnClickListener listener) {
         this.listener = listener;
+        setItemMotionEnabled(true);
     }
 
     public interface OnClickListener {

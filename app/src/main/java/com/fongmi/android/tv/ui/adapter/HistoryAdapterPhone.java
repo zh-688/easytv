@@ -26,6 +26,7 @@ public class HistoryAdapterPhone extends BaseDiffAdapter<History, HistoryAdapter
     public HistoryAdapterPhone(OnClickListener listener) {
         this.listener = listener;
         this.animate = true;
+        setItemMotionEnabled(true);
     }
 
     public interface OnClickListener {

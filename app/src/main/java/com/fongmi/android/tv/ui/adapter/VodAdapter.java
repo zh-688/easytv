@@ -26,6 +26,7 @@ public class VodAdapter extends BaseDiffAdapter<Vod, BaseVodHolderPhone> {
         this.listener = listener;
         this.style = style;
         this.size = size;
+        setItemMotionEnabled(true);
     }
 
     public interface OnClickListener {
@@ -51,6 +52,7 @@ public class VodAdapter extends BaseDiffAdapter<Vod, BaseVodHolderPhone> {
 
     @Override
     public void onViewRecycled(@NonNull BaseVodHolderPhone holder) {
+        super.onViewRecycled(holder);
         holder.unbind();
     }
 

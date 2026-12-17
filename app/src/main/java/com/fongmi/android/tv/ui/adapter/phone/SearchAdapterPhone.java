@@ -26,6 +26,7 @@ public class SearchAdapterPhone extends BaseDiffAdapter<Vod, RecyclerView.ViewHo
 
     public SearchAdapterPhone(OnClickListener listener) {
         this.listener = listener;
+        setItemMotionEnabled(true);
     }
 
     public interface OnClickListener {
@@ -63,6 +64,7 @@ public class SearchAdapterPhone extends BaseDiffAdapter<Vod, RecyclerView.ViewHo
 
     @Override
     public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewRecycled(holder);
         if (holder instanceof GridHolder gridHolder) {
             Glide.with(gridHolder.binding.image).clear(gridHolder.binding.image);
             gridHolder.setMarquee(false);

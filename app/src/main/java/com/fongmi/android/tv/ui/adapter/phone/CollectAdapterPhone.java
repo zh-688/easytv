@@ -28,6 +28,7 @@ public class CollectAdapterPhone extends BaseDiffAdapter<Collect, CollectAdapter
     public CollectAdapterPhone(OnClickListener listener, boolean horizontal) {
         this.listener = listener;
         this.horizontal = horizontal;
+        setItemMotionEnabled(true);
     }
 
     public void setHorizontal(boolean horizontal) {
