@@ -422,6 +422,7 @@
     <string name="setting_custom_csp_search_hint">Search site injections…</string>
     <string name="setting_custom_csp_search_empty">No matching site injections</string>
     <string name="setting_custom_csp_sort">Sort</string>
+    <string name="setting_custom_csp_details">Details</string>
     <string name="setting_custom_csp_sort_done">Done</string>
     <string name="setting_custom_csp_sort_drag">Drag to sort</string>
     <string name="setting_custom_csp_sort_more">Sort actions</string>

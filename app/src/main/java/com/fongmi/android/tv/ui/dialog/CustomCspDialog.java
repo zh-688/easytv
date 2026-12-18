@@ -404,6 +404,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         binding.enabled.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
         binding.reverse.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
         binding.insertPanel.setVisibility(sortMode ? View.INVISIBLE : View.VISIBLE);
+        binding.toolRow.setVisibility(sortMode ? View.GONE : View.VISIBLE);
         binding.globalPanel.setVisibility(editMode ? View.GONE : View.VISIBLE);
         binding.modeGroup.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
     }
@@ -1220,6 +1221,12 @@ public class CustomCspDialog extends BaseAlertDialog {
         return status + " · " + getString(R.string.setting_custom_csp_type) + " " + item.getType();
     }
 
+    private String statusText(CustomCspSetting.Item item) {
+        String value = meta(item);
+        int split = value.indexOf(" · ");
+        return split > 0 ? value.substring(0, split) : value;
+    }
+
     private String kindName(CustomCspSetting.Item item) {
         return getString(item.isOther() ? R.string.setting_custom_csp_other : item.isLive() ? R.string.setting_custom_csp_live : item.isWebHome() ? R.string.setting_custom_csp_webhome : R.string.setting_custom_csp_common);
     }
@@ -1316,8 +1323,8 @@ public class CustomCspDialog extends BaseAlertDialog {
         MaterialButton button = new MaterialButton(requireContext());
         button.setText(text);
         button.setMinWidth(0);
-        button.setMinHeight(dp(36));
-        button.setMinimumHeight(dp(36));
+        button.setMinHeight(dp(34));
+        button.setMinimumHeight(dp(34));
         button.setPadding(dp(6), 0, dp(6), 0);
         ColorStateList bg = ContextCompat.getColorStateList(requireContext(), tonal ? R.color.dialog_tonal_button_bg : R.color.dialog_outlined_button_bg);
         ColorStateList fg = danger ? ColorStateList.valueOf(themeTokens().colorError()) : ContextCompat.getColorStateList(requireContext(), tonal ? R.color.dialog_tonal_button_text : R.color.dialog_outlined_button_text);
@@ -1331,7 +1338,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private LinearLayoutCompat.LayoutParams actionLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(0, dp(36), 1);
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(0, dp(34), 1);
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1366,6 +1373,7 @@ public class CustomCspDialog extends BaseAlertDialog {
 
         private final List<CustomCspSetting.Item> items;
         private final List<Integer> visibleIndices = new ArrayList<>();
+        private final Set<String> expandedIds = new HashSet<>();
         private boolean reverseOrder;
         private boolean sortMode;
         private String searchQuery = "";
@@ -1508,9 +1516,9 @@ public class CustomCspDialog extends BaseAlertDialog {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             LinearLayoutCompat root = new LinearLayoutCompat(parent.getContext());
             root.setOrientation(LinearLayoutCompat.VERTICAL);
-            root.setPadding(dp(10), dp(9), dp(10), dp(9));
+            root.setPadding(dp(10), dp(7), dp(10), dp(7));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = dp(10);
+            params.bottomMargin = dp(8);
             root.setLayoutParams(params);
             return new ViewHolder(root);
         }
@@ -1541,7 +1549,11 @@ public class CustomCspDialog extends BaseAlertDialog {
                 root.setClickable(true);
                 root.setOnFocusChangeListener((view, hasFocus) -> view.setActivated(hasFocus));
                 root.setOnClickListener(view -> {
-                    if (!sortMode) editCurrent();
+                    if (sortMode) return;
+                    String id = item.getId();
+                    if (expandedIds.contains(id)) expandedIds.remove(id); else expandedIds.add(id);
+                    int adapterPosition = getBindingAdapterPosition();
+                    if (adapterPosition != RecyclerView.NO_POSITION) notifyItemChanged(adapterPosition);
                 });
 
                 LinearLayoutCompat header = new LinearLayoutCompat(requireContext());
@@ -1550,6 +1562,8 @@ public class CustomCspDialog extends BaseAlertDialog {
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 MaterialTextView title = text((position + 1) + ". " + item.getName(), 15, titleColor(effective), true);
+                title.setSingleLine(true);
+                title.setEllipsize(TextUtils.TruncateAt.END);
                 header.addView(title, new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 header.addView(badge(kindName(item), statusColor(item)));
                 if (sortMode) {
@@ -1579,9 +1593,29 @@ public class CustomCspDialog extends BaseAlertDialog {
                     header.addView(down, iconLayout(4));
                 }
 
-                addDetail(root, primaryDetail(item), !effective);
-                if (!item.isLive() && !item.isOther()) addDetail(root, getString(R.string.setting_custom_csp_key) + ": " + item.getKey(), !effective);
-                addDetail(root, meta(item), !effective);
+                boolean expanded = expandedIds.contains(item.getId());
+                LinearLayoutCompat statusRow = new LinearLayoutCompat(requireContext());
+                statusRow.setGravity(Gravity.CENTER_VERTICAL);
+                statusRow.setOrientation(LinearLayoutCompat.HORIZONTAL);
+                LinearLayoutCompat.LayoutParams statusParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                statusParams.topMargin = dp(2);
+                root.addView(statusRow, statusParams);
+                MaterialTextView status = text(statusText(item), 12, statusColor(item), false);
+                status.setSingleLine(true);
+                statusRow.addView(status, new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                MaterialTextView detailsToggle = text(getString(R.string.setting_custom_csp_details) + (expanded ? " \u25b4" : " \u25be"), 12, detailColor(!effective), false);
+                detailsToggle.setSingleLine(true);
+                detailsToggle.setPadding(dp(8), dp(2), dp(2), dp(2));
+                detailsToggle.setClickable(true);
+                detailsToggle.setFocusable(true);
+                detailsToggle.setOnClickListener(view -> root.performClick());
+                linkCardFocus(root, detailsToggle);
+                statusRow.addView(detailsToggle, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                if (expanded) {
+                    addDetail(root, primaryDetail(item), !effective);
+                    if (!item.isLive() && !item.isOther()) addDetail(root, getString(R.string.setting_custom_csp_key) + ": " + item.getKey(), !effective);
+                    addDetail(root, meta(item), !effective);
+                }
 
                 if (sortMode) return;
 
@@ -1589,7 +1623,7 @@ public class CustomCspDialog extends BaseAlertDialog {
                 actions.setGravity(Gravity.CENTER_VERTICAL);
                 actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams actionParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                actionParams.topMargin = dp(7);
+                actionParams.topMargin = dp(5);
                 root.addView(actions, actionParams);
 
                 MaterialButton toggle = actionButton(effective ? R.string.setting_enable : R.string.setting_disable, effective, false);

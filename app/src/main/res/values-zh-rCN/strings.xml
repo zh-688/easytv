@@ -418,6 +418,7 @@
     <string name="setting_custom_csp_search_hint">搜索站点注入…</string>
     <string name="setting_custom_csp_search_empty">没有匹配的站点注入</string>
     <string name="setting_custom_csp_sort">排序</string>
+    <string name="setting_custom_csp_details">详情</string>
     <string name="setting_custom_csp_sort_done">完成</string>
     <string name="setting_custom_csp_sort_drag">拖拽排序</string>
     <string name="setting_custom_csp_sort_more">排序操作</string>
