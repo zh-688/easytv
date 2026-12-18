@@ -2,6 +2,8 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.os.Build;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -31,6 +33,17 @@ import com.fongmi.android.tv.utils.Util;
  * <p>恢复时宿主窗口自己的 {@code FLAG_FULLSCREEN} 优先：弹窗隐藏系统栏只作用于
  * 弹窗窗口，不会给宿主加这个标志；它只在宿主真进全屏（横屏播放/直播/短剧，
  * 含弹窗开着时旋转进入）时存在，此时保持隐藏；标志不在就恢复显示。
+ *
+ * <p>图标明暗必须双来源读、双通道写：宿主的黑图标是 BaseActivity 用
+ * androidx EdgeToEdge 的 SystemBarStyle.light 设的，落点是 decorView 的
+ * {@code SYSTEM_UI_FLAG_LIGHT_STATUS_BAR} 旧标志；而
+ * {@code WindowInsetsControllerCompat.isAppearanceLightStatusBars()} 在
+ * API30+ 读的是 WindowInsetsController 的 appearance，两边并不互通——
+ * 只读 controller 会把浅色宿主误判成白图标，再明确把弹窗设白，中央接入
+ * 了也照样翻色（真机已验证）。所以 capture 两个来源取或，apply 也同时
+ * 写 controller appearance 与旧标志，并补齐 draws-system-bar-backgrounds
+ * 等窗口标志，否则部分机型对没声明画系统栏底色的弹窗窗口直接忽略
+ * appearance 设置。
  */
 public final class DialogSystemBars {
 
@@ -55,8 +68,15 @@ public final class DialogSystemBars {
                 ? insets.isVisible(WindowInsetsCompat.Type.statusBars()) || !fullscreenFlag
                 : !fullscreenFlag;
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(host, host.getDecorView());
-        hostLightStatusBars = controller.isAppearanceLightStatusBars();
-        hostLightNavigationBars = controller.isAppearanceLightNavigationBars();
+        // 双来源取或（见类注释）：EdgeToEdge 写的旧标志与 controller 的
+        // appearance 读数可能不一致，任一说黑图标就按黑图标。宿主真白图标
+        // （深色模式/视频页）两边都为假，仍判白；全屏隐藏路径不走这里。
+        int hostVisibility = host.getDecorView().getSystemUiVisibility();
+        hostLightStatusBars = controller.isAppearanceLightStatusBars()
+                || (hostVisibility & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0;
+        hostLightNavigationBars = controller.isAppearanceLightNavigationBars()
+                || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && (hostVisibility & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0);
     }
 
     /** 宿主打开弹窗前是否全屏（系统栏隐藏）。未记录时先补记。 */
@@ -70,20 +90,67 @@ public final class DialogSystemBars {
         if (window == null) return;
         if (hostBarsVisible == null || hostBarsVisible) {
             Util.showSystemUI(window);
+            // 弹窗主题可能带 translucent 系统栏标志且没声明画系统栏底色，
+            // 这种窗口上 statusBarColor 与图标 appearance 会被系统忽略；
+            // 与宿主 BaseActivity 对齐：补 draws 标志、清 translucent、
+            // 底色透明、关自动对比底（防系统给透明栏垫一层底色）。
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                    | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
             window.setStatusBarColor(Color.TRANSPARENT);
             window.setNavigationBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.setStatusBarContrastEnforced(false);
+                window.setNavigationBarContrastEnforced(false);
+            }
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
             controller.setAppearanceLightStatusBars(hostLightStatusBars);
             controller.setAppearanceLightNavigationBars(hostLightNavigationBars);
+            // 双通道写（见类注释）：旧标志与 controller appearance 一起按
+            // 记录增删，只写一边在部分机型上不生效或被另一边盖回去。
+            View decor = window.getDecorView();
+            int visibility = decor.getSystemUiVisibility();
+            visibility = hostLightStatusBars
+                    ? visibility | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    : visibility & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                visibility = hostLightNavigationBars
+                        ? visibility | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                        : visibility & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            decor.setSystemUiVisibility(visibility);
         } else {
             Util.hideSystemUI(window);
         }
     }
 
-    /** {@link #apply} 后下一帧再补一次，防窗口刚 attach 时 insets 请求被系统吞掉。 */
+    /**
+     * {@link #apply} 后下一帧再补一次，防窗口刚 attach 时 insets 请求被系统吞掉；
+     * 窗口尚未 attach 时再挂一次性 attach 监听，attach 后补写（主题/Material
+     * 在 show 时可能重置窗口标志，show 前写的不算数）。不用 Dialog 的
+     * OnShowListener——Material 自己占着它做背景 inset，覆盖会破坏弹窗底板。
+     * apply 幂等，重复调用（builder.create 与 applyWindowAnimation 各一次）
+     * 只是多挂一个自注销监听，无副作用。
+     */
     public void applyPosted(Window window) {
+        if (window == null) return;
         apply(window);
-        if (window != null) window.getDecorView().post(() -> apply(window));
+        View decor = window.getDecorView();
+        decor.post(() -> apply(window));
+        if (!decor.isAttachedToWindow()) {
+            decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View view) {
+                    view.removeOnAttachStateChangeListener(this);
+                    apply(window);
+                    view.post(() -> apply(window));
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View view) {
+                }
+            });
+        }
     }
 
     /** 关闭后把宿主系统栏恢复到打开前状态；宿主期间真进全屏则保持隐藏。 */
