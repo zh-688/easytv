@@ -397,7 +397,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         setNavigationVisible(true);
         if (item.getItemId() == R.id.setting) return changeFragment(1, consumePendingNavAnimate());
         if (item.getItemId() == R.id.lab) {
-            LabActivity.start(this);
+            LabActivity.startTab(this);
             return false;
         }
         if (item.getItemId() == R.id.vod) return changeFragment(0, consumePendingNavAnimate());
@@ -411,7 +411,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             return false;
         }
         if (item.getItemId() == R.id.following) {
-            FollowingActivity.start(this, null);
+            FollowingActivity.startTab(this);
             return false;
         }
         return false;

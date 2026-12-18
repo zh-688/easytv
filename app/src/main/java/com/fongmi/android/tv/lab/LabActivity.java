@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.lab;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -26,6 +27,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityLabBinding;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Util;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -57,6 +59,17 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
         context.startActivity(new Intent(context, LabActivity.class));
     }
 
+    /**
+     * 底栏 tab 式淡入进入（与最近观看/收藏/直播一致，见 {@link FloatingNav#startTab}）。
+     * 实验室是底栏补位项，此前底栏入口走全局转场（淡入右移 + 旧页淡到 0.6），
+     * 中间帧两页半透明透底、与其它底栏目的地不一致（Aurora 2026-12-18 报告
+     * 「打开 lab 界面动画不太对」）。设置（增强）入口仍走 {@link #start} 的
+     * 二级页滑动转场，与其它设置子页一致。
+     */
+    public static void startTab(Activity activity) {
+        FloatingNav.startTab(activity, new Intent(activity, LabActivity.class));
+    }
+
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(Setting.wrapDisplay(newBase));
@@ -66,6 +79,11 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
     protected void onCreate(Bundle savedInstanceState) {
         LabEdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        // 底栏进入时打开/返回都走淡入掩盖；设置入口保持全局滑动转场。
+        if (FloatingNav.isTabEntry(this)) {
+            FloatingNav.applyTabOpenTransition(this);
+            FloatingNav.applyTabCloseTransition(this);
+        }
         mBinding = ActivityLabBinding.inflate(getLayoutInflater());
         setContentView(mBinding.getRoot());
         mBinding.toolbar.setTitleTextColor(Color.WHITE);
@@ -98,6 +116,13 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
         reload();
         handleShowRunning(getIntent());
         App.post(this::requestNotifyPermission, 300);
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，底栏进入时 finish 后覆盖为淡入/垫底。
+        if (FloatingNav.isTabEntry(this)) FloatingNav.applyPendingTabTransition(this);
     }
 
     private void requestNotifyPermission() {

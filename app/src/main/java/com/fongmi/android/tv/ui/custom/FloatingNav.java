@@ -32,7 +32,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * 互跳时 finish 当前页，避免两页来回叠栈；直播/追更/实验室直接打开并 finish 本页，
  * 返回时回首页而不是回到已经离开的列表页。
  *
- * <p>tab 式跳转（影视/最近观看/收藏/直播/设置互跳）用纯淡入掩盖窗口重画：
+ * <p>tab 式跳转（影视/最近观看/收藏/直播/设置/追更/实验室互跳）用纯淡入掩盖窗口重画：
  * 新页 180ms 淡入、旧页保持不透明垫底（nav_fade_enter/exit），无滑动无缩放，
  * 胶囊位置全程静止。无动画版整页表面重画一帧肉眼可见地闪，Aurora 要求加
  * 动画掩盖。最近观看/收藏的工具栏入口（右上角时钟、三点菜单）曾走全局转场
@@ -314,13 +314,13 @@ public final class FloatingNav {
             return true;
         }
         if (itemId == R.id.following) {
-            FollowingActivity.start(activity, null);
-            activity.finish();
+            FollowingActivity.startTab(activity);
+            finishTab(activity);
             return true;
         }
         if (itemId == R.id.lab) {
-            LabActivity.start(activity);
-            activity.finish();
+            LabActivity.startTab(activity);
+            finishTab(activity);
             return true;
         }
         int position = itemId == R.id.setting ? 1 : 0;

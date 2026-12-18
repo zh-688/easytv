@@ -73,7 +73,7 @@ public class FollowingUiSourceTest {
         assertTrue(mobile.indexOf("R.id.live") < mobile.indexOf("R.id.following"));
         assertTrue(mobile.indexOf("R.id.following") < mobile.indexOf("R.id.setting"));
         assertTrue(mobile.contains("FollowingSettings.isEnabled()"));
-        assertTrue(mobile.contains("FollowingActivity.start(this"));
+        assertTrue(mobile.contains("FollowingActivity.startTab(this"));
         assertTrue(mobile.contains("updateFollowingBadge()"));
         assertTrue(mobile.contains("FollowingPlaybackBridge.cachedUnreadCount()"));
         assertTrue(mobile.contains("FollowingPlaybackBridge.refreshUnreadCountAsync"));

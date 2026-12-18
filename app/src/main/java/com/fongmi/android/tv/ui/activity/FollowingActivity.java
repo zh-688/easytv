@@ -42,6 +42,7 @@ import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.adapter.FollowingAdapter;
 import com.fongmi.android.tv.ui.custom.CustomWallView;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.utils.Notify;
@@ -100,10 +101,20 @@ public class FollowingActivity extends AppCompatActivity implements FollowingAda
         context.startActivity(intent(context, ""));
     }
 
+    /** 底栏 tab 式淡入进入，与实验室/最近观看/收藏/直播一致（见 {@link FloatingNav#startTab}）。 */
+    public static void startTab(Activity activity) {
+        FloatingNav.startTab(activity, intent(activity, null));
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         setTheme(R.style.Theme_App);
         super.onCreate(savedInstanceState);
+        // 底栏进入时打开/返回都走淡入掩盖；其它入口保持全局滑动转场。
+        if (FloatingNav.isTabEntry(this)) {
+            FloatingNav.applyTabOpenTransition(this);
+            FloatingNav.applyTabCloseTransition(this);
+        }
         // This page predates the shared BaseActivity, so it must opt into the same
         // appearance contract by hand: resolve the persisted tokens before the first
         // content view, then bind the tree once it exists and again after initView().
@@ -148,6 +159,13 @@ public class FollowingActivity extends AppCompatActivity implements FollowingAda
         });
         binding.alistImport.setOnClickListener(view -> showServerImportDialog());
         load();
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，底栏进入时 finish 后覆盖为淡入/垫底。
+        if (FloatingNav.isTabEntry(this)) FloatingNav.applyPendingTabTransition(this);
     }
 
     @Override
