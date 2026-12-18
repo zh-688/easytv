@@ -448,7 +448,7 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
             case "history" -> addToolbarItem(menu, order, R.id.history, R.drawable.ic_popup_history, R.string.app_history);
             case "keep" -> addToolbarItem(menu, order, R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep);
             case "custom_csp" -> addToolbarItem(menu, order, R.id.toolbar_custom_csp, R.drawable.ic_action_terminal, R.string.setting_custom_csp);
-            case "danmaku" -> addToolbarItem(menu, order, R.id.toolbar_danmaku, R.drawable.ic_popup_push, R.string.home_cast);
+            case "danmaku" -> addToolbarItem(menu, order, R.id.toolbar_danmaku, R.drawable.ic_control_danmaku_on, R.string.home_cast);
             case "refresh" -> addToolbarItem(menu, order, R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh);
             case "enhance" -> addToolbarItem(menu, order, R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance);
             default -> addToolbarItem(menu, order, R.id.search, R.drawable.ic_action_search, R.string.menu_search);
