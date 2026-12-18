@@ -7,12 +7,54 @@ from importlib.machinery import SourceFileLoader
 import json
 
 
+class _Runtime:
+    # Minimal stand-in for the upstream runtime object new-style
+    # spiders may reach via self.runtime: dependency spider/module
+    # loading from the same py cache directory the loader writes to.
+    def __init__(self, cache):
+        self._cache = cache
+
+    def prepare(self, ru):
+        pass
+
+    def bind_helpers(self, ru):
+        pass
+
+    def load_reference(self, name):
+        path = os.path.join(self._cache, f'{name}.py')
+        return SourceFileLoader(name, path).load_module()
+
+    def spider(self, name):
+        return self.load_reference(name).Spider()
+
+    def close(self):
+        pass
+
+
 def spider(cache, source, file_name=None):
     name = file_name or os.path.basename(source)
     path = cache + '/' + name
     writeFile(path, textwrap.dedent(source).encode())
     name = name.split('.')[0]
-    return SourceFileLoader(name, path).load_module().Spider()
+    obj = SourceFileLoader(name, path).load_module().Spider()
+    if not hasattr(obj, 'runtime'):
+        obj.runtime = _Runtime(cache)
+    return obj
+
+
+def bindNet(ru, net, user_agent=None, local=None, streams=None, js=None):
+    # Inject the new-style host tools before init() runs. Old-style
+    # spiders simply gain unused attributes; nothing they rely on
+    # (fetch/post/getCache/localProxy) is touched.
+    from runtime.dialog import DialogAdapter
+    from runtime.net import JsAdapter, LocalAdapter, NetAdapter
+    ru.net = NetAdapter(net, user_agent, streams)
+    ru.local = LocalAdapter(local)
+    ru.js = JsAdapter(js)
+    ru.dialog = DialogAdapter()
+    runtime = getattr(ru, 'runtime', None)
+    if runtime is not None and hasattr(runtime, 'bind_helpers'):
+        runtime.bind_helpers(ru)
 
 
 def writeFile(path, content):
@@ -204,6 +246,37 @@ def localProxy(ru, param):
     return result
 
 
+def proxy(ru, param):
+    # New-style entry: prefer proxy(params), fall back to the
+    # old-style localProxy for spiders that only implement that.
+    params = str2json(param)
+    method = getattr(ru, 'proxy', None)
+    if callable(method):
+        result = method(params)
+    else:
+        result = ru.localProxy(params)
+    if isinstance(result, (list, tuple)) and len(result) > 2 and isinstance(result[2], (bytes, bytearray)):
+        from java import jarray, jbyte
+        result = list(result)
+        result[2] = jarray(jbyte)(result[2])
+    return result
+
+
+def danmaku(ru, id, emitter):
+    def emit(item):
+        emitter.emit(json.dumps(item, ensure_ascii=False))
+    stop = ru.danmaku(id, emit)
+    if not callable(stop):
+        raise TypeError("danmaku must return a stop function")
+    return lambda: stop()
+
+
+def close_dialog(ru):
+    dialog = getattr(ru, 'dialog', None)
+    if dialog is not None and hasattr(dialog, 'close'):
+        dialog.close()
+
+
 def action(ru, action):
     result = ru.action(action)
     formatJo = json.dumps(result, ensure_ascii=False)
@@ -226,7 +299,10 @@ def subtitle_resolve(ru, request):
     return json.dumps(result, ensure_ascii=False)
 
 def destroy(ru):
-    ru.destroy()
+    try:
+        close_dialog(ru)
+    finally:
+        ru.destroy()
 
 
 def run():

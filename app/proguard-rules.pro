@@ -70,6 +70,21 @@
 # names via reflection, so R8 must not shrink or rename them in release builds.
 -keep class com.fongmi.chaquo.** { *; }
 
+# New-style spider host: python/js spiders reach these by literal class
+# and method names (dynamic_proxy interfaces, jclass lookups, reflective
+# HostJs eval), so R8 must not shrink or rename them.
+-keep class com.github.catvod.Runtime { *; }
+-keep class com.github.catvod.net.Net { *; }
+-keep class com.github.catvod.net.Net$* { *; }
+-keep class com.github.catvod.net.NetOptions { *; }
+-keep class com.github.catvod.net.NetSocket { *; }
+-keep class com.github.catvod.net.NetSocket$* { *; }
+-keep class com.github.catvod.utils.Local { *; }
+-keep class com.github.catvod.utils.Js { *; }
+-keep class com.github.catvod.utils.Dialog { *; }
+-keep class com.github.catvod.utils.Dialog$* { *; }
+-keep class com.fongmi.quickjs.method.HostJs { *; }
+
 -keep class javax.xml.** { *; }
 
 # Inline quick search is reflected from the shared TMDB detail activity into each
