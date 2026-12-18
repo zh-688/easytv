@@ -25,10 +25,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityLabBinding;
+import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.Util;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -55,16 +57,21 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
     private final Set<String> autoInstallAttempted = new HashSet<>();
     private AlertDialog settingsDialog;
 
+    /**
+     * 普通入口（设置→增强→实验室）：手机端与底栏统一走 180ms 纯淡入。
+     * 此前这里走全局转场（淡入右移 + 旧页淡到 0.6），中间帧两页半透明透底；
+     * 底栏默认 5 项已满、实验室补位进不去，她实际就是从设置进的，所以
+     * 5d1222b 只改底栏后她反馈「和之前差不多」（Aurora 2026-12-18）。
+     * 实验室是顶层目的地而非设置子页，淡入与最近观看/收藏一致，返回同路。
+     * TV 无悬浮底栏且主题本就无转场，保持直开。
+     */
     public static void start(Context context) {
-        context.startActivity(new Intent(context, LabActivity.class));
+        if (context instanceof Activity activity && !DeviceModePolicy.current().isTv()) startTab(activity);
+        else context.startActivity(new Intent(context, LabActivity.class));
     }
 
     /**
-     * 底栏 tab 式淡入进入（与最近观看/收藏/直播一致，见 {@link FloatingNav#startTab}）。
-     * 实验室是底栏补位项，此前底栏入口走全局转场（淡入右移 + 旧页淡到 0.6），
-     * 中间帧两页半透明透底、与其它底栏目的地不一致（Aurora 2026-12-18 报告
-     * 「打开 lab 界面动画不太对」）。设置（增强）入口仍走 {@link #start} 的
-     * 二级页滑动转场，与其它设置子页一致。
+     * tab 式淡入进入（与最近观看/收藏/直播一致，见 {@link FloatingNav#startTab}）。
      */
     public static void startTab(Activity activity) {
         FloatingNav.startTab(activity, new Intent(activity, LabActivity.class));
@@ -79,7 +86,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
     protected void onCreate(Bundle savedInstanceState) {
         LabEdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-        // 底栏进入时打开/返回都走淡入掩盖；设置入口保持全局滑动转场。
+        // tab 式进入（底栏/设置入口）打开/返回都走淡入掩盖。
         if (FloatingNav.isTabEntry(this)) {
             FloatingNav.applyTabOpenTransition(this);
             FloatingNav.applyTabCloseTransition(this);
@@ -156,8 +163,12 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
 
     private void reload() {
         mBinding.progress.setVisibility(View.VISIBLE);
-        LabEnv.syncVodPlusAssets(this);
-        LabConfig.get().reload(new LabConfig.LoadCallback() {
+        // 资产同步（递归 list + 逐文件 exists/拷贝）原在主线程 onCreate 调用栈里，
+        // 首帧前就堵住，淡入转场起步迟滞、看起来像动画没改。挪后台串行在
+        // 配置加载之前，顺序不变、首帧先出。
+        Task.execute(() -> {
+            LabEnv.syncVodPlusAssets(this);
+            LabConfig.get().reload(new LabConfig.LoadCallback() {
             @Override
             public void onLoaded(LabModels.LabRoot root) {
                 mBinding.progress.setVisibility(View.GONE);
@@ -173,6 +184,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
                 Notify.show("实验室: " + message);
                 render(null);
             }
+            });
         });
     }
 
