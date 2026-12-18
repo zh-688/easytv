@@ -2,17 +2,28 @@ package com.fongmi.chaquo;
 
 import android.content.Context;
 
+import androidx.annotation.Keep;
+
 import com.chaquo.python.PyObject;
 import com.github.catvod.crawler.SpiderDebug;
+import com.github.catvod.net.Net;
+import com.github.catvod.utils.Local;
 import com.github.catvod.utils.Path;
 import com.github.catvod.utils.UriUtil;
 import com.github.catvod.utils.Util;
 import com.google.gson.Gson;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class Spider extends com.github.catvod.crawler.Spider {
 
@@ -22,6 +33,8 @@ public class Spider extends com.github.catvod.crawler.Spider {
     private final PyObject obj;
     private final String api;
     private final Gson gson;
+    private final Streams streams = new Streams();
+    private final UserAgent userAgent = new UserAgent(null);
 
     public Spider(PyObject app, PyObject obj, String api) {
         this.gson = new Gson();
@@ -60,6 +73,12 @@ public class Spider extends com.github.catvod.crawler.Spider {
             close(dependence);
         }
         obj.put("siteKey", siteKey);
+        // New-style host injection: net (shared OkHttp/cookies/proxy),
+        // local (per-site storage), js (QuickJS), dialog, streams.
+        // Old-style spiders ignore these attributes entirely.
+        if (net == null) net = new Net(null, siteKey);
+        local = new Local(siteKey);
+        app.callAttr("bindNet", obj, net, userAgent, local, streams, js);
         app.callAttr("init", obj, extend);
     }
 
@@ -115,7 +134,7 @@ public class Spider extends com.github.catvod.crawler.Spider {
 
     @Override
     public Object[] proxy(Map<String, String> params) throws Exception {
-        PyObject container = app.callAttr("localProxy", obj, gson.toJson(params));
+        PyObject container = app.callAttr("proxy", obj, gson.toJson(params));
         try {
             List<PyObject> list = container.asList();
             boolean base64 = list.size() > 4 && list.get(4).toInt() == 1;
@@ -150,10 +169,68 @@ public class Spider extends com.github.catvod.crawler.Spider {
     }
 
     @Override
+    public AutoCloseable danmaku(String id, Consumer<JSONObject> emit) {
+        Emitter emitter = new Emitter(emit);
+        PyObject stop;
+        try {
+            stop = app.callAttr("danmaku", obj, id, emitter);
+        } catch (RuntimeException | Error error) {
+            emitter.close();
+            throw error;
+        }
+        return () -> {
+            if (emitter.close() && stop != null) stop.call();
+        };
+    }
+
+    @Override
     public void destroy() {
         try {
             app.callAttr("destroy", obj);
         } catch (Exception ignored) {
+        } finally {
+            try {
+                streams.close();
+            } catch (RuntimeException | Error ignored) {
+            }
+            close();
+        }
+    }
+
+    @Keep
+    public static final class Emitter {
+
+        private final AtomicReference<Consumer<JSONObject>> listener;
+
+        private Emitter(Consumer<JSONObject> listener) {
+            this.listener = new AtomicReference<>(listener);
+        }
+
+        @Keep
+        public void emit(String json) throws Exception {
+            Consumer<JSONObject> current = listener.get();
+            if (current != null) current.accept(new JSONObject(json));
+        }
+
+        private boolean close() {
+            return listener.getAndSet(null) != null;
+        }
+    }
+
+    @Keep
+    public static final class UserAgent {
+
+        private final Supplier<String> supplier;
+
+        private UserAgent(Supplier<String> supplier) {
+            this.supplier = supplier;
+        }
+
+        @Keep
+        public String getUserAgent() {
+            if (supplier != null) return supplier.get();
+            String agent = System.getProperty("http.agent");
+            return agent == null ? "" : agent;
         }
     }
 
@@ -167,12 +244,15 @@ public class Spider extends com.github.catvod.crawler.Spider {
         }
     }
 
-    private ByteArrayInputStream getStream(PyObject o, boolean base64) {
+    private InputStream getStream(PyObject o, boolean base64) {
         if (o == null) return null;
+        Object raw = o.toJava(Object.class);
+        if (raw instanceof InputStream stream) return stream;
+        if (raw instanceof byte[] bytes) return new ByteArrayInputStream(bytes);
         if (o.type().toString().contains("bytes")) return new ByteArrayInputStream(o.toJava(byte[].class));
         String content = o.toString();
         if (base64 && content.contains("base64,")) content = content.split("base64,")[1];
-        return new ByteArrayInputStream(base64 ? Util.decode(content) : content.getBytes());
+        return new ByteArrayInputStream(base64 ? Util.decode(content) : content.getBytes(StandardCharsets.UTF_8));
     }
 
     private void download(String name) {
