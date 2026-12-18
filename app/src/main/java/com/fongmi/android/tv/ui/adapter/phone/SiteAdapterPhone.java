@@ -1,6 +1,5 @@
 package com.fongmi.android.tv.ui.adapter.phone;
 
-import android.content.res.ColorStateList;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,8 +12,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.AdapterSitePhoneBinding;
-import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.setting.SiteBlockSetting;
 import com.fongmi.android.tv.setting.SiteOrderStore;
 import com.fongmi.android.tv.setting.SiteNameStore;
@@ -93,7 +90,6 @@ public class SiteAdapterPhone extends RecyclerView.Adapter<SiteAdapterPhone.View
 
     private void addAll() {
         mAllItems.addAll(SiteBlockSetting.filter(VodConfig.get().getSites(), block));
-        if (Setting.isSiteHealthDialogSort()) SiteHealthStore.sortSites(mAllItems);
         SiteOrderStore.sortSites(mAllItems);
         filter(group, keyword);
     }
@@ -170,17 +166,14 @@ public class SiteAdapterPhone extends RecyclerView.Adapter<SiteAdapterPhone.View
         boolean on = block || !search || change;
         boolean singleColumn = column == 1;
         holder.binding.text.setText(item.getDisplayName());
-        holder.binding.health.setBackgroundTintList(ColorStateList.valueOf(SiteHealthStore.getColor(item)));
         holder.binding.text.setEnabled(on);
         holder.binding.text.setFocusable(false);
         holder.binding.text.setSelected(block ? blocked : on && item.isSelected());
         holder.binding.text.setAlpha(1.0f);
-        holder.binding.health.setAlpha(block && blocked ? 0.55f : 1.0f);
         holder.binding.search.setImageResource(getSearchIcon(item));
         holder.binding.change.setImageResource(getChangeIcon(item));
         holder.binding.search.setVisibility(!block && search && singleColumn ? View.VISIBLE : View.GONE);
         holder.binding.change.setVisibility(!block && change && singleColumn ? View.VISIBLE : View.GONE);
-        holder.binding.health.setVisibility(singleColumn ? View.VISIBLE : View.GONE);
         holder.binding.text.setOnClickListener(v -> listener.onTextClick(item));
         holder.binding.text.setOnLongClickListener(v -> {
             holder.binding.text.setSelected(true);

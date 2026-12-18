@@ -129,7 +129,6 @@ import com.fongmi.android.tv.ui.dialog.PlaybackSpeedDialog;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
 import com.fongmi.android.tv.theme.PlaybackMenuScrim;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.setting.DetailRuntimeModePolicy;
 import com.fongmi.android.tv.api.TmdbSitePolicy;
 import com.fongmi.android.tv.setting.TmdbSourceState;
@@ -143,7 +142,6 @@ import com.fongmi.android.tv.ui.adapter.phone.ParseAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.QualityAdapter;
 import com.fongmi.android.tv.ui.adapter.phone.QuickAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.TmdbRecommendationAdapter;
-import com.fongmi.android.tv.ui.audio.AudioPlaybackResolver;
 import com.fongmi.android.tv.bean.ViewType;
 import com.fongmi.android.tv.ui.custom.CustomKeyDown;
 import com.fongmi.android.tv.ui.custom.CustomMovement;
@@ -182,7 +180,6 @@ import com.fongmi.android.tv.ui.helper.VodEventGuard;
 import com.fongmi.android.tv.ui.player.VodPlayerChrome;
 import com.fongmi.android.tv.ui.player.VodPlayerUiController;
 import com.fongmi.android.tv.ui.player.VodPlayerUiHost;
-import com.fongmi.android.tv.ui.player.ShortDramaQueueCoordinator;
 import com.fongmi.android.tv.utils.ActivityLaunch;
 import com.fongmi.android.tv.utils.AudioUtil;
 import com.fongmi.android.tv.utils.BatteryUtil;
@@ -235,19 +232,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.graphics.Insets;
 import androidx.palette.graphics.Palette;
-import com.fongmi.android.tv.player.karaoke.KaraokeController;
-import com.fongmi.android.tv.player.karaoke.KaraokePitchTrackGenerator;
-import com.fongmi.android.tv.karaokescore.KaraokeResult;
-import com.fongmi.android.tv.player.karaoke.KaraokeTrackRepository;
-import com.fongmi.android.tv.player.lyrics.AudioPlaylistStore;
-import com.fongmi.android.tv.player.lyrics.LyricsController;
-import com.fongmi.android.tv.player.lyrics.LyricsLine;
-import com.fongmi.android.tv.player.lyrics.LyricsRepository;
-import com.fongmi.android.tv.player.lyrics.LyricsRequest;
-import com.fongmi.android.tv.player.lyrics.LyricsResult;
 import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
-import com.fongmi.android.tv.setting.LyricsSetting;
-import com.fongmi.android.tv.ui.custom.AudioPlayerBackgroundDrawable;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -258,7 +243,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class VideoActivityPhone extends PlaybackActivity implements Clock.Callback, CustomKeyDown.Listener, TrackDialog.Listener, ControlDialogPhone.Listener, DanmakuDialog.Host, FlagAdapterPhone.OnClickListener, EpisodeAdapterPhone.OnClickListener, EpisodeGroupAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapterPhone.OnClickListener, ParseAdapterPhone.OnClickListener, InfoDialog.Listener, SubtitlePlaybackSession.Host, com.fongmi.android.tv.ui.novel.NovelReaderHost, com.fongmi.android.tv.plugin.PluginSurface.ImmersiveAware {
+public class VideoActivityPhone extends PlaybackActivity implements Clock.Callback, CustomKeyDown.Listener, TrackDialog.Listener, ControlDialogPhone.Listener, DanmakuDialog.Host, FlagAdapterPhone.OnClickListener, EpisodeAdapterPhone.OnClickListener, EpisodeGroupAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapterPhone.OnClickListener, ParseAdapterPhone.OnClickListener, InfoDialog.Listener, SubtitlePlaybackSession.Host, com.fongmi.android.tv.plugin.PluginSurface.ImmersiveAware {
     /**
      * 用户拖拽 seek 时加载圈的最小可见时长。
      *
@@ -267,64 +252,10 @@ public class VideoActivityPhone extends PlaybackActivity implements Clock.Callba
      * 取 1.2s 留出余量，避免收圈与首跳采样同帧竞争。
      */
     private static final long SEEK_PROGRESS_MIN_VISIBLE_MS = 1200L;
-    private static final long LYRICS_OFFSET_MIN_MS = -5000L;
-    private static final long LYRICS_OFFSET_MAX_MS = 5000L;
-    private static final long LYRICS_OFFSET_STEP_MS = 500L;
-    private static final long KARAOKE_DELAY_MIN_MS = -1000L;
-    private static final long KARAOKE_DELAY_MAX_MS = 1000L;
-    private static final long KARAOKE_DELAY_STEP_MS = 100L;
-    private static final int LYRICS_TAB_LYRICS = 0;
-    private static final int LYRICS_TAB_KARAOKE = 1;
-    private static final int LYRICS_TAB_TRACK = 2;
-    private static final int AUDIO_QUEUE_TAB_CURRENT = 0;
-    private static final int AUDIO_QUEUE_TAB_SEARCH = 1;
-    private static final int KARAOKE_RESULT_ACTION_NONE = 0;
-    private static final int SHEET_BUTTON_RADIUS_DP = 6;
-    private static final int SHEET_SEGMENT_RADIUS_DP = 5;
-    private static final int SHEET_TEXT_PRIMARY = 0xFFFFFFFF;
-    private static final int SHEET_TEXT_SECONDARY = 0xD9FFFFFF;
-    private static final int SHEET_TEXT_MUTED = 0x8CFFFFFF;
-    private static final int SHEET_CONTROL_BG = 0x1FFFFFFF;
-    private static final int SHEET_CONTROL_BG_SELECTED = 0x3DFFFFFF;
-    private static final int SHEET_CONTROL_BG_SUBTLE = 0x12FFFFFF;
-    private static final int SHEET_CONTROL_STROKE = 0x24FFFFFF;
-    private static final int SHEET_CONTROL_STROKE_SELECTED = 0x4DFFFFFF;
-
-private LyricsController mLyrics;
-private KaraokeController mKaraoke;
-private boolean mAudioStageVisible;
 private boolean mControlHiding;
-private boolean mAudioLightEffectAnimated;
-    private KaraokeResult mPendingKaraokeResult;
-private boolean mKaraokeResultShown;
-private AlertDialog mKaraokeResultDialog;
-private boolean mSuppressKaraokeResultAction;
 private boolean mRestoringConfigurationPlayback;
 private boolean mProgrammaticFlagSwitch;
 private boolean mDeferFlagSwitchPlayback;
-private boolean mSkipKaraokeTrackAutoLoad;
-private BottomSheetDialog mLyricsResultDialog;
-private BottomSheetDialog mAudioQueueDialog;
-private BottomSheetDialog mKaraokePitchDialog;
-private ProgressBar mKaraokePitchProgress;
-private TextView mKaraokePitchMessage;
-private Future<?> mKaraokePitchFuture;
-private AtomicBoolean mKaraokePitchCancel;
-private ObjectAnimator mAudioCoverAnimator;
-private LinearLayout mLyricsResultList;
-private RecyclerView mAudioQueueList;
-private AudioQueueAdapter mAudioQueueAdapter;
-private LinearLayout mAudioQueueSearchList;
-private TextView mAudioQueueStatus;
-private List<LyricsResult> mLyricsSearchResults;
-private String mLyricsSearchKeyword;
-private String mLyricsLastSearchSignature;
-private String mLyricsLastSearchKeyword;
-private String mLyricsSelectedResultKey;
-private String mDetailLyrics;
-private String mInlineLyrics;
-private long mLyricsLoopLastPlayerPosition = C.TIME_UNSET;
-private boolean mLyricsLoopLastPlaying;
 private String mPlaybackEpisodeKey;
 private String mPlaybackFlagKey = "";
 private int runtimeDetailMode = Setting.getDetailOpenMode();
@@ -343,33 +274,9 @@ private String playerContentKey = "";
 private String playerContentFlag = "";
 private String playerContentEpisode = "";
     private Result mAppliedPlayerResult;
-    private final ShortDramaQueueCoordinator mShortDramaQueue = new ShortDramaQueueCoordinator();
-    private PlaySpec mShortDramaQueuedSpec;
-    private Result mShortDramaQueuedResult;
-    private Episode mShortDramaQueuedEpisode;
-    private boolean mShortDramaQueueSessionActive;
-    private boolean mShortDramaQueueFallbackUsed;
-    private boolean mShortDramaEndedFallbackScheduled;
-    private long mShortDramaTransitionPositionMs = C.TIME_UNSET;
-    private long mShortDramaTransitionDurationMs = C.TIME_UNSET;
-    private final Runnable mShortDramaEndedFallback = this::fallbackShortDramaQueued;
 private long mInitialPlaybackPosition = C.TIME_UNSET;
-private AudioPlaybackResolver.Resolved mImmersiveAudioResolved;
-private int mAudioArtworkColor = Color.rgb(55, 45, 68);
-private final Map<String, String> mAudioQueueFlags = new HashMap<>();
-private final Map<String, String> mAudioQueueTitles = new HashMap<>();
-private final Map<String, String> mAudioQueueArtists = new HashMap<>();
-private final Map<String, String> mAudioQueuePics = new HashMap<>();
-private final Map<String, String> mAudioQueueLyrics = new HashMap<>();
 private int mStatusBarInset;
 private int mNavigationRightInset;
-private int mLyricsSearchSeq;
-private int mAudioQueueSearchSeq;
-private int mAudioPlaylistCurrentIndex = -1;
-private int mAudioBackgroundRandomNonce;
-
-    private static final int SHORT_DRAMA_SCALE = 4;
-
     private static final int FUSION_PLAYER_TOP_MARGIN_DP = 72;
     private static final int FUSION_PLAYER_SIDE_MARGIN_DP = 16;
     private static final int FUSION_PLAYER_HEIGHT_DP = 252;
@@ -388,9 +295,7 @@ private int mAudioBackgroundRandomNonce;
     private static final String EXTRA_TMDB_VOD_CACHE_KEY = "tmdb_vod_cache_key";
     private static final String EXTRA_DETAIL_RUNTIME_MODE = "detail_runtime_mode";
     private static final String EXTRA_TMDB_DETAIL_THEME = "tmdb_detail_theme";
-    private static final String EXTRA_IMMERSIVE_AUDIO_CACHE_KEY = "immersive_audio_cache_key";
     private static final String EXTRA_SEARCH_KEYWORD = "search_keyword";
-    private static final java.util.concurrent.ConcurrentHashMap<String, AudioPlaybackResolver.Resolved> IMMERSIVE_AUDIO_LAUNCHES = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int TMDB_TABLET_PLAYER_MIN_WIDTH_DP = 440;
     private static final int TMDB_TABLET_PLAYER_MAX_WIDTH_DP = 640;
     private static final int TMDB_TABLET_PLAYER_SIDE_MARGIN_DP = 24;
@@ -567,8 +472,6 @@ private int mAudioBackgroundRandomNonce;
     private boolean useParse;
     private boolean rotate;
     private boolean manualRotate;
-    private boolean detailHealthRecorded;
-    private boolean playHealthRecorded;
     private boolean mNativePersonalTmdbLoading;
     private boolean mNativePersonalDoubanLoading;
     private boolean mEpisodeGridMode = Setting.getTmdbEpisodeGridMode();
@@ -596,19 +499,12 @@ private int mAudioBackgroundRandomNonce;
     private PiP mPiP;
     private String mContextWallUrl;
     private String mContextWallLockedUrl;
-    private String playHealthKey;
     private long detailStartTime;
     private int followingUiGeneration;
     private boolean followingActionPending;
     private long playerStartTime;
     private long pendingResumeSeekMs = C.TIME_UNSET;
     private boolean tmdbHistoryResumePending;
-    private final List<ShortDramaControlItem> mShortDramaControlItems = new ArrayList<>();
-    private ViewGroup mShortDramaControlDock;
-    private boolean shortDramaControlsDocked;
-    private boolean shortDramaSession;
-    /** setQualityVisible 最近一次的结论，供短剧 dock 图标复用，避免两个真值来源。 */
-    private boolean mQualityVisible;
 
     // TMDB 模式相关字段
     private com.fongmi.android.tv.ui.helper.TmdbUIAdapter mTmdbUIAdapter;
@@ -665,25 +561,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             }
         });
     });
-    private final ActivityResultLauncher<Intent> mKaraokeTrackFile = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null || service() == null) return;
-        String path = FileChooser.getPathFromUri(result.getData().getData());
-        if (TextUtils.isEmpty(path)) {
-            Notify.show(R.string.player_karaoke_track_import_failed);
-            return;
-        }
-        Task.execute(() -> {
-            KaraokeTrackRepository.ImportResult imported;
-            try {
-                File file = new File(path);
-                imported = KaraokeTrackRepository.importFile(player(), file);
-            } catch (Exception e) {
-                imported = KaraokeTrackRepository.ImportResult.fail(e.getMessage());
-            }
-            KaraokeTrackRepository.ImportResult finalImported = imported;
-            App.post(() -> onKaraokeTrackImported(finalImported));
-        });
-    });
 
 
     public static void push(FragmentActivity activity, String text) {
@@ -691,12 +568,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         Uri uri = Uri.parse(push.getUrl());
         if (FileChooser.isValid(activity, uri)) file(activity, FileChooser.getPathFromUri(uri), push.getTitle());
         else startPush(activity, push);
-    }
-
-    @Override
-    protected Vod getReaderVod() {
-        // 把当前正在播放的 Vod（含章节列表）交给阅读器路由，支持小说/漫画章节导航
-        return mVod;
     }
 
     @Override
@@ -735,12 +606,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private static boolean canOpenLegacyTmdbDetail(String key, String id) {
         if (TextUtils.isEmpty(key)) return false;
         if (SiteApi.PUSH.equals(key)) return TmdbSitePolicy.isEnabled(key, id);
-        return !AudioUtil.isAudioSiteEnabled(key, Setting::isAudioSiteEnabled) && !isShortDramaSiteEnabled(key) && TmdbSitePolicy.isEnabled(key, id);
-    }
-
-    private static boolean isShortDramaSiteEnabled(String key) {
-        Site site = VodConfig.get().getSite(key);
-        return Setting.isShortDramaSiteEnabled(key, site == null ? "" : site.getName());
+        return TmdbSitePolicy.isEnabled(key, id);
     }
 
     private static boolean shouldOpenLegacyTmdbDetail(String key, String id) {
@@ -959,42 +825,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         startDirect(activity, key, id, name, pic, mark, null, null, null);
     }
 
-    public static boolean startImmersiveAudioSite(Activity activity, String key, String id, String name, String pic, String mark) {
-        if (SiteApi.PUSH.equals(key)) return false;
-        if (!PlayerSetting.isImmersiveAudioMode()) return false;
-        if (!AudioUtil.isAudioSiteEnabled(key, Setting::isAudioSiteEnabled)) return false;
-        Notify.show("正在加载音频");
-        Task.execute(() -> {
-            try {
-                AudioPlaybackResolver.Resolved resolved = AudioPlaybackResolver.resolveSite(key, id, name, pic, mark);
-                App.post(() -> ActivityLaunch.postOnAnimation(activity, () -> startResolvedImmersiveAudio(activity, resolved, mark)));
-            } catch (Throwable e) {
-                App.post(() -> Notify.show(TextUtils.isEmpty(e.getMessage()) ? "音频加载失败" : e.getMessage()));
-            }
-        });
-        return true;
-    }
-
-    private static void startResolvedImmersiveAudio(Activity activity, AudioPlaybackResolver.Resolved resolved, String mark) {
-        Result result = resolved.getResult();
-        Vod vod = resolved.getVod();
-        Episode episode = resolved.getEpisode();
-        String pic = result.hasArtwork() ? result.getArtwork() : vod.getPic();
-        if (!TextUtils.isEmpty(pic)) ImgUtil.preloadArtwork(activity, pic);
-        String cacheKey = resolved.getSiteKey() + AppDatabase.SYMBOL + resolved.getVodId() + AppDatabase.SYMBOL + System.nanoTime();
-        IMMERSIVE_AUDIO_LAUNCHES.put(cacheKey, resolved);
-        Intent intent = new Intent(activity, VideoActivityPhone.class);
-        intent.putExtra("collect", false);
-        intent.putExtra("mark", mark);
-        intent.putExtra("name", vod.getName());
-        intent.putExtra("pic", pic);
-        intent.putExtra("key", resolved.getSiteKey());
-        intent.putExtra("id", resolved.getVodId());
-        intent.putExtra(EXTRA_IMMERSIVE_AUDIO_CACHE_KEY, cacheKey);
-        putIntentPlaybackSelection(intent, resolved.getFlag().getFlag(), episode.getName(), episode.getUrl());
-        activity.startActivity(intent);
-    }
-
     public static void startDirect(Activity activity, String key, String id, String name, String pic, String mark,
             String playFlag, String playEpisodeName, String playEpisodeUrl) {
         startDirect(activity, key, id, name, pic, mark, playFlag, playEpisodeName, playEpisodeUrl, false);
@@ -1021,7 +851,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private static void startDirect(Activity activity, String key, String id, String name, String pic, String mark,
             String playFlag, String playFlagKey, String playEpisodeName, String playEpisodeUrl,
             boolean resumeFromHistory, History resumeHistory) {
-        if (com.fongmi.android.tv.ui.activity.AudioActivity.startSite(activity, key, id, name, pic, mark)) return;
         Intent intent = new Intent(activity, VideoActivityPhone.class);
         intent.putExtra("collect", false);
         intent.putExtra("mark", mark);
@@ -1065,7 +894,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playFlagKey, String playEpisodeName, String playEpisodeUrl, int playSeasonNumber, int playEpisodeNumber, History resumeHistory) {
-        if (com.fongmi.android.tv.ui.activity.AudioActivity.startSite(activity, key, id, name, pic, mark)) return;
         Intent intent = new Intent(activity, VideoActivityPhone.class);
         intent.putExtra("tmdbMode", item != null);
         intent.putExtra(EXTRA_TMDB_DETAIL_THEME, Setting.getTmdbDetailTheme());
@@ -1629,27 +1457,9 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private boolean isPort() {
         return mBinding.getRoot().getTag().equals("port");
     }
-
-
-    /** 歌词叠层：由 layout 的 FrameLayout 占位 + 代码挂载，避免 layout 依赖 ui.custom 类名。 */
-    private com.fongmi.android.tv.player.lyrics.LyricsOverlayView lyricsView;
-    private com.fongmi.android.tv.player.lyrics.LyricsOverlayView audioLyricsView;
-
-    private void mountLyricsOverlays() {
-        lyricsView = new com.fongmi.android.tv.player.lyrics.LyricsOverlayView(this);
-        audioLyricsView = new com.fongmi.android.tv.player.lyrics.LyricsOverlayView(this);
-        ((android.view.ViewGroup) mBinding.lyrics).addView(lyricsView, new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-        ((android.view.ViewGroup) mBinding.audioLyrics).addView(audioLyricsView, new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-    }
-
     @Override
     protected ViewBinding getBinding() {
         mBinding = ActivityVideoPhoneBinding.inflate(getLayoutInflater());
-        mountLyricsOverlays();
         return mBinding;
     }
 
@@ -1682,14 +1492,12 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         // skips its rebuild callback, so refresh the direct progress source
         // after the pending kernel has been applied.
         getSeekView().setProgressPlayer(player().getPlayer());
-        syncDesktopLyricsAudioContent();
         setPlayerKernel();
         setDecode();
         setLut();
         applyDeferredFullscreenOrientation();
         checkLand();
         if (consumePendingPlaybackResult()) return;
-        if (consumeImmersiveAudioLaunch()) return;
         checkId();
     }
 
@@ -1709,7 +1517,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     @Override
     protected void onNewIntent(Intent intent) {
-        invalidateShortDramaQueue("new-intent");
         String oldKey = getKey();
         String oldId = getId();
         super.onNewIntent(intent);
@@ -1749,15 +1556,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         if (mTmdbUIAdapter != null) mTmdbUIAdapter.beginDetailRequest();
         mSourceEpisodeSeasonCache.clear();
         mSourceVodName = "";
-        // 换到新条目才重置会话形态；换源(getDetail)不走这里，见 isShortDramaSession()。
-        // 此处 intent 已更新（上面 putExtras），故 isShortDramaSource() 读到的是新条目的站点：
-        // 新条目不再是短剧时必须交还 enterShortDramaFullscreen 锁定的竖屏方向与全屏布局参数，
-        // 否则长视频会卡在竖屏全屏且无法旋转。仍是短剧则保持形态，避免无谓的进出全屏抖动。
-        if (shortDramaSession && !isShortDramaSource()) exitFullscreen();
-        shortDramaSession = false;
-        // 形态可能仍是短剧全屏（新条目也是短剧时上面不退出），所以按当前形态重算而不是一律清掉，
-        // 否则新条目在到达 STATE_READY 之前会用长视频那套手势，侧边竖滑又变成调亮度。
-        syncShortDramaGesture();
         setOrient();
         checkId();
     }
@@ -1802,7 +1600,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mClock = mPlayerUi.clock();
         mOsd = mPlayerUi.osd();
         mPiP = mPlayerUi.pip();
-        setupAudioStageOverlay();
         android.util.Log.d("VideoActivityPhone", "Clock started in initView");
         mR1 = this::hideControl;
         mR2 = this::setTraffic;
@@ -1818,8 +1615,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         else mBinding.progressLayout.showProgress();
         setAnimator();
         initNightModeOverlay();
-        if (isShortDramaSession()) enterShortDramaFullscreen();
-        if (hasPendingImmersiveAudioLaunch()) setAudioStageVisible(true);
         setupIntroSkipConfirmListener();
     }
 
@@ -1883,15 +1678,11 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mBinding.control.right.rotate.setOnClickListener(view -> onRotate());
         mBinding.control.right.pip.setOnClickListener(guarded(this::onPiP));
         mBinding.control.fullscreen.setOnClickListener(guarded(this::onFullscreen));
-        mBinding.control.shortDramaChangeSource.setOnClickListener(view -> onChange());
-        mBinding.control.shortDramaQuality.setOnClickListener(guarded(this::onQuality));
-        mBinding.control.shortDramaEpisodes.setOnClickListener(guarded(this::onEpisodes));
         mBinding.control.action.text.setOnClickListener(guardedView(this::onTrack));
         mBinding.control.action.audio.setOnClickListener(guardedView(this::onTrack));
         mBinding.control.action.video.setOnClickListener(guardedView(this::onTrack));
         mBinding.control.action.scale.setOnClickListener(guarded(this::onScale));
         mBinding.control.action.lut.setOnClickListener(guarded(this::onLut));
-        mBinding.control.action.karaoke.setOnClickListener(view -> onKaraokeMode());
         mBinding.control.action.speed.setOnClickListener(guarded(this::onSpeed));
         mBinding.control.action.reset.setOnClickListener(guarded(this::onReset));
         // 错误层的重试复用控制层同一条「重做本次播放」动作：onReset() 会按用户的「重置」
@@ -1922,20 +1713,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mBinding.control.action.repeat.setOnClickListener(guarded(this::onRepeat));
         mBinding.control.action.opening.setOnClickListener(guarded(this::onOpening));
 
-        if (mBinding.audioPlay != null) mBinding.audioPlay.setOnClickListener(view -> checkPlay());
-        if (mBinding.audioNext != null) mBinding.audioNext.setOnClickListener(view -> checkNext());
-        if (mBinding.audioPrev != null) mBinding.audioPrev.setOnClickListener(view -> checkPrev());
-        if (mBinding.audioRepeatAction != null) mBinding.audioRepeatAction.setOnClickListener(view -> onRepeat());
-        if (mBinding.audioQueueAction != null) mBinding.audioQueueAction.setOnClickListener(view -> onAudioQueue());
-        if (mBinding.audioLyricsAction != null) mBinding.audioLyricsAction.setOnClickListener(view -> onLyricsSearch());
-        if (mBinding.audioKeepAction != null) mBinding.audioKeepAction.setOnClickListener(view -> onKeep());
-        if (mBinding.audioSettingAction != null) mBinding.audioSettingAction.setOnClickListener(view -> onSetting());
-        if (mBinding.audioKaraokeAction != null) mBinding.audioKaraokeAction.setOnClickListener(view -> onKaraokeMode());
-        if (mBinding.audioBackgroundAction != null) mBinding.audioBackgroundAction.setOnClickListener(view -> randomizeAudioBackgroundMix(false));
-        if (mBinding.audioMoreAction != null) mBinding.audioMoreAction.setOnClickListener(view -> onAudioMore());
-        if (mBinding.audioTrackAction != null) mBinding.audioTrackAction.setOnClickListener(view -> onTrack(C.TRACK_TYPE_AUDIO));
-        if (mBinding.audioSubtitleAction != null) mBinding.audioSubtitleAction.setOnClickListener(view -> onTrack(C.TRACK_TYPE_TEXT));
-        if (mBinding.audioStage != null) mBinding.audioStage.setOnClickListener(view -> { });
 
         mBinding.control.action.danmaku.setOnClickListener(guarded(this::onDanmaku));
         mBinding.control.action.episodes.setOnClickListener(view -> onEpisodes());
@@ -1968,7 +1745,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mEpisodeBottomInset = bottom;
         int padding = ResUtil.dp2px(12);
         mBinding.episode.setPaddingRelative(mBinding.episode.getPaddingStart(), mBinding.episode.getPaddingTop(), mBinding.episode.getPaddingEnd(), padding);
-        applyAudioStageInsets();
         mBinding.episode.post(this::updateEpisodeViewportHeight);
     }
 
@@ -2183,7 +1959,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         addActionButton(PlayerButtonSetting.OPENING, mBinding.control.action.opening);
         addActionButton(PlayerButtonSetting.ENDING, mBinding.control.action.ending);
         addActionButton(PlayerButtonSetting.DANMAKU, mBinding.control.action.danmaku);
-        addActionButton(PlayerButtonSetting.KARAOKE, mBinding.control.action.karaoke);
         addActionButton(PlayerButtonSetting.TITLE, mBinding.control.action.title);
         addActionButton(PlayerButtonSetting.PREV, mBinding.control.action.prev);
         addActionButton(PlayerButtonSetting.NEXT, mBinding.control.action.next);
@@ -2557,7 +2332,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         if (cached == null) return false;
         VodEventGuard.alignCachedIdentity(cached, getKey(), getId());
         detailStartTime = System.currentTimeMillis();
-        detailHealthRecorded = true;
         if (!shouldRevealShellWhileLoading()) mBinding.progressLayout.showProgress();
         SpiderDebug.log("video-flow", "detail cache hit queued key=%s id=%s name=%s", getKey(), getId(), cached.getName());
         mBinding.getRoot().postDelayed(() -> {
@@ -2582,7 +2356,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         invalidateAutoDanmaku();
         mPendingPlayerResult = null;
         detailStartTime = System.currentTimeMillis();
-        detailHealthRecorded = false;
         cancelTmdbDetailFallback();
         SpiderDebug.log("video-flow", "detail start key=%s id=%s name=%s refresh=%s", getKey(), getId(), getName(), refresh);
         // 骨架已经揭开时不能再整页转圈：那会把刚露出的视频窗口与选集重新压成 INVISIBLE，
@@ -2616,11 +2389,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mClock.setCallback(null);
         updateNavigationKey();
         subtitlePlaybackSession.stop(this);
-        mLyricsSearchSeq++;
-        cancelKaraokePitchGeneration(false);
-        dismissLyricsResultDialog();
-        clearLyrics();
-        clearKaraokeState();
         if (service() != null) {
             player().reset();
             player().stop();
@@ -2631,7 +2399,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private void setDetail(Result result) {
         long cost = System.currentTimeMillis() - detailStartTime;
         SpiderDebug.log("video-flow", "detail finish cost=%dms empty=%s msg=%s", cost, result.getList().isEmpty(), result.getMsg());
-        recordDetailHealth(result, cost);
         mBinding.swipeLayout.setRefreshing(false);
         // 猫源设置项：点击的本意是开网页，detail 只是副产物。留在这儿会让内嵌页背后压着空白播放页，
         // 也不能走 setEmpty——它在 intent 带 name 时会拿动作名去别的站搜索。
@@ -2759,7 +2526,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void setText(Vod item) {
-        setDetailLyrics(item.getContent());
         // 富集仍在进行时不填充会被 TMDB 覆盖的站源文本：骨架可以先揭开，
         // 但文本要等 TMDB 落定再写，避免揭开后再跳一次。
         if (isTmdbDetailEnrichmentPending()) {
@@ -2784,7 +2550,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             bindTmdbTabletTopSummary(item);
         }
         applyFusionNativeTextColors();
-        updateAudioStageText();
     }
 
     private boolean shouldUseTmdbTabletWideLayout() {
@@ -2992,17 +2757,11 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         publishPluginEpisodeContext(episode);
         mBinding.control.title.setText(getPlaybackControlTitle(episode));
         playerStartTime = System.currentTimeMillis();
-        beginPlayHealth();
         String playFlag = getEpisodePlayFlag(flag, episode);
         String previousEpisodeKey = Objects.toString(mPlaybackEpisodeKey, "");
-        mPlaybackEpisodeKey = audioQueueEpisodeKey(episode);
-        mSkipKaraokeTrackAutoLoad = isMusicLike() && !TextUtils.isEmpty(previousEpisodeKey) && !TextUtils.equals(previousEpisodeKey, mPlaybackEpisodeKey);
+        mPlaybackEpisodeKey = episode == null ? "" : episode.getName() + "|" + episode.getUrl();
         SpiderDebug.log("video-flow", "player start key=%s flag=%s episode=%s url=%s", getKey(), playFlag, episode.getName(), episode.getUrl());
-        mInlineLyrics = getEpisodeInlineLyrics(episode);
         applyPlaybackArtwork(episode);
-        clearLyrics();
-        clearKaraokeState();
-        if (shouldUseImmersiveAudio()) setAudioStageVisible(true);
         beginPlayerContentRequest(getKey(), playFlag, episode.getUrl());
         mPlaybackFlagKey = playbackFlagKey(flag);
         if (isOriginSession()) {
@@ -3069,267 +2828,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         playerContentEpisode = episode;
     }
 
-    private boolean isShortDramaQueueEligible(Result result) {
-        if (!PlaybackExperimentSetting.isAllowed(PlaybackExperimentPolicy.Action.EXO_SHORT_DRAMA_QUEUE)) return false;
-        if (!isShortDramaSource() || service() == null || player() == null || !player().isExo()
-                || !player().supportsPlaylistQueue() || !PreloadSetting.isPreload(PlayerSetting.EXO)) return false;
-        if (MultiThreadProxySetting.get().enabled() || player().isRepeatOne() || mHistory == null
-                || mHistory.getOpening() > 0 || mHistory.getEnding() > 0
-                || pendingResumeSeekMs != C.TIME_UNSET || tmdbHistoryResumePending
-                || isAudioOnly() || shouldUseImmersiveAudio()) return false;
-        Flag flag = getFlag();
-        if (flag == null || flag.getEpisodes().size() < 2 || result == null || result.hasMsg()
-                || result.getRealUrl().isEmpty() || result.getDrm() != null
-                || result.needParse() || result.shouldUseParse()) return false;
-        String url = result.getRealUrl();
-        if (com.fongmi.android.tv.player.exo.MediaSourceFactory.isConcatenatingUrl(url)) return false;
-        PlaybackResourceClassifier.Classification classification = PlaybackResourceClassifier.classifyRequest(
-                url, null, result.getFormat());
-        if (classification.streamKind() == PlaybackAutoContext.StreamKind.LIVE
-                || classification.streamKind() == PlaybackAutoContext.StreamKind.LOW_LATENCY_LIVE) return false;
-        return classification.protocol() == PlaybackAutoContext.Protocol.HLS
-                || classification.protocol() == PlaybackAutoContext.Protocol.PROGRESSIVE_HTTP;
-    }
 
-    private ShortDramaQueueCoordinator.Episode shortDramaEpisode(Episode episode, int index) {
-        return new ShortDramaQueueCoordinator.Episode("", episode == null ? "" : episode.getName(), index);
-    }
-
-
-
-    private boolean hasShortDramaStoredPosition(Episode episode) {
-        if (episode == null || skipEpisodePositionCache()) return false;
-        EpisodePositionCache.EpisodePosition cached = EpisodePositionCache.get().get(
-                getKey(), getId(), getFlag().getFlag(), episodePositionCacheName(episode, currentSourceSeasonNumber()));
-        return cached != null && cached.position > 0;
-    }
-
-    private MediaMetadata buildShortDramaMetadata(Episode episode) {
-        String title = mHistory == null ? getName() : mHistory.getVodName();
-        String name = episode == null ? "" : episode.getName();
-        return PlayerManager.buildMetadata(title, name.isEmpty() || title.equals(name) ? "" : name,
-                mHistory == null ? "" : mHistory.getVodPic());
-    }
-
-    private void beginShortDramaQueue() {
-        Flag flag = getFlag();
-        List<Episode> items = flag == null ? List.of() : flag.getEpisodes();
-        Episode current = getEpisode();
-        if (flag == null || current == null || items.size() < 2 || !isShortDramaQueueEligible(mAppliedPlayerResult)) return;
-        int currentIndex = getSelectedEpisodePosition(items);
-        List<ShortDramaQueueCoordinator.Episode> descriptors = new ArrayList<>(items.size());
-        for (int i = 0; i < items.size(); i++) descriptors.add(shortDramaEpisode(items.get(i), i));
-        ShortDramaQueueCoordinator.Session session = new ShortDramaQueueCoordinator.Session(
-                getId(), getKey(), flag.getFlag(), getEpisodePlayFlag(flag, current), descriptors,
-                currentIndex, mHistory.isRevPlay());
-        ShortDramaQueueCoordinator.Snapshot snapshot = mShortDramaQueue.begin(session);
-        mShortDramaQueueFallbackUsed = false;
-        mShortDramaQueueSessionActive = true;
-        mShortDramaQueuedSpec = null;
-        mShortDramaQueuedResult = null;
-        mShortDramaQueuedEpisode = null;
-        mShortDramaTransitionPositionMs = C.TIME_UNSET;
-        mShortDramaTransitionDurationMs = C.TIME_UNSET;
-        resolveShortDramaNext(snapshot);
-    }
-
-    private void resolveShortDramaNext(ShortDramaQueueCoordinator.Snapshot snapshot) {
-        if (snapshot == null || snapshot.session() == null || snapshot.queued() != null || mViewModel == null) return;
-        ShortDramaQueueCoordinator.ResolveRequest request = snapshot.nextRequest();
-        if (request == null) return;
-        int index = request.episode().index();
-        List<Episode> items = getFlag() == null ? List.of() : getFlag().getEpisodes();
-        if (index < 0 || index >= items.size()) return;
-        Episode target = items.get(index);
-        if (hasShortDramaStoredPosition(target)) return;
-        String key = snapshot.session().siteKey();
-        String playFlag = snapshot.session().playFlag();
-        long generation = request.generation();
-        mViewModel.playerContentIsolated(key, playFlag, target.getUrl(), player().getPlayerType(),
-                result -> enqueueShortDramaResult(generation, request.episode(), target, result),
-                error -> {
-                    if (SpiderDebug.isEnabled()) SpiderDebug.log("short-drama-queue", "resolve failed generation=%d type=%s", generation, error == null ? "unknown" : error.getClass().getSimpleName());
-                });
-    }
-
-    private void enqueueShortDramaResult(long generation,
-                                         ShortDramaQueueCoordinator.Episode descriptor,
-                                         Episode target,
-                                         Result result) {
-        if (isFinishing() || isDestroyed() || target == null || !isShortDramaQueueEligible(mAppliedPlayerResult)) return;
-        if (result == null || result.hasMsg() || result.getRealUrl().isEmpty() || result.getDrm() != null
-                || result.needParse() || result.shouldUseParse()) return;
-        String url = result.getRealUrl();
-        boolean concatenated = com.fongmi.android.tv.player.exo.MediaSourceFactory.isConcatenatingUrl(url);
-        PlaybackResourceClassifier.Classification classification = PlaybackResourceClassifier.classifyRequest(
-                url, null, result.getFormat());
-        boolean live = classification.streamKind() == PlaybackAutoContext.StreamKind.LIVE
-                || classification.streamKind() == PlaybackAutoContext.StreamKind.LOW_LATENCY_LIVE;
-        boolean hls = classification.protocol() == PlaybackAutoContext.Protocol.HLS;
-        boolean progressive = classification.protocol() == PlaybackAutoContext.Protocol.PROGRESSIVE_HTTP;
-        ShortDramaQueueCoordinator.ResolvedItem resolved = new ShortDramaQueueCoordinator.ResolvedItem(
-                url, new HashMap<>(result.getHeader()), result.getFormat(),
-                hls ? ShortDramaQueueCoordinator.MediaKind.HLS : progressive ? ShortDramaQueueCoordinator.MediaKind.PROGRESSIVE_MP4 : null,
-                false, result.needParse() || result.shouldUseParse(), live, false, concatenated, false);
-        ShortDramaQueueCoordinator.QueueItem item = mShortDramaQueue.acceptResolved(generation, descriptor, resolved);
-        if (item == null || !resolved.isEligible()) return;
-        PlaySpec spec = PlaySpec.from(result, activePlaybackKey(), buildShortDramaMetadata(target)).checkUa();
-        spec.setHeaders(new HashMap<>(result.getHeader()));
-        if (!player().appendPlaylistItem(spec, item.mediaId())) {
-            invalidateShortDramaQueue("append-failed");
-            return;
-        }
-        mShortDramaQueuedSpec = spec;
-        mShortDramaQueuedResult = result;
-        mShortDramaQueuedEpisode = target;
-        player().setPlaylistPreloadDurationMs(5_000L);
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("short-drama-queue", "append generation=%d index=%d kind=%s", generation, target.getIndex(), resolved.kind());
-    }
-
-    private void saveShortDramaEpisodeProgress(Episode episode) {
-        saveShortDramaEpisodeProgress(episode,
-                mHistory == null ? C.TIME_UNSET : mHistory.getPosition(),
-                mHistory == null ? C.TIME_UNSET : mHistory.getDuration());
-    }
-
-    private void saveShortDramaEpisodeProgress(Episode episode, long position, long duration) {
-        if (episode == null || mHistory == null || service() == null || !isOwner() || tmdbHistoryResumePending) return;
-        String cacheName = episodePositionCacheName(episode, currentSourceSeasonNumber());
-        if (!TextUtils.isEmpty(cacheName) && !skipEpisodePositionCache()) {
-            long savedPosition = position > 0 ? position : mHistory.getPosition();
-            long savedDuration = duration > 0 ? duration : mHistory.getDuration();
-            EpisodePositionCache.get().put(getKey(), getId(), getFlag().getFlag(), cacheName,
-                    savedPosition, savedDuration);
-        }
-    }
-
-    private void updateHistoryAfterShortDramaTransition(Episode item) {
-        if (mHistory == null || item == null || getFlag() == null) return;
-        Episode historyEpisode = withSourceSeasonEpisodeIdentity(item);
-        EpisodePositionCache.EpisodePosition cached = skipEpisodePositionCache() ? null : EpisodePositionCache.get().get(
-                getKey(), getId(), getFlag().getFlag(), episodePositionCacheName(item, currentSourceSeasonNumber()));
-        if (cached != null) {
-            mHistory.setPosition(cached.position);
-            mHistory.setDuration(cached.duration);
-        } else {
-            mHistory.setPosition(C.TIME_UNSET);
-            mHistory.setDuration(C.TIME_UNSET);
-        }
-        setHistoryFlag(getFlag());
-        mHistory.setVodRemarks(getHistoryEpisodeName(item));
-        mHistory.setEpisodeUrl(item.getUrl());
-        if (historyEpisode.getTmdbEpisode() != null) mHistory.setTmdbEpisodePosition(historyEpisode);
-        PlaybackEventCollector.get().updateHistory(mHistory);
-    }
-
-    private void commitShortDramaTransition(ShortDramaQueueCoordinator.Transition transition,
-                                            Episode current,
-                                            Result result,
-                                            PlaySpec spec) {
-        Episode previous = transition.previous() == null ? null : getEpisodeByIndex(transition.previous().index());
-        if (previous != null) saveShortDramaEpisodeProgress(previous,
-                mShortDramaTransitionPositionMs, mShortDramaTransitionDurationMs);
-        mShortDramaTransitionPositionMs = C.TIME_UNSET;
-        mShortDramaTransitionDurationMs = C.TIME_UNSET;
-        Flag flag = getFlag();
-        if (flag == null || current == null || result == null || spec == null) {
-            fallbackShortDramaQueued();
-            return;
-        }
-        mFlagAdapter.toggle(current);
-        setEpisodeAdapter(flag.getEpisodes());
-        applyAudioQueueMetadata(current);
-        mBinding.control.title.setText(getPlaybackControlTitle(current));
-        mBinding.control.title.setSelected(true);
-        mInlineLyrics = getEpisodeInlineLyrics(current);
-        applyPlaybackArtwork(current);
-        clearLyrics();
-        clearKaraokeState();
-        if (result.hasDesc()) {
-            setText(mBinding.content, 0, result.getDesc());
-            setPlaybackLyrics(result.getDesc());
-        }
-        mAppliedPlayerResult = result;
-        mQualityAdapter.addAll(result);
-        mQualityAdapter.setPosition(mQualityAdapter.getPosition());
-        setUseParse(false);
-        setQualityVisible(result.getUrl().isMulti());
-        updateHistoryAfterShortDramaTransition(current);
-        player().setMetadata(buildShortDramaMetadata(current));
-        List<Danmaku> siteDanmakus = result.getDanmaku();
-        player().setDanmaku(siteDanmakus.isEmpty() ? Danmaku.empty() : siteDanmakus.get(0));
-        subtitlePlaybackSession.onPlaybackStarted(this, result);
-        invalidateAutoDanmaku();
-        if (DanmakuApi.canAutoSearch(siteDanmakus)) searchShortDramaDanmaku(current, siteDanmakus);
-        loadTmdbRelatedVideosForCurrentEpisode();
-        mShortDramaQueuedSpec = null;
-        mShortDramaQueuedResult = null;
-        mShortDramaQueuedEpisode = null;
-        mShortDramaEndedFallbackScheduled = false;
-        App.removeCallbacks(mShortDramaEndedFallback);
-        ShortDramaQueueCoordinator.Snapshot snapshot = mShortDramaQueue.snapshot();
-        resolveShortDramaNext(snapshot);
-    }
-
-    private void searchShortDramaDanmaku(Episode episode, List<Danmaku> siteDanmakus) {
-        searchAutoDanmaku(mAppliedPlayerResult, player(), com.fongmi.android.tv.trace.PlaybackTrace.NONE);
-    }
-
-    private Episode getEpisodeByIndex(int index) {
-        Flag flag = getFlag();
-        if (flag == null || index < 0 || index >= flag.getEpisodes().size()) return null;
-        return flag.getEpisodes().get(index);
-    }
-
-    private void onShortDramaMediaItemTransition(androidx.media3.common.MediaItem mediaItem, int reason) {
-        if (mediaItem == null || reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return;
-        ShortDramaQueueCoordinator.Snapshot snapshot = mShortDramaQueue.snapshot();
-        ShortDramaQueueCoordinator.Transition transition = mShortDramaQueue.onMediaItemTransition(
-                snapshot.generation(), mediaItem.mediaId, ShortDramaQueueCoordinator.TransitionReason.AUTO);
-        if (transition == null) return;
-        PlaySpec spec = mShortDramaQueuedSpec;
-        Result result = mShortDramaQueuedResult;
-        Episode current = mShortDramaQueuedEpisode;
-        // Commit changes the manager's current PlaySpec, so close the previous
-        // episode's playback event before switching to the queued item.
-        if (service() != null) PlaybackEventCollector.get().onStop(player());
-        invalidateAutoDanmaku();
-        if (spec == null || result == null || current == null || !player().commitPlaylistTransition(spec)) {
-            fallbackShortDramaQueued();
-            return;
-        }
-        commitShortDramaTransition(transition, current, result, spec);
-    }
-
-    private void invalidateShortDramaQueue(String reason) {
-        App.removeCallbacks(mShortDramaEndedFallback);
-        mShortDramaEndedFallbackScheduled = false;
-        if (mViewModel != null) mViewModel.cancelPlayerContentIsolated();
-        if (player() != null && player().isExo()) player().removePlaylistItemsAfterCurrent();
-        mShortDramaQueue.invalidate();
-        mShortDramaQueueSessionActive = false;
-        mShortDramaQueuedSpec = null;
-        mShortDramaQueuedResult = null;
-        mShortDramaQueuedEpisode = null;
-        mShortDramaTransitionPositionMs = C.TIME_UNSET;
-        mShortDramaTransitionDurationMs = C.TIME_UNSET;
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("short-drama-queue", "invalidate reason=%s", reason);
-    }
-
-    private void fallbackShortDramaQueued() {
-        if (mShortDramaQueueFallbackUsed || mShortDramaQueuedEpisode == null) return;
-        mShortDramaQueueFallbackUsed = true;
-        Episode target = mShortDramaQueuedEpisode;
-        saveShortDramaEpisodeProgress(getEpisode());
-        invalidateShortDramaQueue("queue-fallback");
-        if (!isFinishing() && !isDestroyed() && target != null) onItemClick(target);
-    }
-
-    private void scheduleShortDramaEndedFallback() {
-        if (mShortDramaEndedFallbackScheduled) return;
-        mShortDramaEndedFallbackScheduled = true;
-        App.post(mShortDramaEndedFallback, 1_500L);
-    }
 
     private void invalidatePlayerContent() {
         playerContentGeneration++;
@@ -3417,30 +2916,17 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         if (result.hasPosition()) mHistory.setPosition(result.getPosition());
         if (result.hasDesc()) {
             setText(mBinding.content, 0, result.getDesc());
-            setPlaybackLyrics(result.getDesc());
         }
-        applyAudioQueueMetadata(getPlaybackEpisode());
         mBinding.control.parse.setVisibility(isFullscreen() && isUseParse() && PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE) ? View.VISIBLE : View.GONE);
-        if (redirectToAudioIfNeeded(result)) return;
         List<Danmaku> siteDanmakus = result.getDanmaku();
         mInitialPlaybackPosition = resolveInitialPlaybackPosition();
-        SpiderDebug.log("video-flow", "startPlayer dispatch initialPosition=%d music=%s ijk=%s", mInitialPlaybackPosition, isMusicLike(), service() != null && player().isIjk());
+        SpiderDebug.log("video-flow", "startPlayer dispatch initialPosition=%d ijk=%s", mInitialPlaybackPosition, service() != null && player().isIjk());
         if (SubtitleRestoreCoordinator.restore(mHistory, player(), result)) syncHistory();
         PlayerManager danmakuManager = player();
         String beforeTrace = danmakuManager.getPlaybackTraceId();
         startPlayer(getPlaybackKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata(), mInitialPlaybackPosition);
         subtitlePlaybackSession.onPlaybackStarted(this, result);
         searchAutoDanmaku(result, danmakuManager, beforeTrace);
-    }
-
-    private boolean redirectToAudioIfNeeded(Result result) {
-        List<Episode> episodes = getCurrentEpisodeItems();
-        boolean handled = com.fongmi.android.tv.content.ContentDispatcher.dispatchResult(this, getHistoryKey(), getKey(), getFlag().getFlag(), mHistory.getVodName(), mHistory.getVodPic(), episodes, getSelectedEpisodePosition(episodes), result, getSite().getTimeout());
-        if (handled) {
-            stopPlayback();
-            // 阅读结果接管前台，但保留本页：一次返回回到来源播放页。
-        }
-        return handled;
     }
 
     private int danmakuTmdbId() {
@@ -3458,30 +2944,9 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         return tmdbEpisode == null ? 0 : tmdbEpisode.getSeasonNumber();
     }
 
-    private void recordDetailHealth(Result result, long cost) {
-        if (detailHealthRecorded) return;
-        detailHealthRecorded = true;
-        boolean success = result != null && !result.getList().isEmpty();
-        String error = result == null ? "" : result.hasMsg() ? result.getMsg() : success ? "" : "empty";
-        SiteHealthStore.recordDetail(getKey(), success, cost, error);
-    }
-
-    private void beginPlayHealth() {
-        playHealthKey = getKey();
-        SiteHealthStore.recordPlayAttempt(playHealthKey);
-        playHealthRecorded = false;
-    }
-
-    private void recordPlayHealth(boolean success, String error) {
-        if (playHealthRecorded) return;
-        playHealthRecorded = true;
-        SiteHealthStore.recordPlay(TextUtils.isEmpty(playHealthKey) ? getKey() : playHealthKey, success, error);
-    }
-
     @Override
     public void onItemClick(Flag item) {
         if (item == null || mFlagAdapter.isEmpty()) return;
-        invalidateShortDramaQueue("line-switch");
         int position = mFlagAdapter.indexOf(item);
         Flag resolved = mFlagAdapter.get(position < 0 ? 0 : position);
         boolean initialBinding = mEpisodeAdapter == null || mEpisodeAdapter.isEmpty();
@@ -3507,40 +2972,12 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     @Override
     public void onItemClick(Episode item) {
         if (shouldEnterFullscreen(item)) return;
-        invalidateShortDramaQueue("manual-episode");
-        syncCurrentAudioPlaylistMetadata();
         Flag flag = getFlag();
         if (mFlagAdapter != null) mFlagAdapter.toggle(item);
         if (flag != null) setEpisodeAdapter(flag.getEpisodes());
-        applyAudioQueueMetadata(item);
         if (isFullscreen()) Notify.show(getString(R.string.play_ready, item.getName()));
         loadTmdbRelatedVideosForCurrentEpisode();
         onRefresh();
-    }
-
-    /**
-     * 小说/漫画阅读器切换章节时，由播放器执行解析任务（复用完整 playerContent 链路，
-     * 含 parse=1 二次解析）。解析结果经 NovelRouter.routeReaderEngine 回传给前台阅读页。
-     */
-    @Override
-    public boolean labPlayEpisode(String chapterUrl) {
-        if (chapterUrl == null || chapterUrl.isEmpty()) return false;
-        // 宿主已在销毁中：解析结果不会再回到阅读器，直接报「没发出」让它立刻收尾。
-        // 另外 SiteViewModel 被清理后 playerContent 会抛 RejectedExecutionException，
-        // 那个异常会顺着阅读器的 runOnUiThread 冒出去导致崩溃。
-        if (isFinishing() || isDestroyed()) return false;
-        invalidateShortDramaQueue("reader-episode");
-        Flag flag = getFlag();
-        if (flag == null || flag.getEpisodes() == null) return false;
-        for (Episode ep : flag.getEpisodes()) {
-            if (chapterUrl.equals(ep.getUrl())) {
-                getPlayer(flag, ep);
-                return true;
-            }
-        }
-        // 章节不在当前线路：阅读器的章节表跨线路合并，这种情况静默返回，
-        // 告知调用方没有发出请求，让它立刻收尾在途标记。
-        return false;
     }
 
     @Override
@@ -3557,11 +2994,9 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     @Override
     public void onItemClick(Result result) {
-        invalidateShortDramaQueue("quality");
         updateActionQuality(result);
         PlayerManager manager = service() != null ? player() : null;
         String beforeTrace = manager != null ? manager.getPlaybackTraceId() : null;
-        beginPlayHealth();
         // 切清晰度也会重建 spec，字幕列表跟着重置，所以这里同样要恢复一次。
         if (SubtitleRestoreCoordinator.restore(mHistory, player(), result)) syncHistory();
         startPlayer(getHistoryKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata());
@@ -3578,7 +3013,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     @Override
     public void onItemClick(Parse item) {
-        invalidateShortDramaQueue("parse");
         setParse(item);
         onRefresh();
     }
@@ -3850,16 +3284,11 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void setQualityVisible(boolean visible) {
-        mQualityVisible = visible;
         mBinding.qualityText.setVisibility(visible ? View.VISIBLE : View.GONE);
         mBinding.quality.setVisibility(visible ? View.VISIBLE : View.GONE);
         PlayerButtonSetting.apply(mBinding.control.action.actionQuality, PlayerButtonSetting.QUALITY, visible);
         applyActionButtonVisibility();
         updateActionQuality(mViewModel.getPlayer().getValue());
-        // 短剧 dock 的画质图标与 action 栏按钮同源。未 dock 时这个图标还在顶部栏里，
-        // 此时置 VISIBLE 会让非短剧场景多出一个图标，所以只在已 dock 时同步。
-        // dock 建立时会由 syncShortDramaControlLayout 用 mQualityVisible 补齐。
-        if (shortDramaControlsDocked) mBinding.control.shortDramaQuality.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private void updateActionQuality(Result result) {
@@ -3973,7 +3402,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void onReverse() {
-        invalidateShortDramaQueue("reverse-sort");
         mHistory.setRevSort(!mHistory.isRevSort());
         reverseEpisode(false);
     }
@@ -4077,8 +3505,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void onBack() {
-        if (isFullscreen() && isShortDramaSession()) finishShortDrama();
-        else if (isFullscreen()) exitFullscreen();
+        if (isFullscreen()) exitFullscreen();
         else finishVideoPlayback();
     }
 
@@ -4188,7 +3615,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void onPiP() {
-        if (!canShowPiP(isShortDramaSession())) return;
+        if (!canShowPiP()) return;
         hideControl();
         mPiP.enter(this, player().getVideoWidth(), player().getVideoHeight(), getScale(), true);
     }
@@ -4240,876 +3667,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mBinding.control.osdDiagnostics.setVisibility(PlayerSetting.isOsdDiagnostics() && !player().isEmpty() ? View.VISIBLE : View.GONE);
         mBinding.control.osdDiagnostics.setAlpha(mOsd != null && mOsd.isDiagnosticsVisible() ? 1f : 0.72f);
     }
-
-    @Override
-    public void onImmersiveAudioModeChanged() {
-        boolean enabled = PlayerSetting.isImmersiveAudioMode();
-        boolean wasAudioStageVisible = mAudioStageVisible;
-        updateAudioOnlyState();
-        if (enabled) {
-            ensureImmersiveAudioControllers();
-            applyPlaybackArtwork(getPlaybackEpisode());
-            refreshLyrics();
-            reloadKaraokeTrack();
-        } else if (wasAudioStageVisible) {
-            restoreVideoTrackAfterAudioStage();
-        }
-        SpiderDebug.log("audio-mode", "toggle enabled=%s stage=%s artwork=%s owner=%s", enabled, mAudioStageVisible, !TextUtils.isEmpty(mArtworkRequestUrl), mPlaybackEpisodeKey);
-    }
-
-    private void restoreVideoTrackAfterAudioStage() {
-        mBinding.video.postDelayed(() -> {
-            if (service() == null || mAudioStageVisible || PlayerSetting.isImmersiveAudioMode() || !player().haveTrack(C.TRACK_TYPE_VIDEO)) return;
-            player().restoreVideoTrack();
-            SpiderDebug.log("audio-mode", "restore video track player=%s position=%d", player().getPlayerText(), player().getPosition());
-        }, 200);
-    }
-
-    @Override
-    public void onKaraokeModeChanged() {
-        setKaraokeActionState();
-        syncKaraokeStageVisibility();
-        if (PlayerSetting.isKaraokeMode()) {
-            mKaraokeResultShown = false;
-            refreshLyrics();
-        }
-        else if (mKaraoke != null) mKaraoke.clear();
-    }
-
-    private void onKaraokeMode() {
-        showKaraokeModePanel();
-    }
-
-    private void setKaraokeMode(boolean enable) {
-        if (PlayerSetting.isKaraokeMode() == enable) return;
-        PlayerSetting.putKaraokeMode(enable);
-        onKaraokeModeChanged();
-        showControl();
-    }
-
-    @Override
-    public void onKaraokeTrackPanel() {
-        showLyricsSettingsPanel(LYRICS_TAB_TRACK);
-    }
-
-    private void showKaraokeModePanel() {
-        showLyricsSettingsPanel(LYRICS_TAB_LYRICS);
-    }
-
-    private void showLyricsSettingsPanel() {
-        showLyricsSettingsPanel(LYRICS_TAB_LYRICS);
-    }
-
-    private void showLyricsSettingsPanel(int selectedTab) {
-        if (service() == null) return;
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        int tab = Math.max(LYRICS_TAB_LYRICS, Math.min(LYRICS_TAB_TRACK, selectedTab));
-        root.addView(createLyricsSettingsTabs(dialog, tab), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(34)));
-        if (tab == LYRICS_TAB_KARAOKE) {
-            root.addView(createKaraokeModeHeader(), lyricsSettingRowParams(8, 38));
-            root.addView(createKaraokeDelayControl(), lyricsSettingRowParams(6, 42));
-            root.addView(createKaraokeActionGrid(dialog, true,
-                    new String[]{getString(R.string.player_karaoke_difficulty) + " " + karaokeDifficultyText()},
-                    new Runnable[]{this::showKaraokeDifficultyPanel},
-                    3), karaokeActionGridParams(8));
-        } else if (tab == LYRICS_TAB_TRACK) {
-            root.addView(createKaraokeActionGrid(dialog, true,
-                    new String[]{
-                            getString(R.string.player_karaoke_track_generate_pitch),
-                            getString(R.string.player_karaoke_track_clear),
-                            getString(R.string.player_karaoke_track_search),
-                            getString(R.string.player_karaoke_track_import_file),
-                            getString(R.string.player_karaoke_track_import_url),
-                            getString(R.string.player_karaoke_track_sources)
-                    },
-                    new Runnable[]{
-                            this::generateKaraokePitchTrack,
-                            this::clearKaraokeTrackBinding,
-                            this::showKaraokeTrackSearchDialog,
-                            this::chooseKaraokeTrackFile,
-                            this::showKaraokeTrackUrlDialog,
-                            this::showKaraokeTrackSourcesDialog
-                    },
-                    new boolean[]{true, false, true, true, true, true},
-                    3), karaokeActionGridParams(8));
-        } else {
-            root.addView(createLyricsOffsetControl(), lyricsSettingRowParams(8, 42));
-            root.addView(createKaraokeActionGrid(dialog, true,
-                    new String[]{
-                            getString(R.string.player_lyrics_rows) + " " + getLyricsRowsText(),
-                            getString(R.string.player_lyrics_size) + " " + lyricsSizeText(),
-                            getString(R.string.player_lyrics_source) + " " + lyricsSourceText(),
-                            getString(R.string.player_lyrics_search),
-                            getString(R.string.player_desktop_lyrics) + " " + getSwitch(PlayerSetting.isDesktopLyrics()),
-                            getString(R.string.player_lyrics_cache) + " " + getString(R.string.player_lyrics_cache_value, LyricsRepository.cacheCount())
-                    },
-                    new Runnable[]{
-                            this::showLyricsRowsPanel,
-                            this::showLyricsSizePanel,
-                            this::showLyricsSourcePanel,
-                            this::openLyricsSearchFromSettings,
-                            this::toggleDesktopLyrics,
-                            this::clearLyricsCacheFromSettings
-                    },
-                    3), karaokeActionGridParams(8));
-        }
-        dialog.setContentView(root);
-        showLyricsSettingsSheet(dialog);
-    }
-
-    private void showLyricsRowsPanel() {
-        String[] items = new String[5];
-        for (int i = 0; i < items.length; i++) items[i] = getString(R.string.player_lyrics_rows_value, i + 1);
-        showLyricsChoicePanel(getString(R.string.player_lyrics_rows), items, PlayerSetting.getLyricsRows() - 1, which -> {
-            PlayerSetting.putLyricsRows(which + 1);
-            applyLyricsRuntimeSettings();
-        }, LYRICS_TAB_LYRICS);
-    }
-
-    private void showLyricsSizePanel() {
-        showLyricsChoicePanel(getString(R.string.player_lyrics_size), ResUtil.getStringArray(R.array.select_lyrics_size), PlayerSetting.getLyricsTextSizeOption(), which -> {
-            PlayerSetting.putLyricsTextSizeOption(which);
-            applyLyricsRuntimeSettings();
-        }, LYRICS_TAB_LYRICS);
-    }
-
-    private void showLyricsSourcePanel() {
-        showLyricsChoicePanel(getString(R.string.player_lyrics_source), ResUtil.getStringArray(R.array.select_lyrics_source), LyricsSetting.getSourceMode(), which -> {
-            LyricsSetting.putSourceMode(which);
-            if (mLyrics != null) mLyrics.clear();
-            refreshLyrics();
-        }, LYRICS_TAB_LYRICS);
-    }
-
-    private void showKaraokeDifficultyPanel() {
-        showLyricsChoicePanel(getString(R.string.player_karaoke_difficulty), ResUtil.getStringArray(R.array.select_karaoke_difficulty), PlayerSetting.getKaraokeDifficulty(), which -> {
-            PlayerSetting.putKaraokeDifficulty(which);
-            reloadKaraokeTrack();
-        }, LYRICS_TAB_KARAOKE);
-    }
-
-    private void showLyricsChoicePanel(String title, String[] items, int selected, LyricsChoiceHandler handler, int returnTab) {
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createKaraokeSheetHeader(dialog, title, () -> showLyricsSettingsPanel(returnTab)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(34)));
-        root.addView(createLyricsChoiceGrid(dialog, items, selected, handler, returnTab), karaokeActionGridParams(8));
-        dialog.setContentView(root);
-        showLyricsSettingsSheet(dialog);
-    }
-
-    private LinearLayout createLyricsChoiceGrid(BottomSheetDialog dialog, String[] items, int selected, LyricsChoiceHandler handler, int returnTab) {
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        int columns = 3;
-        for (int i = 0; i < items.length; i++) {
-            if (i % columns == 0) {
-                LinearLayout row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(40));
-                if (i > 0) rowParams.topMargin = ResUtil.dp2px(6);
-                grid.addView(row, rowParams);
-            }
-            LinearLayout row = (LinearLayout) grid.getChildAt(grid.getChildCount() - 1);
-            final int index = i;
-            row.addView(createLyricsChoiceItem(items[i], i == selected, () -> {
-                dialog.dismiss();
-                handler.onChoice(index);
-                showLyricsSettingsPanel(returnTab);
-            }), karaokeActionButtonParams(i % columns > 0));
-        }
-        return grid;
-    }
-
-    private interface LyricsChoiceHandler {
-        void onChoice(int which);
-    }
-
-    private LinearLayout createLyricsSettingsTabs(BottomSheetDialog dialog, int selectedTab) {
-        return createSegmentedControl(
-                new String[]{getString(R.string.player_audio_badge_lyrics), getString(R.string.player_karaoke_mode), getString(R.string.player_karaoke_track)},
-                selectedTab,
-                index -> {
-                    if (index == selectedTab) return;
-                    dialog.dismiss();
-                    showLyricsSettingsPanel(index);
-                });
-    }
-
-    private void showKaraokeTrackAdvancedPanel() {
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createKaraokeSheetHeader(dialog, getString(R.string.player_karaoke_track_advanced), this::showKaraokeModePanel), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(34)));
-        root.addView(createAudioSheetSection(getString(R.string.player_karaoke_track)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(40)));
-        root.addView(createKaraokeActionGrid(dialog, true,
-                new String[]{
-                        getString(R.string.player_karaoke_track_search),
-                        getString(R.string.player_karaoke_track_import_file),
-                        getString(R.string.player_karaoke_track_import_url),
-                        getString(R.string.player_karaoke_track_sources)
-                },
-                new Runnable[]{
-                        this::showKaraokeTrackSearchDialog,
-                        this::chooseKaraokeTrackFile,
-                        this::showKaraokeTrackUrlDialog,
-                        this::showKaraokeTrackSourcesDialog
-                },
-                2), karaokeActionGridParams(6));
-        dialog.setContentView(root);
-        showLyricsSettingsSheet(dialog);
-    }
-
-
-    private LinearLayout createKaraokeSheetHeader(BottomSheetDialog dialog, String title, Runnable backAction) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        TextView titleView = createAudioSheetTitle(title);
-        row.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        row.addView(createKaraokeHeaderButton(dialog, getString(R.string.player_karaoke_track_back), backAction), new LinearLayout.LayoutParams(ResUtil.dp2px(76), ResUtil.dp2px(32)));
-        return row;
-    }
-
-    private TextView createKaraokeHeaderButton(BottomSheetDialog dialog, String label, Runnable action) {
-        TextView view = createAudioSheetText(label, 14, true);
-        view.setGravity(Gravity.CENTER);
-        view.setSingleLine(true);
-        view.setTextColor(0xE6FFFFFF);
-        view.setBackground(roundRect(0x12FFFFFF, SHEET_BUTTON_RADIUS_DP, 1, 0x24FFFFFF));
-        view.setOnClickListener(v -> {
-            dialog.dismiss();
-            action.run();
-        });
-        return view;
-    }
-
-    private LinearLayout createKaraokeActionGrid(BottomSheetDialog dialog, boolean compact, String[] labels, Runnable[] actions, int columns) {
-        return createKaraokeActionGrid(dialog, compact, labels, actions, columns, true);
-    }
-
-    private LinearLayout createKaraokeActionGrid(BottomSheetDialog dialog, boolean compact, String[] labels, Runnable[] actions, int columns, boolean dismissOnClick) {
-        return createKaraokeActionGrid(dialog, compact, labels, actions, null, columns, dismissOnClick);
-    }
-
-    private LinearLayout createKaraokeActionGrid(BottomSheetDialog dialog, boolean compact, String[] labels, Runnable[] actions, boolean[] dismissOnClicks, int columns) {
-        return createKaraokeActionGrid(dialog, compact, labels, actions, dismissOnClicks, columns, true);
-    }
-
-    private LinearLayout createKaraokeActionGrid(BottomSheetDialog dialog, boolean compact, String[] labels, Runnable[] actions, @Nullable boolean[] dismissOnClicks, int columns, boolean dismissOnClick) {
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        int safeColumns = Math.max(1, columns);
-        for (int i = 0; i < labels.length; i += safeColumns) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            boolean fullRow = !compact && i + 1 == labels.length;
-            for (int j = 0; j < safeColumns; j++) {
-                int index = i + j;
-                if (index >= labels.length) break;
-                boolean dismiss = dismissOnClicks == null || index >= dismissOnClicks.length ? dismissOnClick : dismissOnClicks[index];
-                row.addView(createKaraokeActionButton(dialog, labels[index], actions[index], compact, dismiss), fullRow ? karaokeActionButtonFullParams() : karaokeActionButtonParams(j > 0));
-                if (fullRow) break;
-            }
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(compact ? 46 : 48));
-            if (i > 0) rowParams.topMargin = ResUtil.dp2px(8);
-            grid.addView(row, rowParams);
-        }
-        return grid;
-    }
-
-    private TextView createKaraokeActionButton(BottomSheetDialog dialog, String label, Runnable action, boolean compact) {
-        return createKaraokeActionButton(dialog, label, action, compact, true);
-    }
-
-    private TextView createKaraokeActionButton(BottomSheetDialog dialog, String label, Runnable action, boolean compact, boolean dismissOnClick) {
-        TextView view = createAudioSheetText(label, compact ? 14 : 15, true);
-        view.setGravity(Gravity.CENTER);
-        view.setSingleLine(true);
-        view.setEllipsize(TextUtils.TruncateAt.END);
-        view.setPadding(ResUtil.dp2px(10), 0, ResUtil.dp2px(10), 0);
-        view.setTextColor(0xF2FFFFFF);
-        view.setBackground(roundRect(0x14FFFFFF, SHEET_BUTTON_RADIUS_DP, 1, 0x22FFFFFF));
-        view.setOnClickListener(v -> {
-            if (dismissOnClick) dialog.dismiss();
-            action.run();
-        });
-        return view;
-    }
-
-    private LinearLayout.LayoutParams karaokeActionGridParams(int topMarginDp) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = ResUtil.dp2px(topMarginDp);
-        return params;
-    }
-
-    private LinearLayout.LayoutParams karaokeActionButtonParams(boolean withStartMargin) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
-        if (withStartMargin) params.leftMargin = ResUtil.dp2px(10);
-        return params;
-    }
-
-    private LinearLayout.LayoutParams karaokeActionButtonFullParams() {
-        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-    }
-
-    private View createKaraokeModeHeader() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, 0, 0, 0);
-        boolean enabled = PlayerSetting.isKaraokeMode();
-
-        LinearLayout text = new LinearLayout(this);
-        text.setOrientation(LinearLayout.HORIZONTAL);
-        text.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = createAudioSheetText(getString(R.string.player_karaoke_mode), 15, true);
-        TextView status = createAudioSheetText(getString(enabled ? R.string.player_karaoke_mode_enabled : R.string.player_karaoke_mode_disabled), 13, false);
-        title.setTextColor(Color.WHITE);
-        title.setSingleLine(true);
-        status.setSingleLine(true);
-        status.setEllipsize(TextUtils.TruncateAt.END);
-        status.setTextColor(enabled ? SHEET_TEXT_SECONDARY : SHEET_TEXT_MUTED);
-        text.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        statusParams.leftMargin = ResUtil.dp2px(10);
-        text.addView(status, statusParams);
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-
-        FrameLayout toggle = createKaraokeModeToggle(enabled);
-        row.setOnClickListener(v -> {
-            boolean next = !PlayerSetting.isKaraokeMode();
-            setKaraokeMode(next);
-            status.setText(getString(next ? R.string.player_karaoke_mode_enabled : R.string.player_karaoke_mode_disabled));
-            status.setTextColor(next ? SHEET_TEXT_SECONDARY : SHEET_TEXT_MUTED);
-            updateKaraokeModeToggle(toggle, next);
-        });
-        row.addView(toggle, new LinearLayout.LayoutParams(ResUtil.dp2px(50), ResUtil.dp2px(28)));
-        return row;
-    }
-
-    private FrameLayout createKaraokeModeToggle(boolean enabled) {
-        FrameLayout toggle = new FrameLayout(this);
-        updateKaraokeModeToggle(toggle, enabled);
-        return toggle;
-    }
-
-    private void updateKaraokeModeToggle(FrameLayout toggle, boolean enabled) {
-        toggle.removeAllViews();
-        toggle.setBackground(roundRect(enabled ? SHEET_CONTROL_BG_SELECTED : 0x18FFFFFF, 8, 1, enabled ? SHEET_CONTROL_STROKE_SELECTED : 0x2EFFFFFF));
-        View knob = new View(this);
-        knob.setBackground(roundRect(enabled ? SHEET_TEXT_PRIMARY : 0xFFE6E8EE, 6, 0, 0));
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ResUtil.dp2px(22), ResUtil.dp2px(22), enabled ? Gravity.RIGHT | Gravity.CENTER_VERTICAL : Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        params.leftMargin = ResUtil.dp2px(3);
-        params.rightMargin = ResUtil.dp2px(3);
-        toggle.addView(knob, params);
-    }
-
-    private View createLyricsOffsetControl() {
-        return createLyricsStepControl(getString(R.string.player_lyrics_offset), getLyricsOffsetText(), "-0.5s", "0", "+0.5s",
-                value -> PlayerSetting.putLyricsTimeOffsetMs(value),
-                () -> PlayerSetting.getLyricsTimeOffsetMs(),
-                LYRICS_OFFSET_MIN_MS,
-                LYRICS_OFFSET_MAX_MS,
-                LYRICS_OFFSET_STEP_MS,
-                this::applyLyricsRuntimeSettings);
-    }
-
-    private View createKaraokeDelayControl() {
-        return createLyricsStepControl(getString(R.string.player_karaoke_mic_delay), getKaraokeDelayText(), "-0.1s", "0", "+0.1s",
-                value -> PlayerSetting.putKaraokeMicDelayMs(value),
-                () -> PlayerSetting.getKaraokeMicDelayMs(),
-                KARAOKE_DELAY_MIN_MS,
-                KARAOKE_DELAY_MAX_MS,
-                KARAOKE_DELAY_STEP_MS,
-                this::reloadKaraokeTrack);
-    }
-
-    private View createLyricsStepControl(String label, String valueText, String minus, String reset, String plus, LyricsLongSetter setter, LyricsLongGetter getter, long min, long max, long step, Runnable afterChange) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(ResUtil.dp2px(12), 0, ResUtil.dp2px(10), 0);
-        row.setBackground(roundRect(0x12FFFFFF, SHEET_BUTTON_RADIUS_DP, 1, 0x22FFFFFF));
-
-        LinearLayout text = new LinearLayout(this);
-        text.setGravity(Gravity.CENTER_VERTICAL);
-        text.setOrientation(LinearLayout.HORIZONTAL);
-        TextView title = createAudioSheetText(label, 15, false);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        TextView value = createAudioSheetText(valueText, 13, true);
-        value.setSingleLine(true);
-        value.setTextColor(SHEET_TEXT_SECONDARY);
-        text.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        valueParams.leftMargin = ResUtil.dp2px(10);
-        text.addView(value, valueParams);
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setGravity(Gravity.CENTER_VERTICAL);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.addView(createLyricsStepButton(minus, () -> applyLyricsLongSetting(setter, getter, min, max, -step, value, afterChange)), lyricsStepButtonParams(false));
-        buttons.addView(createLyricsStepButton(reset, () -> applyLyricsLongSetting(setter, () -> 0L, min, max, 0, value, afterChange)), lyricsStepButtonParams(true));
-        buttons.addView(createLyricsStepButton(plus, () -> applyLyricsLongSetting(setter, getter, min, max, step, value, afterChange)), lyricsStepButtonParams(true));
-        row.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
-    }
-
-    private void applyLyricsLongSetting(LyricsLongSetter setter, LyricsLongGetter getter, long min, long max, long delta, TextView value, Runnable afterChange) {
-        long next = Math.min(Math.max(getter.get() + delta, min), max);
-        setter.set(next);
-        value.setText(formatLyricsOffset(getter.get()));
-        if (afterChange != null) afterChange.run();
-    }
-
-    private TextView createLyricsStepButton(String label, Runnable action) {
-        TextView view = createAudioSheetText(label, 13, true);
-        view.setGravity(Gravity.CENTER);
-        view.setSingleLine(true);
-        view.setTextColor(0xF2FFFFFF);
-        view.setBackground(roundRect(0x16FFFFFF, SHEET_BUTTON_RADIUS_DP, 1, 0x28FFFFFF));
-        view.setOnClickListener(v -> action.run());
-        return view;
-    }
-
-    private LinearLayout.LayoutParams lyricsStepButtonParams(boolean withStartMargin) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ResUtil.dp2px(52), ResUtil.dp2px(34));
-        if (withStartMargin) params.leftMargin = ResUtil.dp2px(6);
-        return params;
-    }
-
-    private TextView createLyricsChoiceItem(String label, boolean selected, Runnable action) {
-        TextView item = createAudioSheetText(label, 15, selected);
-        item.setGravity(Gravity.CENTER);
-        item.setPadding(ResUtil.dp2px(14), 0, ResUtil.dp2px(14), 0);
-        item.setSingleLine(true);
-        item.setEllipsize(TextUtils.TruncateAt.END);
-        item.setTextColor(selected ? SHEET_TEXT_PRIMARY : SHEET_TEXT_SECONDARY);
-        item.setBackground(lyricsResultItemBackground(selected));
-        item.setOnClickListener(v -> action.run());
-        return item;
-    }
-
-    private LinearLayout.LayoutParams lyricsSettingRowParams(int topDp, int heightDp) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(heightDp));
-        params.topMargin = ResUtil.dp2px(topDp);
-        return params;
-    }
-
-    private void openLyricsSearchFromSettings() {
-        if (!onLyricsSearch()) Notify.show(R.string.player_lyrics_not_found);
-    }
-
-    private void clearLyricsCacheFromSettings() {
-        LyricsRepository.clearCache();
-        Notify.show(R.string.player_lyrics_cache_cleared);
-    }
-
-    private void applyLyricsRuntimeSettings() {
-        if (service() == null || player().isEmpty()) return;
-        if (mLyrics != null) {
-            mLyrics.refreshStyle();
-            mLyrics.update(player());
-        }
-        syncKaraokePosition();
-        if (mKaraoke != null) mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());
-    }
-
-    private boolean toggleDesktopLyrics() {
-        boolean enabled = !PlayerSetting.isDesktopLyrics();
-        PlayerSetting.putDesktopLyrics(enabled);
-        if (enabled && !canDrawOverlays()) openOverlayPermission();
-        return enabled;
-    }
-
-    private boolean canDrawOverlays() {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this);
-    }
-
-    private void openOverlayPermission() {
-        Notify.show(R.string.player_desktop_lyrics_permission);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
-        try {
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-        } catch (Exception e) {
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
-        }
-    }
-
     private String getSwitch(boolean value) {
         return getString(value ? R.string.setting_on : R.string.setting_off);
-    }
-
-    private String lyricsSizeText() {
-        String[] items = ResUtil.getStringArray(R.array.select_lyrics_size);
-        return items[PlayerSetting.getLyricsTextSizeOption()];
-    }
-
-    private String lyricsSourceText() {
-        String[] items = ResUtil.getStringArray(R.array.select_lyrics_source);
-        return items[LyricsSetting.getSourceMode()];
-    }
-
-    private String karaokeDifficultyText() {
-        String[] items = ResUtil.getStringArray(R.array.select_karaoke_difficulty);
-        return items[PlayerSetting.getKaraokeDifficulty()];
-    }
-
-    private String getLyricsRowsText() {
-        return getString(R.string.player_lyrics_rows_value, PlayerSetting.getLyricsRows());
-    }
-
-    private String getLyricsOffsetText() {
-        return formatLyricsOffset(PlayerSetting.getLyricsTimeOffsetMs());
-    }
-
-    private String getKaraokeDelayText() {
-        return formatLyricsOffset(PlayerSetting.getKaraokeMicDelayMs());
-    }
-
-    private String formatLyricsOffset(long valueMs) {
-        if (valueMs == 0) return "0s";
-        return String.format(Locale.getDefault(), "%+.1fs", valueMs / 1000f);
-    }
-
-    private interface LyricsLongSetter {
-        void set(long value);
-    }
-
-    private interface LyricsLongGetter {
-        long get();
-    }
-
-    private void chooseKaraokeTrackFile() {
-        FileChooser.from(mKaraokeTrackFile).show("*/*", new String[]{"text/plain", "audio/midi", "audio/x-midi", "application/octet-stream", "*/*"});
-    }
-
-    private void showKaraokeTrackUrlDialog() {
-        showAudioTextInputSheet(R.string.player_karaoke_track_import_url, R.string.player_karaoke_track_url_hint, "", true, 2,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                EditorInfo.IME_ACTION_DONE,
-                this::importKaraokeTrackUrl);
-    }
-
-    private void showKaraokeTrackSourcesDialog() {
-        showAudioTextInputSheet(R.string.player_karaoke_track_sources, R.string.player_karaoke_track_sources_hint, PlayerSetting.getKaraokeGithubSources(), true, 4,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_MULTI_LINE,
-                EditorInfo.IME_ACTION_DONE,
-                this::saveKaraokeTrackSources);
-    }
-
-    private void saveKaraokeTrackSources(String sources) {
-        PlayerSetting.putKaraokeGithubSources(sources);
-        KaraokeTrackRepository.clearSearchCache();
-        Notify.show(R.string.player_karaoke_track_sources_saved);
-    }
-
-    private void showKaraokeTrackSearchDialog() {
-        showAudioTextInputSheet(R.string.player_karaoke_track_search, R.string.player_karaoke_track_keyword, KaraokeTrackRepository.defaultKeyword(player()), false, 1,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                EditorInfo.IME_ACTION_SEARCH,
-                this::searchKaraokeTrack);
-    }
-
-    private void showAudioTextInputSheet(int titleRes, int hintRes, String text, boolean multiLine, int minLines, int inputType, int imeAction, AudioTextInputHandler handler) {
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(titleRes)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        TextInputLayout layout = new TextInputLayout(this);
-        styleAudioSheetInput(layout, getString(hintRes));
-        TextInputEditText input = new TextInputEditText(layout.getContext());
-        input.setTextColor(Color.WHITE);
-        input.setHintTextColor(0x70FFFFFF);
-        input.setInputType(inputType);
-        input.setImeOptions(imeAction);
-        input.setText(Objects.toString(text, ""));
-        input.setSelectAllOnFocus(!multiLine);
-        if (multiLine) {
-            input.setSingleLine(false);
-            input.setMinLines(minLines);
-            input.setMaxLines(Math.max(minLines, 4));
-        } else {
-            input.setSingleLine(true);
-            input.setMaxLines(1);
-        }
-        if (input.getText() != null) input.setSelection(input.getText().length());
-        layout.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(layout, audioSheetWrapTopParams(10));
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(createAudioSheetButton(getString(R.string.dialog_negative), false, dialog::dismiss), audioSheetButtonParams(false));
-        actions.addView(createAudioSheetButton(getString(R.string.dialog_positive), true, () -> {
-            Util.hideKeyboard(input);
-            dialog.dismiss();
-            handler.onSubmit(input.getText() == null ? "" : input.getText().toString().trim());
-        }), audioSheetButtonParams(true));
-        root.addView(actions, audioSheetTopParams(10, 42));
-        dialog.setContentView(root);
-        input.setOnEditorActionListener((v, actionId, event) -> {
-            if (multiLine || actionId != imeAction) return false;
-            Util.hideKeyboard(input);
-            dialog.dismiss();
-            handler.onSubmit(input.getText() == null ? "" : input.getText().toString().trim());
-            return true;
-        });
-        showLyricsSettingsSheet(dialog);
-        input.post(() -> Util.showKeyboard(input));
-    }
-
-    private interface AudioTextInputHandler {
-        void onSubmit(String text);
-    }
-
-    private void searchKaraokeTrack(String keyword) {
-        if (service() == null || TextUtils.isEmpty(keyword)) return;
-        Notify.show(R.string.player_karaoke_track_searching);
-        KaraokeTrackRepository.search(player(), keyword, results -> {
-            if (results == null || results.isEmpty()) {
-                Notify.show(R.string.player_karaoke_track_not_found);
-                return;
-            }
-            showKaraokeTrackResults(results);
-        });
-    }
-
-    private void generateKaraokePitchTrack() {
-        List<LyricsLine> lines = getKaraokeGenerationLines();
-        KaraokeTrackRepository.MediaInput input = service() == null ? null : KaraokeTrackRepository.snapshot(player());
-        android.util.Log.i("karaoke-generate", "pitch requested lines=" + lines.size() + " input=" + (input == null ? "null" : input.getUrl()));
-        if (!KaraokeTrackRepository.canGeneratePitch(input, lines)) {
-            Notify.show(R.string.player_karaoke_track_generate_no_lyrics);
-            return;
-        }
-        cancelKaraokePitchGeneration(false);
-        AtomicBoolean cancel = new AtomicBoolean(false);
-        mKaraokePitchCancel = cancel;
-        showKaraokePitchProgress();
-        mKaraokePitchFuture = Task.submit(() -> {
-            KaraokeTrackRepository.ImportResult result = KaraokeTrackRepository.importGeneratedPitch(input, lines, (percent, stage, elapsedMs, remainingMs) -> {
-                if (cancel.get() || Thread.currentThread().isInterrupted()) throw new CancellationException("cancelled");
-                App.post(() -> updateKaraokePitchProgress(percent, stage, remainingMs));
-            });
-            App.post(() -> onKaraokePitchTrackGenerated(result, cancel));
-        });
-    }
-
-    private List<LyricsLine> getKaraokeGenerationLines() {
-        List<LyricsLine> lines = mLyrics == null ? null : mLyrics.getLines();
-        if (lines != null && !lines.isEmpty()) return lines;
-        String raw = !TextUtils.isEmpty(mInlineLyrics) ? mInlineLyrics : mDetailLyrics;
-        if (!LyricsController.hasTimedLyrics(raw)) return new ArrayList<>();
-        LyricsResult result = new LyricsResult("Inline", getAudioStageTitle(), getAudioStageArtist(getAudioStageTitle()), "", raw, player().getDuration(), true, 100);
-        return new ArrayList<>(result.getLines(player().getDuration()));
-    }
-
-    private void onKaraokePitchTrackGenerated(KaraokeTrackRepository.ImportResult result, AtomicBoolean cancel) {
-        if (cancel != null && cancel.get()) {
-            if (mKaraokePitchCancel == cancel) {
-                mKaraokePitchFuture = null;
-                mKaraokePitchCancel = null;
-                dismissKaraokePitchProgress();
-            }
-            return;
-        }
-        mKaraokePitchFuture = null;
-        if (mKaraokePitchCancel == cancel) mKaraokePitchCancel = null;
-        dismissKaraokePitchProgress();
-        if (result != null && result.isSuccess()) {
-            applyKaraokeTrackChange(true);
-            restartKaraokePlaybackAfterGeneration();
-            showKaraokePitchResult(R.string.player_karaoke_track_generated_pitch, getString(R.string.player_karaoke_track_generated_pitch_message));
-        } else {
-            String error = result == null ? "" : result.getError();
-            showKaraokePitchResult(R.string.player_karaoke_track_generate_pitch_failed, getString(R.string.player_karaoke_track_generate_pitch_failed_message, getKaraokePitchFailureMessage(error)));
-        }
-    }
-
-    private String getKaraokePitchFailureMessage(String error) {
-        if (KaraokeTrackRepository.isUnsupportedPitchSourceError(error)) return getString(R.string.player_karaoke_track_generate_pitch_unsupported_source);
-        return TextUtils.isEmpty(error) ? getString(R.string.player_karaoke_track_generate_pitch_failed) : error;
-    }
-
-    private void restartKaraokePlaybackAfterGeneration() {
-        if (service() == null || player().isEmpty()) return;
-        player().seekTo(0);
-        if (mHistory != null) mHistory.setPosition(0);
-        if (mLyrics != null) mLyrics.update(0);
-        syncKaraokePosition();
-    }
-
-    private void showKaraokePitchProgress() {
-        dismissKaraokePitchProgress();
-        if (isFinishing() || isDestroyed()) {
-            Notify.show(R.string.player_karaoke_track_generating_pitch);
-            return;
-        }
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_karaoke_track_generating_pitch)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        TextView message = createAudioSheetText(getString(R.string.player_karaoke_track_generating_pitch_message), 14, false);
-        message.setTextColor(0xCCFFFFFF);
-        message.setGravity(Gravity.CENTER_VERTICAL);
-        root.addView(message, audioSheetTopParams(10, 46));
-        mKaraokePitchMessage = createAudioSheetText("", 15, true);
-        mKaraokePitchMessage.setTextColor(SHEET_TEXT_SECONDARY);
-        mKaraokePitchMessage.setGravity(Gravity.CENTER_VERTICAL);
-        root.addView(mKaraokePitchMessage, audioSheetTopParams(4, 36));
-        mKaraokePitchProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        mKaraokePitchProgress.setIndeterminate(false);
-        mKaraokePitchProgress.setMax(100);
-        mKaraokePitchProgress.setProgressTintList(ColorStateList.valueOf(0xE6FFFFFF));
-        mKaraokePitchProgress.setProgressBackgroundTintList(ColorStateList.valueOf(0x2AFFFFFF));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(6));
-        params.topMargin = ResUtil.dp2px(8);
-        root.addView(mKaraokePitchProgress, params);
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(createAudioSheetButton(getString(R.string.player_karaoke_track_generation_stop), false, () -> cancelKaraokePitchGeneration(true)), audioSheetButtonParams(false));
-        root.addView(actions, audioSheetTopParams(12, 40));
-        dialog.setContentView(root);
-        dialog.setCancelable(true);
-        dialog.setCanceledOnTouchOutside(false);
-        dialog.setOnCancelListener(d -> cancelKaraokePitchGeneration(true));
-        mKaraokePitchDialog = dialog;
-        showAudioSheet(dialog, false);
-        updateKaraokePitchProgress(1, KaraokePitchTrackGenerator.STAGE_PREPARE, -1);
-    }
-
-    private void updateKaraokePitchProgress(int percent, int stage, long remainingMs) {
-        if (mKaraokePitchProgress == null || mKaraokePitchMessage == null) return;
-        int safePercent = Math.max(0, Math.min(100, percent));
-        mKaraokePitchProgress.setProgress(safePercent);
-        mKaraokePitchMessage.setText(getString(R.string.player_karaoke_track_generating_pitch_progress, safePercent, getKaraokePitchStageName(stage), formatKaraokePitchRemaining(remainingMs)));
-    }
-
-    private String getKaraokePitchStageName(int stage) {
-        if (stage == KaraokePitchTrackGenerator.STAGE_DECODE) return getString(R.string.player_karaoke_track_pitch_stage_decode);
-        if (stage == KaraokePitchTrackGenerator.STAGE_ANALYZE) return getString(R.string.player_karaoke_track_pitch_stage_analyze);
-        if (stage == KaraokePitchTrackGenerator.STAGE_WRITE) return getString(R.string.player_karaoke_track_pitch_stage_write);
-        if (stage == KaraokePitchTrackGenerator.STAGE_FINISH) return getString(R.string.player_karaoke_track_pitch_stage_finish);
-        return getString(R.string.player_karaoke_track_pitch_stage_prepare);
-    }
-
-    private String formatKaraokePitchRemaining(long remainingMs) {
-        if (remainingMs <= 0) return getString(R.string.player_karaoke_track_pitch_remaining_unknown);
-        long seconds = Math.max(1, Math.round(remainingMs / 1000.0));
-        if (seconds < 60) return getString(R.string.player_karaoke_track_pitch_remaining_seconds, seconds);
-        return getString(R.string.player_karaoke_track_pitch_remaining_minutes, seconds / 60, seconds % 60);
-    }
-
-    private void dismissKaraokePitchProgress() {
-        if (mKaraokePitchDialog != null) {
-            try {
-                if (mKaraokePitchDialog.isShowing()) mKaraokePitchDialog.dismiss();
-            } catch (Exception ignored) {
-            }
-        }
-        mKaraokePitchDialog = null;
-        mKaraokePitchProgress = null;
-        mKaraokePitchMessage = null;
-    }
-
-    private void cancelKaraokePitchGeneration(boolean notify) {
-        AtomicBoolean cancel = mKaraokePitchCancel;
-        if (cancel != null) cancel.set(true);
-        Future<?> future = mKaraokePitchFuture;
-        if (future != null) future.cancel(true);
-        mKaraokePitchFuture = null;
-        mKaraokePitchCancel = null;
-        dismissKaraokePitchProgress();
-        if (notify) Notify.show(R.string.player_karaoke_track_generation_stopped);
-    }
-
-    private void showKaraokePitchResult(int title, String message) {
-        if (isFinishing() || isDestroyed()) {
-            Notify.show(message);
-            return;
-        }
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(title)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        TextView text = createAudioSheetText(message, 15, false);
-        text.setTextColor(0xD9FFFFFF);
-        text.setGravity(Gravity.CENTER_VERTICAL);
-        root.addView(text, audioSheetTopParams(12, 58));
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
-        actions.addView(createAudioSheetButton(getString(R.string.dialog_positive), true, dialog::dismiss), audioSheetButtonParams(false));
-        root.addView(actions, audioSheetTopParams(12, 44));
-        dialog.setContentView(root);
-        showCompactPlaybackSheet(dialog);
-    }
-
-    private void showKaraokeTrackResults(List<KaraokeTrackRepository.SearchResult> results) {
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_karaoke_track_select)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        for (int i = 0; i < results.size(); i++) {
-            KaraokeTrackRepository.SearchResult result = results.get(i);
-            String source = result.getSource() + (result.isLoginRequired() ? getString(R.string.player_karaoke_track_source_login) : "");
-            String label = getString(R.string.player_karaoke_track_result_item, source, result.getArtist(), result.getTitle(), result.getNote());
-            content.addView(createKaraokeTrackResultItem(label, () -> {
-                dialog.dismiss();
-                importKaraokeTrackUrl(result.getUrl());
-            }), audioSheetTopParams(i == 0 ? 8 : 6, 76));
-        }
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, karaokeTrackResultSheetHeight(results.size())));
-        dialog.setContentView(root);
-        showLyricsSettingsSheet(dialog);
-    }
-
-    private void importKaraokeTrackUrl(String url) {
-        if (service() == null || TextUtils.isEmpty(url)) return;
-        KaraokeTrackRepository.importUrl(player(), url, this::onKaraokeTrackImported);
-    }
-
-    private void onKaraokeTrackImported(KaraokeTrackRepository.ImportResult result) {
-        if (result != null && result.isSuccess()) {
-            Notify.show(R.string.player_karaoke_track_imported);
-            applyKaraokeTrackChange(true);
-        } else {
-            String error = result == null ? "" : result.getError();
-            Notify.show(getString(R.string.player_karaoke_track_import_failed) + (TextUtils.isEmpty(error) ? "" : "\n" + error));
-        }
-    }
-
-    private void clearKaraokeTrackBinding() {
-        if (service() == null) return;
-        boolean cleared = KaraokeTrackRepository.clearBinding(player());
-        Notify.show(cleared ? R.string.player_karaoke_track_cleared : R.string.player_karaoke_track_none);
-        applyKaraokeTrackChange(false);
-    }
-
-    private void setKaraokeActionState() {
-        if (mBinding.control.action.karaoke != null) {
-            mBinding.control.action.karaoke.setSelected(PlayerSetting.isKaraokeMode());
-            mBinding.control.action.karaoke.setVisibility(View.GONE);
-        }
-        if (mBinding.audioKaraokeAction != null) mBinding.audioKaraokeAction.setSelected(PlayerSetting.isKaraokeMode());
-        applyActionButtonVisibility();
-    }
-
-    private void applyKaraokeTrackChange(boolean enableMode) {
-        if (enableMode && !PlayerSetting.isKaraokeMode()) {
-            PlayerSetting.putKaraokeMode(true);
-            setKaraokeActionState();
-        }
-        refreshLyrics();
-        reloadKaraokeTrack();
-    }
-
-    private void reloadKaraokeTrack() {
-        if (mKaraoke == null || service() == null) return;
-        updateAudioOnlyState();
-        mKaraoke.reload(this, player(), isAudioOnly() || isMusicLike());
     }
 
     @Override
@@ -5143,17 +3702,12 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     @Override
-    public boolean isControlAudioContent() {
-        return isAudioOnly() || isMusicLike();
-    }
-
     @Override
     public boolean isDanmakuFullscreen() {
         return isFullscreen();
     }
 
     private void onRepeat() {
-        invalidateShortDramaQueue("repeat");
         player().setRepeatOne(!player().isRepeatOne());
         mBinding.control.action.repeat.setSelected(player().isRepeatOne());
     }
@@ -5277,7 +3831,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             invalidatePlayerContent();
             return;
         }
-        invalidateShortDramaQueue("refresh");
         if (mViewModel != null) mViewModel.cancelPlayerContent();
         invalidatePlayerContent();
         subtitlePlaybackSession.stop(this);
@@ -5296,7 +3849,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void onDecode() {
-        invalidateShortDramaQueue("decode");
         if (refreshAndSwitchDecode()) return;
         mClock.setCallback(null);
         player().toggleDecode();
@@ -5462,7 +4014,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         // 带标题与当前内核选中态）；切换/外部播放动作与原裸列表一致。
         PlayerKernelDialog.show(this, player().getPlayerType(), which -> {
             if (!refreshAndSwitchPlayerKernel(which)) {
-                clearLyrics();
                 player().switchPlayerManually(which);
                 setPlayer();
                 setDecode();
@@ -5476,7 +4027,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void onPlayerKernel() {
-        invalidateShortDramaQueue("kernel");
         mClock.setCallback(null);
         onChoose();
         setR1Callback();
@@ -5588,9 +4138,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         // 重新进全屏就按当前视频形态重建自动基线，手动覆盖到此为止，避免 rotate 与标记互相矛盾。
         manualRotate = false;
         mKeyDown.resetScale();
-        // 短剧会话退出全屏后再双击/点全屏按钮进来不走 enterShortDramaFullscreen，
-        // 这里也要按新形态重算，否则回到全屏时手势还是长视频那套轴向。
-        syncShortDramaGesture();
         App.post(mR3, 2000);
         hideControl();
         logVideoFrame("enterFullscreen after");
@@ -5625,8 +4172,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mBinding.video.setLayoutParams(mFrameParams);
         restoreEmbeddedVideoLayoutAfterFullscreen();
         mKeyDown.resetScale();
-        // 退出全屏就交还短剧手势：内嵌小窗上竖滑要留给详情页滚动，不能再切集。
-        syncShortDramaGesture();
         App.post(mR3, 2000);
         setRotate(false);
         // 退出全屏即结束本次手动覆盖，下次进全屏按视频形态重新建立自动基线。
@@ -5689,12 +4234,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void showProgress() {
-        if (mAudioStageVisible) {
-            hideProgress();
-            hideError();
-            return;
-        }
-
         // seek 窗口开着时不能摘掉它的最小可见计时器：那次 showProgress 属于 seek 自身
         // （BUFFERING 分支），计时器是窗口唯一的收尾路径。
         if (!mSeekProgressPending && mSeekProgressFallback != null) App.removeCallbacks(mSeekProgressFallback);
@@ -5768,22 +4307,16 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     private void showControl() {
         if (service() == null || isInPictureInPictureMode()) return;
-        if (mAudioStageVisible && !isFullscreen()) {
-            hideWidgetOverlay();
-            hideControl();
-            return;
-        }
         setTrackVisible();
         setOsdSuppressed(true);
-        boolean shortDrama = isShortDramaSession();
-        boolean showPiP = canShowPiP(shortDrama);
+        boolean showPiP = canShowPiP();
         hideWidgetOverlay();
-        mBinding.control.setting.setVisibility(mHistory == null || (isFullscreen() && !shortDrama) ? View.GONE : View.VISIBLE);
+        mBinding.control.setting.setVisibility(mHistory == null || isFullscreen() ? View.GONE : View.VISIBLE);
         mBinding.control.right.getRoot().setVisibility(isFullscreen() || showPiP ? View.VISIBLE : View.GONE);
         mBinding.control.right.rotate.setVisibility(isFullscreen() && !isLock() ? View.VISIBLE : View.GONE);
         mBinding.control.right.pip.setVisibility(showPiP ? View.VISIBLE : View.GONE);
-        // 进度条旁的全屏按钮只根据锁定状态和短剧模式显示。
-        mBinding.control.fullscreen.setVisibility(isLock() || shortDrama ? View.GONE : View.VISIBLE);
+        // 进度条旁的全屏按钮只根据锁定状态显示。
+        mBinding.control.fullscreen.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.keep.setVisibility(mHistory == null ? View.GONE : View.VISIBLE);
         mBinding.control.nightMode.setVisibility(mHistory == null ? View.GONE : View.VISIBLE);
         // 电池+时间与沉浸融合模式内联播放器同规则：全屏、未锁定且已开始播放才显示。
@@ -5808,7 +4341,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mBinding.control.bottom.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.back.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.top.setVisibility(isLock() ? View.GONE : View.VISIBLE);
-        syncShortDramaControlLayout(shortDrama);
         View controlRoot = mBinding.control.getRoot();
         boolean wasHidden = controlRoot.getVisibility() != View.VISIBLE || mControlHiding;
         mControlHiding = false;
@@ -5829,8 +4361,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         setR1Callback();
     }
 
-    private boolean canShowPiP(boolean shortDrama) {
-        return !shortDrama && !isFullscreen() && !isLock() && !player().isEmpty() && player().haveTrack(C.TRACK_TYPE_VIDEO) && !PiP.noPiP();
+    private boolean canShowPiP() {
+        return !isFullscreen() && !isLock() && !player().isEmpty() && player().haveTrack(C.TRACK_TYPE_VIDEO) && !PiP.noPiP();
     }
 
     private void hideControl() {
@@ -5876,7 +4408,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void onMultiThreadProxySaved(boolean applyNow) {
-        invalidateShortDramaQueue("multi-thread-proxy");
         setPlayParamsState();
         if (applyNow && player() != null && !player().isEmpty()) player().reloadCurrentMediaItem();
     }
@@ -5962,11 +4493,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         mArtworkRequestOwner = requestOwner;
         if (TextUtils.isEmpty(requestUrl)) {
             mBinding.exo.setDefaultArtwork(null);
-            mBinding.audioCover.setImageResource(R.drawable.artwork);
-            updateAudioArtworkColor(null);
             return;
         }
-        mBinding.audioCover.setImageResource(R.drawable.artwork);
         int artworkSize = ResUtil.dp2px(320);
         ImgUtil.load(this, requestUrl, artworkSize, artworkSize, new CustomTarget<>() {
             @Override
@@ -5974,8 +4502,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
                 if (isFinishing() || isDestroyed()) return;
                 if (!isCurrentArtworkRequest(requestUrl, requestOwner)) return;
                 mBinding.exo.setDefaultArtwork(resource);
-                mBinding.audioCover.setImageDrawable(resource);
-                updateAudioArtworkColor(resource);
             }
 
             @Override
@@ -5983,9 +4509,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
                 if (isFinishing() || isDestroyed()) return;
                 if (!isCurrentArtworkRequest(requestUrl, requestOwner)) return;
                 mBinding.exo.setDefaultArtwork(errorDrawable);
-                if (errorDrawable == null) mBinding.audioCover.setImageResource(R.drawable.artwork);
-                else mBinding.audioCover.setImageDrawable(errorDrawable);
-                updateAudioArtworkColor(errorDrawable);
             }
         });
     }
@@ -6088,16 +4611,12 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             if (!preservePlayback) startFlow();
         } else if (preservePlayback) {
             restoreFlagSelectionWithoutPlayback();
-        } else if (mImmersiveAudioResolved != null) {
-            applyImmersiveAudioSelection(mImmersiveAudioResolved);
-            if (mHistory.isRevSort()) reverseEpisode(true);
         } else {
             mProgrammaticFlagSwitch = true;
             onItemClick(resolveHistoryPlaybackFlag(item.getFlags()));
             mProgrammaticFlagSwitch = false;
             if (mHistory.isRevSort()) reverseEpisode(true);
         }
-        if (preservePlayback) SpiderDebug.log("karaoke-result", "configuration restore preserved playback key=%s episode=%s", player().getKey(), mHistory.getVodRemarks());
         mRestoringConfigurationPlayback = false;
     }
 
@@ -6646,7 +5165,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         applyFusionPlayerBelowSpacing();
         updateTmdbKeepState();
         requestIntroSkipPlan();
-        refreshLyrics();
     }
 
 
@@ -6938,7 +5456,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     protected void onTracksChanged() {
         updateAudioOnlyState();
         syncPiPForPlaybackMode();
-        refreshLyrics();
         setTrackVisible();
         mClock.setCallback(this);
         // 轨道要等新引擎 prepare 完才回来，重建那一刻按钮还是隐藏态，弹窗必须在这里再抄一次。
@@ -6952,369 +5469,23 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     private void updateAudioOnlyState() {
         if (service() == null) return;
-        setAudioOnly(LyricsController.isAudioOnly(player()));
-        syncDesktopLyricsAudioContent();
-        setAudioStageVisible(shouldUseImmersiveAudio());
-        setKaraokeActionState();
+        setAudioOnly(isAudioOnlyStream());
     }
 
-    private void syncDesktopLyricsAudioContent() {
-        if (service() != null) service().setDesktopLyricsAudioContent(isAudioOnly() || isMusicLike());
-    }
-
-    private void setAudioStageVisible(boolean visible) {
-        boolean immersiveEnabled = PlayerSetting.isImmersiveAudioMode();
-        visible = visible && immersiveEnabled;
-        if (visible) ensureImmersiveAudioControllers();
-        if (visible && isAutoRotate() && !isLock() && !isRotate()) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
-        if (mAudioStageVisible == visible) {
-            syncPiPForPlaybackMode();
-            updateAudioStageText();
-            updateAudioStageControls();
-            return;
-        }
-        mAudioStageVisible = visible;
-        syncPiPForPlaybackMode();
-        if (!visible) mAudioLightEffectAnimated = false;
-        applyStatusBarSpacer();
-        applyAudioStageInsets();
-        mBinding.audioStage.setVisibility(visible ? View.VISIBLE : View.GONE);
-        if (visible) mBinding.audioStage.bringToFront();
-        if (visible) applyAudioBackground();
-        lyricsView.setSuppressed(!immersiveEnabled || visible);
-        audioLyricsView.setSuppressed(!visible);
-        syncKaraokeStageVisibility();
-        applyAudioStageLayout(visible);
-        applyAudioPageMode(visible);
-        updateAudioStageText();
-        updateAudioStageControls();
-    }
-
-    private void syncKaraokeStageVisibility() {
-        if (mBinding == null) return;
-        if (!PlayerSetting.isImmersiveAudioMode()) {
-            if (mBinding.karaoke != null) mBinding.karaoke.setVisibility(View.GONE);
-            mBinding.audioKaraoke.setSpectrumMode(false);
-            mBinding.audioKaraoke.setVisibility(View.GONE);
-            return;
-        }
-        if (mAudioStageVisible) {
-            if (mBinding.karaoke != null) mBinding.karaoke.setVisibility(View.GONE);
-            boolean karaokeMode = PlayerSetting.isKaraokeMode();
-            mBinding.audioKaraoke.setSpectrumMode(!karaokeMode);
-            if (karaokeMode && mBinding.audioKaraoke.getVisibility() == View.GONE) mBinding.audioKaraoke.setVisibility(View.INVISIBLE);
-        } else {
-            mBinding.audioKaraoke.setSpectrumMode(false);
-            mBinding.audioKaraoke.setVisibility(View.GONE);
-        }
-    }
-
-    private void applyAudioStageLayout(boolean visible) {
-        if (isFullscreen() || isInPictureInPictureMode()) return;
-        if (!visible) {
-            if (mFrameHeight > 0) mFrameParams.height = mFrameHeight;
-        } else if (isPort()) {
-            mFrameParams.height = 0;
-        } else {
-            mFrameParams.height = mFrameHeight;
-        }
-        mBinding.video.setLayoutParams(mFrameParams);
-    }
-
-    private void applyAudioPageMode(boolean visible) {
-        if (mBinding.videoShadow != null) mBinding.videoShadow.setVisibility(visible ? View.GONE : View.VISIBLE);
-        mBinding.name.setVisibility(visible ? View.GONE : View.VISIBLE);
-        mBinding.remark.setVisibility(visible ? View.GONE : View.VISIBLE);
-        mBinding.site.setVisibility(visible ? View.GONE : mBinding.site.getText().length() == 0 ? View.GONE : View.VISIBLE);
-        mBinding.other.setVisibility(visible ? View.GONE : mBinding.other.getText().length() == 0 ? View.GONE : View.VISIBLE);
-        mBinding.director.setVisibility(visible ? View.GONE : mBinding.director.getText().length() == 0 ? View.GONE : View.VISIBLE);
-        mBinding.actor.setVisibility(visible ? View.GONE : mBinding.actor.getText().length() == 0 ? View.GONE : View.VISIBLE);
-        mBinding.contentLayout.setVisibility(visible ? View.GONE : mBinding.content.getText().length() == 0 ? View.GONE : View.VISIBLE);
-        mBinding.actionRow.setVisibility(visible ? View.GONE : View.VISIBLE);
-        mBinding.flag.setVisibility(visible || mFlagAdapter == null || mFlagAdapter.isEmpty() ? View.GONE : View.VISIBLE);
-        boolean qualityVisible = mQualityAdapter != null && mQualityAdapter.getItemCount() > 1;
-        boolean episodeGroupVisible = mEpisodeGroupAdapter != null && mEpisodeGroupAdapter.getItemCount() > 1;
-        boolean episodeVisible = mEpisodeAdapter != null && mEpisodeAdapter.getItemCount() > 0;
-        boolean quickVisible = mQuickAdapter != null && mQuickAdapter.getItemCount() > 0;
-        mBinding.qualityText.setVisibility(visible || !qualityVisible ? View.GONE : View.VISIBLE);
-        mBinding.quality.setVisibility(visible || !qualityVisible ? View.GONE : View.VISIBLE);
-        mBinding.episodeGroup.setVisibility(visible || !episodeGroupVisible ? View.GONE : View.VISIBLE);
-        mBinding.episode.setVisibility(visible || !episodeVisible ? View.GONE : View.VISIBLE);
-        mBinding.quick.setVisibility(visible || !quickVisible ? View.GONE : View.VISIBLE);
-    }
-
-    private void updateAudioStageText() {
-        if (mBinding == null) return;
-        String title = getAudioStageTitle();
-        String subtitle = getAudioStageArtist(title);
-        mBinding.audioTitle.setText(TextUtils.isEmpty(title) ? getString(R.string.player_audio_badge_audio) : title);
-        mBinding.audioSubtitle.setText(subtitle);
-        mBinding.audioSubtitle.setVisibility(TextUtils.isEmpty(subtitle) ? View.GONE : View.VISIBLE);
-        mBinding.audioBadgeLyrics.setText(PlayerSetting.isKaraokeMode() ? getString(R.string.player_karaoke_mode) : getString(R.string.player_audio_badge_lyrics));
-    }
-
-    private void updateAudioStageControls() {
-        if (mBinding == null) return;
-        if (mAudioStageVisible) applyAudioPageMode(true);
-        boolean hasPrev = hasAdjacentEpisode(-1);
-        boolean hasNext = hasAdjacentEpisode(1);
-        mBinding.audioPrev.setEnabled(hasPrev);
-        mBinding.audioPrev.setAlpha(hasPrev ? 1f : 0.35f);
-        mBinding.audioNext.setEnabled(hasNext);
-        mBinding.audioNext.setAlpha(hasNext ? 1f : 0.35f);
-        mBinding.audioQueueAction.setEnabled(true);
-        mBinding.audioQueueAction.setAlpha(1f);
-        setAudioRepeatSelected(service() != null && player().isRepeatOne());
-        mBinding.audioKaraokeAction.setSelected(PlayerSetting.isKaraokeMode());
-        mBinding.audioKeepAction.setSelected(Keep.find(getHistoryKey()) != null);
-        checkAudioPlayImg(service() != null && player().isPlaying());
-        syncAudioCoverRotation();
-    }
-
-    private void applyAudioBackground() {
-        if (mBinding == null) return;
-        mAudioLightEffectAnimated = service() != null && player().isPlaying();
-        AudioPlayerBackgroundDrawable drawable = new AudioPlayerBackgroundDrawable(PlayerSetting.getAudioBackground(), mAudioArtworkColor, PlayerSetting.isAudioBackgroundDecorated(), PlayerSetting.isAudioBackgroundLightEffect(), mAudioLightEffectAnimated, PlayerSetting.getAudioBackgroundSeed(), PlayerSetting.getAudioBackgroundDecorationSeed());
-        syncAudioBackgroundHalo(drawable);
-        mBinding.audioStage.setBackground(drawable);
-        scheduleAudioBackgroundHaloSync(drawable);
-        mBinding.audioStage.invalidate();
-    }
-
-    private void scheduleAudioBackgroundHaloSync(AudioPlayerBackgroundDrawable drawable) {
-        mBinding.audioStage.post(() -> syncAudioBackgroundHalo(drawable));
-        mBinding.audioStage.postDelayed(() -> syncAudioBackgroundHalo(drawable), 120);
-        mBinding.audioStage.postDelayed(() -> syncAudioBackgroundHalo(drawable), 360);
-    }
-
-    private void syncAudioBackgroundHalo(AudioPlayerBackgroundDrawable drawable) {
-        if (mBinding == null || drawable == null) return;
-        View anchor = mBinding.audioCover != null ? mBinding.audioCover : mBinding.audioDisc;
-        if (mBinding.audioStage.getWidth() <= 0 || anchor.getWidth() <= 0 || anchor.getHeight() <= 0) return;
-        if (mBinding.audioStage.getBackground() != drawable) return;
-        Rect bounds = new Rect(0, 0, anchor.getWidth(), anchor.getHeight());
-        mBinding.audioStage.offsetDescendantRectToMyCoords(anchor, bounds);
-        float cx = bounds.exactCenterX();
-        float cy = bounds.exactCenterY();
-        float radius = Math.max(anchor.getWidth(), anchor.getHeight()) * 0.56f;
-        drawable.setRecordHaloAnchor(cx, cy, radius);
-    }
-
-    private void updateAudioArtworkColor(@Nullable Drawable drawable) {
-        mAudioArtworkColor = extractAudioArtworkColor(drawable);
-        if (mAudioStageVisible && PlayerSetting.getAudioBackground() == PlayerSetting.AUDIO_BACKGROUND_ARTWORK) applyAudioBackground();
-    }
-
-    private int extractAudioArtworkColor(@Nullable Drawable drawable) {
-        if (drawable == null) return Color.rgb(255, 111, 145);
-        Bitmap bitmap = null;
-        try {
-            bitmap = createPaletteBitmap(drawable);
-            Palette palette = Palette.from(bitmap).maximumColorCount(8).generate();
-            Palette.Swatch swatch = palette.getVibrantSwatch();
-            if (swatch == null) swatch = palette.getLightVibrantSwatch();
-            if (swatch == null) swatch = palette.getDominantSwatch();
-            return swatch == null ? Color.rgb(255, 111, 145) : swatch.getRgb();
-        } catch (Exception ignored) {
-            return Color.rgb(255, 111, 145);
-        } finally {
-            if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
-        }
-    }
-
-    private Bitmap createPaletteBitmap(Drawable drawable) {
-        int width = 72;
-        int height = 72;
-        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
-        drawable.draw(canvas);
-        return bitmap;
-    }
-
-    private void setAudioRepeatSelected(boolean selected) {
-        if (mBinding == null) return;
-        mBinding.audioRepeatAction.setSelected(selected);
-        mBinding.audioRepeatAction.setAlpha(selected ? 1f : 0.62f);
-    }
-
-    private void syncAudioCoverRotation() {
-        if (!mAudioStageVisible || service() == null || !player().isPlaying()) {
-            stopAudioCoverRotation();
-            return;
-        }
-        if (mAudioCoverAnimator == null) {
-            mAudioCoverAnimator = ObjectAnimator.ofFloat(mBinding.audioCover, View.ROTATION, mBinding.audioCover.getRotation(), mBinding.audioCover.getRotation() + 360f);
-            mAudioCoverAnimator.setDuration(20000);
-            mAudioCoverAnimator.setInterpolator(new LinearInterpolator());
-            mAudioCoverAnimator.setRepeatCount(ObjectAnimator.INFINITE);
-            mAudioCoverAnimator.setRepeatMode(ObjectAnimator.RESTART);
-        }
-        if (!mAudioCoverAnimator.isStarted()) mAudioCoverAnimator.start();
-    }
-
-    private void stopAudioCoverRotation() {
-        if (mAudioCoverAnimator == null) return;
-        mAudioCoverAnimator.cancel();
-        mAudioCoverAnimator = null;
-    }
-
-    private String getAudioStageTitle() {
-        String currentTrack = getCurrentTrackMetadata();
-        if (!TextUtils.isEmpty(currentTrack)) return splitCurrentTrack(currentTrack)[0];
-        Episode episode = getEpisode();
-        String queuedTitle = mAudioQueueTitles.get(audioQueueEpisodeKey(episode));
-        if (!TextUtils.isEmpty(queuedTitle)) return queuedTitle;
-        AudioPlaylistStore.Entry entry = findCurrentAudioPlaylistEntry(episode);
-        if (entry != null) return getAudioQueueSongTitle(entry.title, entry.name);
-        if (isAudioQueueEpisode(episode) && !TextUtils.isEmpty(episode.getDisplayName())) return episode.getDisplayName();
-        if (mHistory != null && !TextUtils.isEmpty(mHistory.getVodName())) return mHistory.getVodName();
-        if (!TextUtils.isEmpty(getName())) return getName();
-        CharSequence text = mBinding.name.getText();
-        return text == null ? "" : text.toString();
-    }
-
-    private String getAudioStageArtist(String title) {
-        String currentTrack = getCurrentTrackMetadata();
-        if (!TextUtils.isEmpty(currentTrack)) return splitCurrentTrack(currentTrack)[1];
-        Episode item = getEpisode();
-        String queuedArtist = mAudioQueueArtists.get(audioQueueEpisodeKey(item));
-        if (!TextUtils.isEmpty(queuedArtist)) return queuedArtist;
-        AudioPlaylistStore.Entry entry = findCurrentAudioPlaylistEntry(item);
-        if (entry != null && !TextUtils.isEmpty(entry.artist)) return entry.artist;
-        String episode = item == null ? "" : item.getName();
-        String artist = getArtistFromEpisode(title, cleanAudioEpisodeForArtist(episode));
-        return TextUtils.equals(artist, title) ? "" : artist;
-    }
-
-    private String getCurrentTrackMetadata() {
-        if (service() == null || player().getMetadata() == null) return "";
-        MediaMetadata metadata = player().getMetadata();
-        if (metadata.subtitle != null && !TextUtils.isEmpty(metadata.subtitle.toString().trim())) return metadata.subtitle.toString().trim();
-        if (metadata.artist != null && !TextUtils.isEmpty(metadata.artist.toString().trim())) return metadata.artist.toString().trim();
-        return "";
-    }
-
-    private void syncCurrentAudioPlaylistMetadata() {
-        if (!mAudioStageVisible || service() == null) return;
-        Episode episode = getPlaybackEpisode();
-        if (episode == null) return;
-        AudioPlaylistStore.Entry entry = findCurrentAudioPlaylistEntry(episode);
-        String track = getCurrentTrackMetadata();
-        if (TextUtils.isEmpty(track) || !isCurrentAudioQueueTrack(track, episode)) return;
-        String[] parts = splitCurrentTrack(track);
-        String title = parts[0];
-        String artist = parts[1];
-        if (!isUsefulAudioQueueTitle(title, episode)) return;
-        String key = audioQueueEpisodeKey(episode);
-        boolean changed = !TextUtils.equals(title, mAudioQueueTitles.get(key));
-        if (!TextUtils.isEmpty(artist) && !TextUtils.equals(artist, mAudioQueueArtists.get(key))) changed = true;
-        if (!changed) return;
-        mAudioQueueTitles.put(key, title);
-        if (!TextUtils.isEmpty(artist)) mAudioQueueArtists.put(key, artist);
-        AudioPlaylistStore.putMetadata(episode.getUrl(), title, artist);
-        if (entry != null) {
-            entry.title = title;
-            if (!TextUtils.isEmpty(artist)) entry.artist = artist;
-            AudioPlaylistStore.upsertItem(entry);
-        }
-        if (mAudioQueueAdapter != null) mAudioQueueAdapter.notifyDataSetChanged();
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("audio-playlist", "metadata learned name=%s title=%s artist=%s", episode.getName(), title, artist);
-    }
-
-    private String[] splitCurrentTrack(String value) {
-        String text = Objects.toString(value, "").replaceFirst("^\\s*\\d+[.、\\s]+", "").trim();
-        for (String separator : new String[]{" - ", " – ", " — "}) {
-            int index = text.lastIndexOf(separator);
-            if (index > 0 && index + separator.length() < text.length()) {
-                return new String[]{text.substring(0, index).trim(), text.substring(index + separator.length()).trim()};
-            }
-        }
-        return new String[]{text, ""};
-    }
-
-    private String getAudioQueueDisplayName(Episode episode, boolean active) {
-        String fallback = episode == null ? "" : episode.getDisplayName();
-        if (!isAudioQueuePlaceholderName(fallback)) return fallback;
-        String title = mAudioQueueTitles.get(audioQueueEpisodeKey(episode));
-        String artist = mAudioQueueArtists.get(audioQueueEpisodeKey(episode));
-        if (active) {
-            String track = getCurrentTrackMetadata();
-            if (!TextUtils.isEmpty(track) && isCurrentAudioQueueTrack(track, episode)) {
-                String[] parts = splitCurrentTrack(track);
-                if (isUsefulAudioQueueTitle(parts[0], episode)) {
-                    title = parts[0];
-                    artist = parts[1];
-                }
-            }
-        }
-        if (!isUsefulAudioQueueTitle(title, episode)) return fallback;
-        if (TextUtils.isEmpty(artist) || title.contains(artist)) return title;
-        return title + " - " + artist;
-    }
-
-    private boolean isUsefulAudioQueueTitle(String title, Episode episode) {
-        String value = Objects.toString(title, "").trim();
-        if (TextUtils.isEmpty(value) || isAudioQueuePlaceholderName(value)) return false;
-        if (episode == null || !isAudioQueuePlaceholderName(episode.getDisplayName())) return true;
-        String collection = mHistory == null ? "" : Objects.toString(mHistory.getVodName(), "").trim();
-        if (!TextUtils.isEmpty(collection) && TextUtils.equals(value, collection)) return false;
-        if (!TextUtils.isEmpty(getName()) && TextUtils.equals(value, getName())) return false;
-        return !isAudioQueueCollectionTitle(value);
-    }
-
-    private boolean isAudioQueuePlaceholderName(String name) {
-        String value = Objects.toString(name, "").trim();
-        return value.matches("(?i)^(?:\\[?p\\s*0*\\d{1,4}\\]?|0*\\d{1,4})[.．、_\\-\\s]*$");
-    }
-
-    private boolean isCurrentAudioQueueTrack(String track, Episode episode) {
-        String episodeNumber = audioQueueTrackNumber(episode == null ? "" : episode.getDisplayName(), true);
-        if (TextUtils.isEmpty(episodeNumber)) return true;
-        String trackNumber = audioQueueTrackNumber(track, false);
-        return TextUtils.isEmpty(trackNumber) || TextUtils.equals(trackNumber, episodeNumber);
-    }
-
-    private String audioQueueTrackNumber(String text, boolean placeholder) {
-        String value = Objects.toString(text, "").trim();
-        String number;
-        if (placeholder) {
-            if (!isAudioQueuePlaceholderName(value)) return "";
-            number = value.replaceAll("\\D", "");
-        } else {
-            number = value.replaceFirst("^\\s*(\\d{1,4})[.．、\\s]+.*$", "$1");
-            if (TextUtils.equals(number, value)) return "";
-        }
-        number = number.replaceFirst("^0+(?!$)", "");
-        return number;
-    }
-
-    private boolean isAudioQueueCollectionTitle(String title) {
-        String value = Objects.toString(title, "").trim().toLowerCase(Locale.ROOT);
-        return value.contains("合集")
-                || value.contains("歌单")
-                || value.contains("排行榜")
-                || value.contains("热门歌曲")
-                || value.contains("最好听")
-                || value.contains("精选")
-                || value.matches(".*\\d+\\s*(首|曲).*");
-    }
-
-    private AudioPlaylistStore.Entry findCurrentAudioPlaylistEntry(Episode episode) {
-        String url = episode == null ? "" : Objects.toString(episode.getUrl(), "");
-        if (TextUtils.isEmpty(url)) return null;
-        AudioPlaylistStore.Playlist playlist = AudioPlaylistStore.active();
-        if (playlist == null || playlist.items == null) return null;
-        for (AudioPlaylistStore.Entry entry : playlist.items) {
-            if (entry != null && TextUtils.equals(entry.url, url)) return entry;
-        }
-        return null;
+    private boolean isAudioOnlyStream() {
+        PlayerManager manager = player();
+        if (manager == null || manager.isEmpty()) return false;
+        if (!manager.getVideoTracks().isEmpty()) return false;
+        if (!manager.getAudioTracks().isEmpty()) return true;
+        return AudioUtil.isAudioUrl(manager.getUrl());
     }
 
     private String getEpisodeArtwork(Episode episode) {
-        String queuedPic = mAudioQueuePics.get(audioQueueEpisodeKey(episode));
-        if (!TextUtils.isEmpty(queuedPic)) return queuedPic;
         return mHistory == null ? "" : mHistory.getVodPic();
+    }
+
+    private String episodeKey(Episode episode) {
+        return episode == null ? "" : episode.getName() + "|" + episode.getUrl();
     }
 
     private Episode getPlaybackEpisode() {
@@ -7322,53 +5493,21 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         Flag flag = getFlag();
         if (TextUtils.isEmpty(key) || flag == null) return getEpisode();
         for (Episode episode : flag.getEpisodes()) {
-            if (TextUtils.equals(audioQueueEpisodeKey(episode), key)) return episode;
+            if (TextUtils.equals(episodeKey(episode), key)) return episode;
         }
         return getEpisode();
     }
 
-    private String getEpisodeInlineLyrics(Episode episode) {
-        if (isAudioQueueEpisode(episode)) return Objects.toString(mAudioQueueLyrics.get(audioQueueEpisodeKey(episode)), "");
-        return mDetailLyrics;
-    }
-
     private void applyPlaybackArtwork(Episode episode) {
-        loadArtwork(getEpisodeArtwork(episode), audioQueueEpisodeKey(episode));
+        loadArtwork(getEpisodeArtwork(episode), episodeKey(episode));
     }
 
     private void restorePlaybackArtwork() {
         Episode episode = getPlaybackEpisode();
-        String owner = audioQueueEpisodeKey(episode);
+        String owner = episodeKey(episode);
         String url = getEpisodeArtwork(episode);
         if (TextUtils.isEmpty(url) && TextUtils.equals(owner, mArtworkRequestOwner)) url = mArtworkRequestUrl;
-        SpiderDebug.log("audio-artwork", "restore owner=%s url=%s requestOwner=%s request=%s", owner, !TextUtils.isEmpty(url), mArtworkRequestOwner, !TextUtils.isEmpty(mArtworkRequestUrl));
         loadArtwork(url, owner);
-    }
-
-    private String cleanAudioEpisodeForArtist(String episode) {
-        String value = Objects.toString(episode, "").trim();
-        if (value.isEmpty()) return "";
-        String[] parts = value.split("[|｜]");
-        return parts.length == 0 ? value : parts[parts.length - 1].trim();
-    }
-
-    private void refreshLyrics() {
-        if (mLyrics == null || service() == null) return;
-        debugLyricsLoop("refreshLyrics", true);
-        updateAudioOnlyState();
-        boolean audioContent = isAudioOnly() || isMusicLike();
-        if (!mLyrics.hasChoice(player()) && showInlineLyrics()) {
-            refreshKaraoke(audioContent);
-            return;
-        }
-        mLyrics.refresh(player(), audioContent);
-        refreshKaraoke(audioContent);
-    }
-
-    private void refreshKaraoke(boolean audioContent) {
-        if (mKaraoke == null || service() == null) return;
-        boolean loadTrack = !mSkipKaraokeTrackAutoLoad;
-        mKaraoke.refresh(this, player(), audioContent, loadTrack);
     }
 
     private void debugPlaybackControl(String event) {
@@ -7377,703 +5516,9 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             SpiderDebug.log("playback-control", "video.%s noPlayer owner=%s service=%s", event, isOwner(), service() != null);
             return;
         }
-        SpiderDebug.log("playback-control", "video.%s pos=%d dur=%d state=%d playing=%s playWhenReady=%s repeat=%s owner=%s audioStage=%s controller=%s",
-                event, player().getPosition(), player().getDuration(), player().getPlaybackState(), player().isPlaying(), player().getPlayer().getPlayWhenReady(), player().isRepeatOne(), isOwner(), mAudioStageVisible, controller() != null);
+        SpiderDebug.log("playback-control", "video.%s pos=%d dur=%d state=%d playing=%s playWhenReady=%s repeat=%s owner=%s controller=%s",
+                event, player().getPosition(), player().getDuration(), player().getPlaybackState(), player().isPlaying(), player().getPlayer().getPlayWhenReady(), player().isRepeatOne(), isOwner(), controller() != null);
     }
-
-    private void debugLyricsLoop(String event, boolean force) {
-        if (!SpiderDebug.isEnabled()) return;
-        if (service() == null || player().isEmpty()) {
-            if (force) SpiderDebug.log("lyrics-loop", "video.%s noPlayer owner=%s service=%s", event, isOwner(), service() != null);
-            return;
-        }
-        long position = Math.max(0, player().getPosition());
-        long duration = player().getDuration();
-        boolean playing = player().isPlaying();
-        boolean nearStart = position <= 5000;
-        boolean nearEnd = duration > 0 && duration - position <= 5000;
-        boolean backward = mLyricsLoopLastPlayerPosition != C.TIME_UNSET && position + 1200 < mLyricsLoopLastPlayerPosition;
-        boolean playingChanged = playing != mLyricsLoopLastPlaying;
-        if (force || nearStart || nearEnd || backward || playingChanged) {
-            SpiderDebug.log("lyrics-loop", "video.%s pos=%d last=%d dur=%d state=%d playing=%s playWhenReady=%s repeat=%s nearStart=%s nearEnd=%s backward=%s lyricsLines=%d main={%s} audio={%s} karaokePos=%d",
-                    event, position, mLyricsLoopLastPlayerPosition, duration, player().getPlaybackState(), playing, player().getPlayer().getPlayWhenReady(), player().isRepeatOne(), nearStart, nearEnd, backward,
-                    mLyrics == null ? -1 : mLyrics.getLines().size(),
-                    mBinding == null || lyricsView == null ? "null" : lyricsView.debugState(),
-                    mBinding == null || audioLyricsView == null ? "null" : audioLyricsView.debugState(),
-                    mKaraoke == null || mKaraoke.getSnapshot() == null ? -1 : mKaraoke.getSnapshot().getPositionMs());
-        }
-        mLyricsLoopLastPlayerPosition = position;
-        mLyricsLoopLastPlaying = playing;
-    }
-
-    private boolean isLyricsSearchAvailable() {
-        if (mLyrics == null || service() == null) return false;
-        updateAudioOnlyState();
-        return isAudioOnly() || isMusicLike();
-    }
-
-    private String getLyricsSearchKeyword() {
-        if (service() == null) return getName();
-        LyricsRequest request = LyricsRequest.from(player());
-        return request.displayKeyword();
-    }
-
-    private List<String> getLyricsSearchSuggestions() {
-        if (service() == null) return withLastLyricsSearchSuggestion(LyricsRequest.searchSuggestions(getName()), getName());
-        LyricsRequest request = LyricsRequest.from(player());
-        return withLastLyricsSearchSuggestion(request.searchSuggestions(), request.stableSignature());
-    }
-
-    private String getLyricsSearchCacheKey(String keyword) {
-        if (service() == null) return keyword;
-        return LyricsRequest.from(player()).withKeyword(keyword).signature();
-    }
-
-    private void rememberLyricsSearchKeyword(String keyword) {
-        String value = Objects.toString(keyword, "").trim();
-        if (TextUtils.isEmpty(value)) return;
-        mLyricsLastSearchSignature = getLyricsSearchSignature();
-        mLyricsLastSearchKeyword = value;
-    }
-
-    private String getLyricsSearchSignature() {
-        if (service() == null) return getName();
-        return LyricsRequest.from(player()).stableSignature();
-    }
-
-    private List<String> withLastLyricsSearchSuggestion(List<String> suggestions, String signature) {
-        String keyword = Objects.toString(mLyricsLastSearchKeyword, "").trim();
-        if (TextUtils.isEmpty(keyword) || !TextUtils.equals(mLyricsLastSearchSignature, signature)) return suggestions;
-        List<String> values = new ArrayList<>();
-        values.add(keyword);
-        for (String suggestion : suggestions) {
-            String value = Objects.toString(suggestion, "").trim();
-            if (TextUtils.isEmpty(value) || containsLyricsSearchSuggestion(values, value)) continue;
-            values.add(value);
-            if (values.size() >= 8) break;
-        }
-        return values;
-    }
-
-    private boolean containsLyricsSearchSuggestion(List<String> suggestions, String keyword) {
-        for (String suggestion : suggestions) if (suggestion.equalsIgnoreCase(keyword)) return true;
-        return false;
-    }
-
-    private void searchLyrics(String keyword) {
-        if (mLyrics == null || service() == null) return;
-        updateAudioOnlyState();
-        int seq = ++mLyricsSearchSeq;
-        String cacheKey = getLyricsSearchCacheKey(keyword);
-        rememberLyricsSearchKeyword(keyword);
-        if (TextUtils.equals(mLyricsSearchKeyword, cacheKey) && mLyricsSearchResults != null && !mLyricsSearchResults.isEmpty()) {
-            showLyricsResults(seq, cacheKey, mLyricsSearchResults, true);
-            return;
-        }
-        showLyricsSearching(seq);
-        mLyrics.search(player(), isAudioOnly() || isMusicLike(), keyword, (results, complete) -> showLyricsResults(seq, cacheKey, results, complete));
-    }
-
-    private void showLyricsSearching(int seq) {
-        dismissLyricsResultDialog();
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_lyrics_search)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(34)));
-        TextView message = createAudioSheetText(getString(R.string.player_lyrics_searching), 15, false);
-        root.addView(message, audioSheetTopParams(14, 44));
-        TextView cancel = createAudioSheetButton(getString(R.string.dialog_cancel), false, () -> {
-            if (seq == mLyricsSearchSeq) mLyricsSearchSeq++;
-            dialog.dismiss();
-        });
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
-        actions.addView(cancel, audioSheetButtonParams(false));
-        root.addView(actions, audioSheetTopParams(10, 44));
-        dialog.setContentView(root);
-        dialog.setOnCancelListener(d -> {
-            if (seq == mLyricsSearchSeq) mLyricsSearchSeq++;
-        });
-        dialog.setOnDismissListener(d -> {
-            if (mLyricsResultDialog == dialog) mLyricsResultDialog = null;
-        });
-        mLyricsResultDialog = dialog;
-        showAudioSheet(dialog);
-    }
-
-    private void showLyricsResults(int seq, String cacheKey, List<LyricsResult> results, boolean complete) {
-        if (seq != mLyricsSearchSeq) return;
-        if (isFinishing()) return;
-        if (results == null || results.isEmpty()) {
-            if (complete) {
-                dismissLyricsResultDialog();
-                Notify.show(R.string.player_lyrics_not_found);
-            }
-            return;
-        }
-        mLyricsSearchResults = results;
-        mLyricsSearchKeyword = cacheKey;
-        String[] labels = new String[results.size()];
-        for (int i = 0; i < results.size(); i++) labels[i] = getLyricsResultLabel(results.get(i));
-        if (mLyricsResultDialog != null && mLyricsResultList != null && mLyricsResultDialog.isShowing()) {
-            updateLyricsResultList(labels);
-            updateLyricsResultSheetHeight(labels.length);
-            return;
-        }
-        dismissLyricsResultDialog();
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_lyrics_select)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(34)));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        mLyricsResultList = new LinearLayout(this);
-        mLyricsResultList.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(mLyricsResultList, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, lyricsResultSheetHeight(labels.length)));
-        dialog.setContentView(root);
-        dialog.setOnCancelListener(d -> {
-            if (seq == mLyricsSearchSeq) mLyricsSearchSeq++;
-        });
-        dialog.setOnDismissListener(d -> {
-            if (mLyricsResultDialog == dialog) {
-                mLyricsResultDialog = null;
-                mLyricsResultList = null;
-            }
-        });
-        mLyricsResultDialog = dialog;
-        updateLyricsResultList(labels);
-        showCompactPlaybackSheet(dialog, false);
-    }
-
-    private BottomSheetDialog createAudioSheet() {
-        return new BottomSheetDialog(this);
-    }
-
-    private LinearLayout createAudioSheetRoot() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(ResUtil.dp2px(24), ResUtil.dp2px(10), ResUtil.dp2px(24), ResUtil.dp2px(18) + mEpisodeBottomInset);
-        root.setBackground(audioSheetGlassBackground());
-        View handle = new View(this);
-        handle.setBackground(roundRect(0x55FFFFFF, 2, 0, 0));
-        LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(ResUtil.dp2px(38), ResUtil.dp2px(4));
-        handleParams.gravity = Gravity.CENTER_HORIZONTAL;
-        handleParams.bottomMargin = ResUtil.dp2px(14);
-        root.addView(handle, handleParams);
-        if (isLandscapeAudioSheet()) styleAudioDrawerRoot(root);
-        return root;
-    }
-
-    private boolean isLandscapeAudioSheet() {
-        return mAudioStageVisible && ResUtil.isLand(this);
-    }
-
-    private void styleAudioDrawerRoot(LinearLayout root) {
-        root.setPadding(ResUtil.dp2px(22), ResUtil.dp2px(10), ResUtil.dp2px(22), ResUtil.dp2px(14));
-        root.setMinimumHeight(audioDrawerHeight());
-        root.setBackground(audioDrawerBackground());
-    }
-
-    private TextView createAudioSheetTitle(String text) {
-        TextView title = createAudioSheetText(text, 17, true);
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        return title;
-    }
-
-    private TextView createAudioSheetText(String text, int sizeSp, boolean bold) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextColor(Color.WHITE);
-        view.setTextSize(sizeSp);
-        view.setTypeface(Typeface.DEFAULT, bold ? Typeface.BOLD : Typeface.NORMAL);
-        return view;
-    }
-
-    private TextView createAudioSheetItem(String label, Runnable action) {
-        TextView view = createAudioSheetText(label, 15, false);
-        view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setPadding(ResUtil.dp2px(12), 0, ResUtil.dp2px(12), 0);
-        view.setBackground(audioSheetItemBackground(false));
-        view.setSingleLine(false);
-        view.setMaxLines(2);
-        view.setOnClickListener(v -> action.run());
-        return view;
-    }
-
-    private TextView createAudioSheetButton(String label, boolean primary, Runnable action) {
-        TextView view = createAudioSheetText(label, 15, true);
-        view.setGravity(Gravity.CENTER);
-        view.setSingleLine(true);
-        view.setTextColor(SHEET_TEXT_PRIMARY);
-        view.setBackground(roundRect(primary ? SHEET_CONTROL_BG_SELECTED : SHEET_CONTROL_BG, SHEET_BUTTON_RADIUS_DP, 1, primary ? SHEET_CONTROL_STROKE_SELECTED : 0x32FFFFFF));
-        view.setOnClickListener(v -> action.run());
-        return view;
-    }
-
-    private TextView createAudioSheetMiniButton(String label, boolean primary, Runnable action) {
-        TextView view = createAudioSheetText(label, 13, true);
-        view.setGravity(Gravity.CENTER);
-        view.setSingleLine(true);
-        view.setEllipsize(TextUtils.TruncateAt.END);
-        view.setTextColor(SHEET_TEXT_PRIMARY);
-        view.setBackground(roundRect(primary ? SHEET_CONTROL_BG_SELECTED : SHEET_CONTROL_BG, SHEET_BUTTON_RADIUS_DP, 1, primary ? SHEET_CONTROL_STROKE_SELECTED : SHEET_CONTROL_STROKE));
-        view.setOnClickListener(v -> action.run());
-        return view;
-    }
-
-    private ImageView createAudioSheetIconButton(int resId, Runnable action) {
-        ImageView view = new ImageView(this);
-        view.setImageResource(resId);
-        view.setColorFilter(SHEET_TEXT_SECONDARY);
-        view.setPadding(ResUtil.dp2px(12), ResUtil.dp2px(12), ResUtil.dp2px(12), ResUtil.dp2px(12));
-        view.setBackground(roundRect(0x16FFFFFF, SHEET_BUTTON_RADIUS_DP, 1, 0x32FFFFFF));
-        view.setOnClickListener(v -> action.run());
-        return view;
-    }
-
-    private ImageView createAudioSheetInlineIconButton(int resId, Runnable action) {
-        ImageView view = new ImageView(this);
-        view.setImageResource(resId);
-        view.setColorFilter(SHEET_TEXT_SECONDARY);
-        view.setPadding(ResUtil.dp2px(9), ResUtil.dp2px(9), ResUtil.dp2px(9), ResUtil.dp2px(9));
-        view.setBackground(roundRect(0x10FFFFFF, SHEET_BUTTON_RADIUS_DP, 1, 0x22FFFFFF));
-        view.setOnClickListener(v -> action.run());
-        return view;
-    }
-
-    private LinearLayout.LayoutParams audioSheetButtonParams(boolean withStartMargin) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ResUtil.dp2px(108), ViewGroup.LayoutParams.MATCH_PARENT);
-        if (withStartMargin) params.leftMargin = ResUtil.dp2px(10);
-        return params;
-    }
-
-
-
-    private LinearLayout.LayoutParams audioSheetMiniButtonParams(int widthDp, boolean withStartMargin) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ResUtil.dp2px(widthDp), ResUtil.dp2px(32));
-        if (withStartMargin) params.leftMargin = ResUtil.dp2px(6);
-        return params;
-    }
-
-    private LinearLayout createSegmentedControl(String[] labels, int selectedIndex, SegmentClickHandler handler) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2), ResUtil.dp2px(2));
-        row.setBackground(roundRect(0x12FFFFFF, SHEET_BUTTON_RADIUS_DP, 1, 0x24FFFFFF));
-        for (int i = 0; i < labels.length; i++) {
-            final int index = i;
-            boolean selected = index == selectedIndex;
-            TextView item = createAudioSheetText(labels[i], 13, true);
-            item.setGravity(Gravity.CENTER);
-            item.setSingleLine(true);
-            item.setEllipsize(TextUtils.TruncateAt.END);
-            item.setPadding(ResUtil.dp2px(6), 0, ResUtil.dp2px(6), 0);
-            item.setTextColor(selected ? SHEET_TEXT_PRIMARY : 0xE6FFFFFF);
-            item.setBackground(roundRect(selected ? SHEET_CONTROL_BG_SELECTED : 0x00000000, SHEET_SEGMENT_RADIUS_DP, 0, 0));
-            item.setOnClickListener(v -> handler.onClick(index));
-            row.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        }
-        return row;
-    }
-
-    private interface SegmentClickHandler {
-        void onClick(int index);
-    }
-
-    private GradientDrawable audioSheetItemBackground(boolean selected) {
-        return roundRect(selected ? SHEET_CONTROL_BG_SELECTED : 0x00000000, SHEET_BUTTON_RADIUS_DP, selected ? 1 : 0, selected ? SHEET_CONTROL_STROKE_SELECTED : 0);
-    }
-
-    private void styleAudioSheetInput(TextInputLayout layout, String hint) {
-        layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        layout.setBoxBackgroundColor(0x14FFFFFF);
-        layout.setBoxStrokeColor(0x66FFFFFF);
-        layout.setDefaultHintTextColor(ColorStateList.valueOf(0xA6FFFFFF));
-        layout.setHintTextColor(ColorStateList.valueOf(0xD9FFFFFF));
-        layout.setHint(hint);
-    }
-
-    private GradientDrawable roundRect(int color, int radiusDp, int strokeDp, int strokeColor) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(ResUtil.dp2px(radiusDp));
-        if (strokeDp > 0) drawable.setStroke(ResUtil.dp2px(strokeDp), strokeColor);
-        return drawable;
-    }
-
-    private GradientDrawable audioDrawerBackground() {
-        GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, audioGlassColors());
-        drawable.setCornerRadius(ResUtil.dp2px(18));
-        drawable.setStroke(ResUtil.dp2px(1), 0x66FFFFFF);
-        return drawable;
-    }
-
-    private GradientDrawable audioSheetGlassBackground() {
-        GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, audioGlassColors());
-        float radius = ResUtil.dp2px(22);
-        drawable.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
-        drawable.setStroke(ResUtil.dp2px(1), 0x66FFFFFF);
-        return drawable;
-    }
-
-    private int[] audioGlassColors() {
-        return new int[]{0xB22F315E, 0x96282955, 0x82303463};
-    }
-
-    private LinearLayout.LayoutParams audioSheetTopParams(int topDp, int heightDp) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(heightDp));
-        params.topMargin = ResUtil.dp2px(topDp);
-        return params;
-    }
-
-    private LinearLayout.LayoutParams audioSheetWrapTopParams(int topDp) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = ResUtil.dp2px(topDp);
-        return params;
-    }
-
-    private int audioQueueContentHeight(int tab) {
-        if (tab == AUDIO_QUEUE_TAB_SEARCH) {
-            int max = isLandscapeAudioSheet() ? audioDrawerListMaxHeight() : ResUtil.getScreenHeight(this) * (ResUtil.isLand(this) ? 32 : 28) / 100;
-            int desired = isLandscapeAudioSheet() ? 320 : ResUtil.isLand(this) ? 150 : 170;
-            return Math.max(ResUtil.dp2px(126), Math.min(ResUtil.dp2px(desired), max));
-        }
-        int max = isLandscapeAudioSheet() ? audioDrawerListMaxHeight() : ResUtil.getScreenHeight(this) * (ResUtil.isLand(this) ? 46 : 56) / 100;
-        Flag flag = getFlag();
-        int count = flag == null ? 1 : Math.max(1, Math.min(isLandscapeAudioSheet() ? 12 : 8, flag.getEpisodes().size()));
-        int desired = 8 + count * 46;
-        return Math.max(ResUtil.dp2px(102), Math.min(ResUtil.dp2px(desired), max));
-    }
-
-    private int lyricsResultSheetHeight(int count) {
-        if (isLandscapeAudioSheet()) {
-            int rows = Math.max(1, Math.min(7, count));
-            return Math.max(ResUtil.dp2px(126), Math.min(ResUtil.dp2px(rows * 64 + 8), audioDrawerListMaxHeight()));
-        }
-        int rows = Math.max(1, Math.min(3, count));
-        return ResUtil.dp2px(rows * 64 + 8);
-    }
-
-    private int karaokeTrackResultSheetHeight(int count) {
-        if (isLandscapeAudioSheet()) {
-            int rows = Math.max(1, Math.min(5, count));
-            return Math.max(ResUtil.dp2px(160), Math.min(ResUtil.dp2px(rows * 82 + 8), audioDrawerListMaxHeight()));
-        }
-        int rows = Math.max(1, Math.min(3, count));
-        return ResUtil.dp2px(rows * 82 + 8);
-    }
-
-    private void showAudioSheet(BottomSheetDialog dialog) {
-        showAudioSheet(dialog, true);
-    }
-
-    private void showAudioSheet(BottomSheetDialog dialog, boolean draggable) {
-        showAudioSheet(dialog, draggable, false);
-    }
-
-    private void showAudioSheet(BottomSheetDialog dialog, boolean draggable, boolean drawerAtStart) {
-        if (isLandscapeAudioSheet()) {
-            showAudioDrawerSheet(dialog, drawerAtStart);
-            return;
-        }
-        dialog.setOnShowListener(d -> {
-            FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (sheet == null) return;
-            sheet.setBackgroundColor(Color.TRANSPARENT);
-            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
-            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-            behavior.setSkipCollapsed(true);
-            behavior.setDraggable(draggable);
-        });
-        com.fongmi.android.tv.ui.dialog.LightDialog.applySystemBars(dialog);
-        dialog.show();
-        applyAudioSheetWindowGlass(dialog);
-    }
-
-    private void showCompactPlaybackSheet(BottomSheetDialog dialog) {
-        showCompactPlaybackSheet(dialog, true);
-    }
-
-    private void showCompactPlaybackSheet(BottomSheetDialog dialog, boolean draggable) {
-        showCompactPlaybackSheet(dialog, draggable, false);
-    }
-
-    private void showCompactPlaybackSheet(BottomSheetDialog dialog, boolean draggable, boolean drawerAtStart) {
-        showAudioSheet(dialog, draggable, drawerAtStart);
-        Window window = dialog.getWindow();
-        if (window == null) return;
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.dimAmount = 0f;
-        window.setAttributes(params);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-    }
-
-    private void showAudioDrawerSheet(BottomSheetDialog dialog, boolean atStart) {
-        dialog.setOnShowListener(d -> {
-            FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (sheet == null) return;
-            sheet.setBackgroundColor(Color.TRANSPARENT);
-            int height = audioDrawerHeight();
-            int bottomMargin = audioDrawerBottomMargin();
-            ViewGroup.LayoutParams raw = sheet.getLayoutParams();
-            raw.width = audioDrawerWidth();
-            raw.height = height;
-            if (raw instanceof CoordinatorLayout.LayoutParams params) {
-                params.gravity = (atStart ? Gravity.START : Gravity.END) | Gravity.BOTTOM;
-                params.setMargins(atStart ? ResUtil.dp2px(16) : 0, mStatusBarInset + ResUtil.dp2px(16), atStart ? 0 : ResUtil.dp2px(16), bottomMargin);
-            } else if (raw instanceof ViewGroup.MarginLayoutParams params) {
-                params.setMargins(atStart ? ResUtil.dp2px(16) : 0, mStatusBarInset + ResUtil.dp2px(16), atStart ? 0 : ResUtil.dp2px(16), bottomMargin);
-            }
-            sheet.setLayoutParams(raw);
-            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
-            behavior.setFitToContents(false);
-            behavior.setExpandedOffset(Math.max(0, ResUtil.getScreenHeight(this) - height - bottomMargin));
-            behavior.setPeekHeight(height);
-            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-            behavior.setSkipCollapsed(true);
-            behavior.setDraggable(false);
-        });
-        com.fongmi.android.tv.ui.dialog.LightDialog.applySystemBars(dialog);
-        dialog.show();
-        applyAudioSheetWindowGlass(dialog);
-    }
-
-    private void applyAudioSheetWindowGlass(BottomSheetDialog dialog) {
-        Window window = dialog.getWindow();
-        if (window == null) return;
-        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.dimAmount = 0f;
-        window.setAttributes(params);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-    }
-
-    private int audioDrawerWidth() {
-        return clamp(Math.round(ResUtil.getScreenWidth(this) * 0.42f), ResUtil.dp2px(380), ResUtil.dp2px(560));
-    }
-
-    private int audioDrawerHeight() {
-        int screenHeight = ResUtil.getScreenHeight(this);
-        int topMargin = mStatusBarInset + ResUtil.dp2px(16);
-        int bottomMargin = audioDrawerBottomMargin();
-        int max = Math.max(ResUtil.dp2px(320), screenHeight - topMargin - bottomMargin);
-        return clamp(Math.round(screenHeight * 0.84f), ResUtil.dp2px(320), max);
-    }
-
-    private int audioDrawerBottomMargin() {
-        return ResUtil.dp2px(16) + mEpisodeBottomInset;
-    }
-
-    private int audioDrawerListMaxHeight() {
-        return Math.max(ResUtil.dp2px(126), audioDrawerHeight() - ResUtil.dp2px(88));
-    }
-
-    private int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
-    private void showLyricsSettingsSheet(BottomSheetDialog dialog) {
-        showCompactPlaybackSheet(dialog, false, true);
-    }
-
-    private void showAudioBackgroundSheet(BottomSheetDialog dialog) {
-        showAudioSheet(dialog);
-        Window window = dialog.getWindow();
-        if (window == null) return;
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.dimAmount = 0f;
-        window.setAttributes(params);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-    }
-
-    private void updateLyricsResultList(String[] labels) {
-        if (mLyricsResultList == null) return;
-        mLyricsResultList.removeAllViews();
-        int selected = getLyricsSelectedIndex();
-        for (int i = 0; i < labels.length; i++) {
-            final int index = i;
-            TextView item = createLyricsResultItem(labels[i], i == selected, () -> {
-                if (index >= 0 && index < mLyricsSearchResults.size()) applyLyrics(mLyricsSearchResults.get(index));
-            });
-            mLyricsResultList.addView(item, lyricsResultItemParams(i == 0));
-        }
-    }
-
-    private void updateLyricsResultSheetHeight(int count) {
-        if (mLyricsResultList == null) return;
-        if (!(mLyricsResultList.getParent() instanceof View scroll)) return;
-        ViewGroup.LayoutParams params = scroll.getLayoutParams();
-        int height = lyricsResultSheetHeight(count);
-        if (params != null && params.height != height) {
-            params.height = height;
-            scroll.setLayoutParams(params);
-        }
-        scroll.requestLayout();
-        mLyricsResultList.requestLayout();
-        if (mLyricsResultDialog == null) return;
-        FrameLayout sheet = mLyricsResultDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (sheet == null) return;
-        sheet.requestLayout();
-        sheet.post(() -> {
-            if (mLyricsResultDialog == null || !mLyricsResultDialog.isShowing()) return;
-            FrameLayout current = mLyricsResultDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (current == null) return;
-            BottomSheetBehavior.from(current).setState(BottomSheetBehavior.STATE_EXPANDED);
-        });
-    }
-
-    private TextView createLyricsResultItem(String label, boolean selected, Runnable action) {
-        TextView item = createAudioSheetText(label, 15, false);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(ResUtil.dp2px(14), 0, ResUtil.dp2px(14), 0);
-        item.setSingleLine(false);
-        item.setMaxLines(2);
-        item.setLineSpacing(ResUtil.dp2px(2), 1.0f);
-        item.setTextColor(selected ? SHEET_TEXT_PRIMARY : SHEET_TEXT_SECONDARY);
-        item.setBackground(lyricsResultItemBackground(selected));
-        item.setOnClickListener(v -> action.run());
-        return item;
-    }
-
-    private LinearLayout.LayoutParams lyricsResultItemParams(boolean first) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(58));
-        params.topMargin = ResUtil.dp2px(first ? 8 : 6);
-        return params;
-    }
-
-    private TextView createKaraokeTrackResultItem(String label, Runnable action) {
-        TextView item = createAudioSheetText(label, 14, false);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(ResUtil.dp2px(14), 0, ResUtil.dp2px(14), 0);
-        item.setSingleLine(false);
-        item.setMaxLines(3);
-        item.setLineSpacing(ResUtil.dp2px(2), 1.0f);
-        item.setTextColor(Color.WHITE);
-        item.setBackground(lyricsResultItemBackground(false));
-        item.setOnClickListener(v -> action.run());
-        return item;
-    }
-
-    private GradientDrawable lyricsResultItemBackground(boolean selected) {
-        return roundRect(selected ? SHEET_CONTROL_BG_SELECTED : SHEET_CONTROL_BG_SUBTLE, SHEET_BUTTON_RADIUS_DP, 1, selected ? SHEET_CONTROL_STROKE_SELECTED : SHEET_CONTROL_STROKE);
-    }
-
-    private void applyLyrics(LyricsResult result) {
-        if (mLyrics == null || service() == null) return;
-        mLyricsSearchSeq++;
-        mInlineLyrics = "";
-        mLyrics.apply(player(), result, true, applied -> {
-            if (applied != null) {
-                mLyricsSelectedResultKey = getLyricsResultKey(applied);
-            }
-            updateLyricsResultSelection();
-            Notify.show(applied == null ? getString(R.string.player_lyrics_not_found) : getString(R.string.player_lyrics_loaded, applied.getSource()));
-        });
-    }
-
-    private void updateLyricsResultSelection() {
-        if (mLyricsSearchResults == null) return;
-        String[] labels = new String[mLyricsSearchResults.size()];
-        for (int i = 0; i < mLyricsSearchResults.size(); i++) labels[i] = getLyricsResultLabel(mLyricsSearchResults.get(i));
-        updateLyricsResultList(labels);
-    }
-
-    private int getLyricsSelectedIndex() {
-        if (TextUtils.isEmpty(mLyricsSelectedResultKey) || mLyricsSearchResults == null) return -1;
-        for (int i = 0; i < mLyricsSearchResults.size(); i++) {
-            if (TextUtils.equals(mLyricsSelectedResultKey, getLyricsResultKey(mLyricsSearchResults.get(i)))) return i;
-        }
-        return -1;
-    }
-
-    private String getLyricsResultLabel(LyricsResult result) {
-        String title = TextUtils.isEmpty(result.getTrackName()) ? getString(R.string.player_lyrics_unknown) : result.getTrackName();
-        String artist = TextUtils.isEmpty(result.getArtistName()) ? getString(R.string.player_lyrics_unknown) : result.getArtistName();
-        String type = result.hasWordTiming() ? getString(R.string.player_lyrics_word) : result.isSynced() ? getString(R.string.player_lyrics_synced) : getString(R.string.player_lyrics_plain);
-        return getString(R.string.player_lyrics_result_item, result.getSource(), type, result.getScore(), title, artist);
-    }
-
-    private String getLyricsResultKey(LyricsResult result) {
-        if (result == null) return "";
-        return TextUtils.join("|", new String[]{
-                String.valueOf(result.getSource()),
-                String.valueOf(result.getTrackName()),
-                String.valueOf(result.getArtistName()),
-                String.valueOf(Math.round(result.getDurationMs() / 1000.0)),
-                String.valueOf(result.hasWordTiming()),
-                String.valueOf(result.getLyrics() == null ? 0 : result.getLyrics().hashCode())
-        });
-    }
-
-    private void clearLyrics() {
-        if (mLyrics != null) mLyrics.clear();
-    }
-
-    private void clearKaraokeState() {
-        mKaraokeResultShown = false;
-        if (mViewModel != null) mViewModel.clearKaraokeResult();
-        if (mKaraokeResultDialog != null) {
-            mSuppressKaraokeResultAction = true;
-            mKaraokeResultDialog.dismiss();
-            mSuppressKaraokeResultAction = false;
-            mKaraokeResultDialog = null;
-        }
-        if (mKaraoke != null) mKaraoke.clear();
-    }
-
-    private void dismissLyricsResultDialog() {
-        if (mLyricsResultDialog == null) return;
-        mLyricsResultDialog.dismiss();
-        mLyricsResultDialog = null;
-        mLyricsResultList = null;
-    }
-
-    private void setDetailLyrics(String text) {
-        mDetailLyrics = getTimedLyrics(text);
-        mInlineLyrics = mDetailLyrics;
-    }
-
-    private void setPlaybackLyrics(String text) {
-        String lyrics = getTimedLyrics(text);
-        if (!TextUtils.isEmpty(lyrics)) mInlineLyrics = lyrics;
-    }
-
-    private String getTimedLyrics(String text) {
-        return LyricsController.hasTimedLyrics(text) ? text : "";
-    }
-
-    private boolean showInlineLyrics() {
-        if (TextUtils.isEmpty(mInlineLyrics) || !LyricsController.hasTimedLyrics(mInlineLyrics)) return false;
-        String title = getAudioStageTitle();
-        String artist = getAudioStageArtist(title);
-        String signature = getHistoryKey() + "|" + getEpisode().getName();
-        return mLyrics.setInlineLyrics(signature, title, artist, mInlineLyrics, player().getDuration(), player().getPosition());
-    }
-
-    private boolean isMusicLike() {
-        Flag current = getFlag();
-        String flag = current == null ? "" : current.getShow();
-        Site site = getSite();
-        String text = (getKey() + " " + (site == null ? "" : site.getKey()) + " " + (site == null ? "" : site.getName()) + " " + flag + " " + getName());
-        return LyricsController.isMusicLikeText(text);
-    }
-
-    private String getArtistFromEpisode(String title, String episode) {
-        String name = Objects.toString(title, "").trim();
-        String value = Objects.toString(episode, "").trim();
-        if (name.isEmpty() || value.isEmpty() || TextUtils.equals(name, value)) return "";
-        for (String separator : new String[]{" - ", " – ", " — ", "-"}) {
-            if (value.startsWith(name + separator) && value.length() > name.length() + separator.length()) {
-                return value.substring(name.length() + separator.length()).trim();
-            }
-            if (value.endsWith(separator + name) && value.length() > name.length() + separator.length()) {
-                return value.substring(0, value.length() - name.length() - separator.length()).trim();
-            }
-        }
-        return value;
-    }
-
     @Override
     protected void onTitlesChanged() {
         setTitleVisible();
@@ -8086,14 +5531,10 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             showOriginError(msg);
             return;
         }
-        invalidateShortDramaQueue("error");
-        recordPlayHealth(false, msg);
         subtitlePlaybackSession.stop(this);
         mBinding.swipeLayout.setEnabled(true);
         Track.delete(player().getKey());
         mClock.setCallback(null);
-        clearLyrics();
-        clearKaraokeState();
         player().resetTrack();
         player().reset();
         player().stop();
@@ -8107,7 +5548,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     @Override
     protected void onReload(String msg) {
-        recordPlayHealth(false, msg);
         if (PlayerManager.RELOAD_LUT_WARMUP.equals(msg)) {
             if (SpiderDebug.isEnabled()) SpiderDebug.log("lut-ui", "auto refresh after lut warmup playback failure key=%s episode=%s", getKey(), getEpisode() == null ? null : getEpisode().getName());
             onRefresh();
@@ -8124,7 +5564,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     @Override
     protected void onFirstFrameRendered() {
-        recordPlayHealth(true, "");
     }
 
     @Override
@@ -8140,22 +5579,13 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
                 // 仍可能宣称 READY，那正是「拖拽后先卡画面」的那一帧。圈已由 onSeekStarted
                 // 亮起，这里不收它就仍在屏上，由最小可见计时器与网速 ticker 收尾。
                 if (canHideSeekProgress()) showPlaybackContent();
-                // 新一轮播放时清掉上一轮的「卡拉 OK 结果已展示」标记（VideoActivityLayoutTest 锁着这条）。
-                if (mPendingKaraokeResult == null) mKaraokeResultShown = false;
                 boolean pendingResumeSeekApplied = applyPendingResumeSeek();
                 checkControl();
-                refreshLyrics();
                 player().reset();
-                applyShortDramaMode();
                 requestIntroSkipPlan();
                 if (!pendingResumeSeekApplied) applyAutoIntroSkip();
-                if (!mShortDramaQueueSessionActive) beginShortDramaQueue();
                 break;
             case Player.STATE_ENDED:
-                if (mShortDramaQueue.shouldSuppressLegacyAutoAdvance()) {
-                    scheduleShortDramaEndedFallback();
-                    break;
-                }
                 checkEnded(true);
                 updatePlayControl(false, syncPiPForPlaybackMode());
                 break;
@@ -8163,15 +5593,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     @Override
-    public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
-        super.onMediaItemTransition(mediaItem, reason);
-        onShortDramaMediaItemTransition(mediaItem, reason);
-    }
-
-    @Override
     protected void onPlayingChanged(boolean isPlaying) {
-        syncLyricsPlaybackState(isPlaying);
-        syncKaraokePosition();
         boolean audioMode = syncPiPForPlaybackMode();
         if (isPlaying || isPaused()) updatePlayControl(isPlaying, audioMode);
     }
@@ -8179,7 +5601,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private void updatePlayControl(boolean isPlaying, boolean audioMode) {
         if (!audioMode) mPiP.update(this, isPlaying);
         mBinding.control.play.setImageResource(isPlaying ? androidx.media3.ui.R.drawable.exo_icon_pause : androidx.media3.ui.R.drawable.exo_icon_play);
-        checkAudioPlayImg(isPlaying);
     }
 
     @Override
@@ -8281,10 +5702,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             return;
         }
         updatePlaybackHistoryPosition();
-        syncCurrentAudioPlaylistMetadata();
-        syncKaraokePosition();
-        if (mLyrics != null) mLyrics.update(player());
-        if (mKaraoke != null) mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());
         position = mHistory.getPosition();
         duration = mHistory.getDuration();
         PlaybackEventCollector.get().onProgress(mHistory, player());
@@ -8579,7 +5996,7 @@ private void checkOrientation() {
             if (mpv != null) mpv.addDiscMenuStateListener(mDiscMenuStateListener);
         }
         boolean visible = mpv != null && mpv.isDiscMenuActive() && !isLock() && !isInPictureInPictureMode()
-                && !mAudioStageVisible && !isVisible(mBinding.control.getRoot());
+                && !isVisible(mBinding.control.getRoot());
         mBinding.discTools.getRoot().setVisibility(visible ? View.VISIBLE : View.GONE);
         mBinding.discTools.fullscreen.setImageResource(isFullscreen()
                 ? R.drawable.ic_control_fullscreen_exit : R.drawable.ic_control_fullscreen);
@@ -8664,7 +6081,6 @@ private void checkOrientation() {
         if (isQuickSearchVisible()) mQuickSearchDialog.clear();
         List<Site> sites = new ArrayList<>();
         for (Site item : VodConfig.get().getSites()) if (isPass(item)) sites.add(item);
-        SiteHealthStore.sortSites(sites);
         mViewModel.searchContent(sites, keyword, true);
     }
 
@@ -8759,7 +6175,7 @@ private void checkOrientation() {
      * 全屏形态变化后通知插件层：先重算入口可见性，再把新形态广播给订阅者。
      *
      * <p>挂在这里而不是 {@code enterFullscreen} / {@code exitFullscreen} 上：那两条只是入口，
-     * 短剧、旋转、PiP 恢复各自还有自己的路径，只有 {@code setFullscreen} 与 PiP 回调是所有变化的收口。
+     * 旋转、PiP 恢复各自还有自己的路径，只有 {@code setFullscreen} 与 PiP 回调是所有变化的收口。
      *
      * <p>广播值取 {@link #isImmersive()} 而不是裸 {@code fullscreen}：入口的隐藏判据就是它。
      * 两处取不同值会让画中画期间事件报「全屏」而入口仍然可见，声明与行为脱钩。
@@ -8775,24 +6191,6 @@ private void checkOrientation() {
         } catch (Throwable ignored) {
             // 事件是可选增强：广播失败同样不该影响播放页。
         }
-    }
-
-    private boolean isShortDramaSource() {
-        Site site = getSite();
-        return Setting.isShortDramaSiteEnabled(site == null ? getKey() : site.getKey(), site == null ? "" : site.getName());
-    }
-
-    /**
-     * 本次播放会话是否按短剧竖屏形态呈现。
-     * <p>
-     * 换源（onChange -> getDetail）会改写 intent 的 key，进而让 isShortDramaSource() 由 true 变 false，
-     * 于是同一个竖屏会话中途退回长视频布局：右侧 dock 被拆、横屏 action 栏露出，
-     * 就是用户看到的「换源后样式变了」。会话形态一旦按短剧进入就保持，
-     * 直到退出播放页（finishShortDrama / onDestroy）或换到新条目（onNewIntent）为止。
-     */
-    private boolean isShortDramaSession() {
-        if (isShortDramaSource()) shortDramaSession = true;
-        return shortDramaSession;
     }
 
 
@@ -9655,149 +7053,6 @@ private void checkOrientation() {
         };
     }
 
-    private void applyShortDramaMode() {
-        if (!isShortDramaSession()) return;
-        enterShortDramaFullscreen();
-        setShortDramaScale();
-        mBinding.exo.postDelayed(this::setShortDramaScale, 250);
-        hideControl();
-    }
-
-    private void enterShortDramaFullscreen() {
-        if (!isFullscreen()) {
-            setFullscreen(true);
-            mBinding.video.setLayoutParams(new RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
-            setRequestedOrientation(isPort() ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
-            mKeyDown.resetScale();
-        }
-        syncShortDramaGesture();
-        setShortDramaScale();
-        hideControl();
-        ViewCompat.requestApplyInsets(mBinding.getRoot());
-    }
-
-    /**
-     * 手势轴向跟着呈现形态走：短剧竖屏全屏时整屏上下滑切集、长按后上下滑调亮度/音量。
-     * <p>
-     * 必须由「当前是否处于短剧全屏」推导，不能在进入时置一次了事：横屏短剧允许自由旋转，
-     * 转回竖屏会走 exitFullscreen 退回内嵌小窗，此时若手势仍是短剧那套，在详情页上
-     * 竖滑就会误切集。同理换到另一部短剧时形态保持不变，标记也不该被清掉。
-     */
-    private void syncShortDramaGesture() {
-        if (mKeyDown != null) mKeyDown.setShortDrama(isFullscreen() && isShortDramaSession());
-    }
-
-    private void setShortDramaScale() {
-        int scale = (mHistory != null && mHistory.getScale() != -1) ? getScale() : SHORT_DRAMA_SCALE;
-        applyResizeMode(scale);
-        mBinding.control.action.scale.setText(ResUtil.getStringArray(R.array.select_scale)[scale]);
-    }
-
-    private void finishShortDrama() {
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
-        markPlaybackExiting();
-        saveHistory(true);
-        finishPlayback();
-    }
-
-    private void syncShortDramaControlLayout(boolean shortDrama) {
-        if (!shortDrama) {
-            restoreShortDramaControls();
-            return;
-        }
-        dockShortDramaControls();
-        mBinding.control.action.getRoot().setVisibility(View.GONE);
-        mBinding.control.info.setVisibility(View.GONE);
-        mBinding.control.shortDramaChangeSource.setVisibility(View.VISIBLE);
-        mBinding.control.shortDramaEpisodes.setVisibility(View.VISIBLE);
-        // 画质仍受站点是否返回多地址约束（避免弹出只有一个选项的面板）。这里直接复用
-        // setQualityVisible 记下的结果，不再自行推导 Result：那些以 false 显式收起画质的
-        // 调用点（如未选中集数、切线路重置）与 Result.isMulti() 结论并不一致，
-        // 两个真值来源会让 dock 图标与 action 栏按钮状态相反。
-        mBinding.control.shortDramaQuality.setVisibility(mQualityVisible ? View.VISIBLE : View.GONE);
-        if (mShortDramaControlDock != null) mShortDramaControlDock.setVisibility(isLock() ? View.GONE : View.VISIBLE);
-    }
-
-    private void dockShortDramaControls() {
-        ViewGroup dock = getShortDramaControlDock();
-        if (shortDramaControlsDocked) return;
-        for (ShortDramaControlItem item : getShortDramaControlItems()) {
-            ViewGroup parent = (ViewGroup) item.view.getParent();
-            if (parent != null) parent.removeView(item.view);
-            dock.addView(item.view, item.layoutParams);
-        }
-        shortDramaControlsDocked = true;
-    }
-
-    private void restoreShortDramaControls() {
-        if (!shortDramaControlsDocked) return;
-        // 三个图标入口只服务短剧竖屏 dock，还原回顶部栏后必须重新隐藏
-        mBinding.control.shortDramaChangeSource.setVisibility(View.GONE);
-        mBinding.control.shortDramaQuality.setVisibility(View.GONE);
-        mBinding.control.shortDramaEpisodes.setVisibility(View.GONE);
-        // 先全部摘下再按记录索引升序插回：同一容器有多个搬迁项时（cast/keep/换源/画质/选集/设置同属顶部栏），
-        // 按声明顺序逐个插入会让后来者挤掉前者的位置，且 PlayerButtonSetting.applyOrder 可能已重排过容器，
-        // 声明顺序不保证等于索引升序。升序插入与「摘下前的原始索引」语义一致。
-        List<ShortDramaControlItem> items = new ArrayList<>(getShortDramaControlItems());
-        for (ShortDramaControlItem item : items) {
-            ViewGroup parent = (ViewGroup) item.view.getParent();
-            if (parent != null) parent.removeView(item.view);
-        }
-        items.sort(Comparator.comparingInt(item -> item.index));
-        for (ShortDramaControlItem item : items) {
-            item.parent.addView(item.view, Math.min(item.index, item.parent.getChildCount()), item.layoutParams);
-        }
-        if (mShortDramaControlDock != null && mShortDramaControlDock.getParent() instanceof ViewGroup) {
-            ((ViewGroup) mShortDramaControlDock.getParent()).removeView(mShortDramaControlDock);
-        }
-        shortDramaControlsDocked = false;
-    }
-
-    private ViewGroup getShortDramaControlDock() {
-        ViewGroup right = mBinding.control.right.getRoot();
-        if (mShortDramaControlDock == null) {
-            LinearLayoutCompat dock = new LinearLayoutCompat(this);
-            dock.setGravity(android.view.Gravity.CENTER);
-            dock.setOrientation(LinearLayoutCompat.VERTICAL);
-            mShortDramaControlDock = dock;
-        }
-        if (mShortDramaControlDock.getParent() != right) {
-            int index = Math.min(right.indexOfChild(mBinding.control.right.lock) + 1, right.getChildCount());
-            right.addView(mShortDramaControlDock, index, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        return mShortDramaControlDock;
-    }
-
-    private List<ShortDramaControlItem> getShortDramaControlItems() {
-        if (mShortDramaControlItems.isEmpty()) {
-            for (View view : getShortDramaControlViews()) {
-                if (view.getParent() instanceof ViewGroup) mShortDramaControlItems.add(new ShortDramaControlItem(view));
-            }
-        }
-        return mShortDramaControlItems;
-    }
-
-    /**
-     * 短剧模式下搬到右侧竖排 dock 的控件。
-     * <p>
-     * action 栏整条被隐藏（见 syncShortDramaControlLayout），只有搬进 dock 的控件才可达，
-     * 所以换源/画质/选集必须列在这里，否则短剧只能换线路、不能换站点和画质。
-     * <p>
-     * 这里用的是 shortDramaChangeSource/shortDramaQuality/shortDramaEpisodes 三个专用 48dp 图标，
-     * 而不是 action 栏里的 MaterialTextView（change2/actionQuality/episodes）——dock 全是图标，
-     * 混入文字按钮会很突兀。id 带 shortDrama 前缀是为了避开同一视图树里的 quality/episodes 重名。
-     * 本列表顺序不必等于容器顺序，restoreShortDramaControls 按记录的原始索引升序插回。
-     */
-    private View[] getShortDramaControlViews() {
-        return new View[]{
-                mBinding.control.keep,
-                mBinding.control.shortDramaChangeSource,
-                mBinding.control.shortDramaQuality,
-                mBinding.control.shortDramaEpisodes,
-                mBinding.control.setting,
-        };
-    }
-
     private boolean isInitAuto() {
         return initAuto;
     }
@@ -10024,15 +7279,10 @@ private void checkOrientation() {
     }
 
     private boolean syncPiPForPlaybackMode() {
-        boolean audioMode = isAudioBackgroundMode();
+        boolean audioMode = isAudioOnly();
         if (mPiP != null) mPiP.setAudioMode(this, audioMode);
         return audioMode;
     }
-
-    private boolean isAudioBackgroundMode() {
-        return mAudioStageVisible || isAudioOnly();
-    }
-
     @Override
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, @NonNull Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
@@ -10058,21 +7308,12 @@ private void checkOrientation() {
         super.onResume();
         republishPluginEpisodeContext();
         restoreContextWall();
-        if (mAudioStageVisible) restorePlaybackArtwork();
-        if (mAudioStageVisible) applyAudioBackground();
-        syncLyricsPlaybackState();
-        syncKaraokePosition();
     }
 
 
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (shouldRecreateAudioStageForOrientation(newConfig)) {
-            setAudioOnly(true);
-            recreate();
-            return;
-        }
         syncFullscreenForOrientation(newConfig.orientation);
         setupCustomActionButtons();
         if (!isFullscreen()) {
@@ -10110,13 +7351,6 @@ private void checkOrientation() {
         syncFullscreenForOrientation(orientation);
     }
 
-    private boolean shouldRecreateAudioStageForOrientation(Configuration config) {
-        if (!mAudioStageVisible || config == null) return false;
-        if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) return isPort();
-        if (config.orientation == Configuration.ORIENTATION_PORTRAIT) return isLand();
-        return false;
-    }
-
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -10132,9 +7366,6 @@ private void checkOrientation() {
         mPlayerUi.onStart();
         setAudioOnly(false);
         setStop(false);
-        if (service() != null) refreshLyrics();
-        syncLyricsPlaybackState();
-        syncKaraokePosition();
         updateDiscMenuTools();
     }
 
@@ -10142,8 +7373,6 @@ private void checkOrientation() {
     protected void onStop() {
         super.onStop();
         mPlayerUi.onStop();
-        if (mKaraoke != null) mKaraoke.clear();
-        stopAudioCoverRotation();
         if (PlayerSetting.isBackgroundOff()) mClock.stop();
         if (!isAudioOnly()) setStop(true);
         updateDiscMenuTools();
@@ -10156,8 +7385,6 @@ private void checkOrientation() {
             return;
         } else if (isVisible(mBinding.control.getRoot())) {
             hideControl();
-        } else if (isFullscreen() && isShortDramaSession()) {
-            finishShortDrama();
         } else if (isFullscreen() && !isLock()) {
             exitFullscreen();
         } else if (!isLock()) {
@@ -10198,18 +7425,7 @@ private void checkOrientation() {
             mDiscMenuPlayer.removeDiscMenuStateListener(mDiscMenuStateListener);
             mDiscMenuPlayer = null;
         }
-        invalidateShortDramaQueue("destroy");
         mIntroSkipPlayback.reset();
-        dismissKaraokeResultDialogForRecreation();
-        mLyricsSearchSeq++;
-        cancelKaraokePitchGeneration(false);
-        dismissLyricsResultDialog();
-        stopAudioCoverRotation();
-        if (mLyrics != null) {
-            mLyrics.setListener(null);
-            mLyrics.release();
-        }
-        if (mKaraoke != null) mKaraoke.release();
         subtitlePlaybackSession.stop(this);
         mPlayerUi.release();
         mPersonalRecommendationGeneration++;
@@ -10224,7 +7440,6 @@ private void checkOrientation() {
         mViewModel.getResult().removeObserver(mObserveDetail);
         mViewModel.getPlayer().removeObserver(mObservePlayer);
         mViewModel.getSearch().removeObserver(mObserveSearch);
-        SiteHealthStore.flush();
         if (mKeyDown != null) mKeyDown.release();
         super.onDestroy();
     }
@@ -10278,20 +7493,6 @@ private void checkOrientation() {
 
 
 
-    private static class ShortDramaControlItem {
-        private final View view;
-        private final ViewGroup parent;
-        private final ViewGroup.LayoutParams layoutParams;
-        private final int index;
-
-        private ShortDramaControlItem(View view) {
-            this.view = view;
-            this.parent = (ViewGroup) view.getParent();
-            this.layoutParams = view.getLayoutParams();
-            this.index = parent.indexOfChild(view);
-        }
-    }
-
     private static class TmdbMovedView {
         private final View view;
         private final ViewGroup parent;
@@ -10306,103 +7507,13 @@ private void checkOrientation() {
         }
     }
 
-private class AudioQueueAdapter extends RecyclerView.Adapter<AudioQueueAdapter.Holder> {
-
-        private final List<Episode> items = new ArrayList<>();
-        private int selected = -1;
-
-        private void setItems(List<Episode> next, int selected) {
-            items.clear();
-            if (next != null) items.addAll(next);
-            this.selected = selected;
-            notifyDataSetChanged();
-        }
-
-        @Override
-        public int getItemCount() {
-            return Math.max(1, items.size());
-        }
-
-        @NonNull
-        @Override
-        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            LinearLayout row = new LinearLayout(parent.getContext());
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(44)));
-
-            TextView title = createAudioSheetText("", 14, false);
-            title.setGravity(Gravity.CENTER_VERTICAL);
-            title.setSingleLine(true);
-            title.setMaxLines(1);
-            title.setEllipsize(TextUtils.TruncateAt.END);
-            title.setBackground(null);
-            row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-
-            ImageView remove = createAudioSheetInlineIconButton(R.drawable.ic_action_delete, () -> {
-            });
-            row.addView(remove, new LinearLayout.LayoutParams(ResUtil.dp2px(36), ResUtil.dp2px(36)));
-            return new Holder(row, title, remove);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull Holder holder, int position) {
-            if (items.isEmpty()) {
-                holder.title.setText(getString(R.string.player_audio_playlist_empty));
-                holder.title.setTextColor(0x99FFFFFF);
-                holder.remove.setVisibility(View.GONE);
-                holder.row.setBackground(null);
-                holder.row.setOnClickListener(null);
-                holder.row.setOnLongClickListener(null);
-                return;
-            }
-            Episode item = items.get(position);
-            boolean active = position == selected || TextUtils.equals(audioQueueEpisodeKey(item), Objects.toString(mPlaybackEpisodeKey, ""));
-            holder.title.setText((position + 1) + ". " + getAudioQueueDisplayName(item, active));
-            holder.title.setTextColor(active ? SHEET_TEXT_PRIMARY : SHEET_TEXT_SECONDARY);
-            holder.remove.setVisibility(View.VISIBLE);
-            holder.remove.setOnClickListener(v -> removeAudioQueueEpisode(item));
-            holder.row.setBackground(audioSheetItemBackground(active));
-            holder.row.setOnClickListener(v -> playAudioQueueEpisode(item));
-            holder.row.setOnLongClickListener(v -> {
-                removeAudioQueueEpisode(item);
-                return true;
-            });
-        }
-
-        private class Holder extends RecyclerView.ViewHolder {
-
-            private final LinearLayout row;
-            private final TextView title;
-            private final ImageView remove;
-
-            private Holder(@NonNull LinearLayout row, TextView title, ImageView remove) {
-                super(row);
-                this.row = row;
-                this.title = title;
-                this.remove = remove;
-            }
-        }
-    }
-
 
 private String getEpisodePlayFlag(Flag flag, Episode episode) {
-        String value = mAudioQueueFlags.get(audioQueueEpisodeKey(episode));
-        return TextUtils.isEmpty(value) ? flag == null ? "" : flag.getFlag() : value;
-    }
-
-private boolean isAudioQueueEpisode(Episode episode) {
-        return !TextUtils.isEmpty(mAudioQueueFlags.get(audioQueueEpisodeKey(episode)));
-    }
-
-private String audioQueueEpisodeKey(Episode episode) {
-        if (episode == null) return "";
-        return episode.getName().concat("|").concat(episode.getUrl());
+        return flag == null ? "" : flag.getFlag();
     }
 
 @Override
     protected void onControllerReady(Player controller) {
-        mBinding.audioSeek.setPlayer(controller);
     }
 
 @Override
@@ -10413,134 +7524,18 @@ private String audioQueueEpisodeKey(Episode episode) {
 @SuppressWarnings("deprecation")
 
 
-private void ensureImmersiveAudioControllers() {
-        if (!PlayerSetting.isImmersiveAudioMode() || mLyrics != null || mBinding == null) return;
-        mLyrics = new LyricsController(lyricsView);
-        mLyrics.setSecondaryView(audioLyricsView);
-        mLyrics.setListener((result, lines) -> {
-            if (service() != null) service().setDesktopLyricsSnapshot(result, lines);
-        });
-        mKaraoke = new KaraokeController();
-        mKaraoke.setListener((status, track, sample, snapshot) -> {
-            boolean playing = service() != null && player().isPlaying();
-            if (mBinding.karaoke != null) mBinding.karaoke.setPlaying(playing);
-            mBinding.audioKaraoke.setPlaying(playing);
-            if (mBinding.karaoke != null) mBinding.karaoke.setState(status, track, sample, snapshot);
-            mBinding.audioKaraoke.setState(status, track, sample, snapshot);
-            syncKaraokeStageVisibility();
-        });
-    }
-
-private boolean shouldUseImmersiveAudio() {
-        return PlayerSetting.isImmersiveAudioMode() && (isAudioOnly() || isMusicLike());
-    }
-
-private void setupAudioStageOverlay() {
-        ViewGroup parent = (ViewGroup) mBinding.audioStage.getParent();
-        if (parent != null) parent.removeView(mBinding.audioStage);
-        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT);
-        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-        params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-        ((ViewGroup) mBinding.getRoot()).addView(mBinding.audioStage, params);
-        mBinding.audioStage.bringToFront();
-    }
-
-private void configureAudioLandscapeActions() {
-        if (mBinding == null || !ResUtil.isLand(this)) return;
-        if (mBinding.audioTransport instanceof ViewGroup transport) {
-            for (int i = 0; i < transport.getChildCount(); i++) {
-                View child = transport.getChildAt(i);
-                if (!(child instanceof ViewGroup group)) continue;
-                for (int j = 0; j < group.getChildCount(); j++) {
-                    View item = group.getChildAt(j);
-                    if (item instanceof TextView) item.setVisibility(View.GONE);
-                    else if (item instanceof ImageView) {
-                        ViewGroup.LayoutParams params = item.getLayoutParams();
-                        params.width = ResUtil.dp2px(40);
-                        params.height = ResUtil.dp2px(40);
-                        item.setLayoutParams(params);
-                    }
-                }
-            }
-        }
-        normalizeLandscapeAudioAction(mBinding.audioLyricsAction);
-        normalizeLandscapeAudioAction(mBinding.audioKaraokeAction);
-        normalizeLandscapeAudioAction(mBinding.audioMoreAction);
-    }
-
-private void normalizeLandscapeAudioAction(TextView view) {
-        if (view == null) return;
-        view.setText("");
-        view.setGravity(Gravity.CENTER);
-        view.setCompoundDrawablePadding(0);
-        view.setPadding(ResUtil.dp2px(8), ResUtil.dp2px(8), ResUtil.dp2px(8), ResUtil.dp2px(8));
-    }
-
 private void applyStatusBarSpacer() {
         if (mBinding == null) return;
         ViewGroup.LayoutParams lp = mBinding.statusBar.getLayoutParams();
-        int height = mAudioStageVisible ? 0 : mStatusBarInset;
+        int height = mStatusBarInset;
         if (lp.height == height) return;
         lp.height = height;
         mBinding.statusBar.setLayoutParams(lp);
     }
 
-private void applyAudioStageInsets() {
-        if (mBinding == null) return;
-        mBinding.audioStage.setPaddingRelative(mBinding.audioStage.getPaddingStart(), ResUtil.dp2px(18) + mStatusBarInset, mBinding.audioStage.getPaddingEnd(), ResUtil.dp2px(14) + mEpisodeBottomInset);
-        applyAudioBackgroundActionInsets();
-    }
-
-private void applyAudioBackgroundActionInsets() {
-        ViewGroup.LayoutParams raw = mBinding.audioBackgroundAction.getLayoutParams();
-        if (!(raw instanceof FrameLayout.LayoutParams params)) return;
-        int top = -mBinding.audioStage.getPaddingTop();
-        int end = -mBinding.audioStage.getPaddingEnd() - ResUtil.dp2px(4);
-        if (params.topMargin == top && params.getMarginEnd() == end) return;
-        params.topMargin = top;
-        params.setMarginEnd(end);
-        mBinding.audioBackgroundAction.setLayoutParams(params);
-    }
-
 @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        if (mAudioStageVisible && isSystemNavigationTouch(event)) return false;
-        if (dispatchAudioStageTouch(event)) return true;
         return super.dispatchTouchEvent(event);
-    }
-
-private boolean dispatchAudioStageTouch(MotionEvent event) {
-        if (!mAudioStageVisible || mBinding == null || event == null) return false;
-        if (!isPointInside(mBinding.audioStage, event)) return false;
-        if (isAudioStageInteractiveTouch(event)) return false;
-        return true;
-    }
-
-private boolean isAudioStageInteractiveTouch(MotionEvent event) {
-        return audioLyricsView.isAudioStageTouchPoint(event.getRawX(), event.getRawY())
-                || isPointInside(mBinding.audioSeek, event)
-                || isPointInside(mBinding.audioRepeatAction, event)
-                || isPointInside(mBinding.audioPrev, event)
-                || isPointInside(mBinding.audioPlay, event)
-                || isPointInside(mBinding.audioNext, event)
-                || isPointInside(mBinding.audioQueueAction, event)
-                || isPointInside(mBinding.audioLyricsAction, event)
-                || isPointInside(mBinding.audioKaraokeAction, event)
-                || isPointInside(mBinding.audioMoreAction, event)
-                || isPointInside(mBinding.audioKeepAction, event)
-                || isPointInside(mBinding.audioSettingAction, event)
-                || isPointInside(mBinding.audioTrackAction, event)
-                || isPointInside(mBinding.audioSubtitleAction, event)
-                || isPointInside(mBinding.audioInfoAction, event)
-                || isPointInside(mBinding.audioBackgroundAction, event);
-    }
-
-private boolean isSystemNavigationTouch(MotionEvent event) {
-        if (mNavigationRightInset <= 0 && mEpisodeBottomInset <= 0) return false;
-        Rect rect = new Rect();
-        if (!mBinding.getRoot().getGlobalVisibleRect(rect)) return false;
-        return (mNavigationRightInset > 0 && event.getRawX() >= rect.right - mNavigationRightInset)
-                || (mEpisodeBottomInset > 0 && event.getRawY() >= rect.bottom - mEpisodeBottomInset);
     }
 
 private boolean isPointInside(View view, MotionEvent event) {
@@ -10564,72 +7559,9 @@ private boolean consumePendingPlaybackResult() {
             consumed = true;
         }
         if (consumed && !player().isEmpty()) {
-            refreshLyrics();
-            syncKaraokePosition();
         }
         return consumed;
     }
-
-private AudioPlaybackResolver.Resolved takeImmersiveAudioLaunch() {
-        String cacheKey = Objects.toString(getIntent().getStringExtra(EXTRA_IMMERSIVE_AUDIO_CACHE_KEY), "");
-        return TextUtils.isEmpty(cacheKey) ? null : IMMERSIVE_AUDIO_LAUNCHES.remove(cacheKey);
-    }
-
-    private boolean hasPendingImmersiveAudioLaunch() {
-        String cacheKey = Objects.toString(getIntent().getStringExtra(EXTRA_IMMERSIVE_AUDIO_CACHE_KEY), "");
-        return !TextUtils.isEmpty(cacheKey) && IMMERSIVE_AUDIO_LAUNCHES.containsKey(cacheKey);
-    }
-
-private boolean consumeImmersiveAudioLaunch() {
-        AudioPlaybackResolver.Resolved resolved = takeImmersiveAudioLaunch();
-        if (resolved == null) return false;
-        try {
-            prepareImmersiveAudioPlayback(resolved);
-            setDetail(resolved.getVod());
-            mInlineLyrics = getEpisodeInlineLyrics(resolved.getEpisode());
-            setAudioStageVisible(true);
-            setPlayer(resolved.getResult());
-            return true;
-        } finally {
-            mImmersiveAudioResolved = null;
-        }
-    }
-
-private void prepareImmersiveAudioPlayback(AudioPlaybackResolver.Resolved resolved) {
-        mImmersiveAudioResolved = resolved;
-        Vod vod = resolved.getVod();
-        Result result = resolved.getResult();
-        Episode episode = resolved.getEpisode();
-        String pic = result.hasArtwork() ? result.getArtwork() : vod.getPic();
-        getIntent().putExtra("key", resolved.getSiteKey());
-        getIntent().putExtra("id", resolved.getVodId());
-        getIntent().putExtra("name", vod.getName());
-        getIntent().putExtra("pic", pic);
-        putIntentPlaybackSelection(getIntent(), resolved.getFlag().getFlag(), episode.getName(), episode.getUrl());
-        detailStartTime = System.currentTimeMillis();
-        playerStartTime = detailStartTime;
-        beginPlayHealth();
-        mPlaybackEpisodeKey = audioQueueEpisodeKey(episode);
-        mPlaybackFlagKey = playbackFlagKey(resolved.getFlag());
-        clearLyrics();
-        clearKaraokeState();
-        setAudioOnly(true);
-    }
-
-private void applyImmersiveAudioSelection(AudioPlaybackResolver.Resolved resolved) {
-        Flag flag = resolved.getFlag();
-        Episode episode = resolved.getEpisode();
-        mFlagAdapter.setSelected(flag);
-        mFlagAdapter.toggle(episode);
-        mPlaybackFlagKey = playbackFlagKey(flag);
-        scrollToPosition(mBinding.flag, mFlagAdapter.getPosition());
-        setEpisodeAdapter(flag.getEpisodes());
-        scrollEpisodeToSelected();
-        setQualityVisible(false);
-        mBinding.control.title.setText(getPlaybackControlTitle(episode));
-        mBinding.control.title.setSelected(true);
-    }
-
 private void updateEpisodeSpan(List<Episode> items) {
         int span = getEpisodeSpan(items);
         if (span == mEpisodeSpanCount) return;
@@ -10637,136 +7569,6 @@ private void updateEpisodeSpan(List<Episode> items) {
         mBinding.episode.setLayoutManager(new GridLayoutManager(this, mEpisodeSpanCount));
         if (mEpisodeDecoration != null) mBinding.episode.removeItemDecoration(mEpisodeDecoration);
         mBinding.episode.addItemDecoration(mEpisodeDecoration = new SpaceItemDecoration(mEpisodeSpanCount, 8));
-    }
-
-private boolean onLyricsSearch() {
-        if (!isLyricsSearchAvailable()) return false;
-        showLyricsSearchSheet(getLyricsSearchKeyword(), getLyricsSearchSuggestions());
-        return true;
-    }
-
-private void showLyricsSearchSheet(String keyword, List<String> suggestions) {
-        int searchSeqAtOpen = mLyricsSearchSeq;
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_lyrics_reload)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(34)));
-
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        TextInputLayout layout = new TextInputLayout(this);
-        styleAudioSheetInput(layout, getString(R.string.player_lyrics_keyword));
-        TextInputEditText input = new TextInputEditText(layout.getContext());
-        input.setSingleLine(true);
-        input.setMaxLines(1);
-        input.setTextColor(Color.WHITE);
-        input.setHintTextColor(0x70FFFFFF);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        input.setText(TextUtils.isEmpty(keyword) ? "" : keyword);
-        if (input.getText() != null) input.setSelection(input.getText().length());
-        layout.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.addView(layout, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(ResUtil.dp2px(50), ResUtil.dp2px(50));
-        searchParams.leftMargin = ResUtil.dp2px(10);
-        row.addView(createAudioSheetIconButton(R.drawable.ic_action_search, () -> submitLyricsSearchSheet(dialog, input)), searchParams);
-        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        inputParams.topMargin = ResUtil.dp2px(12);
-        root.addView(row, inputParams);
-        addLyricsSearchSuggestions(root, input, suggestions);
-
-        dialog.setContentView(root);
-        input.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
-            submitLyricsSearchSheet(dialog, input);
-            return true;
-        });
-        showCompactPlaybackSheet(dialog);
-        String autoKeyword = firstLyricsSearchSuggestion(suggestions);
-        input.post(() -> {
-            if (!dialog.isShowing() || mLyricsSearchSeq != searchSeqAtOpen) return;
-            String current = input.getText() == null ? "" : input.getText().toString();
-            if (!TextUtils.isEmpty(autoKeyword) && (TextUtils.isEmpty(current) || TextUtils.equals(current, keyword))) {
-                input.setText(autoKeyword);
-                if (input.getText() != null) input.setSelection(input.getText().length());
-                Util.hideKeyboard(input);
-                SpiderDebug.log("lyrics-ui", "mobile auto search suggestion=%s", autoKeyword);
-                searchLyrics(autoKeyword);
-            } else {
-                Util.showKeyboard(input);
-            }
-        });
-    }
-
-private String firstLyricsSearchSuggestion(List<String> suggestions) {
-        if (suggestions == null) return "";
-        for (String suggestion : suggestions) {
-            String value = Objects.toString(suggestion, "").trim();
-            if (!TextUtils.isEmpty(value)) return value;
-        }
-        return "";
-    }
-
-private void addLyricsSearchSuggestions(LinearLayout root, TextInputEditText input, List<String> suggestions) {
-        if (suggestions == null || suggestions.isEmpty()) return;
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setOverScrollMode(HorizontalScrollView.OVER_SCROLL_NEVER);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        int count = Math.min(8, suggestions.size());
-        for (int i = 0; i < count; i++) {
-            String text = suggestions.get(i);
-            if (TextUtils.isEmpty(text)) continue;
-            TextView chip = createLyricsSearchSuggestionChip(input, text);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ResUtil.dp2px(32));
-            if (row.getChildCount() > 0) params.leftMargin = ResUtil.dp2px(6);
-            row.addView(chip, params);
-        }
-        if (row.getChildCount() == 0) return;
-        scroll.addView(row, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ResUtil.dp2px(32)));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32));
-        params.topMargin = ResUtil.dp2px(8);
-        root.addView(scroll, params);
-    }
-
-private TextView createLyricsSearchSuggestionChip(TextInputEditText input, String text) {
-        TextView chip = createAudioSheetText(text, 13, false);
-        chip.setGravity(Gravity.CENTER);
-        chip.setSingleLine(true);
-        chip.setEllipsize(TextUtils.TruncateAt.END);
-        chip.setPadding(ResUtil.dp2px(10), 0, ResUtil.dp2px(10), 0);
-        chip.setTextColor(SHEET_TEXT_SECONDARY);
-        chip.setBackground(roundRect(SHEET_CONTROL_BG_SUBTLE, SHEET_BUTTON_RADIUS_DP, 1, SHEET_CONTROL_STROKE));
-        chip.setOnClickListener(v -> {
-            input.setText(text);
-            if (input.getText() != null) input.setSelection(input.getText().length());
-            input.requestFocus();
-            Util.showKeyboard(input);
-        });
-        return chip;
-    }
-
-private void submitLyricsSearchSheet(BottomSheetDialog dialog, TextInputEditText input) {
-        String keyword = input.getText() == null ? "" : input.getText().toString().trim();
-        if (TextUtils.isEmpty(keyword)) {
-            input.setError(getString(R.string.player_lyrics_keyword_required));
-            return;
-        }
-        Util.hideKeyboard(input);
-        dialog.dismiss();
-        searchLyrics(keyword);
-    }
-
-private void onAudioLyricsSeek(long positionMs) {
-        if (service() == null || player().isEmpty()) return;
-        long duration = player().getDuration();
-        long target = duration > 0 ? Math.min(Math.max(0, positionMs), Math.max(0, duration - 500)) : Math.max(0, positionMs);
-        player().seekTo(target);
-        if (mHistory != null) mHistory.setPosition(target);
-        if (mLyrics != null) mLyrics.update(target);
     }
 
 private void finishVideoPlaybackNow() {
@@ -10777,660 +7579,10 @@ private void finishVideoPlaybackNow() {
 
 private boolean hasAdjacentEpisode(int offset) {
         Flag flag = getFlag();
-        List<Episode> items = mAudioStageVisible ? mEpisodeAdapter.getItems() : flag == null ? mEpisodeAdapter.getItems() : flag.getEpisodes();
+        List<Episode> items = flag == null ? mEpisodeAdapter.getItems() : flag.getEpisodes();
         if (items.isEmpty()) return false;
         int position = getSelectedEpisodePosition(items) + offset;
         return position >= 0 && position < items.size();
-    }
-
-private void onAudioQueue() {
-        restoreActiveAudioPlaylist();
-        showAudioQueueSheet(getAudioStageTitle());
-    }
-
-private void showAudioQueueSheet(String keyword) {
-        showAudioQueueSheet(keyword, AUDIO_QUEUE_TAB_CURRENT, false);
-    }
-
-    private void showAudioQueueSheet(String keyword, int selectedTab, boolean focusSearch) {
-        if (mAudioQueueDialog != null && mAudioQueueDialog.isShowing()) mAudioQueueDialog.dismiss();
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        int tab = selectedTab == AUDIO_QUEUE_TAB_SEARCH ? AUDIO_QUEUE_TAB_SEARCH : AUDIO_QUEUE_TAB_CURRENT;
-        if (tab == AUDIO_QUEUE_TAB_SEARCH) {
-            root.addView(createAudioQueueSearchHeader(dialog), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(34)));
-        } else {
-            root.addView(createAudioPlaylistHeader(dialog), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(42)));
-        }
-
-        TextInputEditText input = null;
-        if (tab == AUDIO_QUEUE_TAB_SEARCH) {
-            ScrollView scroll = new ScrollView(this);
-            LinearLayout content = new LinearLayout(this);
-            content.setOrientation(LinearLayout.VERTICAL);
-            scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            TextInputLayout layout = new TextInputLayout(this);
-            styleAudioSheetInput(layout, getString(R.string.player_audio_playlist_search_hint));
-            input = new TextInputEditText(layout.getContext());
-            input.setSingleLine(true);
-            input.setMaxLines(1);
-            input.setTextColor(Color.WHITE);
-            input.setHintTextColor(0x70FFFFFF);
-            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE);
-            input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-            input.setText(TextUtils.isEmpty(keyword) ? "" : keyword);
-            if (input.getText() != null) input.setSelection(input.getText().length());
-            layout.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(layout, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            TextInputEditText finalInput = input;
-            LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(ResUtil.dp2px(46), ResUtil.dp2px(46));
-            searchParams.leftMargin = ResUtil.dp2px(8);
-            row.addView(createAudioSheetIconButton(R.drawable.ic_action_search, () -> submitAudioQueueSearch(finalInput)), searchParams);
-            root.addView(row, audioSheetWrapTopParams(8));
-
-            mAudioQueueStatus = createAudioSheetText("", 13, false);
-            mAudioQueueStatus.setTextColor(SHEET_TEXT_MUTED);
-            root.addView(mAudioQueueStatus, audioSheetTopParams(4, 24));
-            content.addView(createAudioSheetSection(getString(R.string.player_audio_playlist_results)));
-            mAudioQueueSearchList = new LinearLayout(this);
-            mAudioQueueSearchList.setOrientation(LinearLayout.VERTICAL);
-            content.addView(mAudioQueueSearchList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, audioQueueContentHeight(tab)));
-        } else {
-            mAudioQueueList = new RecyclerView(this);
-            mAudioQueueList.setOverScrollMode(View.OVER_SCROLL_NEVER);
-            mAudioQueueList.setItemAnimator(null);
-            mAudioQueueList.setLayoutManager(new LinearLayoutManager(this));
-            mAudioQueueList.setAdapter(mAudioQueueAdapter = new AudioQueueAdapter());
-            root.addView(mAudioQueueList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, audioQueueContentHeight(tab)));
-        }
-
-        dialog.setContentView(root);
-        dialog.setOnDismissListener(d -> {
-            if (mAudioQueueDialog == dialog) {
-                mAudioQueueDialog = null;
-                mAudioQueueList = null;
-                mAudioQueueAdapter = null;
-                mAudioQueueSearchList = null;
-                mAudioQueueStatus = null;
-                mAudioQueueSearchSeq++;
-            }
-        });
-        mAudioQueueDialog = dialog;
-        renderAudioQueueList();
-        if (input != null) {
-            TextInputEditText finalInput = input;
-            input.setOnEditorActionListener((v, actionId, event) -> {
-                if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
-                submitAudioQueueSearch(finalInput);
-                return true;
-            });
-        }
-        showCompactPlaybackSheet(dialog);
-        if (focusSearch && input != null) {
-            TextInputEditText finalInput = input;
-            input.post(() -> Util.showKeyboard(finalInput));
-        }
-    }
-
-private TextView createAudioSheetSection(String label) {
-        TextView view = createAudioSheetText(label, 13, true);
-        view.setTextColor(0xB8FFFFFF);
-        view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setPadding(ResUtil.dp2px(2), ResUtil.dp2px(8), ResUtil.dp2px(2), ResUtil.dp2px(2));
-        return view;
-    }
-
-private void submitAudioQueueSearch(TextInputEditText input) {
-        String keyword = input.getText() == null ? "" : input.getText().toString().trim();
-        if (TextUtils.isEmpty(keyword)) {
-            input.setError(getString(R.string.player_audio_playlist_search_required));
-            return;
-        }
-        Util.hideKeyboard(input);
-        searchAudioQueue(keyword);
-    }
-
-private void searchAudioQueue(String keyword) {
-        int seq = ++mAudioQueueSearchSeq;
-        setAudioQueueStatus(getString(R.string.search_loading));
-        if (mAudioQueueSearchList != null) mAudioQueueSearchList.removeAllViews();
-        Task.execute(() -> {
-            try {
-                Result result = SiteApi.searchContent(getSite(), keyword, false, "1");
-                List<Vod> items = result.getList();
-                items.removeIf(item -> TextUtils.isEmpty(item.getId()));
-                App.post(() -> showAudioQueueSearchResults(seq, items));
-            } catch (Exception e) {
-                App.post(() -> {
-                    if (seq == mAudioQueueSearchSeq) setAudioQueueStatus(Notify.getError(R.string.player_audio_playlist_search_failed, e));
-                });
-            }
-        });
-    }
-
-private void showAudioQueueSearchResults(int seq, List<Vod> items) {
-        if (seq != mAudioQueueSearchSeq || mAudioQueueSearchList == null) return;
-        mAudioQueueSearchList.removeAllViews();
-        if (items == null || items.isEmpty()) {
-            setAudioQueueStatus(getString(R.string.player_audio_playlist_no_results));
-            return;
-        }
-        setAudioQueueStatus(getString(R.string.player_audio_playlist_result_count, items.size()));
-        for (int i = 0; i < items.size(); i++) {
-            Vod item = items.get(i);
-            TextView view = createAudioSheetItem(audioQueueVodLabel(item), () -> addAudioQueueVod(item));
-            mAudioQueueSearchList.addView(view, audioSheetTopParams(i == 0 ? 4 : 0, 50));
-        }
-    }
-
-private String audioQueueVodLabel(Vod item) {
-        String name = item == null ? "" : item.getName();
-        String remark = item == null ? "" : item.getRemarks();
-        String site = item == null ? "" : item.getSiteName();
-        String sub = TextUtils.isEmpty(remark) ? site : TextUtils.isEmpty(site) ? remark : remark + " · " + site;
-        return TextUtils.isEmpty(sub) ? name : name + "\n" + sub;
-    }
-
-private void addAudioQueueVod(Vod item) {
-        if (item == null || TextUtils.isEmpty(item.getId())) return;
-        int seq = ++mAudioQueueSearchSeq;
-        setAudioQueueStatus(getString(R.string.player_audio_playlist_adding, item.getName()));
-        Task.execute(() -> {
-            try {
-                String key = TextUtils.isEmpty(item.getSiteKey()) ? getKey() : item.getSiteKey();
-                Vod vod = SiteApi.detailContent(key, item.getId()).getVod();
-                App.post(() -> appendAudioQueueVod(seq, vod));
-            } catch (Exception e) {
-                App.post(() -> {
-                    if (seq == mAudioQueueSearchSeq) setAudioQueueStatus(Notify.getError(R.string.player_audio_playlist_add_failed, e));
-                });
-            }
-        });
-    }
-
-private void appendAudioQueueVod(int seq, Vod vod) {
-        if (seq != mAudioQueueSearchSeq || vod == null) return;
-        Flag queue = getFlag();
-        if (queue == null || vod.getFlags().isEmpty()) {
-            setAudioQueueStatus(getString(R.string.player_audio_playlist_add_empty));
-            return;
-        }
-        int added = 0;
-        for (Flag source : vod.getFlags()) {
-            for (Episode item : source.getEpisodes()) {
-                if (TextUtils.isEmpty(item.getUrl())) continue;
-                Episode episode = Episode.create(audioQueueEpisodeName(vod, item, source), item.getUrl());
-                if (containsAudioQueueEpisode(queue.getEpisodes(), episode)) continue;
-                queue.getEpisodes().add(episode);
-                putAudioQueueMetadata(episode, vod, item, source);
-                added++;
-            }
-        }
-        setEpisodeAdapter(queue.getEpisodes());
-        renderAudioQueueList();
-        setAudioQueueStatus(added > 0 ? getString(R.string.player_audio_playlist_added, added) : getString(R.string.player_audio_playlist_exists));
-    }
-
-private View createAudioPlaylistHeader(BottomSheetDialog dialog) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout titleGroup = new LinearLayout(this);
-        titleGroup.setGravity(Gravity.CENTER_VERTICAL);
-        titleGroup.setOrientation(LinearLayout.VERTICAL);
-        TextView title = createAudioSheetText(getString(R.string.player_audio_playlist), 17, true);
-        title.setSingleLine(true);
-        TextView subtitle = createAudioSheetText(AudioPlaylistStore.active().name, 12, false);
-        subtitle.setSingleLine(true);
-        subtitle.setEllipsize(TextUtils.TruncateAt.END);
-        subtitle.setTextColor(SHEET_TEXT_MUTED);
-        titleGroup.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        titleGroup.addView(subtitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.addView(titleGroup, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        row.addView(createAudioSheetMiniButton(getString(R.string.play_search), false, () -> {
-            dialog.dismiss();
-            showAudioQueueSheet(getAudioStageTitle(), AUDIO_QUEUE_TAB_SEARCH, true);
-        }), audioSheetMiniButtonParams(58, false));
-        row.addView(createAudioSheetMiniButton(getString(R.string.player_audio_playlist_switch), false, this::showAudioPlaylistSwitchSheet), audioSheetMiniButtonParams(58, true));
-        row.addView(createAudioSheetMiniButton(getString(R.string.player_audio_playlist_create), false, this::showAudioPlaylistCreateSheet), audioSheetMiniButtonParams(54, true));
-        return row;
-    }
-
-private View createAudioQueueSearchHeader(BottomSheetDialog dialog) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(createAudioSheetTitle(getString(R.string.play_search)), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        row.addView(createAudioSheetMiniButton(getString(R.string.player_audio_playlist), false, () -> {
-            dialog.dismiss();
-            showAudioQueueSheet("", AUDIO_QUEUE_TAB_CURRENT, false);
-        }), audioSheetMiniButtonParams(58, false));
-        return row;
-    }
-
-private void restoreActiveAudioPlaylist() {
-        Flag queue = getFlag();
-        if (queue == null) return;
-        List<Episode> items = queue.getEpisodes();
-        String selectedKey = audioQueueEpisodeKey(getEpisode());
-        for (int i = items.size() - 1; i >= 0; i--) {
-            Episode item = items.get(i);
-            if (!isAudioQueueEpisode(item)) continue;
-            items.remove(i);
-            removeAudioQueueMetadata(item);
-        }
-        AudioPlaylistStore.Playlist playlist = AudioPlaylistStore.active();
-        for (AudioPlaylistStore.Entry entry : playlist.items) {
-            if (entry == null || TextUtils.isEmpty(entry.url)) continue;
-            Episode episode = Episode.create(TextUtils.isEmpty(entry.name) ? entry.title : entry.name, entry.url);
-            if (containsAudioQueueEpisode(items, episode)) continue;
-            items.add(episode);
-            putAudioQueueMetadata(episode, entry);
-            if (TextUtils.equals(audioQueueEpisodeKey(episode), selectedKey)) episode.setSelected(true);
-        }
-        setEpisodeAdapter(items);
-        renderAudioQueueList();
-    }
-
-private void showAudioPlaylistSwitchSheet() {
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_audio_playlist_switch)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        AudioPlaylistStore.Playlist active = AudioPlaylistStore.active();
-        List<AudioPlaylistStore.Playlist> playlists = AudioPlaylistStore.list();
-        for (int i = 0; i < playlists.size(); i++) {
-            AudioPlaylistStore.Playlist playlist = playlists.get(i);
-            TextView item = createAudioSheetItem(playlist.name + " · " + playlist.items.size(), () -> {
-                AudioPlaylistStore.setActive(playlist.id);
-                restoreActiveAudioPlaylist();
-                dialog.dismiss();
-                if (mAudioQueueDialog != null) {
-                    mAudioQueueDialog.dismiss();
-                    showAudioQueueSheet("", AUDIO_QUEUE_TAB_CURRENT, false);
-                }
-            });
-            boolean selected = TextUtils.equals(active.id, playlist.id);
-            item.setTextColor(selected ? SHEET_TEXT_PRIMARY : SHEET_TEXT_SECONDARY);
-            item.setBackground(audioSheetItemBackground(selected));
-            root.addView(item, audioSheetTopParams(i == 0 ? 8 : 0, 50));
-        }
-        dialog.setContentView(root);
-        showCompactPlaybackSheet(dialog);
-    }
-
-private void showAudioPlaylistCreateSheet() {
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_audio_playlist_create)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        TextInputLayout layout = new TextInputLayout(this);
-        styleAudioSheetInput(layout, getString(R.string.player_audio_playlist_name_hint));
-        TextInputEditText input = new TextInputEditText(layout.getContext());
-        input.setSingleLine(true);
-        input.setMaxLines(1);
-        input.setTextColor(Color.WHITE);
-        input.setHintTextColor(0x70FFFFFF);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE);
-        input.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        layout.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(layout, audioSheetTopParams(12, 62));
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(createAudioSheetButton(getString(R.string.dialog_positive), true, () -> {
-            String name = input.getText() == null ? "" : input.getText().toString().trim();
-            AudioPlaylistStore.create(name);
-            restoreActiveAudioPlaylist();
-            dialog.dismiss();
-            if (mAudioQueueDialog != null) {
-                mAudioQueueDialog.dismiss();
-                showAudioQueueSheet("", AUDIO_QUEUE_TAB_CURRENT, false);
-            }
-        }), audioSheetButtonParams(false));
-        root.addView(actions, audioSheetTopParams(12, 44));
-        dialog.setContentView(root);
-        input.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId != EditorInfo.IME_ACTION_DONE) return false;
-            AudioPlaylistStore.create(input.getText() == null ? "" : input.getText().toString().trim());
-            restoreActiveAudioPlaylist();
-            dialog.dismiss();
-            if (mAudioQueueDialog != null) {
-                mAudioQueueDialog.dismiss();
-                showAudioQueueSheet("", AUDIO_QUEUE_TAB_CURRENT, false);
-            }
-            return true;
-        });
-        showCompactPlaybackSheet(dialog);
-        input.post(() -> Util.showKeyboard(input));
-    }
-
-private String audioQueueEpisodeName(Vod vod, Episode episode, Flag flag) {
-        String song = vod.getName();
-        String name = episode.getName();
-        boolean single = flag.getEpisodes().size() <= 1;
-        if (TextUtils.isEmpty(song)) return name;
-        if (single || TextUtils.isEmpty(name) || name.matches("\\d+")) return song;
-        if (name.contains(song)) return name;
-        return song + " - " + name;
-    }
-
-private boolean containsAudioQueueEpisode(List<Episode> items, Episode target) {
-        for (Episode item : items) {
-            if (!TextUtils.isEmpty(item.getUrl()) && item.getUrl().equals(target.getUrl())) return true;
-            if (item.matches(target)) return true;
-        }
-        return false;
-    }
-
-private void renderAudioQueueList() {
-        if (mAudioQueueAdapter == null) return;
-        Flag flag = getFlag();
-        List<Episode> items = flag == null ? new ArrayList<>() : flag.getEpisodes();
-        restoreLearnedAudioQueueMetadata(items);
-        int selected = getSelectedEpisodePosition(items);
-        mAudioQueueAdapter.setItems(items, selected);
-        if (mAudioQueueList != null && selected >= 0) {
-            mAudioQueueList.post(() -> mAudioQueueList.scrollToPosition(selected));
-        }
-    }
-
-private void restoreLearnedAudioQueueMetadata(List<Episode> items) {
-        if (items == null) return;
-        for (Episode item : items) {
-            AudioPlaylistStore.Metadata metadata = AudioPlaylistStore.getMetadata(item.getUrl());
-            if (metadata == null || TextUtils.isEmpty(metadata.title)) continue;
-            String key = audioQueueEpisodeKey(item);
-            mAudioQueueTitles.put(key, metadata.title);
-            if (!TextUtils.isEmpty(metadata.artist)) mAudioQueueArtists.put(key, metadata.artist);
-        }
-    }
-
-private void playAudioQueueEpisode(Episode item) {
-        if (item == null) return;
-        mAudioPlaylistCurrentIndex = findAudioPlaylistIndex(item.getUrl());
-        if (mAudioQueueDialog != null) mAudioQueueDialog.dismiss();
-        onItemClick(item);
-    }
-
-private int findAudioPlaylistIndex(String url) {
-        AudioPlaylistStore.Playlist playlist = AudioPlaylistStore.active();
-        if (playlist == null || playlist.items == null) return -1;
-        for (int i = 0; i < playlist.items.size(); i++) {
-            AudioPlaylistStore.Entry entry = playlist.items.get(i);
-            if (entry != null && TextUtils.equals(entry.url, url)) return i;
-        }
-        return -1;
-    }
-
-private void removeAudioQueueEpisode(Episode target) {
-        Flag queue = getFlag();
-        if (queue == null || target == null) return;
-        List<Episode> items = queue.getEpisodes();
-        if (items.size() <= 1) {
-            setAudioQueueStatus(getString(R.string.player_audio_playlist_keep_one));
-            return;
-        }
-        int index = indexOfAudioQueueEpisode(items, target);
-        if (index < 0) return;
-        Episode removed = items.get(index);
-        boolean selected = removed.isSelected();
-        Episode next = selected ? items.get(index + 1 < items.size() ? index + 1 : index - 1) : null;
-        items.remove(index);
-        removeAudioQueueMetadata(removed);
-        AudioPlaylistStore.removeItem(removed.getUrl());
-        if (selected && next != null) onItemClick(next);
-        else setEpisodeAdapter(items);
-        renderAudioQueueList();
-        setAudioQueueStatus(getString(R.string.player_audio_playlist_removed, removed.getDisplayName()));
-    }
-
-private int indexOfAudioQueueEpisode(List<Episode> items, Episode target) {
-        for (int i = 0; i < items.size(); i++) {
-            Episode item = items.get(i);
-            if (!TextUtils.isEmpty(item.getUrl()) && item.getUrl().equals(target.getUrl())) return i;
-            if (item.matches(target)) return i;
-        }
-        return -1;
-    }
-
-private void putAudioQueueMetadata(Episode episode, Vod vod, Episode sourceEpisode, Flag source) {
-        String key = audioQueueEpisodeKey(episode);
-        mAudioQueueFlags.put(key, source.getFlag());
-        String songTitle = getAudioQueueSongTitle(vod.getName(), sourceEpisode.getName());
-        mAudioQueueTitles.put(key, songTitle);
-        mAudioQueuePics.put(key, vod.getPic());
-        mAudioQueueLyrics.put(key, getTimedLyrics(vod.getContent()));
-        String artist = TextUtils.isEmpty(vod.getActor()) ? getArtistFromEpisode(songTitle, sourceEpisode.getName()) : vod.getActor();
-        if (!TextUtils.isEmpty(artist)) mAudioQueueArtists.put(key, artist);
-        AudioPlaylistStore.Entry entry = new AudioPlaylistStore.Entry();
-        entry.name = episode.getName();
-        entry.url = episode.getUrl();
-        entry.playFlag = source.getFlag();
-        entry.title = songTitle;
-        entry.artist = artist;
-        entry.pic = vod.getPic();
-        entry.lyrics = getTimedLyrics(vod.getContent());
-        AudioPlaylistStore.upsertItem(entry);
-    }
-
-    private void putAudioQueueMetadata(Episode episode, AudioPlaylistStore.Entry entry) {
-        String key = audioQueueEpisodeKey(episode);
-        Flag flag = getFlag();
-        String playFlag = TextUtils.isEmpty(entry.playFlag) && flag != null ? flag.getFlag() : entry.playFlag;
-        mAudioQueueFlags.put(key, playFlag);
-        String title = entry.title;
-        if (TextUtils.isEmpty(title) || mHistory != null && TextUtils.equals(title, mHistory.getVodName())) title = getAudioQueueSongTitle(title, entry.name);
-        mAudioQueueTitles.put(key, title);
-        mAudioQueuePics.put(key, entry.pic);
-        mAudioQueueLyrics.put(key, entry.lyrics);
-        if (!TextUtils.isEmpty(entry.artist)) mAudioQueueArtists.put(key, entry.artist);
-    }
-
-private String getAudioQueueSongTitle(String collection, String episode) {
-        String title = Objects.toString(episode, "").trim();
-        String parent = Objects.toString(collection, "").trim();
-        if (title.isEmpty() || title.matches("\\d+")) return parent;
-        for (String separator : new String[]{" - ", " – ", " — "}) {
-            if (!parent.isEmpty() && title.startsWith(parent + separator)) return title.substring(parent.length() + separator.length()).trim();
-        }
-        return title;
-    }
-
-private void removeAudioQueueMetadata(Episode episode) {
-        String key = audioQueueEpisodeKey(episode);
-        mAudioQueueFlags.remove(key);
-        mAudioQueueTitles.remove(key);
-        mAudioQueueArtists.remove(key);
-        mAudioQueuePics.remove(key);
-        mAudioQueueLyrics.remove(key);
-    }
-
-private void applyAudioQueueMetadata(Episode item) {
-        if (!isAudioQueueEpisode(item)) {
-            updateAudioStageText();
-            return;
-        }
-        updateAudioStageText();
-    }
-
-private void setAudioQueueStatus(String text) {
-        if (mAudioQueueStatus == null) {
-            Notify.show(text);
-            return;
-        }
-        mAudioQueueStatus.setText(Objects.toString(text, ""));
-    }
-
-private void onAudioMore() {
-        ArrayList<String> items = new ArrayList<>();
-        ArrayList<Runnable> actions = new ArrayList<>();
-        addAudioMoreItem(items, actions, getString(R.string.keep), this::onKeep);
-        addAudioMoreItem(items, actions, getString(R.string.nav_setting), this::onSetting);
-        addAudioMoreItem(items, actions, getString(R.string.player_audio_background), this::showAudioBackgroundPanel);
-        if (service() != null && !player().isEmpty()) addAudioMoreItem(items, actions, getString(R.string.player_osd), this::onInfo);
-        if (service() != null && player().haveTrack(C.TRACK_TYPE_AUDIO)) addAudioMoreItem(items, actions, getString(R.string.play_track_audio), () -> onTrack(C.TRACK_TYPE_AUDIO));
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        root.addView(createAudioSheetTitle(getString(R.string.player_audio_more)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        root.addView(createKaraokeActionGrid(dialog, true, items.toArray(new String[0]), actions.toArray(new Runnable[0]), 3), karaokeActionGridParams(10));
-        dialog.setContentView(root);
-        showCompactPlaybackSheet(dialog);
-    }
-
-private void addAudioMoreItem(List<String> items, List<Runnable> actions, String label, Runnable action) {
-        items.add(label);
-        actions.add(action);
-    }
-
-private void showAudioBackgroundPanel() {
-        BottomSheetDialog dialog = createAudioSheet();
-        LinearLayout root = createAudioSheetRoot();
-        LinearLayout[] gridRef = new LinearLayout[1];
-        String[] labels = new String[]{
-                getString(PlayerSetting.isAudioBackgroundDecorated() ? R.string.player_audio_background_decorated_turn_off : R.string.player_audio_background_decorated_turn_on),
-                getString(PlayerSetting.isAudioBackgroundLightEffect() ? R.string.player_audio_background_light_effect_on : R.string.player_audio_background_light_effect_off),
-                getString(R.string.player_audio_background_random_plain),
-                getString(R.string.player_audio_background_random_decoration),
-        };
-        Runnable[] actions = new Runnable[]{
-                () -> {
-                    toggleAudioBackgroundDecorated();
-                    updateAudioBackgroundPanel(gridRef[0]);
-                },
-                () -> {
-                    toggleAudioBackgroundLightEffect();
-                    updateAudioBackgroundPanel(gridRef[0]);
-                },
-                () -> {
-                    randomizeAudioPlainBackground();
-                    updateAudioBackgroundPanel(gridRef[0]);
-                },
-                () -> {
-                    randomizeAudioBackgroundDecoration();
-                    updateAudioBackgroundPanel(gridRef[0]);
-                },
-        };
-        root.addView(createAudioSheetTitle(getString(R.string.player_audio_background)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(32)));
-        gridRef[0] = createKaraokeActionGrid(dialog, true, labels, actions, 2, false);
-        root.addView(gridRef[0], karaokeActionGridParams(10));
-        dialog.setContentView(root);
-        showAudioBackgroundSheet(dialog);
-    }
-
-private void updateAudioBackgroundPanel(LinearLayout grid) {
-        if (grid == null || grid.getChildCount() == 0 || !(grid.getChildAt(0) instanceof ViewGroup row)) return;
-        if (row.getChildCount() > 0 && row.getChildAt(0) instanceof TextView button) button.setText(getString(PlayerSetting.isAudioBackgroundDecorated() ? R.string.player_audio_background_decorated_turn_off : R.string.player_audio_background_decorated_turn_on));
-        if (row.getChildCount() > 1 && row.getChildAt(1) instanceof TextView button) button.setText(getString(PlayerSetting.isAudioBackgroundLightEffect() ? R.string.player_audio_background_light_effect_on : R.string.player_audio_background_light_effect_off));
-    }
-
-private void toggleAudioBackgroundDecorated() {
-        boolean decorated = !PlayerSetting.isAudioBackgroundDecorated();
-        PlayerSetting.putAudioBackgroundDecorated(decorated);
-        applyAudioBackground();
-        Notify.show(getString(decorated ? R.string.player_audio_background_decorated_on : R.string.player_audio_background_decorated_off));
-    }
-
-private void toggleAudioBackgroundLightEffect() {
-        boolean lightEffect = !PlayerSetting.isAudioBackgroundLightEffect();
-        PlayerSetting.putAudioBackgroundLightEffect(lightEffect);
-        applyAudioBackground();
-        Notify.show(getString(lightEffect ? R.string.player_audio_background_light_effect_on : R.string.player_audio_background_light_effect_off));
-    }
-
-private void randomizeAudioPlainBackground() {
-        PlayerSetting.putAudioBackground(PlayerSetting.AUDIO_BACKGROUND_RANDOM);
-        PlayerSetting.putAudioBackgroundSeed(newAudioBackgroundSeed(0, PlayerSetting.getAudioBackgroundSeed()));
-        applyAudioBackground();
-        Notify.show(getString(R.string.player_audio_background_random_plain_done));
-    }
-
-private void randomizeAudioBackgroundDecoration() {
-        PlayerSetting.putAudioBackground(PlayerSetting.AUDIO_BACKGROUND_RANDOM);
-        PlayerSetting.putAudioBackgroundDecorated(true);
-        PlayerSetting.putAudioBackgroundDecorationSeed(newAudioBackgroundDecorationSeed());
-        applyAudioBackground();
-        Notify.show(getString(R.string.player_audio_background_random_decoration_done));
-    }
-
-private void randomizeAudioBackgroundMix(boolean notify) {
-        PlayerSetting.putAudioBackground(PlayerSetting.AUDIO_BACKGROUND_RANDOM);
-        PlayerSetting.putAudioBackgroundDecorated(true);
-        PlayerSetting.putAudioBackgroundSeed(newAudioBackgroundSeed(2, PlayerSetting.getAudioBackgroundSeed()));
-        PlayerSetting.putAudioBackgroundDecorationSeed(newAudioBackgroundDecorationSeed());
-        applyAudioBackground();
-        if (notify) Notify.show(getString(R.string.player_audio_background_random_mix_done));
-    }
-
-private int newAudioBackgroundDecorationSeed() {
-        int previous = PlayerSetting.getAudioBackgroundDecorationSeed();
-        int previousMotif = audioBackgroundDecorationMotif(previous);
-        for (int i = 0; i < 8; i++) {
-            int seed = newAudioBackgroundSeed(10 + i, previous);
-            if (audioBackgroundDecorationMotif(seed) != previousMotif) return seed;
-        }
-        return newAudioBackgroundSeed(31, previous);
-    }
-
-private int newAudioBackgroundSeed(int salt, int previous) {
-        int previousHue = audioBackgroundHue(previous);
-        for (int i = 0; i < 8; i++) {
-            int seed = mixAudioBackgroundSeed((int) System.nanoTime() ^ (int) System.currentTimeMillis() ^ (++mAudioBackgroundRandomNonce * 0x9E3779B9) ^ salt * 0x45D9F3B);
-            if (seed != 0 && seed != previous && hueDistance(audioBackgroundHue(seed), previousHue) >= 36) return seed;
-        }
-        return mixAudioBackgroundSeed(previous ^ (++mAudioBackgroundRandomNonce * 0x7FEB352D) ^ salt * 0x846CA68B);
-    }
-
-private int audioBackgroundDecorationMotif(int seed) {
-        return Math.floorMod(mixAudioBackgroundSeed(seed == 0 ? 0x5A17B3 : seed), 24);
-    }
-
-private int audioBackgroundHue(int seed) {
-        return Math.floorMod(mixAudioBackgroundSeed((seed == 0 ? 0x5A17B3 : seed)), 360);
-    }
-
-private int hueDistance(int a, int b) {
-        int distance = Math.abs(a - b);
-        return Math.min(distance, 360 - distance);
-    }
-
-private int mixAudioBackgroundSeed(int value) {
-        value ^= value >>> 16;
-        value *= 0x7FEB352D;
-        value ^= value >>> 15;
-        value *= 0x846CA68B;
-        value ^= value >>> 16;
-        return value;
-    }
-
-private TextView createAudioMoreItem(BottomSheetDialog dialog, String label, Runnable action) {
-        TextView view = new TextView(this);
-        view.setText(label);
-        view.setTextColor(Color.WHITE);
-        view.setTextSize(16);
-        view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setSingleLine(true);
-        view.setPadding(ResUtil.dp2px(6), 0, ResUtil.dp2px(6), 0);
-        view.setBackground(audioSheetItemBackground(false));
-        view.setOnClickListener(v -> {
-            dialog.dismiss();
-            action.run();
-        });
-        return view;
-    }
-
-private LinearLayout.LayoutParams audioMoreItemParams(boolean first) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(44));
-        params.topMargin = ResUtil.dp2px(first ? 8 : 2);
-        return params;
-    }
-
-
-private boolean isKaraokeActionAvailable() {
-        return service() != null && (isAudioOnly() || isMusicLike());
     }
 
 private boolean onChooseLong() {
@@ -11440,11 +7592,6 @@ private boolean onChooseLong() {
 
 private long getPlayerSwitchPosition() {
         long position = Math.max(0, player().getPosition());
-        long history = mHistory == null ? 0 : Math.max(0, mHistory.getPosition());
-        if (mAudioStageVisible && position < 2000 && history > 5000) {
-            SpiderDebug.log("video-flow", "switch player recover transient position current=%d history=%d", position, history);
-            return history;
-        }
         return position;
     }
 
@@ -11466,92 +7613,7 @@ private void restoreFlagSelectionWithoutPlayback() {
 
 @Override
     protected void onPlayerPositionDiscontinuity(Player.PositionInfo oldPosition, Player.PositionInfo newPosition, int reason) {
-        if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
-                && mShortDramaQueue.shouldSuppressLegacyAutoAdvance()) {
-            mShortDramaTransitionPositionMs = oldPosition == null
-                    ? C.TIME_UNSET : Math.max(0L, oldPosition.positionMs);
-            mShortDramaTransitionDurationMs = player() == null
-                    ? C.TIME_UNSET : player().getDuration();
-        }
         debugPlaybackControl("positionDiscontinuity=" + reason + " old=" + oldPosition.positionMs + " new=" + newPosition.positionMs);
-        debugLyricsLoop("positionDiscontinuity=" + reason, true);
-        syncLyricsPlaybackState(player().isPlaying());
-        syncKaraokePosition();
-        if (mKaraoke != null) mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());
-    }
-
-private void syncLyricsPlaybackState() {
-        if (mLyrics == null || service() == null || player().isEmpty()) return;
-        debugLyricsLoop("syncLyricsPlaybackState", false);
-        mLyrics.update(player());
-    }
-
-    private void syncLyricsPlaybackState(boolean isPlaying) {
-        if (mLyrics == null || service() == null || player().isEmpty()) return;
-        debugLyricsLoop("syncLyricsPlaybackState=" + isPlaying, false);
-        mLyrics.update(player(), isPlaying);
-    }
-
-private void checkAudioPlayImg(boolean isPlaying) {
-        mBinding.audioPlay.setImageResource(isPlaying ? androidx.media3.ui.R.drawable.exo_icon_pause : androidx.media3.ui.R.drawable.exo_icon_play);
-        mBinding.audioKaraoke.setPlaying(isPlaying);
-        updateAudioLightEffectAnimation(isPlaying);
-        syncAudioCoverRotation();
-    }
-
-private void updateAudioLightEffectAnimation(boolean animated) {
-        if (!mAudioStageVisible || !PlayerSetting.isAudioBackgroundLightEffect() || mAudioLightEffectAnimated == animated) return;
-        mAudioLightEffectAnimated = animated;
-        Drawable background = mBinding.audioStage.getBackground();
-        if (background instanceof AudioPlayerBackgroundDrawable drawable) drawable.setAnimated(animated);
-        else applyAudioBackground();
-    }
-
-private void syncKaraokePosition() {
-        if (service() == null || player().isEmpty()) return;
-        long position = Math.max(0, player().getPosition() + PlayerSetting.getLyricsTimeOffsetMs());
-        boolean playing = player().isPlaying();
-        debugLyricsLoop("syncKaraokePosition", false);
-        if (mBinding.karaoke != null) mBinding.karaoke.syncPosition(position, playing);
-        mBinding.audioKaraoke.syncPosition(position, playing);
-    }
-
-private boolean playNextAudioPlaylistEntry() {
-        AudioPlaylistStore.Playlist playlist = AudioPlaylistStore.active();
-        if (playlist == null || playlist.items == null || playlist.items.size() < 2) {
-            if (SpiderDebug.isEnabled()) SpiderDebug.log("audio-auto-next", "playlist unavailable");
-            return false;
-        }
-        int current = mAudioPlaylistCurrentIndex;
-        if (current < 0) current = findAudioPlaylistIndex(getEpisode() == null ? "" : getEpisode().getUrl());
-        if (current < 0) current = findAudioPlaylistIndexByMetadata();
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("audio-auto-next", "playlist=%s size=%d current=%d", playlist.name, playlist.items.size(), current);
-        if (current < 0 || current + 1 >= playlist.items.size()) return false;
-        int nextIndex = current + 1;
-        AudioPlaylistStore.Entry next = playlist.items.get(nextIndex);
-        if (next == null || TextUtils.isEmpty(next.url)) return false;
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("audio-auto-next", "play next index=%d name=%s", nextIndex, next.name);
-        Episode episode = Episode.create(TextUtils.isEmpty(next.name) ? next.title : next.name, next.url);
-        putAudioQueueMetadata(episode, next);
-        mAudioPlaylistCurrentIndex = nextIndex;
-        playAudioQueueEpisode(episode);
-        return true;
-    }
-
-private int findAudioPlaylistIndexByMetadata() {
-        String track = getCurrentTrackMetadata();
-        String title = splitCurrentTrack(track)[0];
-        if (TextUtils.isEmpty(track) && TextUtils.isEmpty(title)) return -1;
-        AudioPlaylistStore.Playlist playlist = AudioPlaylistStore.active();
-        if (playlist == null || playlist.items == null) return -1;
-        for (int i = 0; i < playlist.items.size(); i++) {
-            AudioPlaylistStore.Entry entry = playlist.items.get(i);
-            if (entry == null) continue;
-            String name = Objects.toString(entry.name, "");
-            String savedTitle = Objects.toString(entry.title, "");
-            if (TextUtils.equals(name, track) || TextUtils.equals(savedTitle, title) || name.contains(title)) return i;
-        }
-        return -1;
     }
 
 private boolean hasNextEpisode() {
@@ -11565,15 +7627,6 @@ private void finishVideoPlaybackFromSystemBack() {
         stopPlayback();
         if (isTaskRoot()) startActivity(new Intent(this, HomeActivityPhone.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
         super.onBackInvoked();
-    }
-
-private void dismissKaraokeResultDialogForRecreation() {
-        if (!isChangingConfigurations() || mKaraokeResultDialog == null) return;
-        mSuppressKaraokeResultAction = true;
-        mKaraokeResultDialog.dismiss();
-        mSuppressKaraokeResultAction = false;
-        mKaraokeResultDialog = null;
-        SpiderDebug.log("karaoke-result", "dismiss old window for configuration change");
     }
 
     private void applyPlaybackOverlay() {

@@ -139,7 +139,6 @@ import com.fongmi.android.tv.core.setting.BackgroundPlaybackPolicy;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.setting.MultiThreadProxySetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
@@ -179,7 +178,6 @@ import com.fongmi.android.tv.ui.dialog.TitleDialog;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.TmdbSearchDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
-import com.fongmi.android.tv.ui.novel.NovelRouter;
 import com.fongmi.android.tv.ui.web.CatWebActivity;
 import com.fongmi.android.tv.ui.helper.DetailThemeVisibility;
 import com.fongmi.android.tv.ui.helper.EpisodeRangePolicy;
@@ -212,7 +210,6 @@ import com.fongmi.android.tv.utils.ActivityLaunch;
 import com.fongmi.android.tv.utils.BatteryUtil;
 import com.fongmi.android.tv.utils.Formatters;
 import com.fongmi.android.tv.utils.ImgUtil;
-import com.fongmi.android.tv.utils.AudioUtil;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PiP;
@@ -299,9 +296,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private static final int DISAMBIGUATION_CONCURRENCY = 3;
     private static final long BACKDROP_SLIDE_DELAY_MS = 10_000L;
     private static final long BACKDROP_SLIDE_RETRY_MS = 2_500L;
-    private static final int SHORT_DRAMA_SCALE = 0;
-    private static final int SHORT_DRAMA_FRAME_WIDTH = 9;
-    private static final int SHORT_DRAMA_FRAME_HEIGHT = 16;
     /** 卡片行获得焦点时，分区标题上方保留的留白（标题需完整可见）。 */
     private static final int CARD_ROW_TOP_MARGIN_DP = 12;
     /** 卡片行获得焦点时，行底与可视区底部之间保留的留白。 */
@@ -642,15 +636,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
                               @Nullable TmdbItem tmdbItem, int detailMode, boolean autoPlay,
                               @Nullable History resumeHistory, String playFlag, String playFlagKey,
                               String playEpisodeName, String playEpisodeUrl, String searchKeyword) {
-        // 四条「直接进播放页、不进详情页」的判据原来写成四个各带 return 的 if，每段都重复
-        // 一遍同一个 11 参数调用。合成一个谓词后条件与短路顺序都不变（PUSH 的 skip 判断
-        // 仍只在 PUSH 时求值，audio/shortDrama/tmdbDisabled 仍按原顺序短路），但改一个
-        // 参数只改一处——之前改三处漏一处就是静默的行为不一致。
         boolean skipDetail = (SiteApi.PUSH.equals(key) && PushParser.fromId(id).shouldSkipAutoTmdbMatch())
-                || (!TextUtils.isEmpty(key) && !SiteApi.PUSH.equals(key) && (
-                        AudioUtil.isAudioSiteEnabled(key, Setting::isAudioSiteEnabled)
-                                || isShortDramaSiteEnabled(key)
-                                || !TmdbSitePolicy.isEnabled(key, id)));
+                || (!TextUtils.isEmpty(key) && !SiteApi.PUSH.equals(key) && !TmdbSitePolicy.isEnabled(key, id));
         if (skipDetail) {
             startDirectFromHistory(activity, key, id, name, pic, mark, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, resumeHistory);
             return;
@@ -7160,12 +7147,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         playInline(C.TIME_UNSET, "", "");
     }
 
-    @Override
-    protected Vod getReaderVod() {
-        // TV 内联播放路径把当前 Vod（含章节列表）交给阅读器路由
-        return vod;
-    }
-
     private void playInline(long resumePosition, String failedUrl, String failureMessage) {
         if (selectedFlag == null || selectedEpisode == null) return;
         inlineState.playbackPending = true;
@@ -7252,22 +7233,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private void startInlinePlayer(Result result, long resumePosition) {
         inlineState.playbackPending = false;
         // 切集窗口在此关闭：本次解析结果就属于当前选中集，此后实时进度重新允许写回 history。
-        // 放在 NovelRouter 拦截之前——阅读器接管后播放器会被清空，进度写入自然早退；
-        // 若放在拦截之后，窗口态会泄漏到阅读器返回后的同集播放，永远禁用进度更新。
         inlineState.playbackSettled = true;
-        // 决定性拦截：play_url 协议为 novel:// / pics:// / manga:// → 直启阅读器，不再喂给内联 player
-        // （选集 / quality 切换 / 重连 / resume 全走此汇聚点。）
-        if (NovelRouter.guardInlinePlay(this, result,
-                getKeyText(),
-                selectedFlag == null ? "" : selectedFlag.getFlag(),
-                vod == null ? "" : vod.getId(),
-                vod == null ? "" : vod.getName(),
-                vod == null ? "" : vod.getPic(),
-                selectedEpisode,
-                selectedFlag == null ? null : selectedFlag.getEpisodes())) {
-            stopInlinePlayerForReload();
-            return;
-        }
         currentInlineResult = result;
         useParse = result.shouldUseParse();
         if (result.hasPosition() && history != null) history.setPosition(result.getPosition());
@@ -7280,9 +7246,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
             return;
         }
         inlineState.started = true;
-        inlineState.playHealthKey = getKeyText();
-        SiteHealthStore.recordPlayAttempt(inlineState.playHealthKey);
-        inlineState.playHealthRecorded = false;
         inlineState.firstReady = false;  // 重置标志,允许新播放首次 READY 时显示控制栏
         inlineState.buttonsReordered = false;  // 重置标志,允许新播放重新排序按钮
         inlineState.playbackEpisode = selectedEpisode;
@@ -7291,13 +7254,12 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         inlineState.playbackFlagKey = selectedFlag == null ? "" : selectedSeasonFlagKey();
         pendingInlineResult = null;
         hideInlineControls();
-        resetInlineShortDramaMode();
         updateInlineButtons(false);
         // 媒体就绪态在此失效：stop 之后、新集 READY 之前，getPosition() 仍返回旧集的残留
         // 位置（Exo stop 不归零，直到新 media prepare 完成）。这段加载期里每秒 tick 若把
         // 播放器读数写回 history，旧集的末尾位置就会记到新集名下——新集 READY 后
         // applyInlineStartPosition 会顺着它 seekTo 到上一集看过的位置，表现为「下一集从
-        // 上一集的进度开始」。短剧快切尤其必现（解析快，tick 大概率落在加载窗口内）。
+        // 上一集的进度开始」。快切时尤其必现（解析快，tick 大概率落在加载窗口内）。
         inlineState.playerMediaReady = false;
         player().stop();
         player().clear();
@@ -7749,7 +7711,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         // 进度条旁的全屏按钮只根据锁定状态显示，不受 PlayerButtonSetting 影响。
         detailControlView(R.id.fullscreen, View.class).setVisibility(locked ? View.GONE : View.VISIBLE);
         detailControlView(R.id.lock, View.class).setVisibility(inlineState.fullscreen ? View.VISIBLE : View.GONE);
-        detailControlView(R.id.rotate, View.class).setVisibility(inlineState.fullscreen && !locked && !inlineState.shortDramaMode ? View.VISIBLE : View.GONE);
+        detailControlView(R.id.rotate, View.class).setVisibility(inlineState.fullscreen && !locked ? View.VISIBLE : View.GONE);
         detailControlView(R.id.pip, View.class).setVisibility(canShowInlinePiP(hasPlayer, locked) ? View.VISIBLE : View.GONE);
         // 中间悬浮的上集/下集按钮只根据集数显示（需至少 2 集），不受 PlayerButtonSetting 影响。
         detailControlView(R.id.prev, View.class).setVisibility(!locked && hasPlayer && episodeCount >= 2 ? View.VISIBLE : View.GONE);
@@ -8052,13 +8014,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         if (history != null) history.setScale(scale);
         applyResizeMode(scale);
         setInlineScaleText(scaleLabel(scale));
-    }
-
-    private void setInlinePreviewScale(int scale) {
-        String[] array = ResUtil.getStringArray(R.array.select_scale);
-        if (scale < 0 || scale >= array.length) return;
-        applyResizeMode(scale);
-        setInlineScaleText(array[scale]);
     }
 
     private void showInlineQuality() {
@@ -9321,7 +9276,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
 
     private void selectInlineEpisode(Episode episode) {
         if (isSamePendingInlinePlayback(episode)) return;
-        if (NovelRouter.route(this, getKeyText(), episode, vod, selectedFlag, () -> inlinePlay(episode))) return;
         inlinePlay(episode);
     }
 
@@ -9387,8 +9341,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         if (!Util.isMobile() || !inlineState.fullscreen || isLock()) return;
         touchInlineControls();
         // 方向由用户这次点击决定：先记下期望方向，再请求。随后到来的 VideoSize/STATE_READY
-        // 会走 applyInlineShortDramaMode 按视频形态重算方向，没有这个标记就会把刚转过去的方向
-        // 改回原方向，用户看到的就是「第一次点击完全没反应，第二次才转」。
+        // 会按视频形态重算方向，没有这个标记就会把刚转过去的方向改回原方向，
+        // 用户看到的就是「第一次点击完全没反应，第二次才转」。
         inlineState.manualOrientation = ResUtil.isLand(this) ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
         setRequestedOrientation(inlineState.manualOrientation);
         scheduleMobileInlineSideControlMarginUpdate();
@@ -9459,56 +9413,12 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         binding.playerPanel.requestFocus();
         Util.toggleFullscreen(this, true);
         setInlineFullscreenOrientation();
-        // 手动点全屏按钮不走 applyInlineShortDramaMode（那条只在 STATE_READY 触发），
-        // 这里也要按新形态重算手势，否则短剧进全屏后仍是长视频那套轴向。
-        syncInlineShortDramaGesture();
         scheduleMobileInlineSideControlMarginUpdate();
     }
 
     private boolean shouldShowDetailFullscreenControlsOnReady() {
         // 详情直放模式:只在首次准备完成时显示控制栏,快进/后退导致的 STATE_READY 不显示
         return detailPlayerActive && !modeController.isFusionMode() && inlineState.fullscreen && !isLock() && !inlineState.firstReady;
-    }
-
-    private void applyInlineShortDramaMode() {
-        if (!isShortDramaSource()) {
-            resetInlineShortDramaMode();
-            return;
-        }
-        if (inlineState.piPLayout || isInPictureInPictureMode()) return;
-        if (!inlineState.fullscreen) enterInlineFullscreen();
-        if (!shouldUseInlineShortDramaMode()) {
-            resetInlineShortDramaMode();
-            setInlineFullscreenOrientation();
-            return;
-        }
-        inlineState.shortDramaMode = true;
-        syncInlineShortDramaGesture();
-        setInlineFullscreenOrientation();
-        setInlineShortDramaVideoFrame(!InlineQuickFocus.shouldUseShortDramaPortrait());
-        setInlinePreviewScale(SHORT_DRAMA_SCALE);
-        hideInlineControls();
-    }
-
-    /**
-     * 手势轴向跟着呈现形态走：短剧内嵌全屏时整屏上下滑切集、长按后上下滑调亮度/音量。
-     * <p>
-     * 判据不用 {@code inlineState.shortDramaMode}：切集时 startInlinePlayback 会先
-     * resetInlineShortDramaMode 再等 STATE_READY 重新 apply，那段缓冲窗口里形态并没变，
-     * 手势却会退回长视频那套，连滑两集时第二次落在侧边就被当成调亮度。
-     * shouldUseInlineShortDramaMode 在尺寸未知时返回 true，正好覆盖这段窗口；
-     * 横屏短剧不走竖屏铺满形态，也就不换手势。
-     */
-    private void syncInlineShortDramaGesture() {
-        if (inlineGestureDetector != null) inlineGestureDetector.setShortDrama(inlineState.fullscreen && shouldUseInlineShortDramaMode());
-    }
-
-    private void resetInlineShortDramaMode() {
-        boolean restoreScale = inlineState.shortDramaMode;
-        inlineState.shortDramaMode = false;
-        syncInlineShortDramaGesture();
-        setInlineShortDramaVideoFrame(false);
-        if (restoreScale && inlineState.started) setInlineScale(getInlineScale());
     }
 
     private void setInlineFullscreenOrientation() {
@@ -9519,47 +9429,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     }
 
     private int getInlineFullscreenOrientation() {
-        if (shouldUseInlineShortDramaMode()) return InlineQuickFocus.shouldUseShortDramaPortrait() ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
         boolean portrait = service() != null && !player().isEmpty() && player().isPortrait();
         return portrait ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-    }
-
-    private boolean shouldUseInlineShortDramaMode() {
-        if (!isShortDramaSource()) return false;
-        if (!hasInlineVideoSize()) return true;
-        return player().isPortrait();
-    }
-
-    private boolean hasInlineVideoSize() {
-        return service() != null && player() != null && !player().isEmpty() && player().getVideoWidth() > 0 && player().getVideoHeight() > 0;
-    }
-
-    private void setInlineShortDramaVideoFrame(boolean enabled) {
-        if (binding == null) return;
-        if (!enabled) {
-            InlineQuickFocus.setCenteredFrame(binding.exo, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            InlineQuickFocus.setCenteredFrame(binding.danmaku, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            return;
-        }
-        int width = binding.playerPanel.getWidth();
-        int height = binding.playerPanel.getHeight();
-        if (width <= 0 || height <= 0) {
-            binding.playerPanel.post(() -> {
-                if (inlineState.shortDramaMode && inlineState.fullscreen && binding != null) setInlineShortDramaVideoFrame(true);
-            });
-            return;
-        }
-        int frameWidth;
-        int frameHeight;
-        if (width * SHORT_DRAMA_FRAME_HEIGHT > height * SHORT_DRAMA_FRAME_WIDTH) {
-            frameHeight = height;
-            frameWidth = Math.max(1, height * SHORT_DRAMA_FRAME_WIDTH / SHORT_DRAMA_FRAME_HEIGHT);
-        } else {
-            frameWidth = width;
-            frameHeight = Math.max(1, width * SHORT_DRAMA_FRAME_HEIGHT / SHORT_DRAMA_FRAME_WIDTH);
-        }
-        InlineQuickFocus.setCenteredFrame(binding.exo, frameWidth, frameHeight);
-        InlineQuickFocus.setCenteredFrame(binding.danmaku, frameWidth, frameHeight);
     }
 
     /**
@@ -9700,7 +9571,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         setInlineLock(false);
         // 恢复 root 层内嵌尺寸，不再 reparent
         applyInlinePlayerEmbeddedLayout();
-        resetInlineShortDramaMode();
         restoreInlinePlayerPanelAfterOverlay();
         setInlineFullscreenIcon();
         boolean playing = service() != null && !player().isEmpty() && player().isPlaying();
@@ -10253,15 +10123,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         inlineControlController.applyDanmakuSetting();
     }
 
-    private void recordInlinePlayHealth(boolean success, String error) {
-        if (inlineState.playHealthRecorded) return;
-        inlineState.playHealthRecorded = true;
-        SiteHealthStore.recordPlay(TextUtils.isEmpty(inlineState.playHealthKey) ? getKeyText() : inlineState.playHealthKey, success, error);
-    }
-
     @Override
     protected void onFirstFrameRendered() {
-        recordInlinePlayHealth(true, "");
         if (!detailPlayerFullscreenPending || !modeController.isPlayerMode() || !inlineState.started || !isOwner()) return;
         revealDetailPlayerFullscreen();
     }
@@ -10289,7 +10152,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         updateInlineButtons(service() != null && !player().isEmpty() && player().isPlaying());
         updateInlineDisplayPanel();
         applyResizeMode(getInlineScale());
-        if (inlineState.started && (isShortDramaSource() || inlineState.shortDramaMode)) applyInlineShortDramaMode();
     }
 
     @Override
@@ -10302,7 +10164,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
             player().reset();
             boolean pendingResumeSeekApplied = applyInlineStartPosition();
             updateInlineButtons(player().isPlaying());
-            applyInlineShortDramaMode();
             requestIntroSkipPlan();
             if (!pendingResumeSeekApplied) applyAutoIntroSkip();
             if (shouldShowDetailFullscreenControlsOnReady()) {
@@ -10396,7 +10257,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     @Override
     protected void onError(String msg) {
         if (isOriginSession()) { showOriginError(msg); return; }
-        recordInlinePlayHealth(false, msg);
         if (!isInlinePlayerMode() || !inlineState.started || !isOwner()) return;
         showInlineError(msg);
     }
@@ -11313,7 +11173,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private void startInlineSourceSearch(String keyword) {
         List<Site> sites = new ArrayList<>();
         for (Site site : VodConfig.get().getSites()) if (isChangeSourceCandidate(site)) sites.add(site);
-        SiteHealthStore.sortSites(sites);
         inlineSearchModel().searchContent(sites, keyword, true);
     }
 
@@ -12304,16 +12163,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         if (site != null && !site.isEmpty()) return site;
         Site fallback = VodConfig.get().getSite(getKeyText());
         return fallback.isEmpty() ? null : fallback;
-    }
-
-    private static boolean isShortDramaSiteEnabled(String key) {
-        Site site = VodConfig.get().getSite(key);
-        return Setting.isShortDramaSiteEnabled(key, site == null ? "" : site.getName());
-    }
-
-    private boolean isShortDramaSource() {
-        Site site = getCurrentSite();
-        return Setting.isShortDramaSiteEnabled(site == null ? getKeyText() : site.getKey(), site == null ? "" : site.getName());
     }
 
     private String getSiteName() {

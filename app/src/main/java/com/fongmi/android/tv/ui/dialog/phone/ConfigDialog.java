@@ -28,7 +28,6 @@ import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.databinding.DialogConfigPhoneBinding;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
-import com.fongmi.android.tv.playback.PlaybackIdentityResolver;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.Notify;
@@ -216,7 +215,6 @@ public class ConfigDialog extends BaseAlertDialog {
         if (target == null && getParentFragment() instanceof ConfigListener) target = (ConfigListener) getParentFragment();
         if (target == null && requireActivity() instanceof ConfigListener) target = (ConfigListener) requireActivity();
         if (target != null) target.setConfig(config);
-        PlaybackIdentityResolver.resolveSaved(config);
         dismiss();
     }
 

@@ -36,12 +36,10 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
     private boolean changeTime;
     private boolean multiTouch;
     private boolean animating;
-    private boolean shortDrama;
     private boolean touch;
     private boolean lock;
     private float bright;
     private float currentBright;
-    private float anchorY = Float.NaN;
     private float downX;
     private float downY;
     private float brightLimit = BrightnessPolicy.NO_LIMIT;
@@ -80,10 +78,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         // 被父容器拦截或来电时只收到 CANCEL：HUD 与倍速同样要收尾，
         // 否则 widget 会一直盖在画面上、倍速卡在长按后的速率。
         if (end) listener.onTouchEnd();
-        // 短剧的亮度/音量在长按之后才生效，此时 GestureDetector 已不再回调 onScroll，
-        // 只能在这里自行处理移动事件，详见 handleAdjust。用实时指数判断而不是 multiTouch：
-        // 后者在 ACTION_POINTER_UP 时不会复位，会把抬起一根手指后的单指调节一起挡掉。
-        if (shortDrama && action == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1 && !lock && !changeScale) handleAdjust(e);
         // 手势被父容器拦截或来电时只收到 CANCEL，同样要落盘，否则窗口已改而记忆值未更新
         if (changeBright && end) PlayerSetting.putBrightness(currentBright);
         if (changeSpeed && end) listener.onSpeedEnd();
@@ -101,8 +95,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
      * 一次手势结束就把功能标记清干净。
      * <p>
      * {@link #reset()} 挂在 onDown 上，而 onDown 在边缘/缩放/锁定时会提前返回，
-     * 于是上一次手势的 changeBright/anchorY 可能活到下一次手势——短剧的亮度/音量
-     * 由 onTouchEvent 直接驱动，不再有 onScroll 的兜底，残留状态会直接造成
+     * 于是上一次手势的 changeBright 可能活到下一次手势，残留状态会直接造成
      * 「没长按就跳亮度」。所以收尾统一在这里做，不依赖下一次 onDown 是否被接受。
      */
     private void clearGesture() {
@@ -110,7 +103,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         changeSpeed = false;
         changeBright = false;
         changeVolume = false;
-        anchorY = Float.NaN;
         // 不动 touch：它表示「本次手势还没选定功能」，是就绪态而非残留动作。
         // 在这里清成 false 会让缩放后 500ms 内（changeScale 还没解除时）起手的那一次
         // 拖动选不到任何功能，白滑一次。它由 reset() 置真、checkFunc 置假，无需插手。
@@ -164,17 +156,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         this.lock = lock;
     }
 
-    /**
-     * 短剧竖屏形态下换用另一套手势轴向，参考红果短剧、抖音等主流竖屏播放器：
-     * 上下滑切上下集（全屏可用），亮度/音量改为长按后再上下滑，左半亮度右半音量。
-     * <p>
-     * 原来「中间竖滑切集 + 左右 1/4 竖滑调亮度音量」在铺满屏幕的竖屏短剧里极易误触
-     * （用户反馈）：想切集却滑到了边缘，调亮度又常常切了集。
-     */
-    public void setShortDrama(boolean shortDrama) {
-        this.shortDrama = shortDrama;
-    }
-
     public float getScale() {
         return scale;
     }
@@ -224,7 +205,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
     private void reset() {
         time = 0;
         touch = true;
-        anchorY = Float.NaN;
         changeTime = false;
         changeSpeed = false;
         changeBright = false;
@@ -263,43 +243,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         return true;
     }
 
-    /**
-     * 短剧的「长按后上下滑调亮度/音量」。
-     * <p>
-     * 不能挂在 {@link #onScroll} 上：GestureDetector 触发长按后会把后续 ACTION_MOVE
-     * 全部吞掉（mInLongPress 分支直接 break），onScroll 再也不会回调，所以这条手势
-     * 必须由 onTouchEvent 自己驱动。
-     */
-    private void handleAdjust(MotionEvent e) {
-        // 只认「本次手势自己长按出来」的调节，避免上一次手势的残留标记把亮度带跑。
-        if (!changeSpeed && Float.isNaN(anchorY)) return;
-        if (changeSpeed) {
-            float dx = e.getX() - downX;
-            float dy = e.getY() - downY;
-            if (Math.abs(dy) <= Math.abs(dx) || Math.abs(dy) < ResUtil.dp2px(20)) return;
-            startAdjust(e);
-        }
-        // 以「长按转调节」的那一刻为基准，避免把长按期间的位移一次性算进亮度/音量。
-        float deltaY = anchorY - e.getY();
-        if (changeBright) setBright(deltaY);
-        if (changeVolume) setVolume(deltaY);
-    }
-
-    /**
-     * 长按倍速中途转为亮度/音量调节：先把倍速交还，再以当前触点为新基准。
-     */
-    private void startAdjust(MotionEvent e) {
-        listener.onSpeedEnd();
-        changeSpeed = false;
-        touch = false;
-        anchorY = e.getY();
-        float saved = PlayerSetting.getBrightness();
-        bright = saved >= 0 ? saved : Util.getBrightness(activity);
-        currentBright = bright;
-        volume = manager.getStreamVolume(AudioManager.STREAM_MUSIC);
-        checkSide(e);
-    }
-
     @Override
     public boolean onDoubleTap(@NonNull MotionEvent e) {
         if (isMultiple(e) || isEdge(e) || changeScale) return true;
@@ -316,9 +259,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
 
     @Override
     public boolean onFling(MotionEvent e1, @NonNull MotionEvent e2, float velocityX, float velocityY) {
-        // 短剧上下滑切集不再受左右 1/4 的亮度/音量分区限制（那两块已改为长按触发），
-        // 但 isEdge 的 24dp 边框仍然保留：那里要让给系统的返回/通知栏手势。
-        if (isMultiple(e1) || isEdge(e1) || (!shortDrama && isSide(e1)) || changeScale || lock || animating) return true;
+        if (isMultiple(e1) || isEdge(e1) || isSide(e1) || changeScale || lock || animating) return true;
         // 这次手势已经用于调亮度/音量或倍速，抬手不应再被当成切集。
         if (changeSpeed || changeBright || changeVolume) return true;
         checkFunc(e1, e2);
@@ -327,10 +268,8 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
 
     private void checkFunc(float distanceX, float distanceY, MotionEvent e2) {
         if ((float) Math.sqrt(distanceX * distanceX + distanceY * distanceY) < ResUtil.dp2px(20)) return;
-        // 短剧的上下滑整屏留给切集（onFling），亮度/音量改由 startAdjust（长按后再滑）接管，
-        // 所以这里只保留横滑拖进度，不再按左右 1/4 分派亮度/音量。
         if (distanceX >= distanceY) changeTime = true;
-        else if (!shortDrama && isSide(e2)) checkSide(e2);
+        else if (isSide(e2)) checkSide(e2);
         touch = false;
     }
 
@@ -338,9 +277,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         float dx = e2.getX() - e1.getX();
         float dy = e2.getY() - e1.getY();
         double angle = Math.toDegrees(Math.atan2(Math.abs(dy), Math.abs(dx)));
-        // 短剧的切集动画沿用同一套竖向回弹，但不跟随直播的「反转」开关：
-        // 竖屏短剧里上滑=下一集是抖音/红果的既定语义，反转会让用户完全迷失。
-        boolean invert = !shortDrama && LiveSetting.isInvert();
+        boolean invert = LiveSetting.isInvert();
         if (angle > 70 && e1.getY() - e2.getY() > DISTANCE) {
             videoView.animate().translationYBy(ResUtil.dp2px(invert ? 24 : -24)).setDuration(150).withStartAction(() -> animating = true).withEndAction(() -> videoView.animate().translationY(0).setDuration(100).withStartAction(listener::onFlingUp).withEndAction(() -> animating = false).start()).start();
         } else if (angle > 70 && e2.getY() - e1.getY() > DISTANCE) {

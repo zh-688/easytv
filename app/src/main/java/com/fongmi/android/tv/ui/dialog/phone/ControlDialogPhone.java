@@ -143,10 +143,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
             }
 
             @Override
-            public boolean isControlAudioContent() {
-                return false;
-            }
-
             @Override
             public void onScale(int tag) {
                 activity.inlineControlDialogScale(tag);
@@ -211,18 +207,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
             @Override
             public void onPlayParamsPanel() {
             }
-
-            @Override
-            public void onImmersiveAudioModeChanged() {
-            }
-
-            @Override
-            public void onKaraokeModeChanged() {
-            }
-
-            @Override
-            public void onKaraokeTrackPanel() {
-            }
         };
         return this;
     }
@@ -286,8 +270,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
         binding.ending.setText(controls.ending.getText());
         binding.opening.setText(controls.opening.getText());
         binding.repeat.setSelected(controls.repeat.isSelected());
-        binding.immersiveAudio.setSelected(PlayerSetting.isImmersiveAudioMode());
-        setImmersiveAudioVisible();
         binding.timer.setSelected(Timer.get().isRunning());
         setTrackVisible();
         setTitleVisible();
@@ -309,7 +291,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
     protected void initEvent() {
         if (!ready) return;
         binding.timer.setOnClickListener(this::onTimer);
-        binding.immersiveAudio.setOnClickListener(v -> setImmersiveAudio());
         binding.speed.addOnChangeListener(this::setSpeed);
         for (TextView view : speeds) view.setOnClickListener(this::setSpeedPreset);
         binding.scale.setOnClickListener(view -> VideoAspectModeDialog.show(requireActivity(), getScale(), this::setScale));
@@ -354,12 +335,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
             if (activity.isFinishing() || activity.isDestroyed() || fragmentManager.isStateSaved() || current.isReleased()) return;
             PanNetworkDiagnosticDialog.show(activity, current);
         }, 140);
-    }
-
-    private void setImmersiveAudio() {
-        PlayerSetting.putImmersiveAudioMode(!PlayerSetting.isImmersiveAudioMode());
-        binding.immersiveAudio.setSelected(PlayerSetting.isImmersiveAudioMode());
-        ((Listener) requireActivity()).onImmersiveAudioModeChanged();
     }
 
     private void onTrack(View view) {
@@ -491,7 +466,6 @@ if (binding == null || controls == null || player == null) return;
         binding.decode.setText(controls.decode.getText());
         binding.decode.setVisibility(controls.decode.getVisibility());
         binding.danmaku.setVisibility(controls.danmaku.getVisibility());
-        setImmersiveAudioVisible();
         // setTitleVisible 会带上 setTrackVisible；章节可见性也参与轨道行的计算，
         // 只抄轨道不抄章节的话，回退后弹窗会拿旧章节状态算出错的轨道行。
         setTitleVisible();
@@ -531,14 +505,6 @@ if (binding == null || controls == null || player == null) return;
         boolean visible = binding.text.getVisibility() != View.GONE || binding.audio.getVisibility() != View.GONE || binding.video.getVisibility() != View.GONE || binding.title.getVisibility() != View.GONE || binding.danmaku.getVisibility() != View.GONE;
         binding.trackText.setVisibility(visible ? View.VISIBLE : View.GONE);
         binding.trackRow.setVisibility(visible ? View.VISIBLE : View.GONE);
-    }
-
-    private void setImmersiveAudioVisible() {
-        FragmentActivity activity = getActivity();
-        boolean visible = activity instanceof Listener listener && listener.isControlAudioContent();
-        // 移动端控件栏没有沉浸音频按钮，用户隐藏后弹层里同样不能再出现。
-        visible = visible && PlayerButtonSetting.isVisible(PlayerButtonSetting.IMMERSIVE_AUDIO);
-        binding.immersiveAudio.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -700,8 +666,6 @@ if (binding == null || controls == null || player == null) return;
 
         boolean isControlParseEnabled();
 
-        boolean isControlAudioContent();
-
         void onScale(int tag);
 
         void onEpisodeColumn(int column);
@@ -725,12 +689,6 @@ if (binding == null || controls == null || player == null) return;
         void onDanmakuPanel();
 
         void onDisplayChanged();
-
-        void onImmersiveAudioModeChanged();
-
-        void onKaraokeModeChanged();
-
-        void onKaraokeTrackPanel();
 
         void onCodecCapabilityPanel();
 

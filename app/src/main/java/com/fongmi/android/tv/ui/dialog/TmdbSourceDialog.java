@@ -34,7 +34,7 @@ import java.util.List;
 /**
  * TMDB 元数据增强配置弹窗。
  *
- * 仿照 {@link ShortDramaSourceDialog} 的交互：
+ * 交互形式：
  * - 配置 TMDB API Key（或 v4 Access Token）
  * - 通过 Chip 标签维护启用站点规则与排除站点黑名单
  * 点"确定"才统一保存。

@@ -77,8 +77,6 @@ public final class InlinePlaybackState {
 
     /** 是否处于内联全屏。 */
     public boolean fullscreen;
-    /** 短剧模式（影响切集与 UI）。 */
-    public boolean shortDramaMode;
     /** 手动指定的屏幕朝向；默认不指定。 */
     public int manualOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     /** 是否显示暂停信息浮层。 */
@@ -107,13 +105,6 @@ public final class InlinePlaybackState {
     public boolean buttonsReordered;
     /** 自定义按钮是否已初始化。 */
     public boolean customButtonsInitialized;
-
-    // ---------------------------------------------------------------- 健康与诊断
-
-    /** 本次播放是否已记录健康数据。 */
-    public boolean playHealthRecorded;
-    /** 健康数据的键（用于去重）。 */
-    public String playHealthKey = "";
 
     // ---------------------------------------------------------------- 搜索
 

@@ -25,9 +25,6 @@ import android.graphics.drawable.InsetDrawable;
  * navigation-bar and display-cutout insets instead, so the result stays inside every
  * system bar and any TV overscan.
  *
- * <p>The same contract also sizes the playback-link health report dialog
- * ({@code SiteHealthReportDialog}), whose footer cancel button was clipped for exactly the
- * same reason. The arithmetic lives here so the two dialogs cannot drift apart.
  */
 public final class ThemeDialogLayout {
 

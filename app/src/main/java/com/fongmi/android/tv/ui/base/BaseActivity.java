@@ -34,7 +34,6 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.server.process.ApkUrlPush;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.ThemeController;
-import com.fongmi.android.tv.ui.audio.AudioMiniPlayer;
 import com.fongmi.android.tv.ui.custom.CustomWallView;
 import com.fongmi.android.tv.ui.helper.TouchOptimizationHelper;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -58,7 +57,7 @@ import me.jessyan.autosize.AutoSizeCompat;
  *
  * <p><b>为什么不是「抽象骨架 + 两个薄子类」。</b>那样要求调用方在编译期知道自己属于哪一侧，
  * 只对 {@code app/src/leanback}、{@code app/src/mobile} 源集里的类成立。但
- * {@code app/src/main} 里的 Activity（{@code AudioActivity}、{@code TmdbDetailActivity}、
+ * {@code app/src/main} 里的 Activity（{@code TmdbDetailActivity}、
  * {@code PlaybackActivity} 等）两侧共用，编译期不知道会装到哪种设备上，硬绑任一侧都是回归。
  *
  * <p><b>分支的组织方式。</b>形态差异全部收敛在 {@link #isTv()} 后面，每条分支的代码与单包化
@@ -67,7 +66,7 @@ import me.jessyan.autosize.AutoSizeCompat;
  *   <li>TV：先注册 Fragment 回调、再 inflate；两次 {@code bindTheme}；{@code hideSystemUI}；
  *       autosize 密度缩放；overscan 整窗内容；RecyclerView 更新节流。</li>
  *   <li>触屏：edge-to-edge 与动态取色在 {@code super.onCreate} 之前；一次 {@code bindTheme}
- *       （另在 {@code applyFromPreferences} 之后那次保留）；{@code AudioMiniPlayer}；切口避让。</li>
+ *       （另在 {@code applyFromPreferences} 之后那次保留）；切口避让。</li>
  * </ul>
  */
 public abstract class BaseActivity extends AppCompatActivity {
@@ -75,7 +74,6 @@ public abstract class BaseActivity extends AppCompatActivity {
     private static final int DESIGN_WIDTH_IN_DP = 960;
     private static final int DESIGN_HEIGHT_IN_DP = 540;
 
-    private AudioMiniPlayer audioMiniPlayer;
 
     protected abstract ViewBinding getBinding();
 
@@ -112,7 +110,6 @@ public abstract class BaseActivity extends AppCompatActivity {
         setContentView(content);
         if (tv) bindFullWindowContent();
         ThemeController.bindTheme(content);
-        if (!tv) audioMiniPlayer = new AudioMiniPlayer(this);
         EventBus.getDefault().register(this);
         initView(savedInstanceState);
         ThemeController.bindTheme(content);
@@ -272,21 +269,17 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (isTv()) {
             TouchOptimizationHelper.sync(getWindow().getDecorView());
             ApkUrlPush.get().resume(this);
-        } else if (audioMiniPlayer != null) {
-            audioMiniPlayer.onResume();
         }
         Updater.create().resume(this);
     }
 
     @Override
     protected void onPause() {
-        if (!isTv() && audioMiniPlayer != null) audioMiniPlayer.onPause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        if (!isTv() && audioMiniPlayer != null) audioMiniPlayer.onDestroy();
         EventBus.getDefault().unregister(this);
         super.onDestroy();
     }

@@ -140,8 +140,6 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
         binding.ending.setText(parent.control.action.ending.getText());
         binding.opening.setText(parent.control.action.opening.getText());
         binding.repeat.setSelected(parent.control.action.repeat.isSelected());
-        binding.karaoke.setSelected(PlayerSetting.isKaraokeMode());
-        binding.immersiveAudio.setSelected(parent.control.action.immersiveAudio.isSelected());
         setActionRowVisible();
         binding.timer.setSelected(Timer.get().isRunning());
         setTrackVisible();
@@ -164,8 +162,6 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
     @Override
     protected void initEvent() {
         binding.timer.setOnClickListener(this::onTimer);
-        binding.karaoke.setOnClickListener(v -> setKaraoke());
-        binding.immersiveAudio.setOnClickListener(v -> setImmersiveAudio());
         binding.speed.addOnChangeListener(this::setSpeed);
         for (TextView view : speeds) view.setOnClickListener(this::setSpeedPreset);
         binding.scale.setOnClickListener(view -> VideoAspectModeDialog.show(requireActivity(), getScale(), this::setScale));
@@ -193,17 +189,13 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
         binding.player.setOnLongClickListener(v -> longClick(binding.player, parent.control.action.player));
         binding.ending.setOnLongClickListener(v -> longClick(binding.ending, parent.control.action.ending));
         binding.opening.setOnLongClickListener(v -> longClick(binding.opening, parent.control.action.opening));
-        binding.karaoke.setOnLongClickListener(v -> {
-            ((Listener) requireActivity()).onKaraokeTrackPanel();
-            return true;
-        });
         bindRemoteFocus();
     }
 
     private void bindRemoteFocus() {
         List<View> views = Arrays.asList(
-                binding.fullscreen, binding.lut, binding.reset, binding.repeat, binding.timer, binding.karaoke,
-                binding.player, binding.decode, binding.opening, binding.ending, binding.immersiveAudio,
+                binding.fullscreen, binding.lut, binding.reset, binding.repeat, binding.timer,
+                binding.player, binding.decode, binding.opening, binding.ending,
                 binding.panDiagnostic, binding.scale,
                 binding.text, binding.audio, binding.video, binding.danmaku, binding.title,
                 binding.displayTime, binding.displayTraffic, binding.displaySize, binding.displayProgress,
@@ -224,7 +216,7 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
         if (binding == null || !isAdded()) return;
         binding.controlScroll.scrollTo(0, 0);
         View target = firstFocusable(
-                binding.fullscreen, binding.lut, binding.reset, binding.repeat, binding.timer, binding.karaoke,
+                binding.fullscreen, binding.lut, binding.reset, binding.repeat, binding.timer,
                 binding.player, binding.decode, binding.opening, binding.ending
         );
         if (target == null) target = firstFocusable(speeds.toArray(new View[0]));
@@ -251,19 +243,6 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
         if (activity == null || current == null) return;
         dismissAllowingStateLoss();
         App.post(() -> PanNetworkDiagnosticDialog.show(activity, current), 140);
-    }
-
-    private void setKaraoke() {
-        PlayerSetting.putKaraokeMode(!PlayerSetting.isKaraokeMode());
-        binding.karaoke.setSelected(PlayerSetting.isKaraokeMode());
-        ((Listener) requireActivity()).onKaraokeModeChanged();
-    }
-
-    private void setImmersiveAudio() {
-        boolean enabled = !binding.immersiveAudio.isSelected();
-        PlayerSetting.putImmersiveAudioMode(enabled);
-        binding.immersiveAudio.setSelected(enabled);
-        ((Listener) requireActivity()).onImmersiveAudioModeChanged();
     }
 
     private void onTrack(View view) {
@@ -427,26 +406,20 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
      */
     private void setActionRowVisible() {
         if (binding == null || parent == null) return;
-        // 这 12 行宿主没有功能态门（宿主可见性的唯一来源就是隐藏开关），可用性恒为 true。
+        // 这 11 行宿主没有功能态门（宿主可见性的唯一来源就是隐藏开关），可用性恒为 true。
         PlayerButtonSetting.apply(binding.fullscreen, PlayerButtonSetting.FULLSCREEN, true);
         PlayerButtonSetting.apply(binding.panDiagnostic, PlayerButtonSetting.PAN_DIAGNOSTIC, true);
         PlayerButtonSetting.apply(binding.lut, PlayerButtonSetting.LUT, true);
         PlayerButtonSetting.apply(binding.reset, PlayerButtonSetting.RESET, true);
         PlayerButtonSetting.apply(binding.repeat, PlayerButtonSetting.REPEAT, true);
         PlayerButtonSetting.apply(binding.timer, PlayerButtonSetting.TIMER, true);
-        PlayerButtonSetting.apply(binding.karaoke, PlayerButtonSetting.KARAOKE, true);
         PlayerButtonSetting.apply(binding.player, PlayerButtonSetting.PLAYER, true);
         PlayerButtonSetting.apply(binding.decode, PlayerButtonSetting.DECODE, true);
         PlayerButtonSetting.apply(binding.opening, PlayerButtonSetting.OPENING, true);
         PlayerButtonSetting.apply(binding.ending, PlayerButtonSetting.ENDING, true);
         PlayerButtonSetting.apply(binding.scale, PlayerButtonSetting.SCALE, true);
         // 弹幕行的宿主功能态就是弹层本来的可用性条件（DanmakuSetting.isLoad()，旧代码镜像的也是它），可以照抄。
-        // 沉浸音行不能抄宿主 view：宿主还叠了「全屏才显示」，那是控件栏展示规则；
-        // 弹层这行原本跟随的只是「音频内容」，所以保留原功能态再与隐藏开关相与。
         binding.danmaku.setVisibility(parent.control.action.danmaku.getVisibility());
-        FragmentActivity activity = getActivity();
-        boolean audioContent = activity instanceof Listener listener && listener.isControlAudioContent();
-        PlayerButtonSetting.apply(binding.immersiveAudio, PlayerButtonSetting.IMMERSIVE_AUDIO, audioContent);
     }
 
     @Override
@@ -528,8 +501,6 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
 
     public interface Listener {
 
-        boolean isControlAudioContent();
-
         void onScale(int tag);
 
         void onEpisodeColumn(int column);
@@ -554,10 +525,5 @@ public class ControlDialogTv extends BaseBottomSheetDialog implements ParseAdapt
 
         void onDisplayChanged();
 
-        void onImmersiveAudioModeChanged();
-
-        void onKaraokeModeChanged();
-
-        boolean onKaraokeTrackPanel();
     }
 }

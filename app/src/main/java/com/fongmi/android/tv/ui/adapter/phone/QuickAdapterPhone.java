@@ -9,7 +9,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.AdapterQuickPhoneBinding;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.utils.ImgUtil;
 
 import java.util.ArrayList;
@@ -50,11 +49,7 @@ public class QuickAdapterPhone extends RecyclerView.Adapter<QuickAdapterPhone.Vi
     }
 
     public int getBestPosition() {
-        int position = 0;
-        for (int i = 1; i < mItems.size(); i++) {
-            if (SiteHealthStore.compareVods(mItems.get(i), mItems.get(position)) < 0) position = i;
-        }
-        return position;
+        return 0;
     }
 
     public void remove(int position) {

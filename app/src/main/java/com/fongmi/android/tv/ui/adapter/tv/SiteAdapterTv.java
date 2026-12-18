@@ -1,6 +1,5 @@
 package com.fongmi.android.tv.ui.adapter.tv;
 
-import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -11,8 +10,6 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.AdapterSiteTvBinding;
 import com.fongmi.android.tv.databinding.AdapterSiteSwitchBinding;
-import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.setting.SiteNameStore;
 import com.fongmi.android.tv.ui.helper.SiteDialogThemeTv;
 import com.github.catvod.crawler.SpiderDebug;
@@ -85,11 +82,6 @@ public class SiteAdapterTv extends RecyclerView.Adapter<SiteAdapterTv.ViewHolder
         long collectStart = System.currentTimeMillis();
         for (Site site : VodConfig.get().getSites()) if (!site.isHide()) allItems.add(site);
         log("collect sites cost=%sms visible=%s", cost(collectStart), allItems.size());
-        if (Setting.isSiteHealthDialogSort()) {
-            long sortStart = System.currentTimeMillis();
-            SiteHealthStore.sortSites(allItems);
-            log("health sort cost=%sms visible=%s", cost(sortStart), allItems.size());
-        }
         mItems.addAll(allItems);
     }
 
@@ -224,7 +216,6 @@ public class SiteAdapterTv extends RecyclerView.Adapter<SiteAdapterTv.ViewHolder
             this.item = item;
             if (actionBinding != null) {
                 actionBinding.text.setText(item.getDisplayName());
-                actionBinding.health.setBackgroundTintList(ColorStateList.valueOf(SiteHealthStore.getColor(item)));
                 actionBinding.check.setChecked(getChecked(item));
                 actionBinding.text.setSelected(item.isSelected());
                 actionBinding.getRoot().setSelected(item.isSelected());
@@ -232,7 +223,6 @@ public class SiteAdapterTv extends RecyclerView.Adapter<SiteAdapterTv.ViewHolder
                 SiteDialogThemeTv.updateSiteText(actionBinding.text, actionBinding.getRoot().hasFocus(), item.isSelected());
             } else {
                 switchBinding.text.setText(item.getDisplayName());
-                switchBinding.health.setBackgroundTintList(ColorStateList.valueOf(SiteHealthStore.getColor(item)));
                 switchBinding.text.setSelected(item.isSelected());
                 switchBinding.getRoot().setSelected(item.isSelected());
                 SiteDialogThemeTv.applySiteItem(switchBinding.getRoot(), switchBinding.text, null);

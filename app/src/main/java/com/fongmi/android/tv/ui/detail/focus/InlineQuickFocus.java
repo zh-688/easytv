@@ -440,10 +440,6 @@ public final class InlineQuickFocus {
         return !Util.isMobile();
     }
 
-    public static boolean shouldUseShortDramaPortrait() {
-        return Util.isMobile() && !ResUtil.isPad();
-    }
-
     public static int sourceEpisodeNumber(Episode episode) {
         return episode == null ? -1 : episode.getNumber();
     }

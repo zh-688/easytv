@@ -247,10 +247,6 @@ public class VideoActivity extends AppCompatActivity {
         VideoActivityPhone.startDirect(activity, key, id, name, pic, mark, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, resumeHistory);
     }
 
-    public static boolean startImmersiveAudioSite(Activity activity, String key, String id, String name, String pic, String mark) {
-        return DeviceModePolicy.current().isTv() ? VideoActivityTv.startImmersiveAudioSite(activity, key, id, name, pic, mark) : VideoActivityPhone.startImmersiveAudioSite(activity, key, id, name, pic, mark);
-    }
-
     public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod) {
         if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod); return; }
         VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod);
