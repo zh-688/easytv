@@ -51,6 +51,7 @@ import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.dialog.LightDialog;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.Notify;
@@ -104,8 +105,16 @@ public class PluginManagerActivity extends BaseActivity {
     private boolean mBusy;
     private boolean mReloadQueued;
 
+    /**
+     * 入口在增强设置「实验室」正上方：手机端与实验室统一走 180ms 纯淡入。
+     * 此前走全局转场（淡入右移 + 旧页淡到 0.6），中间帧两页半透明透底、
+     * 闪一下（Aurora 2026-12-18 报告，与实验室修复前同病），返回同路。
+     * TV 无悬浮底栏且主题本就无转场，保持直开。
+     */
     public static void start(Activity activity) {
-        activity.startActivity(new Intent(activity, PluginManagerActivity.class));
+        if (!DeviceModePolicy.current().isTv())
+            FloatingNav.startTab(activity, new Intent(activity, PluginManagerActivity.class));
+        else activity.startActivity(new Intent(activity, PluginManagerActivity.class));
     }
 
     @Override
@@ -114,7 +123,19 @@ public class PluginManagerActivity extends BaseActivity {
     }
 
     @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，淡入进入时 finish 后覆盖为淡入/垫底。
+        if (FloatingNav.isTabEntry(this)) FloatingNav.applyPendingTabTransition(this);
+    }
+
+    @Override
     protected void initView(Bundle savedInstanceState) {
+        // 淡入进入（见 start）打开/返回都走淡入掩盖。
+        if (FloatingNav.isTabEntry(this)) {
+            FloatingNav.applyTabOpenTransition(this);
+            FloatingNav.applyTabCloseTransition(this);
+        }
         if (Util.isMobile()) {
             View root = mBinding.getRoot();
             int left = root.getPaddingLeft();
