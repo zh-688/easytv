@@ -57,11 +57,6 @@ public final class ApkPushUi {
         return value == null ? null : value.start(context, pattern, url, callback);
     }
 
-    public static void onRelaySetupSaved(String serverUrl) {
-        RelaySaved value = relaySaved;
-        if (value != null) value.onRelaySetupSaved(serverUrl);
-    }
-
     /** A live progress surface. */
     public interface Handle {
         void setProgress(int progress, long bytes, long total, long speed, long elapsed);
