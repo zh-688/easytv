@@ -88,6 +88,13 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     private String mChromeMode = WebHomeChrome.NORMAL;
     private int mHomeWebTopMargin;
     private Device pendingApkDevice;
+    // 分类展开猫图标防闪：换站/刷新加载中保持图标上一状态，不先隐藏再重现；
+    // 数据回来（setAdapter）或进空/错误态时才清掉，重新按新分类判定。
+    private boolean mTypeMoreLoading;
+    // 未布局量不到宽度/滚动范围时的重测次数上限，防 post 无限循环；
+    // 量到确定值或分类数据变化时归零，布局尺寸变化也会重新触发判定。
+    private int mTypeMoreMeasureRetries;
+    private final Runnable mTypeMoreUpdate = this::updateTypeMoreVisible;
 
     public static VodFragment newInstance() {
         return new VodFragment();
@@ -165,21 +172,45 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         });
     }
 
+    /** 合并重复的延后判定：同一 Runnable 先撤后投，队列里最多一份。 */
+    private void postUpdateTypeMoreVisible() {
+        if (mBinding == null) return;
+        mBinding.type.removeCallbacks(mTypeMoreUpdate);
+        mBinding.type.post(mTypeMoreUpdate);
+    }
+
     private void updateTypeMoreVisible() {
+        // 加载中保持图标原状态：分类已被清空，此时判定必然是「隐藏」，
+        // 数据一回来又显示，加载快时就是肉眼看到的闪一下。
+        if (mTypeMoreLoading) return;
         if (mBinding.type.getWidth() == 0 || mBinding.typeBar.getWidth() == 0) {
-            mBinding.type.post(this::updateTypeMoreVisible);
+            // 还没布局量不到宽度，保持现状下一帧重测，别先隐藏。
+            if (mTypeMoreMeasureRetries++ < 120) postUpdateTypeMoreVisible();
             return;
         }
+        if (mAdapter.getItemCount() == 0) {
+            mTypeMoreMeasureRetries = 0;
+            if (mBinding.typeMore.getVisibility() != View.GONE)
+                mBinding.typeMore.setVisibility(View.GONE);
+            return;
+        }
+        int scrollRange = mBinding.type.computeHorizontalScrollRange();
+        if (scrollRange == 0) {
+            // 有分类但芯片还没布局，滚动范围量到 0 是未测量不是不溢出；
+            // 保持现状重测，先隐藏再显示同样是闪。
+            if (mTypeMoreMeasureRetries++ < 120) postUpdateTypeMoreVisible();
+            return;
+        }
+        mTypeMoreMeasureRetries = 0;
         // 可用宽先扣掉展开图标自己的位置（44dp + 2dp 间距），显隐切换改变
         // type 宽度时判定结果不来回跳。旧判定拿整条宽度比，图标一隐藏 type
         // 变宽、scrollRange 又可能在新数据布局前量到旧值，图标就再也回不来。
         int available = mBinding.typeBar.getWidth() - mBinding.typeBar.getPaddingStart()
                 - mBinding.typeBar.getPaddingEnd() - ResUtil.dp2px(46);
-        boolean overflow = mBinding.type.computeHorizontalScrollRange() > available
+        boolean overflow = scrollRange > available
                 || mBinding.type.canScrollHorizontally(1) || mBinding.type.canScrollHorizontally(-1);
-        boolean visible = mAdapter.getItemCount() > 0 && overflow;
-        if (mBinding.typeMore.getVisibility() != (visible ? View.VISIBLE : View.GONE))
-            mBinding.typeMore.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (mBinding.typeMore.getVisibility() != (overflow ? View.VISIBLE : View.GONE))
+            mBinding.typeMore.setVisibility(overflow ? View.VISIBLE : View.GONE);
     }
 
     private void setRecyclerView() {
@@ -189,7 +220,7 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         mAdapter.registerAdapterDataObserver(new androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
             @Override
             public void onChanged() {
-                mBinding.type.post(VodFragment.this::updateTypeMoreVisible);
+                postUpdateTypeMoreVisible();
             }
         });
         mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
@@ -206,14 +237,23 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void setAdapter(Result result) {
-        if (mWeb != null && mWeb.isVisible()) return;
+        if (mWeb != null && mWeb.isVisible()) {
+            // WebHome 占屏时原生分类条整条隐藏，只清加载标志防它残留到
+            // 切回原生时把判定一直挡住；图标显隐仍由整条隐藏说了算。
+            mTypeMoreLoading = false;
+            return;
+        }
         // 分类数据刷新/换站：已存筛选 extend 按新分类修剪，失效项丢弃、别站条目清掉。
         PageAdapter pager = pageAdapter();
         if (pager != null && !result.getTypes().isEmpty()) pager.filterExtends.prune(getHome().getKey(), result.getTypes(), Class::getFilters);
         mAdapter.addAll(mResult = result);
         notifyPagerAdapter();
-        mBinding.typeMore.setVisibility(View.GONE);
-        mBinding.type.post(this::updateTypeMoreVisible);
+        // 数据已回来，结束加载保持；不先无条件隐藏图标（那正是消失-重现
+        // 的闪），保留上一状态等布局后判定，溢出->溢出全程不消失，
+        // 溢出->少量只消失一次，空分类由判定里 itemCount==0 隐藏。
+        mTypeMoreLoading = false;
+        mTypeMoreMeasureRetries = 0;
+        postUpdateTypeMoreVisible();
         setFabVisible(0);
         updateToolbarMenu();
         hideProgress();
@@ -473,8 +513,12 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void clearPagerTypes() {
+        // 换站/刷新加载中：图标保持上一状态不闪（加载中点它有 itemCount
+        // 守卫、无动作）；WebHome 分支随后 hideNativeContent 整条隐藏，
+        // 不受这个保持影响。
+        mTypeMoreLoading = true;
+        mTypeMoreMeasureRetries = 0;
         mAdapter.clear();
-        mBinding.typeMore.setVisibility(View.GONE);
         notifyPagerAdapter();
     }
 
@@ -575,12 +619,23 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     /**
+     * 加载没等到 setAdapter 就进了空/错误/无配置态：清掉加载保持，
+     * 空分类时隐藏图标，别让它在错误页上长期残留；分类还在就交回正常判定。
+     */
+    private void endTypeMoreLoadingForState() {
+        mTypeMoreLoading = false;
+        if (mAdapter.getItemCount() == 0) mBinding.typeMore.setVisibility(View.GONE);
+        else postUpdateTypeMoreVisible();
+    }
+
+    /**
      * 显示空态：设计文档 §9.9 要求「标题 + 解释 + 一个主动作」。
      *
      * <p>它表达的是"确实没有内容"：标题不用错误色，也没有失败原因。主动作复用
      * {@link #homeContent()}。
      */
     private void showEmpty() {
+        endTypeMoreLoadingForState();
         mBinding.state.setVisibility(View.VISIBLE);
         mBinding.state.setEmptyContent(
                 R.string.home_empty_title,
@@ -598,11 +653,13 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
      */
     private void showNoConfig() {
         hideState();
+        endTypeMoreLoadingForState();
         showNativeContent();
     }
 
     /** 显示错误态：错误色标题 + 原因 + 重试；顶栏保持在浮层之上可操作。 */
     private void showErrorState(String message) {
+        endTypeMoreLoadingForState();
         mBinding.state.setVisibility(View.VISIBLE);
         mBinding.state.showError(
                 R.string.home_error_title,
