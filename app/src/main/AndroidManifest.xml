@@ -407,6 +407,27 @@
         </activity-alias>
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:name=".ui.activity.CollectActivity"
+            android:screenOrientation="fullUser"
+            />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:name=".ui.activity.FileActivity"
+            android:screenOrientation="fullUser"
+            />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:name=".ui.activity.FolderActivity"
+            android:screenOrientation="fullUser"
+            />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:name=".ui.activity.HistoryActivity"
+            android:screenOrientation="fullUser"
+            android:theme="@style/Theme.App.TabPage"
+            />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.KeepActivity"
             android:screenOrientation="fullUser"
             android:theme="@style/Theme.App.TabPage"
