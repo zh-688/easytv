@@ -132,20 +132,30 @@ public final class AppBackup {
         return create(target, null);
     }
 
-    public static synchronized CreateResult create(File target, Progress progress) throws IOException {
+    /** 默认不含凭据：自动备份、恢复前快照、更新前备份都走这里。 */
+    public static CreateResult create(File target, Progress progress) throws IOException {
+        return create(target, progress, false);
+    }
+
+    /**
+     * includeCredentials 只由手动备份的勾选传入（默认不勾）：为 true 才写入
+     * login-state.zip、凭据偏好与疑似凭据的共享文件；为 false 时三者都不进包。
+     * 恢复不看这个开关：旧备份里有什么就恢复什么。
+     */
+    public static synchronized CreateResult create(File target, Progress progress, boolean includeCredentials) throws IOException {
         SyncFiles.Archive shared = null;
         LoginStateSync.Archive login = null;
         try {
             notifyProgress(progress, "整理数据库和设置", 5, 0, 0);
-            Backup backup = Backup.create();
+            Backup backup = Backup.create(includeCredentials);
             if (backup.getConfig().isEmpty()) throw new IOException("没有可备份的接口配置");
             notifyProgress(progress, "整理共享数据文件", 15, 0, 0);
             StringBuilder warning = new StringBuilder();
             int customCspSourceFiles = 0;
             int customCspFiles = 0;
             try {
-                customCspSourceFiles = SyncFiles.countFiles(SyncFiles.CUSTOM_CSP_PATH);
-                shared = SyncFiles.createArchive(SyncFiles.getPaths(SyncFiles.DEFAULT_PATHS));
+                customCspSourceFiles = SyncFiles.countFiles(SyncFiles.CUSTOM_CSP_PATH, !includeCredentials);
+                shared = SyncFiles.createArchive(SyncFiles.getPaths(SyncFiles.DEFAULT_PATHS), !includeCredentials);
                 customCspFiles = SyncFiles.countArchiveFiles(shared == null ? null : shared.getFile(), SyncFiles.CUSTOM_CSP_PATH);
                 if (customCspFiles < customCspSourceFiles) appendWarning(warning, "站点注入文件未完整写入备份");
             } catch (Throwable e) {
@@ -155,17 +165,19 @@ public final class AppBackup {
                 SpiderDebug.log("backup", "shared archive warning error=%s", e.getMessage());
                 SpiderDebug.log("backup", e);
             }
-            notifyProgress(progress, "整理登录态和云盘凭据", 30, shared == null ? 0 : shared.getZipSize(), 0);
-            try {
-                login = LoginStateSync.createArchive();
-            } catch (Throwable e) {
-                login = null;
-                appendWarning(warning, "登录态和云盘凭据未写入备份");
-                SpiderDebug.log("backup", "login archive warning error=%s", e.getMessage());
+            notifyProgress(progress, includeCredentials ? "整理登录态和云盘凭据" : "跳过登录态和凭据", 30, shared == null ? 0 : shared.getZipSize(), 0);
+            if (includeCredentials) {
+                try {
+                    login = LoginStateSync.createArchive();
+                } catch (Throwable e) {
+                    login = null;
+                    appendWarning(warning, "登录态和云盘凭据未写入备份");
+                    SpiderDebug.log("backup", "login archive warning error=%s", e.getMessage());
+                }
             }
             String warningText = warning.toString();
             byte[] data = backup.toString().getBytes(StandardCharsets.UTF_8);
-            byte[] manifest = manifest(shared, login, customCspSourceFiles, customCspFiles, backup.getWebHomeExtensionPreferenceCount(), backup.getWebHomeExtensionSourceCount(), warningText).getBytes(StandardCharsets.UTF_8);
+            byte[] manifest = manifest(shared, login, customCspSourceFiles, customCspFiles, backup.getWebHomeExtensionPreferenceCount(), backup.getWebHomeExtensionSourceCount(), warningText, includeCredentials).getBytes(StandardCharsets.UTF_8);
             long total = data.length + manifest.length + appFilesSize(Path.files(), Path.files());
             if (shared != null) total += shared.getFile().length();
             if (login != null) total += login.getFile().length();
@@ -410,11 +422,13 @@ public final class AppBackup {
         Backup.refreshWebHomeExtensions();
     }
 
-    private static String manifest(SyncFiles.Archive shared, LoginStateSync.Archive login, int customCspSourceFiles, int customCspFiles, int webHomeExtensionPrefs, int webHomeExtensionSources, String warning) {
+    private static String manifest(SyncFiles.Archive shared, LoginStateSync.Archive login, int customCspSourceFiles, int customCspFiles, int webHomeExtensionPrefs, int webHomeExtensionSources, String warning, boolean credentialsIncluded) {
         JsonObject object = new JsonObject();
         object.addProperty("app", "WebHTV");
         object.addProperty("version", 3);
         object.addProperty("createdAt", System.currentTimeMillis());
+        // 仅供人查看/排查：恢复不依赖它，旧备份无此字段照常恢复其中凭据
+        object.addProperty("credentialsIncluded", credentialsIncluded);
         object.addProperty("sharedFiles", shared == null ? 0 : shared.getCount());
         object.addProperty("loginStateFiles", login == null ? 0 : login.getCount());
         object.addProperty("customCspSourceFiles", customCspSourceFiles);

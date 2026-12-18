@@ -28,7 +28,7 @@ public class BackupPermissionRegressionTest {
     public void localBackupPublishesOnlyACompletedArchive() throws Exception {
         String database = read(source("main", "java", "com", "fongmi", "android", "tv", "db", "AppDatabase.java"));
         assertTrue(database.contains("new File(Path.tv(), BACKUP_TEMP_FILE)"));
-        assertTrue(database.contains("AppBackup.create(temporary, progress)"));
+        assertTrue(database.contains("AppBackup.create(temporary, progress, includeCredentials && !automatic)"));
         assertTrue(database.contains("publishBackup(temporary, target)"));
     }
 

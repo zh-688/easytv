@@ -36,6 +36,7 @@ import com.fongmi.android.tv.ui.dialog.tv.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.tv.LiveDialogTv;
 import com.fongmi.android.tv.ui.dialog.tv.RestoreDialogTv;
 import com.fongmi.android.tv.ui.dialog.BackupProgressDialog;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.tv.SiteDialogTv;
 import com.fongmi.android.tv.utils.AppVersion;
 import com.fongmi.android.tv.cache.CacheCenter;
@@ -97,6 +98,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
     private void setOtherText() {
         mBinding.dohText.setText(getDohList()[getDohIndex()]);
         mBinding.incognitoText.setText(getSwitch(SettingSource.current().getBoolean("incognito", false)));
+        mBinding.httpCacheText.setText(getSwitch(Setting.isHttpCache()));
     }
 
     private void setCacheText() {
@@ -147,6 +149,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.liveHome.setOnClickListener(this::onLiveHome);
         mBinding.incognito.setOnClickListener(this::setIncognito);
+        mBinding.httpCache.setOnClickListener(this::setHttpCache);
         mBinding.vodHistory.setOnClickListener(this::onVodHistory);
         mBinding.liveHistory.setOnClickListener(this::onLiveHistory);
         mBinding.wallDefault.setOnClickListener(this::setWallDefault);
@@ -302,6 +305,11 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         mBinding.incognitoText.setText(getSwitch(SettingSource.current().getBoolean("incognito", false)));
     }
 
+    private void setHttpCache(View view) {
+        Setting.putHttpCache(!Setting.isHttpCache());
+        mBinding.httpCacheText.setText(getSwitch(Setting.isHttpCache()));
+    }
+
     private void setDoh(View view) {
         DohDialog.create().index(getDohIndex()).show(this);
     }
@@ -363,21 +371,28 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
                 Notify.show(R.string.backup_permission_denied);
                 return;
             }
-            BackupProgressDialog progress = BackupProgressDialog.open(getSupportFragmentManager(), "备份应用数据");
-            AppDatabase.backup(new Callback() {
-                @Override
-                public void success() {
-                    progress.finish();
-                    Notify.show(R.string.backup_success);
-                }
-
-                @Override
-                public void error() {
-                    progress.finish();
-                    Notify.show(R.string.backup_fail);
-                }
-            }, progress::update);
+            // 凭据默认不进备份，勾选才带（分享备份前不要勾）；自动备份永远不含凭据
+            ChoiceDialog.showMulti(this, R.string.backup_credentials_title,
+                    new CharSequence[]{getString(R.string.backup_include_credentials)},
+                    new boolean[]{false}, checked -> startBackup(checked[0]));
         });
+    }
+
+    private void startBackup(boolean includeCredentials) {
+        BackupProgressDialog progress = BackupProgressDialog.open(getSupportFragmentManager(), "备份应用数据");
+        AppDatabase.backup(new Callback() {
+            @Override
+            public void success() {
+                progress.finish();
+                Notify.show(R.string.backup_success);
+            }
+
+            @Override
+            public void error() {
+                progress.finish();
+                Notify.show(R.string.backup_fail);
+            }
+        }, progress::update, includeCredentials);
     }
 
     private void onRestore(View view) {

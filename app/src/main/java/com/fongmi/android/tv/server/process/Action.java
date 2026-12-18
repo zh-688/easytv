@@ -332,7 +332,7 @@ public class Action implements Process {
     private boolean sendBackup(Device device, Map<String, String> params) {
         try {
             SyncOptions options = SyncOptions.objectFrom(params.get("options"));
-            SyncFiles.Archive archive = SyncFiles.hasPaths(options) ? SyncFiles.createArchive(SyncFiles.getPaths(options)) : null;
+            SyncFiles.Archive archive = SyncFiles.hasPaths(options) ? SyncFiles.createArchive(SyncFiles.getPaths(options), !options.isLoginState()) : null;
             MpvConfigSync.Archive mpvArchive = options.isMpvConfig() ? MpvConfigSync.createArchive() : null;
             LoginStateSync.Archive loginArchive = options.isLoginState() ? LoginStateSync.createArchive() : null;
             try {

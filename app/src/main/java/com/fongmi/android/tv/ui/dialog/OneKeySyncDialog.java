@@ -392,7 +392,7 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
         prepareUpdate = 0;
         Task.execute(() -> {
             try {
-                SyncFiles.Archive archive = toRemote && SyncFiles.hasPaths(options) ? SyncFiles.createArchive(SyncFiles.getPaths(options), () -> syncing && generation == syncGeneration, (count, size) -> onPrepareProgress(generation, count, size)) : null;
+                SyncFiles.Archive archive = toRemote && SyncFiles.hasPaths(options) ? SyncFiles.createArchive(SyncFiles.getPaths(options), () -> syncing && generation == syncGeneration, (count, size) -> onPrepareProgress(generation, count, size), !options.isLoginState()) : null;
                 MpvConfigSync.Archive mpvArchive = toRemote && options.isMpvConfig() ? MpvConfigSync.createArchive() : null;
                 LoginStateSync.Archive loginArchive = toRemote && options.isLoginState() ? LoginStateSync.createArchive() : null;
                 RequestBody body = buildBody(options, toRemote, archive, mpvArchive, loginArchive, generation);

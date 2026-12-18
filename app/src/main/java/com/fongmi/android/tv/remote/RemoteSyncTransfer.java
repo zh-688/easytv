@@ -37,7 +37,7 @@ public final class RemoteSyncTransfer {
                 client.uploadSyncText(uploadBase, "backup", backup);
                 if (options.isRemoteRelay()) client.uploadSyncText(uploadBase, "remoteRelay", RemoteStore.exportRelayConfig());
                 if (SyncFiles.hasPaths(options)) {
-                    archive = SyncFiles.createArchive(SyncFiles.getPaths(options));
+                    archive = SyncFiles.createArchive(SyncFiles.getPaths(options), !options.isLoginState());
                     if (archive != null) client.uploadSyncFile(uploadBase, "syncFiles", archive.getFile());
                 }
                 if (options.isMpvConfig()) {

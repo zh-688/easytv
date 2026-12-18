@@ -48,6 +48,41 @@ public class SyncFilesArchiveTest {
         }
     }
 
+    @Test
+    public void credentialFilesExcludedWhenRequested() throws Exception {
+        Path workspace = Files.createTempDirectory("sync-files-credentials-");
+        Path root = Files.createDirectories(workspace.resolve("root"));
+        Path cache = Files.createDirectories(workspace.resolve("cache"));
+        Path tv = Files.createDirectories(root.resolve("TV"));
+        Files.writeString(tv.resolve("data.json"), "data", StandardCharsets.UTF_8);
+        Files.writeString(tv.resolve("aliyun_token.json"), "tok", StandardCharsets.UTF_8);
+        Files.writeString(tv.resolve("115cookie.txt"), "ck", StandardCharsets.UTF_8);
+        Files.writeString(tv.resolve("author.json"), "plain", StandardCharsets.UTF_8);
+        SyncFiles.Archive archive = null;
+        try {
+            archive = SyncFiles.createArchive(root.toFile(), cache.toFile(), List.of("TV"), true);
+
+            List<String> entries = entries(archive.getFile());
+            assertTrue(entries.contains("TV/data.json"));
+            assertTrue(entries.contains("TV/author.json"));
+            assertFalse(entries.contains("TV/aliyun_token.json"));
+            assertFalse(entries.contains("TV/115cookie.txt"));
+        } finally {
+            if (archive != null) archive.delete();
+            deleteTree(workspace);
+        }
+    }
+
+    @Test
+    public void credentialFileNameMatching() {
+        assertTrue(SyncFiles.isCredentialFileName("TV/cookie.txt"));
+        assertTrue(SyncFiles.isCredentialFileName("TV/quark_token"));
+        assertTrue(SyncFiles.isCredentialFileName("TV/auth"));
+        assertTrue(SyncFiles.isCredentialFileName("TV/session.json"));
+        assertFalse(SyncFiles.isCredentialFileName("TV/author.json"));
+        assertFalse(SyncFiles.isCredentialFileName("TV/config.json"));
+    }
+
     private static List<String> entries(File archive) throws Exception {
         List<String> entries = new ArrayList<>();
         try (ZipInputStream input = new ZipInputStream(new FileInputStream(archive))) {

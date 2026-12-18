@@ -98,13 +98,22 @@ public abstract class AppDatabase extends RoomDatabase {
         backup(callback, progress, false);
     }
 
+    /** includeCredentials 只来自手动备份的勾选（默认不勾）；自动备份永远不含凭据。 */
+    public static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean includeCredentials) {
+        backup(callback, progress, false, includeCredentials);
+    }
+
     private static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean automatic) {
+        backup(callback, progress, automatic, false);
+    }
+
+    private static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean automatic, boolean includeCredentials) {
         Task.execute(() -> {
             try {
                 synchronized (BACKUP_LOCK) {
                     File temporary = new File(Path.tv(), BACKUP_TEMP_FILE);
                     try {
-                        AppBackup.CreateResult result = AppBackup.create(temporary, progress);
+                        AppBackup.CreateResult result = AppBackup.create(temporary, progress, includeCredentials && !automatic);
                         File target = new File(Path.tv(), AppBackup.uniqueFileName(Path.tv(), result.hasWarning()));
                         publishBackup(temporary, target);
                         App.post(() -> {

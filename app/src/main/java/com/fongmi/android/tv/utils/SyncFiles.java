@@ -84,14 +84,32 @@ public class SyncFiles {
     }
 
     public static Archive createArchive(List<String> paths, BooleanSupplier running, Progress progress) throws IOException {
-        return createArchive(Path.root(), Path.cache(), paths, running, progress);
+        return createArchive(Path.root(), Path.cache(), paths, running, progress, false);
+    }
+
+    /**
+     * excludeCredentialFiles=true 时跳过文件名疑似凭据的文件/目录
+     * （cookie/token/password 等，见 isCredentialFileName）：备份与一键同步
+     * 在未勾选包含凭据/登录态时用它，避免共享目录里的云盘 Cookie 文件被带走。
+     * 内容里夹带凭据但文件名普通的（如 config.json）无法靠文件名识别。
+     */
+    public static Archive createArchive(List<String> paths, boolean excludeCredentialFiles) throws IOException {
+        return createArchive(Path.root(), Path.cache(), paths, null, null, excludeCredentialFiles);
+    }
+
+    public static Archive createArchive(List<String> paths, BooleanSupplier running, Progress progress, boolean excludeCredentialFiles) throws IOException {
+        return createArchive(Path.root(), Path.cache(), paths, running, progress, excludeCredentialFiles);
     }
 
     static Archive createArchive(File root, File cache, List<String> paths) throws IOException {
-        return createArchive(root, cache, paths, null, null);
+        return createArchive(root, cache, paths, null, null, false);
     }
 
-    private static Archive createArchive(File root, File cache, List<String> paths, BooleanSupplier running, Progress progress) throws IOException {
+    static Archive createArchive(File root, File cache, List<String> paths, boolean excludeCredentialFiles) throws IOException {
+        return createArchive(root, cache, paths, null, null, excludeCredentialFiles);
+    }
+
+    private static Archive createArchive(File root, File cache, List<String> paths, BooleanSupplier running, Progress progress, boolean excludeCredentialFiles) throws IOException {
         List<String> targets = normalizeTargets(paths);
         if (targets.isEmpty()) return null;
         root = root.getCanonicalFile();
@@ -106,7 +124,7 @@ public class SyncFiles {
                 checkRunning(running);
                 File file = new File(root, path);
                 if (!inside(root, file) || !file.exists()) continue;
-                Stats stats = add(root, file, zos, buffer, running, progress, total, tracker);
+                Stats stats = add(root, file, zos, buffer, running, progress, total, tracker, excludeCredentialFiles);
                 count += stats.count;
                 size += stats.size;
             }
@@ -169,31 +187,37 @@ public class SyncFiles {
     }
 
     public static int countFiles(String path) throws IOException {
+        return countFiles(path, false);
+    }
+
+    public static int countFiles(String path, boolean excludeCredentialFiles) throws IOException {
         File root = Path.root().getCanonicalFile();
         File target = new File(root, normalize(path)).getCanonicalFile();
         if (!inside(root, target)) return 0;
-        return countFiles(root, target, new ArchiveTracker());
+        return countFiles(root, target, new ArchiveTracker(), excludeCredentialFiles);
     }
 
-    private static int countFiles(File root, File file, ArchiveTracker tracker) throws IOException {
+    private static int countFiles(File root, File file, ArchiveTracker tracker, boolean excludeCredentialFiles) throws IOException {
         File canonical = file.getCanonicalFile();
         if (!inside(root, canonical) || !canonical.exists()) return 0;
         String name = root.toPath().relativize(canonical.toPath()).toString().replace(File.separatorChar, '/');
         if (skipTree(name)) return 0;
+        if (excludeCredentialFiles && isCredentialFileName(name)) return 0;
         if (canonical.isFile()) return skip(name) ? 0 : 1;
         if (!tracker.visit(canonical)) return 0;
         int count = 0;
         File[] files = canonical.listFiles();
-        if (files != null) for (File child : files) count += countFiles(root, child, tracker);
+        if (files != null) for (File child : files) count += countFiles(root, child, tracker, excludeCredentialFiles);
         return count;
     }
 
-    private static Stats add(File root, File file, ZipOutputStream zos, byte[] buffer, BooleanSupplier running, Progress progress, Stats total, ArchiveTracker tracker) throws IOException {
+    private static Stats add(File root, File file, ZipOutputStream zos, byte[] buffer, BooleanSupplier running, Progress progress, Stats total, ArchiveTracker tracker, boolean excludeCredentialFiles) throws IOException {
         checkRunning(running);
         File canonical = file.getCanonicalFile();
         if (!inside(root, canonical)) return new Stats();
         String name = root.toPath().relativize(canonical.toPath()).toString().replace(File.separatorChar, '/');
         if (skipTree(name)) return new Stats();
+        if (excludeCredentialFiles && isCredentialFileName(name)) return new Stats();
         if (canonical.isDirectory()) {
             Stats stats = new Stats();
             if (!tracker.visit(canonical)) return stats;
@@ -205,7 +229,7 @@ public class SyncFiles {
             zos.closeEntry();
             File[] files = canonical.listFiles();
             if (files == null) return stats;
-            for (File child : files) stats.add(add(root, child, zos, buffer, running, progress, total, tracker));
+            for (File child : files) stats.add(add(root, child, zos, buffer, running, progress, total, tracker, excludeCredentialFiles));
             return stats;
         }
         if (!canonical.isFile() || skip(name) || !tracker.addEntry(name)) return new Stats();
@@ -263,6 +287,25 @@ public class SyncFiles {
         if ("TV/.subtitle_proxy_cache".equals(path) || path.startsWith("TV/.subtitle_proxy_cache/")) return true;
         if ("TV/.ai_subtitle_cache".equals(path) || path.startsWith("TV/.ai_subtitle_cache/")) return true;
         return "TV/.online_subtitle_cache".equals(path) || path.startsWith("TV/.online_subtitle_cache/");
+    }
+
+    /**
+     * 文件/目录名是否疑似凭据（只看最后一段）：cookie/token/password/secret
+     * 等词命中即排除，宁可多排除；author 之类含 auth 子串的普通名不命中
+     * （auth 只认独立分段）。config.json 这类普通名里夹带的凭据识别不了。
+     */
+    static boolean isCredentialFileName(String path) {
+        if (path == null || path.isEmpty()) return false;
+        String name = path.substring(path.lastIndexOf('/') + 1).toLowerCase(java.util.Locale.ROOT);
+        if (name.contains("cookie") || name.contains("token")
+                || name.contains("password") || name.contains("passwd")
+                || name.contains("secret") || name.contains("passport")
+                || name.contains("credential") || name.contains("apikey")
+                || name.contains("api_key") || name.contains("private_key")) return true;
+        for (String segment : name.split("[^a-z0-9]+")) {
+            if (segment.equals("auth") || segment.equals("session") || segment.equals("ck")) return true;
+        }
+        return false;
     }
 
     private static boolean skip(String path) {
