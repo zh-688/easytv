@@ -11,9 +11,7 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.exception.ExtractException;
-import com.fongmi.android.tv.karaokescore.KaraokeResult;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.utils.Task;
 import com.google.common.util.concurrent.FluentFuture;
 import com.google.common.util.concurrent.Futures;
@@ -56,8 +54,6 @@ public class SiteViewModel extends ViewModel {
     private final AtomicInteger isolatedPlayerId;
     private ListeningExecutorService searchExecutor;
     private ListenableFuture<Result> isolatedPlayerFuture;
-    private KaraokeResult karaokeResult;
-    private int karaokeResultAction;
     /**
      * onCleared() 会用 shutdownNow() 终止两个串行执行器。此后任何 submit 都会抛
      * RejectedExecutionException，并顺着宿主（播放页、阅读器）的调用栈冒出去打崩 App。
@@ -106,24 +102,6 @@ public class SiteViewModel extends ViewModel {
 
     public LiveData<Result> getAction() {
         return action;
-    }
-
-    public KaraokeResult getKaraokeResult() {
-        return karaokeResult;
-    }
-
-    public int getKaraokeResultAction() {
-        return karaokeResultAction;
-    }
-
-    public void setKaraokeResult(KaraokeResult result, int action) {
-        karaokeResult = result;
-        karaokeResultAction = action;
-    }
-
-    public void clearKaraokeResult() {
-        karaokeResult = null;
-        karaokeResultAction = 0;
     }
 
     public SiteViewModel init() {
@@ -258,10 +236,7 @@ public class SiteViewModel extends ViewModel {
     }
 
     public void searchContent(Site site, String keyword, boolean quick, String page) {
-        long start = System.currentTimeMillis();
-        execute(TaskType.RESULT, result, SearchTask.create(site, keyword, quick, page),
-                result -> SiteHealthStore.recordSearch(site, true, result.getList().size(), System.currentTimeMillis() - start, ""),
-                error -> SiteHealthStore.recordSearch(site, false, 0, System.currentTimeMillis() - start, error.getMessage()));
+        execute(TaskType.RESULT, result, SearchTask.create(site, keyword, quick, page));
     }
 
     public void searchContent(List<Site> sites, String keyword, boolean quick) {
@@ -282,20 +257,17 @@ public class SiteViewModel extends ViewModel {
             // shutdownNow() remains best-effort because the JVM cannot forcibly stop it.
             ListeningExecutorService executor = searchExecutor = Task.newSearchExecutor(Setting.getSearchThread());
             for (Site site : tasks) {
-                long start = System.currentTimeMillis();
                 FluentFuture<Result> future = FluentFuture.from(executor.submit(SearchTask.create(site, keyword, quick))).withTimeout(Constant.TIMEOUT_SEARCH, TimeUnit.MILLISECONDS, Task.scheduler());
                 searchFuture.add(future);
                 future.addCallback(Task.callback(
                         result -> {
                             if (searchEpoch.get() != epoch) return;
-                            SiteHealthStore.recordSearch(site, true, result.getList().size(), System.currentTimeMillis() - start, "");
                             postSearchResult(epoch, result);
                             postSearchProgress(epoch, completed, total);
                         },
                         error -> {
                             if (searchEpoch.get() != epoch) return;
                             if (error instanceof CancellationException) return;
-                            SiteHealthStore.recordSearch(site, false, 0, System.currentTimeMillis() - start, error.getMessage());
                             postSearchProgress(epoch, completed, total);
                             error.printStackTrace();
                         }

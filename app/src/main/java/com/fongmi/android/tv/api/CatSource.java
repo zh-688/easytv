@@ -165,7 +165,7 @@ public class CatSource {
     /**
      * 猫源有两种 config 形态：远端服务给的是扁平站点数组；本机跑 bundle 时是
      * {@code {video:{sites:[...]}, read:{...}, comic:{...}, ...}}。后者把 video.sites 提上来，
-     * 其余分组（小说/漫画/音乐/网盘）当前不接入点播列表。
+     * 其余分组（小说/漫画/网盘）当前不接入点播列表。
      */
     private static JsonObject lift(JsonObject object) {
         if (object.has("sites") || !object.has(VIDEO)) return object;

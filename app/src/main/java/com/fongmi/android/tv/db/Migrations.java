@@ -257,6 +257,17 @@ public class Migrations {
         }
     };
 
+    public static final Migration MIGRATION_49_50 = new Migration(49, 50) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // 跨设备同步/观影同步删除：Device（局域网设备表）与
+            // PlaybackDeleteTombstone（删除墓碑）整表下线。本机历史/收藏
+            // 不受影响。必须走显式迁移——缺迁移会触发 destructive fallback 清库。
+            database.execSQL("DROP TABLE IF EXISTS `Device`");
+            database.execSQL("DROP TABLE IF EXISTS `PlaybackDeleteTombstone`");
+        }
+    };
+
     private static void addColumnIfMissing(
             SupportSQLiteDatabase database,
             String table,

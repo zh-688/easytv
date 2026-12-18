@@ -15,7 +15,6 @@ import com.fongmi.android.tv.bean.TmdbMatchCache;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.utils.EpisodeSeasonPolicy;
 import com.fongmi.android.tv.utils.SearchResultFilter;
 import com.fongmi.android.tv.utils.Task;
@@ -67,7 +66,6 @@ public final class HistorySourceResolver {
         for (Site site : VodConfig.get().getSites()) {
             if (site != null && !site.isEmpty() && site.isSearchable() && site.isChangeable()) sites.add(site);
         }
-        SiteHealthStore.sortSites(sites);
         Task.applySearchThread(Setting.getSearchThread());
         ExecutorCompletionService<List<Candidate>> completion = new ExecutorCompletionService<>(Task.searchPoolExecutor());
         List<Future<List<Candidate>>> futures = new ArrayList<>();

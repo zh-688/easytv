@@ -9,7 +9,7 @@ import com.fongmi.android.tv.bean.Result;
 import java.util.List;
 
 /**
- * 猫源「动作项」的站点级分流（对齐 {@link AudioContentHandler} / {@link ReaderContentHandler}）。
+ * 猫源「动作项」的站点级分流（对齐 {@link AudioContentHandler}）。
  *
  * <p>猫源配置站点把设置入口伪装成点播条目。原先的处理是先照常打开详情页，等 bundle 通过
  * {@code /msg} 请求开网页后再让详情页退场——播放页一定会被创建并闪一下，用户看到的就是

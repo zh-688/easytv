@@ -16,12 +16,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.os.HandlerCompat;
 
-import com.fongmi.android.tv.bean.Device;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.server.proxy.MultiThreadProxy;
 import com.fongmi.android.tv.cache.CacheScheduler;
-import com.fongmi.android.tv.playback.PlaybackRemoteSyncer;
 import com.fongmi.android.tv.player.MediaBadgeCatalog;
 import com.fongmi.android.tv.player.PlaybackMemoryMonitor;
 import com.fongmi.android.tv.player.PlaybackSystemConditionMonitor;
@@ -192,7 +190,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 其余 8 个能力调用走这里。实现在此注册，cache 只依赖 :core。
         com.fongmi.android.tv.core.CacheHooks.install(new com.fongmi.android.tv.core.CacheHooks.Impl() {
             @Override public boolean isUpdating() { return com.fongmi.android.tv.Updater.isDownloading(); }
-            @Override public boolean isApkPushActive() { return com.fongmi.android.tv.server.process.ApkUrlPush.isActive(); }
             @Override public java.util.Set<String> activePluginKeys() { return com.fongmi.android.tv.api.loader.BaseLoader.get().activePluginKeys(); }
             @Override public boolean clearWebHomeExtensions() {
                 com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry.get().clear();
@@ -358,7 +355,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 手动重选时服务器已起，所以又能加载。这里显式注册，不依赖类加载时机。
         com.fongmi.android.tv.api.config.VodConfig.onServerStart(() -> Server.get().start());
         resumeBackgroundServices();
-        warmDeviceIdentity();
         // 字幕提供方注册表改为按需：过去这里预热一次会无条件启动 CPython 并 import 三个内置 py
         // 字幕源（约 0.9s），现在推迟到用户真正查字幕时（SubtitleMatchService 的懒访问器）。
         warmMediaBadgePatterns();
@@ -367,14 +363,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         post(() -> CacheScheduler.get().start(), 30_000L);
     }
 
-    /**
-     * 设备身份的首次探测要 spawn 一个 shell 子进程取 ro.serialno，再枚举两次网卡读 MAC，
-     * 全是阻塞调用；过去第一次发生在播放页进场窗口里（设备实测在主线程 tid 上抓到该 shell 命令）。
-     * 现在同样提前到 App 启动的后台线程，等主线程真正需要身份时缓存已就绪。
-     */
-    private void warmDeviceIdentity() {
-        Task.execute(Device::warmIdentity);
-    }
 
     /**
      * 徽标清单里 127 条正则的首次编译是同步的（源码注释估约 55ms），过去发生在
@@ -391,16 +379,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     private void registerContentHandlers() {
         // 猫源动作项排最前：它的判定最便宜（只比字符串），且命中就该直接开网页，
-        // 不该让音频/阅读器 handler 先按站点规则把它认走
+        // 不该让其它 handler 先按站点规则把它认走
         com.fongmi.android.tv.content.ContentDispatcher.registerHandler(new com.fongmi.android.tv.content.CatActionContentHandler());
         com.fongmi.android.tv.content.ContentDispatcher.registerHandler(new com.fongmi.android.tv.content.GameContentHandler());
-        com.fongmi.android.tv.content.ContentDispatcher.registerHandler(new com.fongmi.android.tv.content.AudioContentHandler());
-        com.fongmi.android.tv.content.ContentDispatcher.registerHandler(new com.fongmi.android.tv.content.ReaderContentHandler());
-        registerReaderFallback();
-    }
-
-    private void registerReaderFallback() {
-        Product.registerReaderFallback();
     }
 
     @Override
@@ -420,7 +401,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         SpiderDebug.log("startup", "background services start cost=%sms", System.currentTimeMillis() - time);
         Server.get().start();
         startMultiThreadProxy();
-        PlaybackRemoteSyncer.start();
         cleanupRemoteTrustLegacy();
         com.fongmi.android.tv.lab.LabAutoStart.start(this);
         SpiderDebug.log("startup", "background services ready cost=%sms", System.currentTimeMillis() - time);
@@ -466,7 +446,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         removeCallbacks(get().backgroundServicesStarter);
         DanmakuSearchListFocusFixer.stop();
         MultiThreadProxy.stop();
-        PlaybackRemoteSyncer.stop();
     }
 
     @Override

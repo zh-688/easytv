@@ -75,12 +75,6 @@ public class Keep implements Diffable<Keep> {
         return AppDatabase.get().getKeepDao().getLive();
     }
 
-    public static void sync(List<Config> configs, List<Keep> targets) {
-        targets.forEach(target -> configs.stream()
-                .filter(config -> target.getCid() == config.getId()).findFirst()
-                .ifPresent(config -> target.save(Config.find(config).getId())));
-    }
-
     @NonNull
     public String getKey() {
         return key;

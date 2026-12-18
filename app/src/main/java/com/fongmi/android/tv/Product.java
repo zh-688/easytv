@@ -58,22 +58,6 @@ public class Product {
         return DeviceModePolicy.current().isTv() ? 0 : 1;
     }
 
-    /**
-     * 阅读器判定内容不归自己管时，回退到播放流程。
-     *
-     * <p><b>为什么这里能只有一份实现。</b>原先两侧的
-     * {@code VideoActivity.startSkippingDispatch(...)} 参数列表不同（TV 侧多
-     * {@code boolean cast} 与 {@code long launch}），导致这段注册逻辑必须两个 flavor 各写一遍。
-     * 批次 4.2b 给 leanback 补了一个与触屏侧同签名的重载（内部转发到 12 参数版，
-     * {@code cast=false}、{@code launch=now}，与旧行为逐字等价），两侧签名因此对齐，
-     * 本方法得以回到 {@code main} 只有一份。
-     */
-    public static void registerReaderFallback() {
-        com.fongmi.android.tv.ui.novel.NovelRouter.fallbackLauncher = (activity, key, id, name, pic, mark) ->
-                com.fongmi.android.tv.ui.activity.VideoActivity.startSkippingDispatch(
-                        activity, key, id, name, pic, mark, false, null, null, null);
-    }
-
     // ------------------------------------------------------------------ TV 路径
 
     /** TV 列数：只由用户设置的分组大小决定。 */

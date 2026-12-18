@@ -234,7 +234,6 @@ dependencies {
     implementation project(':nodejs')
     implementation project(':quickjs')
     implementation project(':update')
-    implementation project(':tts')
     implementation project(':cache')
     // quickjs 模块用 implementation 引入 wrapper，不会向 app 传递；
     // QuickJsPluginRuntime 需要直接用 QuickJSContext/JSFunction，故此处显式声明。

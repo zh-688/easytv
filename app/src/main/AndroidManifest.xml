@@ -37,7 +37,6 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -150,11 +149,6 @@
             android:theme="@style/Theme.Crash" />
 
         <activity
-            android:name=".ui.web.WebReaderActivity"
-            android:exported="false"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" />
-
-        <activity
             android:name=".ui.web.GameWebActivity"
             android:exported="false"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" />
@@ -220,12 +214,6 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
-
-        <service
-            android:name=".service.ReaderTtsService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback"
-            android:stopWithTask="true" />
 
         <service
             android:name=".server.ManageService"
@@ -298,81 +286,6 @@
             android:name=".ui.activity.AppBrandingActivity"
             android:screenOrientation="fullUser"
             />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
-            android:name=".ui.activity.AudioActivity"
-            android:parentActivityName=".ui.activity.HomeActivity"
-            android:screenOrientation="fullUser"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.CollectActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.FileActivity"
-            android:screenOrientation="fullUser"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:name=".ui.activity.FolderActivity"
-            android:screenOrientation="fullUser"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.HistoryActivity"
-            android:screenOrientation="fullUser"
-            android:theme="@style/Theme.App.TabPage"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:name=".ui.activity.HomeActivity"
-            android:screenOrientation="fullUser"
-            android:theme="@style/Theme.Splash"
-            android:windowSoftInputMode="adjustPan"
-            >
-
-            <intent-filter>
-                <action android:name="android.intent.action.SEARCH" />
-            </intent-filter>
-            <meta-data
-                android:name="android.app.searchable"
-                android:resource="@xml/searchable" />
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="smb" />
-                <data android:scheme="rtmp" />
-                <data android:scheme="rtsp" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-        </activity>
 
         <!--
           4.6-c6 转发壳的真身。壳（HomeActivity / LiveActivity / VideoActivity）在

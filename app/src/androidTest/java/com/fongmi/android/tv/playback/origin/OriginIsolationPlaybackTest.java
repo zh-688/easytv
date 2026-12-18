@@ -994,12 +994,11 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
     /** 只排除主进程自己随播放写的广告统计；账号、配置、运行时偏好仍逐字比对。 */
     /**
      * 主进程自己随任何一次正常播放页播放都会写的运行时统计：广告统计、解码器学习缓存、
-     * 原站协议健康度（SiteHealthStore.recordParse/recordPlay，按 site key 记）与音频歌单激活项
-     * （AudioPlaylistStore.setActive）、后台缓存盘点耗时（CacheCenter.java:59 的 CacheScheduler 指标）。
+     * 后台缓存盘点耗时（CacheCenter.java:59 的 CacheScheduler 指标）。
      * 这几个键与"切不切配置"无关，正常当前源播放/详情页同样会写，
      * 因此只允许它们变化；账号、配置、解析器、插件等其它偏好必须逐字不变。
      */
-    private static final Set<String> PLAYBACK_OWNED_KEYS = new TreeSet<>(Arrays.asList("ad_block_stats", "perf_exo_decoder_runtime_v1", "site_health", "audio_playlist_active", "cache_mgmt_inventory_duration_ms"));
+    private static final Set<String> PLAYBACK_OWNED_KEYS = new TreeSet<>(Arrays.asList("ad_block_stats", "perf_exo_decoder_runtime_v1", "cache_mgmt_inventory_duration_ms"));
     private static Map<String,Object> stablePreferences(android.content.SharedPreferences preferences){Map<String,Object> result=copyPreferences(preferences);result.keySet().removeAll(PLAYBACK_OWNED_KEYS);return result;}
     /** 偏好摘要：断言失败只暴露键名，绝不把账号/密钥值写进日志。 */
     private static String digest(Map<String,Object> values){try{java.security.MessageDigest md=java.security.MessageDigest.getInstance("SHA-256");StringBuilder text=new StringBuilder();for(Map.Entry<String,Object> entry:new TreeMap<>(values).entrySet())text.append(entry.getKey()).append('=').append(entry.getValue()).append('\n');return Base64.getEncoder().encodeToString(md.digest(text.toString().getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new AssertionError("digest unavailable");}}

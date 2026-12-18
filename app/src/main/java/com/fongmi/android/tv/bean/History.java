@@ -20,8 +20,7 @@ import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.core.RefreshHooks;
 import com.fongmi.android.tv.following.FollowingStore;
 import com.fongmi.android.tv.bean.VideoAspectMode;
-import com.fongmi.android.tv.playback.PlaybackProgressWriter;
-import com.fongmi.android.tv.playback.PlaybackDeleteTombstoneStore;
+import com.fongmi.android.tv.playback.TmdbSeasonDeletePlanner;
 import com.fongmi.android.tv.playback.SubtitleSource;
 import com.fongmi.android.tv.playback.TmdbSeasonProgressStore;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -433,38 +432,13 @@ public class History implements Diffable<History>, HistoryView {
                 cids.add(progress.cid);
             }
             int deleted = 0;
-            for (int cid : cids) deleted += PlaybackProgressWriter.deleteAllFromUser(cid).affected;
+            for (int cid : cids) deleted += deleteAllLocal(cid);
             if (deleted > 0) notifyChanged();
         } else {
-            PlaybackProgressWriter.deleteAllFromUser(VodConfig.getCid());
+            deleteAllLocal(VodConfig.getCid());
         }
     }
 
-    public static void sync(List<History> targets) {
-        syncTo(VodConfig.getCid(), targets);
-    }
-
-    /**
-     * 把 targets 写入指定配置的历史。
-     *
-     * <p>与 {@link #sync(List)} 的唯一区别是 cid 显式传入：桥接推送的目标是"某个源"，
-     * 而不是"安卓此刻激活的源"，按当前 cid 落库会把记录写错源、并迫使调用方切配置。
-     * 同名合并也按同一个 cid 查，避免跨源串记录。
-     */
-    public static void syncTo(int cid, List<History> targets) {
-        targets.forEach(target -> {
-            if (!target.canMergeByName()) {
-                target.cid(cid).save();
-                return;
-            }
-            List<History> items = findByName(cid, target.getVodName());
-            if (items.isEmpty()) target.cid(cid).save();
-            else {
-                long latestTime = items.stream().mapToLong(History::getCreateTime).max().orElse(0L);
-                if (target.getCreateTime() > latestTime) target.cid(cid).merge(items, true).save();
-            }
-        });
-    }
 
     static History findPlaybackCandidate(String key, List<History> items, List<Flag> flags) {
         return findPlaybackCandidate(key, items, flags, -1);
@@ -1221,9 +1195,6 @@ public class History implements Diffable<History>, HistoryView {
         History[] before = {null};
         boolean[] saved = {false};
         TmdbSeasonProgressStore.runInTransaction(() -> {
-            List<PlaybackDeleteTombstone> tombstones = PlaybackDeleteTombstoneStore.snapshot();
-            long deletedAt = Math.max(latestDeletion(tombstones, previous), latestDeletion(tombstones, key));
-            if (!writeSurvivesDeletion(getCreateTime(), deletedAt)) return null;
             before[0] = find(getCid(), previous);
             if (!TextUtils.isEmpty(previous)) {
                 AppDatabase.get().getTmdbSeasonProgressDao().replaceSourceHistoryKey(getCid(), previous, key);
@@ -1258,7 +1229,7 @@ public class History implements Diffable<History>, HistoryView {
 
     /**
      * 播放中周期轻量写入：只 UPDATE position/duration/createTime 三列，
-     * 跳过全量 save 的墓碑快照、季进度事务、trim 与 FollowingStore 投影——
+     * 跳过全量 save 的季进度事务、trim 与 FollowingStore 投影——
      * 那些在退出/切集/首次保存的全量 save 里仍会执行，不丢。
      *
      * <p>行不存在（首次保存，或播放中被删）时 UPDATE 影响 0 行，回落全量
@@ -1274,7 +1245,7 @@ public class History implements Diffable<History>, HistoryView {
     }
 
     /**
-     * 原源租约进度写回：只按本行显式 cid/key 落库，保留删除墓碑／季进度事务，
+     * 原源租约进度写回：只按本行显式 cid/key 落库，保留季进度事务，
      * 但不走当前配置的 TMDB enrich，也不新建已被删除的记录。
      */
     public History saveOriginProgress(long originPosition, long originDuration) {
@@ -1283,8 +1254,6 @@ public class History implements Diffable<History>, HistoryView {
         TmdbSeasonProgressStore.runInTransaction(() -> {
             History before = find(getCid(), getKey());
             if (before == null || before.getTmdbId() != getTmdbId()) return null;
-            long deletedAt = latestDeletion(PlaybackDeleteTombstoneStore.snapshot(), getKey());
-            if (!writeSurvivesDeletion(getCreateTime(), deletedAt)) return null;
             position = Math.max(0, originPosition);
             if (originDuration > 0) duration = originDuration;
             createTime = updateTime = System.currentTimeMillis();
@@ -1315,8 +1284,6 @@ public class History implements Diffable<History>, HistoryView {
         History[] before = {null};
         boolean[] saved = {false};
         TmdbSeasonProgressStore.runInTransaction(() -> {
-            long deletedAt = latestDeletion(PlaybackDeleteTombstoneStore.snapshot(), getKey());
-            if (!writeSurvivesDeletion(getCreateTime(), deletedAt)) return null;
             before[0] = find(getCid(), getKey());
             if (mediaIdentityChanged(before[0], this)) {
                 AppDatabase.get().getTmdbSeasonProgressDao().deleteBySource(getCid(), getKey());
@@ -1354,7 +1321,7 @@ public class History implements Diffable<History>, HistoryView {
             for (Integer cid : cids) {
                 History target = copy();
                 target.setCid(cid);
-                deleted |= PlaybackProgressWriter.deleteFromUser(target).affected > 0;
+                deleted |= deleteLocal(target) > 0;
             }
             if (deleted) notifyChanged();
             return this;
@@ -1376,13 +1343,99 @@ public class History implements Diffable<History>, HistoryView {
         if (!relatedItems.isEmpty()) {
             deleted = false;
             for (History item : relatedItems) {
-                deleted |= PlaybackProgressWriter.deleteFromUser(item).affected > 0;
+                deleted |= deleteLocal(item) > 0;
             }
         } else {
-            deleted = PlaybackProgressWriter.deleteFromUser(this).affected > 0;
+            deleted = deleteLocal(this) > 0;
         }
         if (deleted) notifyChanged();
         return this;
+    }
+
+    /**
+     * 本机删除一条历史（原 PlaybackProgressWriter.deleteFromUser 的本机路径，
+     * 观影同步删除后内联至此）：季进度eligible的按季删并恢复其他季的路由，
+     * 其余按 key（找不到时按 siteKey+vodId 前缀）删历史+轨道+季进度来源，
+     * 再 reconcile 受影响的季。返回受影响行数。
+     */
+    private static int deleteLocal(History history) {
+        if (history == null) return 0;
+        return TmdbSeasonProgressStore.runInTransaction(() -> {
+            int cid = history.getCid();
+            if (TmdbSeasonProgressStore.isEligible(history)) {
+                return deleteSeasonLocal(cid, history.getMediaType(), history.getTmdbId(),
+                        history.getTmdbSeasonNumber());
+            }
+            List<History> candidates = new ArrayList<>();
+            History exact = AppDatabase.get().getHistoryDao().find(cid, history.getKey());
+            if (exact != null) {
+                candidates.add(exact);
+            } else if (!TextUtils.isEmpty(history.getSiteKey()) && !TextUtils.isEmpty(history.getVodId())) {
+                String baseKey = history.getSiteKey() + AppDatabase.SYMBOL + history.getVodId();
+                History base = AppDatabase.get().getHistoryDao().find(cid, baseKey);
+                if (base != null) candidates.add(base);
+                candidates.addAll(AppDatabase.get().getHistoryDao()
+                        .findByKeyPrefix(cid, baseKey + AppDatabase.SYMBOL));
+            }
+            return deleteCandidatesLocal(cid, candidates);
+        });
+    }
+
+    /** 本机清空某配置的全部历史（原 deleteAllFromUser 的本机路径）。 */
+    private static int deleteAllLocal(int cid) {
+        return TmdbSeasonProgressStore.runInTransaction(() -> {
+            int affected = deleteCandidatesLocal(cid,
+                    AppDatabase.get().getHistoryDao().findAll(cid));
+            affected += AppDatabase.get().getTmdbSeasonProgressDao().deleteByCid(cid);
+            return affected;
+        });
+    }
+
+    private static int deleteCandidatesLocal(int cid, List<History> candidates) {
+        java.util.Map<String, History> progressToReconcile = new LinkedHashMap<>();
+        int affected = 0;
+        for (History history : candidates) {
+            AppDatabase.get().getTmdbSeasonProgressDao().deleteBySource(cid, history.getKey());
+            int count = AppDatabase.get().getHistoryDao().delete(cid, history.getKey());
+            if (count <= 0) continue;
+            AppDatabase.get().getTrackDao().delete(history.getKey());
+            if (TmdbSeasonProgressStore.isEligible(history)) {
+                String identity = history.getCid() + ":" + history.getMediaType() + ":"
+                        + history.getTmdbId() + ":" + history.getTmdbSeasonNumber();
+                progressToReconcile.put(identity, history);
+            }
+            affected += count;
+        }
+        for (History history : progressToReconcile.values()) {
+            TmdbSeasonProgressStore.reconcile(history.getCid(), history.getMediaType(),
+                    history.getTmdbId(), history.getTmdbSeasonNumber());
+        }
+        return affected;
+    }
+
+    private static int deleteSeasonLocal(int cid, String mediaType, int tmdbId, int seasonNumber) {
+        List<History> histories = AppDatabase.get().getHistoryDao()
+                .findByTmdbIdentity(cid, mediaType, tmdbId);
+        List<TmdbSeasonProgress> snapshots = AppDatabase.get()
+                .getTmdbSeasonProgressDao().findByMedia(cid, mediaType, tmdbId);
+        TmdbSeasonDeletePlanner.Plan plan = TmdbSeasonDeletePlanner.plan(
+                histories, snapshots, cid, mediaType, tmdbId, seasonNumber);
+        int affected = AppDatabase.get().getTmdbSeasonProgressDao().delete(
+                cid, mediaType, tmdbId, seasonNumber);
+        for (java.util.Map.Entry<String, TmdbSeasonProgress> entry
+                : plan.restoreRoutes().entrySet()) {
+            History route = AppDatabase.get().getHistoryDao().find(cid, entry.getKey());
+            if (route == null) continue;
+            TmdbSeasonProgressStore.apply(route, entry.getValue());
+            AppDatabase.get().getHistoryDao().insertOrUpdate(route);
+            affected++;
+        }
+        for (String key : plan.deleteRouteKeys()) {
+            int count = AppDatabase.get().getHistoryDao().delete(cid, key);
+            if (count > 0) AppDatabase.get().getTrackDao().delete(key);
+            affected += count;
+        }
+        return affected;
     }
 
     private static boolean mediaIdentityChanged(History before, History after) {
@@ -1392,18 +1445,6 @@ public class History implements Diffable<History>, HistoryView {
                 TmdbSeasonProgress.normalizeMediaType(after.getMediaType()));
     }
 
-    static boolean writeSurvivesDeletion(long updatedAt, long deletedAt) {
-        return deletedAt <= 0 || updatedAt > deletedAt;
-    }
-
-    private long latestDeletion(List<PlaybackDeleteTombstone> tombstones, String historyKey) {
-        String value = Objects.toString(historyKey, "");
-        String[] parts = value.split(AppDatabase.SYMBOL);
-        String siteKey = parts.length > 0 ? parts[0] : "";
-        String vodId = parts.length > 1 ? parts[1] : "";
-        return PlaybackDeleteTombstoneStore.latest(tombstones, "", getCid(), value, siteKey, vodId,
-                getMediaType(), getTmdbId(), getTmdbSeasonNumber());
-    }
 
     static Set<Integer> seasonDeleteCids(
             List<History> histories,

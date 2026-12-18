@@ -15,7 +15,6 @@ import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.event.CatWebEvent;
 import com.fongmi.android.tv.api.source.Source;
 import com.fongmi.android.tv.setting.PlayerSetting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.utils.PushParser;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Sniffer;
@@ -60,15 +59,7 @@ public class SiteApi {
 
     @NonNull
     public static Result homeContent(@NonNull Site site) throws Exception {
-        long start = System.currentTimeMillis();
-        try {
-            Result result = homeContentRaw(site);
-            SiteHealthStore.recordHome(site, true, result.getList().size(), System.currentTimeMillis() - start, "");
-            return result;
-        } catch (Exception e) {
-            SiteHealthStore.recordHome(site, false, 0, System.currentTimeMillis() - start, e.getMessage());
-            throw e;
-        }
+        return homeContentRaw(site);
     }
 
     @NonNull
@@ -108,15 +99,7 @@ public class SiteApi {
 
     @NonNull
     public static Result categoryContent(@NonNull String key, @NonNull String tid, @NonNull String page, boolean filter, @NonNull HashMap<String, String> extend) throws Exception {
-        long start = System.currentTimeMillis();
-        try {
-            Result result = categoryContentRaw(key, tid, page, filter, extend);
-            SiteHealthStore.recordCategory(key, true, result.getList().size(), System.currentTimeMillis() - start, "");
-            return result;
-        } catch (Exception e) {
-            SiteHealthStore.recordCategory(key, false, 0, System.currentTimeMillis() - start, e.getMessage());
-            throw e;
-        }
+        return categoryContentRaw(key, tid, page, filter, extend);
     }
 
     @NonNull
