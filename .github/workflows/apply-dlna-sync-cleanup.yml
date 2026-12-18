@@ -1,0 +1,78 @@
+name: Apply DLNA and sync cleanup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete DLNA/cast/sync orphan files
+        run: |
+          rm -f app/src/main/java/com/fongmi/android/tv/dlna/CastAction.java
+          rm -f app/src/main/java/com/fongmi/android/tv/dlna/DLNAAvTransportImpl.java
+          rm -f app/src/main/java/com/fongmi/android/tv/dlna/DLNACast.java
+          rm -f app/src/main/java/com/fongmi/android/tv/dlna/DLNACastManager.java
+          rm -f app/src/main/java/com/fongmi/android/tv/dlna/DLNARenderingControlImpl.java
+          rm -f app/src/main/java/com/fongmi/android/tv/dlna/RenderState.java
+          rm -f app/src/main/java/com/fongmi/android/tv/service/DLNACastService.java
+          rm -f app/src/main/java/com/fongmi/android/tv/service/DLNARendererService.java
+          rm -f app/src/main/java/com/fongmi/android/tv/service/DLNAServiceConfiguration.java
+          rm -f app/src/main/java/com/fongmi/android/tv/service/OkHttpStreamClient.java
+          rm -f app/src/main/java/com/fongmi/android/tv/service/SocketHttpStreamServer.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/activity/CastActivity.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/CastDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/ReceiveDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/bean/CastVideo.java
+          rm -f app/src/main/java/com/fongmi/android/tv/event/CastEvent.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/OneKeySyncDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/SyncDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/SyncPathDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/PushPlayDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/PushPlayUrlDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/ApkPushDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/ApkPushMethodDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/dialog/ApkPushUrlDialog.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/adapter/SyncDeviceAdapter.java
+          rm -f app/src/main/java/com/fongmi/android/tv/ui/adapter/DeviceAdapter.java
+          rm -f app/src/main/java/com/fongmi/android/tv/utils/NsdDeviceDiscovery.java
+          rm -f app/src/main/res/layout/activity_cast.xml
+          rm -f app/src/main/res/layout/view_control_cast.xml
+          rm -f app/src/main/res/layout/view_control_cast_action.xml
+          rm -f app/src/main/res/layout/view_widget_cast.xml
+          rm -f app/src/main/res/layout/dialog_receive.xml
+          rm -f app/src/main/res/layout/dialog_device_phone.xml
+          rm -f app/src/main/res/layout/dialog_device_tv.xml
+          rm -f app/src/main/res/layout/adapter_device_phone.xml
+          rm -f app/src/main/res/layout/adapter_device_tv.xml
+          rm -f app/src/main/res/layout/dialog_one_key_sync.xml
+          rm -f app/src/main/res/layout/dialog_sync_path.xml
+          rm -f app/src/main/res/layout/dialog_apk_push_method.xml
+          rm -f app/src/main/res/layout/adapter_sync_device.xml
+          rm -f app/src/main/res/layout/adapter_sync_path_dir.xml
+          rm -f app/src/main/res/drawable/ic_control_cast.xml
+          rm -f app/src/main/res/drawable/ic_control_cast_shadow.xml
+          rm -f app/src/main/res/drawable-television/ic_control_cast_shadow.xml
+          rm -f app/src/main/res/drawable/ic_cast_mobile.xml
+          rm -f app/src/main/res/drawable/ic_cast_tv.xml
+          rm -f app/src/main/res/drawable-television/ic_cast_mobile.xml
+          rm -f app/src/main/res/drawable-television/ic_cast_tv.xml
+          rm -f app/src/main/res/drawable/ic_popup_sync.xml
+          rm -f app/src/main/res/drawable/ic_popup_apk.xml
+          rm -f app/src/main/res/drawable/ic_popup_push.xml
+          rm -f app/src/main/res/drawable/ic_action_sync.xml
+          rm -f app/src/test/java/com/fongmi/android/tv/bean/CastVideoTest.java
+          rm -f app/src/test/java/com/fongmi/android/tv/ui/dialog/OneKeySyncGenerationGuardTest.java
+          rm -f app/src/test/java/com/fongmi/android/tv/utils/NsdDeviceDiscoveryTest.java
+          rmdir app/src/main/java/com/fongmi/android/tv/dlna 2>/dev/null || true
+      - name: Commit deletions
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --quiet || git commit -m 'Delete DLNA cast and sync orphan files'
+          git push
