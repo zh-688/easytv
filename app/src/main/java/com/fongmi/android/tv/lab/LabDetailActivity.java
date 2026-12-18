@@ -196,7 +196,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
                 .setTitle("确认卸载")
                 .setMessage("确定要卸载 " + item.name + " 吗？这将停止所有运行中的命令。")
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("卸载", (d, w) -> {
+                .setDestructivePositiveButton("卸载", (d, w) -> {
                     LabActions.uninstall(this, item, this::updateButtons);
                 })
                 .show();
@@ -207,7 +207,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
                 .setTitle("重置命令列表")
                 .setMessage("确定要从远程重新加载命令列表吗？这将覆盖本地修改的命令，并停止所有运行中的进程。")
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("确定", (d, w) -> {
+                .setDestructivePositiveButton("重置", (d, w) -> {
                     LabActions.stopItem(item);
                     LabConfig.get().clearCommandCache(item.name);
                     LabConfig.get().clearCommandOverrides(item.name);

@@ -96,7 +96,7 @@ public class CacheManagementDialog extends DialogFragment {
                 .setTitle(R.string.cache_cleanup_confirm_title)
                 .setMessage(R.string.cache_cleanup_confirm_deep)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (ignored, which) -> onConfirm.run())
+                .setDestructivePositiveButton(R.string.dialog_action_clean, (ignored, which) -> onConfirm.run())
                 .create();
         dialog.setOnShowListener(ignored -> {
             Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
@@ -330,7 +330,7 @@ public class CacheManagementDialog extends DialogFragment {
                 .setTitle(R.string.cache_cleanup_confirm_title)
                 .setMessage(message)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (ignored, which) -> startCleanup(mode))
+                .setDestructivePositiveButton(R.string.dialog_action_clean, (ignored, which) -> startCleanup(mode))
                 .create();
         focusNegativeOnShow(dialog);
         restoreFocusOnDismiss(dialog, returnFocus);
@@ -342,7 +342,7 @@ public class CacheManagementDialog extends DialogFragment {
                 .setTitle(R.string.cache_cleanup_confirm_title)
                 .setMessage(getString(R.string.cache_cleanup_confirm_module, getModuleName(id)))
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (ignored, which) -> startCleanup(
+                .setDestructivePositiveButton(R.string.dialog_action_clean, (ignored, which) -> startCleanup(
                         com.fongmi.android.tv.cache.CachePolicyEngine.module(id)))
                 .create();
         focusNegativeOnShow(dialog);
@@ -382,7 +382,7 @@ public class CacheManagementDialog extends DialogFragment {
                 .setTitle(R.string.cache_cleanup_confirm_title)
                 .setMessage(R.string.cache_cleanup_confirm_deep)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.cache_cleanup_continue, null)
+                .setDestructivePositiveButton(R.string.dialog_action_clean, null)
                 .create();
         dialog.setOnShowListener(ignored -> {
             Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);

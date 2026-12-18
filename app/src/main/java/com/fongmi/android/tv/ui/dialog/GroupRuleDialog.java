@@ -20,7 +20,6 @@ import com.fongmi.android.tv.setting.GroupRuleConfig;
 import com.fongmi.android.tv.setting.GroupRuleStore;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
@@ -136,7 +135,7 @@ public final class GroupRuleDialog {
     }
 
     private void showEditor(GroupRule existing, String configKey) {
-        MaterialAlertDialogBuilder builder = builder();
+        WebHtvAlertDialogBuilder builder = builder();
         View view = LayoutInflater.from(builder.getContext()).inflate(R.layout.dialog_group_rule_edit, null);
         TextInputEditText nameInput = view.findViewById(R.id.nameInput);
         TextInputEditText regexInput = view.findViewById(R.id.regexInput);
@@ -148,7 +147,7 @@ public final class GroupRuleDialog {
                 .setView(view)
                 .setPositiveButton(R.string.dialog_positive, null)
                 .setNegativeButton(R.string.dialog_negative, null);
-        if (existing != null) builder.setNeutralButton(R.string.group_rule_delete, null);
+        if (existing != null) builder.setDestructiveNeutralButton(R.string.group_rule_delete, null);
         AlertDialog dialog = builder.create();
         dialog.setOnCancelListener(d -> show());
         dialog.setOnShowListener(d -> {
@@ -238,7 +237,7 @@ public final class GroupRuleDialog {
 
 
 
-    private MaterialAlertDialogBuilder builder() {
+    private WebHtvAlertDialogBuilder builder() {
         return new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog);
     }
 

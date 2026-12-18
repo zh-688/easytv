@@ -1946,7 +1946,7 @@ public final class RemoteTrustDialog {
 
     private static void confirmConfigDelete(FragmentActivity activity, Binding binding, ConfigDialogState state, JsonObject payload) {
         if (payload == null) return;
-        ChoiceDialog.showConfirm(activity, R.string.remote_trust_config_delete, activity.getString(R.string.remote_trust_config_delete_message, payload.has("url") ? payload.get("url").getAsString() : ""), R.string.dialog_confirm, () -> runConfigCommand(activity, binding, state, "config.delete", payload, () -> {
+        ChoiceDialog.showDestructiveConfirm(activity, R.string.remote_trust_config_delete, activity.getString(R.string.remote_trust_config_delete_message, payload.has("url") ? payload.get("url").getAsString() : ""), R.string.setting_delete, () -> runConfigCommand(activity, binding, state, "config.delete", payload, () -> {
             removeConfig(state.items, payload);
             binding.configCache.put(remoteCacheKey(binding), state.items);
             state.selected = null;
@@ -2162,11 +2162,14 @@ public final class RemoteTrustDialog {
         AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.ThemeOverlay_WebHTV_Dialog)
                 .setView(dialogBinding.getRoot())
                 .create();
+        // 覆盖目标设备数据是破坏性确认：正按钮红字警示，默认焦点落在取消。
+        LightDialog.applyDangerButtonColors(dialogBinding.positive);
         dialogBinding.negative.setOnClickListener(v -> dialog.dismiss());
         dialogBinding.positive.setOnClickListener(v -> {
             dialog.dismiss();
             startRemoteSync(activity, binding, selected);
         });
+        dialogBinding.negative.post(dialogBinding.negative::requestFocus);
         dialog.setOnShowListener(d -> configureSmallModalWindow(activity, dialog));
         showModal(dialog);
     }
@@ -2634,7 +2637,7 @@ public final class RemoteTrustDialog {
     }
 
     private static void confirmClear(FragmentActivity activity, Binding binding) {
-        ChoiceDialog.showConfirm(activity, R.string.remote_trust_reset_local, activity.getString(R.string.remote_trust_clear_message), R.string.dialog_confirm, () -> {
+        ChoiceDialog.showDestructiveConfirm(activity, R.string.remote_trust_reset_local, activity.getString(R.string.remote_trust_clear_message), R.string.dialog_clear, () -> {
             RemoteStore.clear();
             RemoteAgent.get().stop();
             RemoteAgentService.stop(activity);
@@ -2658,7 +2661,7 @@ public final class RemoteTrustDialog {
 
     private static void confirmDeleteDevice(FragmentActivity activity, Binding binding, DeviceRow row) {
         if (row == null || row.group == null || row.device == null) return;
-        ChoiceDialog.showConfirm(activity, R.string.remote_trust_delete_device, activity.getString(R.string.remote_trust_delete_device_message, deviceName(row.device)), R.string.dialog_confirm, () -> {
+        ChoiceDialog.showDestructiveConfirm(activity, R.string.remote_trust_delete_device, activity.getString(R.string.remote_trust_delete_device_message, deviceName(row.device)), R.string.setting_delete, () -> {
             RemoteProfile profile = currentProfile(binding);
             if (profile == null) return;
             if (RemoteStore.removeDevice(profile.serverOrigin, row.group.groupId, row.device.deviceId)) {

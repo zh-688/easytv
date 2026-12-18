@@ -378,7 +378,7 @@ public class AdBlockStatsDialogTv {
         new WebHtvAlertDialogBuilder(activity)
                 .setTitle(R.string.ad_stats_reset)
                 .setMessage(R.string.ad_stats_reset_confirm)
-                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                .setDestructivePositiveButton(R.string.setting_reset, (d, which) -> {
                     AdBlockStatsStore.reset();
                     logFilters.clear();
                     logSelections.clear();

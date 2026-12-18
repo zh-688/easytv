@@ -97,13 +97,19 @@ public final class WebHomeThemeDialog {
         int message = action == WebThemeManifestRollback.Action.ROLLBACK
                 ? R.string.setting_web_home_theme_rollback_message
                 : R.string.setting_web_home_theme_retry_message;
-        AlertDialog alert = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
+        WebHtvAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
                 .setTitle(R.string.setting_web_home_theme_recovery)
                 .setMessage(message)
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive,
-                        (dialog, which) -> applyRecovery(activity, url, action, onChanged))
-                .show();
+                .setNegativeButton(R.string.dialog_negative, null);
+        // 回退会切走当前主题版本，按破坏性确认标红并默认聚焦取消；重试只是再试一次，保持普通确认。
+        if (action == WebThemeManifestRollback.Action.ROLLBACK) {
+            builder.setDestructivePositiveButton(R.string.dialog_action_rollback,
+                    (dialog, which) -> applyRecovery(activity, url, action, onChanged));
+        } else {
+            builder.setPositiveButton(R.string.dialog_positive,
+                    (dialog, which) -> applyRecovery(activity, url, action, onChanged));
+        }
+        AlertDialog alert = builder.show();
         LightDialog.apply(alert);
     }
 

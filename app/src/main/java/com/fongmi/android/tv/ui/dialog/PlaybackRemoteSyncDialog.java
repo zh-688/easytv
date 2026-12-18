@@ -292,7 +292,7 @@ public class PlaybackRemoteSyncDialog extends BaseAlertDialog {
     }
 
     private void confirmDelete(RemoteSyncConfig config) {
-        ChoiceDialog.showConfirm(this, R.string.playback_remote_sync_delete_title, getString(R.string.playback_remote_sync_delete_message, config.displayName()), R.string.setting_delete, () -> {
+        ChoiceDialog.showDestructiveConfirm(this, R.string.playback_remote_sync_delete_title, getString(R.string.playback_remote_sync_delete_message, config.displayName()), R.string.setting_delete, () -> {
             PlaybackRemoteSyncStore.remove(config.id);
             if (callback != null) callback.run();
             showList();

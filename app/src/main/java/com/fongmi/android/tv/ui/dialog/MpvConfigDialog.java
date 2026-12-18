@@ -262,7 +262,7 @@ public class MpvConfigDialog extends BaseAlertDialog implements MpvConfigProfile
     }
 
     private void confirmDelete(MpvConfigStore.ConfigProfile profile) {
-        ChoiceDialog.showConfirm(this, R.string.mpv_config_delete_title, getString(R.string.mpv_config_delete_message, profile.name), R.string.mpv_config_delete, () -> runAsync(() -> MpvConfigStore.deleteProfile(target, profile.id), ignored -> {
+        ChoiceDialog.showDestructiveConfirm(this, R.string.mpv_config_delete_title, getString(R.string.mpv_config_delete_message, profile.name), R.string.mpv_config_delete, () -> runAsync(() -> MpvConfigStore.deleteProfile(target, profile.id), ignored -> {
             reload();
             notifyChanged();
         }));

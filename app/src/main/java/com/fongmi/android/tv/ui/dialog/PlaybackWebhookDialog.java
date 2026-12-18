@@ -337,7 +337,7 @@ public class PlaybackWebhookDialog extends BaseAlertDialog {
     }
 
     private void confirmDelete(WebhookConfig config) {
-        ChoiceDialog.showConfirm(this, R.string.playback_webhook_delete_title, getString(R.string.playback_webhook_delete_message, config.displayName()), R.string.setting_delete, () -> {
+        ChoiceDialog.showDestructiveConfirm(this, R.string.playback_webhook_delete_title, getString(R.string.playback_webhook_delete_message, config.displayName()), R.string.setting_delete, () -> {
             PlaybackWebhookStore.remove(config.id);
             if (callback != null) callback.run();
             showList();

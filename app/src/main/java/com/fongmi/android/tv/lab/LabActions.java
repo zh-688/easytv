@@ -309,7 +309,7 @@ public final class LabActions {
                 .setTitle("卸载 " + item.name)
                 .setMessage("确定卸载该环境吗？")
                 .setNegativeButton("取消", null)
-                .setPositiveButton("卸载", (d, w) -> {
+                .setDestructivePositiveButton("卸载", (d, w) -> {
                     // 详情页的确认文案承诺"停止所有运行中的命令"：先停进程再删文件，
                     // 否则 proot 还开着 rootfs 里的文件时删除更容易失败。
                     stopItem(item);

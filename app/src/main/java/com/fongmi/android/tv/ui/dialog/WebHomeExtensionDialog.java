@@ -984,7 +984,7 @@ public class WebHomeExtensionDialog extends BaseAlertDialog {
     }
 
     private void deleteSource(WebHomeExtensionSourceStore.Entry source) {
-        ChoiceDialog.showConfirm(this, R.string.web_home_extension_delete_source_title, getString(R.string.web_home_extension_delete_source_message, source.getName()), R.string.setting_delete, () -> {
+        ChoiceDialog.showDestructiveConfirm(this, R.string.web_home_extension_delete_source_title, getString(R.string.web_home_extension_delete_source_message, source.getName()), R.string.setting_delete, () -> {
             WebHomeExtensionSourceStore.remove(source.getId());
             onSourceSaved();
         });

@@ -227,7 +227,7 @@ public class AdRuleManageDialogTv extends BaseAlertDialog implements AdRuleAdapt
         new WebHtvAlertDialogBuilder(requireActivity(), R.style.Theme_WebHTV_Dialog)
                 .setTitle(R.string.ad_rule_disable_imported)
                 .setMessage(R.string.ad_rule_disable_imported_confirm)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                .setDestructivePositiveButton(R.string.dialog_action_disable, (dialog, which) -> {
                     UserAdRuleStore.setInterfaceRulesEnabled(false);
                     loadData();
                     if (callback != null) callback.onRuleChanged();
@@ -431,7 +431,7 @@ public class AdRuleManageDialogTv extends BaseAlertDialog implements AdRuleAdapt
         new WebHtvAlertDialogBuilder(requireActivity(), R.style.Theme_WebHTV_Dialog)
                 .setTitle(name)
                 .setMessage(messageRes)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> action.run())
+                .setDestructivePositiveButton(R.string.dialog_action_disable, (dialog, which) -> action.run())
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
@@ -497,7 +497,7 @@ public class AdRuleManageDialogTv extends BaseAlertDialog implements AdRuleAdapt
         AlertDialog alert = new WebHtvAlertDialogBuilder(requireActivity(), R.style.Theme_WebHTV_Dialog)
                 .setTitle(R.string.ad_rule_delete_confirm)
                 .setMessage(getString(R.string.ad_rule_delete_message, item.getName()))
-                .setPositiveButton(R.string.ad_rule_delete_confirm, (dialog, which) -> deleteUserRule(item))
+                .setDestructivePositiveButton(R.string.ad_rule_delete_confirm, (dialog, which) -> deleteUserRule(item))
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         alert.setOnShowListener(dialog -> alert.getButton(DialogInterface.BUTTON_NEGATIVE).requestFocus());
