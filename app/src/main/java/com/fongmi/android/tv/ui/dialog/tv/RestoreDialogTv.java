@@ -100,6 +100,6 @@ public class RestoreDialogTv extends BaseAlertDialog implements RestoreAdapterTv
     public void onStart() {
         super.onStart();
         if (adapter.getItemCount() == 0) dismiss();
-        else setWidth(0.4f);
+        else setChoiceWidth();
     }
 }

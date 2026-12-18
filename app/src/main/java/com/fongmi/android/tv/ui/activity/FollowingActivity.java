@@ -535,7 +535,7 @@ public class FollowingActivity extends AppCompatActivity implements FollowingAda
                 .setTitle(R.string.following_delete_title)
                 .setMessage(R.string.following_delete_message)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.following_cancel, (dialog, which) -> {
+                .setDestructivePositiveButton(R.string.following_cancel, (dialog, which) -> {
                     FollowingScheduler.cancelNext(this, item.identityKey);
                     FollowingPlaybackBridge.deleteAsync(item.identityKey, error -> load());
                 })

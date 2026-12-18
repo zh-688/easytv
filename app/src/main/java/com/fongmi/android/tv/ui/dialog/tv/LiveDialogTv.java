@@ -107,7 +107,7 @@ public class LiveDialogTv extends BaseAlertDialog implements LiveAdapter.OnClick
         super.onStart();
         if (adapter.getItemCount() == 0) dismiss();
         else if (drawer) setDrawerWindow();
-        else setWidth(0.4f);
+        else setChoiceWidth();
     }
 
     private void setDrawerWindow() {

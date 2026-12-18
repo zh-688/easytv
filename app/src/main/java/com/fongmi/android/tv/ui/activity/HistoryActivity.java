@@ -247,7 +247,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
                     .setTitle(R.string.dialog_delete_record)
                     .setMessage(Setting.isGlobalHistoryEnabled() ? R.string.dialog_delete_global_history : R.string.dialog_delete_history)
                     .setNegativeButton(R.string.dialog_negative, null)
-                    .setPositiveButton(R.string.dialog_positive, (dialog, which) -> mAdapter.clear())
+                    .setDestructivePositiveButton(R.string.setting_delete, (dialog, which) -> mAdapter.clear())
                     .show();
         } else if (mAdapter.getItemCount() > 0) {
             setDeleteMode(true);

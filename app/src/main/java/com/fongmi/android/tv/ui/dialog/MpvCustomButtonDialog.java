@@ -162,7 +162,7 @@ public class MpvCustomButtonDialog extends DialogFragment {
                 .setTitle(R.string.mpv_config_custom_button_delete)
                 .setMessage(getString(R.string.mpv_config_custom_button_delete_message, button.title))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.mpv_config_delete, (dialog, which) -> {
+                .setDestructivePositiveButton(R.string.mpv_config_delete, (dialog, which) -> {
                     try {
                         MpvConfigStore.deleteCustomButton(button.id);
                         refresh();

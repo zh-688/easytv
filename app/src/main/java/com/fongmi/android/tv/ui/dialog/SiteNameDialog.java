@@ -93,7 +93,7 @@ public final class SiteNameDialog {
                     changed();
                     reopen();
                 })
-                .setNeutralButton(R.string.setting_reset, (dialog, which) -> {
+                .setDestructiveNeutralButton(R.string.setting_reset, (dialog, which) -> {
                     SiteNameStore.put(site, "");
                     changed();
                     reopen();
@@ -106,7 +106,7 @@ public final class SiteNameDialog {
         new WebHtvAlertDialogBuilder(activity)
                 .setTitle(R.string.site_name_reset_title)
                 .setMessage(R.string.site_name_reset_message)
-                .setPositiveButton(R.string.setting_reset, (dialog, which) -> {
+                .setDestructivePositiveButton(R.string.setting_reset, (dialog, which) -> {
                     SiteNameStore.clear();
                     changed();
                 })

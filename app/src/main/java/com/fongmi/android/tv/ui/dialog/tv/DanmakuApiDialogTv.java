@@ -93,7 +93,7 @@ public class DanmakuApiDialogTv extends BaseAlertDialog {
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(0.55f);
+        setContentWidth();
         EventBus.getDefault().register(this);
     }
 

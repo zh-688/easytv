@@ -196,7 +196,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
 
     private void onDelete() {
         if (hasDeleteMode()) {
-            new WebHtvAlertDialogBuilder(this).setTitle(R.string.dialog_delete_record).setMessage(R.string.dialog_delete_keep).setNegativeButton(R.string.dialog_negative, null).setPositiveButton(R.string.dialog_positive, (dialog, which) -> mAdapter.clear()).show();
+            new WebHtvAlertDialogBuilder(this).setTitle(R.string.dialog_delete_record).setMessage(R.string.dialog_delete_keep).setNegativeButton(R.string.dialog_negative, null).setDestructivePositiveButton(R.string.setting_delete, (dialog, which) -> mAdapter.clear()).show();
         } else if (mAdapter.getItemCount() > 0) {
             setDeleteMode(true);
         }

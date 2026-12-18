@@ -1068,7 +1068,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
                 .setTitle(R.string.dialog_delete_record)
                 .setMessage(R.string.dialog_delete_global_history)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> performClearHistory())
+                .setDestructivePositiveButton(R.string.dialog_clear, (dialog, which) -> performClearHistory())
                 .show();
     }
 

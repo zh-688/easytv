@@ -240,7 +240,7 @@ public class SettingPersonalActivity extends BaseActivity {
                 .setTitle(R.string.dialog_reset_app)
                 .setMessage(R.string.dialog_reset_app_data)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> resetApp())
+                .setDestructivePositiveButton(R.string.setting_reset, (dialog, which) -> resetApp())
                 .show();
     }
 

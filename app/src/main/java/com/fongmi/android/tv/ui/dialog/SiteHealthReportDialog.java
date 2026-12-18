@@ -422,7 +422,7 @@ public class SiteHealthReportDialog extends BaseAlertDialog {
                 .setTitle(titleRes)
                 .setMessage(message)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (confirmation, which) -> action.run())
+                .setDestructivePositiveButton(R.string.dialog_clear, (confirmation, which) -> action.run())
                 .create();
         dialog.show();
         LightDialog.apply(dialog);

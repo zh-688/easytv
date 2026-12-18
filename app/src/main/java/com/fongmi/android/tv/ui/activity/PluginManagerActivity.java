@@ -706,7 +706,7 @@ public class PluginManagerActivity extends BaseActivity {
                 .setTitle(R.string.plugin_manager_delete_title)
                 .setMessage(getString(R.string.plugin_manager_delete_message, entry.name()))
                 .setNegativeButton(R.string.dialog_cancel, null)
-                .setPositiveButton(R.string.setting_delete, (dialog, which) -> deletePlugin(entry))
+                .setDestructivePositiveButton(R.string.setting_delete, (dialog, which) -> deletePlugin(entry))
                 .show();
     }
 

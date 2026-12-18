@@ -43,7 +43,7 @@ public class RecommendationFeedbackDialogTv extends BaseAlertDialog implements R
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        Dialog dialog = LightDialog.create(requireContext(), getString(R.string.recommendation_feedback_title), getBinding().getRoot(), 0.48f, 0.9f, 620);
+        Dialog dialog = LightDialog.create(requireContext(), getString(R.string.recommendation_feedback_title), getBinding().getRoot(), 0.48f, 0.92f, 620);
         initView();
         initEvent();
         return dialog;

@@ -99,7 +99,7 @@ public class RecommendationInfoDialog {
                 null,
                 view,
                 0.68f,
-                0.94f,
+                0.92f,
                 620,
                 dialogHeightPx);
         notInterested.setOnClickListener(v -> {
