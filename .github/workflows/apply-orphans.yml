@@ -1,0 +1,46 @@
+name: Apply orphan cleanup
+# 一次性清理：开屏旧图、空状态 Lottie、分组规则标题布局、剪贴板覆盖层类等孤儿文件，
+# 代码侧引用已在工作区删干净（开屏改 splash_*、空状态改 ic_empty_state、
+# GroupRuleDialog 不再 inflate 标题布局、四个对话框不再 attach SettingClipboardOverlay）。
+# 上传到 .github/workflows/ 后在 Actions 里手动运行一次即可；重复运行无副作用。
+# 注意顺序：必须等代码批次先推送到远端再运行本 workflow。远端旧代码仍引用这些文件
+# （startup_window_background / mobile_startup_window_background / view_empty x2 /
+# GroupRuleDialog / CustomCspDialog 等），先删会让资源链接与编译失败。
+# 代码批次推送后，运行本 workflow 与本地编译无顺序依赖：孤儿文件在不在都不影响编译，
+# 跑完拉取一次即可。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete orphan files
+        run: |
+          files=(
+            "app/src/main/res/drawable-nodpi/startup_logo.png"
+            "app/src/main/res/drawable-nodpi/mobile_startup.png"
+            "app/src/main/res/raw/empty.json"
+            "app/src/main/res/layout/dialog_group_rule_title.xml"
+            "app/src/main/java/com/fongmi/android/tv/ui/custom/SettingClipboardOverlay.java"
+          )
+          for f in "${files[@]}"; do
+            if [ -f "$f" ]; then
+              echo "delete: $f ($(stat -c%s "$f") bytes)"
+            else
+              echo "already gone: $f"
+            fi
+            git rm -q --ignore-unmatch -- "$f"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "no changes, nothing to commit"
+          else
+            git diff --cached --stat
+            git commit -m "Remove orphan splash images, empty lottie, group-rule title layout and SettingClipboardOverlay"
+            git push
+            echo done
+          fi
