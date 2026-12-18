@@ -95,7 +95,7 @@ public class CollectFragmentTv extends BaseFragment implements CustomScrollerTv.
 
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
-        mViewModel.getResult().observe(this, result -> {
+        mViewModel.getResult().observe(getViewLifecycleOwner(), result -> {
             mScroller.endLoading(result);
             addVideo(result.getList());
         });

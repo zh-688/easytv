@@ -1512,7 +1512,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         TextView view = new TextView(this);
         view.setId(View.generateViewId());
         view.setTextSize(13);
-        view.setTextColor(Color.WHITE);
+        // 选中态底色是浅薰衣草，写死白字看不清；用现成状态色表（selected 深紫字）。
+        view.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this, R.color.selector_control_sheet_text));
         view.setGravity(Gravity.CENTER);
         view.setMinHeight(ResUtil.dp2px(40));
         view.setMinWidth(ResUtil.dp2px(56));
@@ -6785,9 +6786,13 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     }
 
     private void showPhotoActionDialog(String url) {
-        new WebHtvAlertDialogBuilder(this)
-                .setItems(new CharSequence[]{getString(R.string.detail_image_save)}, (dialog, which) -> savePhoto(url, null))
-                .show();
+        // 长按单项操作：裸 setItems 系统行换统一药丸行（ChoiceDialog 操作列表），
+        // 仍须点行确认才保存，不改成直接保存；取消/点外关闭不保存。
+        ChoiceDialog.showActions(getSupportFragmentManager(),
+                getString(R.string.detail_image_save), null,
+                new CharSequence[]{getString(R.string.detail_image_save)},
+                getString(R.string.dialog_negative),
+                which -> savePhoto(url, null));
     }
 
     private void savePhoto(String url, @Nullable MaterialButton button) {

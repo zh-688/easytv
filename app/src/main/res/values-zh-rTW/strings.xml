@@ -6,7 +6,6 @@
     <string name="app_branding_icon_current">預設圖示</string>
     <string name="app_branding_icon_history">原始圖示</string>
     <string name="app_branding_icon_select">選擇圖示</string>
-    <string name="app_exit_confirm">再按一次退出應用</string>
 
     <!-- Live -->
     <string name="live_pass">密碼</string>
@@ -790,7 +789,6 @@
     <string name="cache_cleanup_confirm_standard">清理圖片、歌詞、K 歌與 WebHome 等可重建暫存？\n\n收藏、歷史與設定不會受到影響。</string>
     <string name="cache_cleanup_confirm_deep">清理播放暫存及其他深度暫存？\n\n正在播放的內容會受保護；之後播放可能需要重新下載與緩衝。</string>
     <string name="cache_cleanup_confirm_deep_final">深度清理無法復原，確定現在開始？</string>
-    <string name="cache_cleanup_continue">繼續</string>
     <string name="cache_cleanup_deep_start">開始深度清理</string>
     <string name="cache_cleanup_progress">正在清理 %1$s（%2$d/%3$d）</string>
     <string name="cache_cleanup_done">清理完成\n釋放 %1$s · 刪除 %2$d 個檔案</string>
@@ -875,9 +873,7 @@
     <string name="sync_remote_device">選中設備</string>
     <string name="sync_sender">發送</string>
     <string name="sync_receiver">接收</string>
-    <string name="sync_direction_change">切換同步方向</string>
     <string name="sync_change_device">選擇設備</string>
-    <string name="sync_switch_short">切換</string>
     <string name="sync_push">推送</string>
     <string name="sync_pull">拉取</string>
     <string name="sync_select_all">全選</string>
@@ -949,7 +945,6 @@
     <string name="sync_device_tv">電視</string>
     <string name="sync_discovering">正在發現設備...</string>
     <string name="sync_no_device">未發現設備，請確認兩台設備在同一局域網並已打開 WebHTV，然後刷新。</string>
-    <string name="sync_selected">已選擇：%1$s · %2$s</string>
     <string name="sync_start">開始同步</string>
     <string name="sync_cancel">取消同步</string>
     <string name="sync_prepare_files">正在準備同步文件...</string>
@@ -2748,7 +2743,7 @@
     <string name="live_epg_hint">輸入 XML/GZ 或 {name}/{date} 模板地址</string>
     <string name="live_epg_select">選擇EPG源</string>
     <string name="filter_reset">已重置篩選</string>
-    <string name="home_cast">投屏</string>
+    <string name="home_cast">彈幕</string>
     <string name="home_custom_csp">站點注入</string>
     <string name="home_custom_csp_off">站點注入：關</string>
     <string name="home_custom_csp_on">站點注入：開</string>

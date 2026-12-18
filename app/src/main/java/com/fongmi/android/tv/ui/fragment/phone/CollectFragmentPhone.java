@@ -237,9 +237,9 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
 
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class).init();
-        mViewModel.getSearch().observe(this, this::setCollect);
-        mViewModel.getSearchProgress().observe(this, this::setSearchProgress);
-        mViewModel.getResult().observe(this, this::setSearch);
+        mViewModel.getSearch().observe(getViewLifecycleOwner(), this::setCollect);
+        mViewModel.getSearchProgress().observe(getViewLifecycleOwner(), this::setSearchProgress);
+        mViewModel.getResult().observe(getViewLifecycleOwner(), this::setSearch);
     }
 
     private void setSites() {

@@ -16,22 +16,36 @@ import com.google.gson.JsonObject;
 import com.google.common.net.HttpHeaders;
 
 import java.net.URI;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class WebHomeInlineVodStore {
 
     public static final String KEY = "webhome_inline";
     private static final String HLS_FORMAT = "application/x-mpegURL";
 
-    private static final Map<String, Entry> ITEMS = new ConcurrentHashMap<>();
+    // 内联存储封顶 128 条：超限淘汰最久未访问的一条（access-order），防 WebHome
+    // 反复 put 把四张表无限撑大；被淘汰条目 detail/player 走原有 not-found/直连兜底。
+    private static final int MAX_ENTRIES = 128;
+
+    private static <K, V> Map<K, V> cappedMap() {
+        return Collections.synchronizedMap(new LinkedHashMap<K, V>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+                return size() > MAX_ENTRIES;
+            }
+        });
+    }
+
+    private static final Map<String, Entry> ITEMS = cappedMap();
     // Inline playback uses a synthetic route key; keep the real site for site-level policies.
-    private static final Map<String, Site> ORIGIN_SITES = new ConcurrentHashMap<>();
-    private static final Map<String, HeaderSpec> URL_HEADERS = new ConcurrentHashMap<>();
-    private static final Map<String, EpisodeSpec> URL_EPISODES = new ConcurrentHashMap<>();
+    private static final Map<String, Site> ORIGIN_SITES = cappedMap();
+    private static final Map<String, HeaderSpec> URL_HEADERS = cappedMap();
+    private static final Map<String, EpisodeSpec> URL_EPISODES = cappedMap();
 
     public static String put(JsonObject payload) {
         return put(payload, null, null);

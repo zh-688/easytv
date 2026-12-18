@@ -48,10 +48,10 @@ import com.fongmi.android.tv.service.TmdbService;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
 import com.fongmi.android.tv.theme.ThemeController;
-import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.adapter.TmdbPersonPhotoAdapter;
 import com.fongmi.android.tv.ui.adapter.TmdbWorkAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.Notify;
@@ -840,9 +840,13 @@ public class TmdbPersonActivity extends BaseActivity {
     }
 
     private void showPhotoActionDialog(String url) {
-        new WebHtvAlertDialogBuilder(this)
-                .setItems(new CharSequence[]{getString(R.string.detail_image_save)}, (dialog, which) -> savePhoto(url, null))
-                .show();
+        // 长按单项操作：裸 setItems 系统行换统一药丸行（ChoiceDialog 操作列表），
+        // 仍须点行确认才保存，不改成直接保存；取消/点外关闭不保存。
+        ChoiceDialog.showActions(getSupportFragmentManager(),
+                getString(R.string.detail_image_save), null,
+                new CharSequence[]{getString(R.string.detail_image_save)},
+                getString(R.string.dialog_negative),
+                which -> savePhoto(url, null));
     }
 
     private void savePhoto(String url, @Nullable MaterialButton button) {

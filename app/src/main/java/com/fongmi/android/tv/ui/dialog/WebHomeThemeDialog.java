@@ -10,6 +10,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
@@ -20,7 +21,6 @@ import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.web.WebHomeTarget;
 import com.fongmi.android.tv.web.WebThemeManifestRollback;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.IOException;
 
@@ -33,28 +33,27 @@ public final class WebHomeThemeDialog {
     private WebHomeThemeDialog() {
     }
 
-    public static void show(Activity activity, Runnable onChanged) {
+    public static void show(FragmentActivity activity, Runnable onChanged) {
         String[] items = {
                 activity.getString(R.string.setting_disable),
                 activity.getString(R.string.setting_web_home_theme_eclipse),
                 activity.getString(R.string.setting_web_home_theme_custom)
         };
-        MaterialAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(
-                activity, R.style.Theme_WebHTV_Dialog)
-                .setTitle(R.string.setting_web_home_theme)
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setSingleChoiceItems(items, selectedMode(), (dialog, which) -> {
-                    dialog.dismiss();
-                    if (which == MODE_DISABLED) apply(false, null, onChanged);
-                    else if (which == MODE_ECLIPSE) apply(true, WebHomeTarget.ECLIPSE_URL, onChanged);
-                    else showCustomUrl(activity, onChanged);
-                });
+        // 统一药丸行（ChoiceDialog）；「恢复」中性按钮保留原语义：关闭本弹窗后打开恢复流程。
+        ChoiceDialog.OnChoice choice = which -> {
+            if (which == MODE_DISABLED) apply(false, null, onChanged);
+            else if (which == MODE_ECLIPSE) apply(true, WebHomeTarget.ECLIPSE_URL, onChanged);
+            else showCustomUrl(activity, onChanged);
+        };
         if (canShowRecovery()) {
-            builder.setNeutralButton(R.string.setting_web_home_theme_recovery,
-                    (dialog, which) -> showRecovery(activity, onChanged));
+            ChoiceDialog.showSingleWithNeutral(activity.getSupportFragmentManager(),
+                    activity.getString(R.string.setting_web_home_theme), items, selectedMode(),
+                    activity.getString(R.string.setting_web_home_theme_recovery),
+                    () -> showRecovery(activity, onChanged), choice);
+        } else {
+            ChoiceDialog.showSingle(activity.getSupportFragmentManager(),
+                    activity.getString(R.string.setting_web_home_theme), items, selectedMode(), choice);
         }
-        AlertDialog alert = builder.show();
-        LightDialog.apply(alert);
     }
 
     public static String summary(Context context) {
