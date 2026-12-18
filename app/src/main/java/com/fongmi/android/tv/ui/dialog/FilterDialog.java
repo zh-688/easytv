@@ -49,7 +49,7 @@ public class FilterDialog extends BaseAlertDialog {
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(0.92f);
+        setContentWidth();
     }
 
     @Override

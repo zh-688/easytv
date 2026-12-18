@@ -74,7 +74,7 @@ public class HomeButtonDialog extends BaseAlertDialog {
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(0.55f);
+        setChoiceWidth();
         binding.recycler.post(() -> {
             RecyclerView.ViewHolder holder = binding.recycler.findViewHolderForAdapterPosition(0);
             if (holder instanceof ButtonAdapter.ViewHolder) {

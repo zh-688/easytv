@@ -266,7 +266,7 @@ public final class AboutDialog {
         if (window == null) return false;
         if (DeviceModePolicy.current().isTv()) return configureFullscreenWindow(window, binding);
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(activity) * (ResUtil.isLand(activity) ? 0.62f : 0.92f));
+        params.width = LightDialog.contentWidthPx(activity);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;

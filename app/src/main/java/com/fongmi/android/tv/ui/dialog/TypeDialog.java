@@ -50,7 +50,7 @@ public class TypeDialog extends BaseAlertDialog implements TypeAdapterPhone.OnCl
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(0.92f);
+        setContentWidth();
     }
 
     @Override

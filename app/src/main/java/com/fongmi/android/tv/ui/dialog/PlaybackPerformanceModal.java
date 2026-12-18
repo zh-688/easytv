@@ -15,7 +15,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
@@ -25,13 +24,8 @@ import java.util.function.IntConsumer;
 /** Programmatic modal surfaces shared by playback performance settings. */
 final class PlaybackPerformanceModal {
 
-    private static final int COLOR_TEXT = Color.rgb(32, 33, 36);
-    private static final int COLOR_SECONDARY = Color.rgb(95, 99, 104);
-    private static final int COLOR_BLUE = Color.rgb(26, 115, 232);
-    private static final int COLOR_BLUE_TEXT = Color.rgb(23, 78, 166);
-    private static final int COLOR_BLUE_LIGHT = Color.rgb(232, 240, 254);
-    private static final int COLOR_STROKE = Color.rgb(196, 199, 197);
-    private static final int COLOR_BLUE_STROKE = Color.rgb(138, 180, 248);
+    // 配色与 ChoiceDialog/LightDialog 同一套深梅/薰衣草色板，随深浅模式变换，
+    // 不再用旧 Google 蓝与固定深色字（深色面板上看不见）。
 
     private PlaybackPerformanceModal() {
     }
@@ -83,7 +77,7 @@ final class PlaybackPerformanceModal {
         Dialog dialog = new Dialog(context, R.style.Theme_WebHTV_Dialog);
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.drawable.shape_shell_proxy_dialog);
+        root.setBackground(LightDialog.shell(context));
         root.setPadding(dp(context, 22), dp(context, 20),
                 dp(context, 22), dp(context, 18));
 
@@ -92,7 +86,7 @@ final class PlaybackPerformanceModal {
         titleBar.setGravity(Gravity.CENTER_VERTICAL);
         MaterialTextView titleView = new MaterialTextView(context);
         titleView.setText(title);
-        titleView.setTextColor(COLOR_TEXT);
+        titleView.setTextColor(LightDialog.text(context));
         titleView.setTextSize(18);
         titleView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         titleView.setGravity(Gravity.CENTER_VERTICAL);
@@ -143,8 +137,7 @@ final class PlaybackPerformanceModal {
         Window window = dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(context)
-                * (ResUtil.isLand(context) ? 0.62f : 0.92f));
+        params.width = LightDialog.contentWidthPx(context);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.dimAmount = 0.6f;
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -160,7 +153,7 @@ final class PlaybackPerformanceModal {
             CharSequence message) {
         MaterialTextView view = new MaterialTextView(context);
         view.setText(message);
-        view.setTextColor(COLOR_SECONDARY);
+        view.setTextColor(LightDialog.textSecondary(context));
         view.setTextSize(14);
         view.setLineSpacing(dp(context, 3), 1f);
         view.setTextIsSelectable(false);
@@ -203,15 +196,15 @@ final class PlaybackPerformanceModal {
             MaterialButton button,
             boolean selected,
             boolean focused) {
-        int text = focused ? Color.WHITE
-                : selected ? COLOR_BLUE_TEXT : COLOR_TEXT;
-        int background = focused ? COLOR_BLUE
-                : selected ? COLOR_BLUE_LIGHT : Color.WHITE;
-        int stroke = focused || selected ? COLOR_BLUE : COLOR_STROKE;
-        button.setTextColor(ColorStateList.valueOf(text));
+        Context context = button.getContext();
+        // 与 ChoiceDialog 行同款：聚焦强调色、选中行色、普通行色，文字恒为面板配对色。
+        int background = focused ? LightDialog.dialogAccentColor(context)
+                : selected ? LightDialog.rowSelected(context) : LightDialog.row(context);
+        int stroke = focused || selected ? LightDialog.text(context) : LightDialog.outline(context);
+        button.setTextColor(ColorStateList.valueOf(LightDialog.text(context)));
         button.setBackgroundTintList(ColorStateList.valueOf(background));
         button.setStrokeColor(ColorStateList.valueOf(stroke));
-        button.setStrokeWidth(dp(button.getContext(),
+        button.setStrokeWidth(dp(context,
                 focused || selected ? 2 : 1));
     }
 
@@ -254,25 +247,17 @@ final class PlaybackPerformanceModal {
         button.setFocusable(true);
         button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
         button.setCornerRadius(dp(context, 19));
-        styleActionButton(button, primary, false);
-        button.setOnFocusChangeListener((view, focused) ->
-                styleActionButton(button, primary, focused));
+        styleActionButton(button, primary);
         button.setOnClickListener(view -> action.run());
         return button;
     }
 
     private static void styleActionButton(
             MaterialButton button,
-            boolean primary,
-            boolean focused) {
-        boolean filled = primary || focused;
-        button.setTextColor(ColorStateList.valueOf(
-                filled ? Color.WHITE : COLOR_BLUE_TEXT));
-        button.setBackgroundTintList(ColorStateList.valueOf(
-                filled ? COLOR_BLUE : Color.WHITE));
-        button.setStrokeColor(ColorStateList.valueOf(
-                filled ? COLOR_BLUE : COLOR_BLUE_STROKE));
-        button.setStrokeWidth(dp(button.getContext(), 1));
+            boolean primary) {
+        // 主/次按钮与 LightDialog/ChoiceDialog 共用配色，聚焦态由其状态表处理。
+        LightDialog.applyButtonColors(button, primary);
+        button.setStrokeWidth(dp(button.getContext(), primary ? 0 : 1));
     }
 
     private static MaterialButton closeButton(
@@ -305,13 +290,14 @@ final class PlaybackPerformanceModal {
     private static void styleCloseButton(
             MaterialButton button,
             boolean focused) {
+        Context context = button.getContext();
         button.setTextColor(ColorStateList.valueOf(
-                focused ? Color.WHITE : COLOR_SECONDARY));
+                focused ? LightDialog.text(context) : LightDialog.textSecondary(context)));
         button.setBackgroundTintList(ColorStateList.valueOf(
-                focused ? COLOR_BLUE : Color.WHITE));
+                focused ? LightDialog.rowSelected(context) : LightDialog.row(context)));
         button.setStrokeColor(ColorStateList.valueOf(
-                focused ? COLOR_BLUE : COLOR_STROKE));
-        button.setStrokeWidth(dp(button.getContext(), focused ? 1 : 0));
+                focused ? LightDialog.text(context) : LightDialog.outline(context)));
+        button.setStrokeWidth(dp(context, focused ? 1 : 0));
     }
 
     private static int dp(Context context, int value) {

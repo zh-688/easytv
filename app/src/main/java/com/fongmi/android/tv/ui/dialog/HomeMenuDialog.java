@@ -76,7 +76,7 @@ public class HomeMenuDialog extends BaseAlertDialog {
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(0.6f);
+        setChoiceWidth();
         binding.recycler.post(() -> {
             RecyclerView.ViewHolder holder = binding.recycler.findViewHolderForAdapterPosition(0);
             if (holder == null) binding.recycler.requestFocus();

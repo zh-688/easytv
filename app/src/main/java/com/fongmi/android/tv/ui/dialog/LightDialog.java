@@ -253,6 +253,40 @@ public final class LightDialog {
         }
     }
 
+    /** 破坏性确认的警示红：语义 error 随深浅模式变换（浅 #B3261E / 深 #FFB4AB）。 */
+    public static int dangerColor(Context context) {
+        return ThemeController.current().colorError();
+    }
+
+    /**
+     * 破坏性按钮统一配色：红字 + 红描边，聚焦/按下时以 errorContainer 填充，
+     * 与普通主按钮（薰衣草/深梅）一眼可分。AlertDialog 与 ChoiceDialog 共用。
+     */
+    public static void applyDangerButtonColors(MaterialButton button) {
+        Context context = button.getContext();
+        ThemeTokens tokens = ThemeController.current();
+        int danger = dangerColor(context);
+        int[][] states = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {-android.R.attr.state_enabled}, {}};
+        button.setBackgroundTintList(new ColorStateList(states, new int[]{
+                tokens.colorErrorContainer(), tokens.colorErrorContainer(), Color.TRANSPARENT, Color.TRANSPARENT}));
+        button.setTextColor(new ColorStateList(states, new int[]{
+                tokens.colorOnErrorContainer(), tokens.colorOnErrorContainer(), textSecondary(context), danger}));
+        button.setStrokeColor(ColorStateList.valueOf(danger));
+        button.setStrokeWidth(ResUtil.dp2px(1));
+        button.setRippleColor(ColorStateList.valueOf(ThemeEditorUi.withAlpha(danger, 0.18f)));
+    }
+
+    // 弹窗宽度两档（紫映统一）：内容类竖屏 0.92 屏宽（横屏 0.62、封顶 720dp，
+    // 避免横屏/TV 上铺满）；选择类 min(380dp, 82% 屏宽)。播放器内面板与底部抽屉不走这里。
+    public static int contentWidthPx(Context context) {
+        float factor = ResUtil.isLand(context) ? 0.62f : 0.92f;
+        return Math.min(Math.round(ResUtil.getScreenWidth(context) * factor), ResUtil.dp2px(720));
+    }
+
+    public static int choiceWidthPx(Context context) {
+        return Math.min(ResUtil.dp2px(380), Math.round(ResUtil.getScreenWidth(context) * 0.82f));
+    }
+
     static int blend(int base, int tint, float ratio) {
         float r = Math.max(0f, Math.min(1f, ratio));
         int red = Math.round(Color.red(base) * (1 - r) + Color.red(tint) * r);
@@ -339,7 +373,7 @@ public final class LightDialog {
     }
 
     public static Dialog create(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral) {
-        return createInternal(context, title, content, positive, onPositive, negative, onNegative, neutral, onNeutral, 0.52f, 0.9f, 560, WindowManager.LayoutParams.WRAP_CONTENT);
+        return createInternal(context, title, content, positive, onPositive, negative, onNegative, neutral, onNeutral, 0.52f, 0.92f, 560, WindowManager.LayoutParams.WRAP_CONTENT);
     }
 
     private static Dialog createInternal(Context context, CharSequence title, View content, String positive, View.OnClickListener onPositive, String negative, View.OnClickListener onNegative, String neutral, View.OnClickListener onNeutral, float landFactor, float portFactor, int maxDp, int heightPx) {

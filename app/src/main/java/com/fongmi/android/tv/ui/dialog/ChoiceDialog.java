@@ -58,6 +58,8 @@ public final class ChoiceDialog extends DialogFragment {
     private boolean dismissOnChoice = true;
     // 播放器变体：压在视频上的选择弹窗固定深色小面板，不随浅色模式变浅。
     private boolean playerStyle;
+    // 破坏性确认：肯定按钮红字警示、默认焦点落在取消（见 showDestructiveConfirm）。
+    private boolean destructive;
     private final DialogSystemBars systemBars = new DialogSystemBars();
     private OnChoice choice;
     private OnApply apply;
@@ -351,6 +353,32 @@ public final class ChoiceDialog extends DialogFragment {
         dialog.show(manager, ChoiceDialog.class.getSimpleName());
     }
 
+    /**
+     * 破坏性确认（删除/清空/重置等）：positiveRes 传贴合动作的动词文案，
+     * 肯定按钮红字警示、默认焦点落在取消。普通确认用 showConfirm。
+     */
+    public static void showDestructiveConfirm(FragmentActivity activity, int titleRes, CharSequence message, int positiveRes, Runnable positiveAction) {
+        ChoiceDialog dialog = new ChoiceDialog();
+        dialog.title = activity.getString(titleRes);
+        dialog.message = message;
+        dialog.positive = activity.getString(positiveRes);
+        dialog.negative = activity.getString(R.string.dialog_negative);
+        dialog.positiveAction = positiveAction;
+        dialog.destructive = true;
+        dialog.show(activity.getSupportFragmentManager(), ChoiceDialog.class.getSimpleName());
+    }
+
+    public static void showDestructiveConfirm(Fragment fragment, int titleRes, CharSequence message, int positiveRes, Runnable positiveAction) {
+        ChoiceDialog dialog = new ChoiceDialog();
+        dialog.title = fragment.getString(titleRes);
+        dialog.message = message;
+        dialog.positive = fragment.getString(positiveRes);
+        dialog.negative = fragment.getString(R.string.dialog_negative);
+        dialog.positiveAction = positiveAction;
+        dialog.destructive = true;
+        dialog.show(fragment.getChildFragmentManager(), ChoiceDialog.class.getSimpleName());
+    }
+
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
@@ -360,7 +388,7 @@ public final class ChoiceDialog extends DialogFragment {
         boolean land = ResUtil.isLand(requireContext());
         int width = playerStyle
                 ? Math.min(dp(300), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.42f : 0.78f)))
-                : Math.min(dp(380), (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.82f)));
+                : LightDialog.choiceWidthPx(requireContext());
         View root = createView(LayoutInflater.from(requireContext()));
         // 列表高度在 show() 前按最终窗口宽预测量定死：此前初始封顶 300dp、上屏后
         // post 再改到 360dp，打开瞬间整窗长高重排，就是肉眼看到的「弹一下」。
@@ -737,7 +765,8 @@ public final class ChoiceDialog extends DialogFragment {
             CharSequence next = neutralAction.onNeutral();
             if (next != null) button.setText(next);
         }, compact, index++ == 0));
-        if (negative != null) actions.addView(actionButton(negative, false, view -> {
+        MaterialButton negativeButton = null;
+        if (negative != null) actions.addView(negativeButton = actionButton(negative, false, view -> {
             if (toggleAction != null) {
                 // 即时多选的负按钮是「管理」这类跳转动作，同样先关再执行。
                 dismiss();
@@ -756,6 +785,8 @@ public final class ChoiceDialog extends DialogFragment {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(playerStyle ? 12 : 18);
         root.addView(actions, params);
+        // 破坏性确认默认焦点落在取消，遥控器连按确认也不会误删。
+        if (destructive && negativeButton != null) negativeButton.post(negativeButton::requestFocus);
     }
 
     private int actionCount() {
@@ -789,6 +820,8 @@ public final class ChoiceDialog extends DialogFragment {
             button.setStrokeColor(ColorStateList.valueOf(0xFF55555E));
             button.setStrokeWidth(dp(1));
             button.setCornerRadius(dp(12));
+        } else if (primary && destructive) {
+            LightDialog.applyDangerButtonColors(button);
         } else {
             LightDialog.applyButtonColors(button, primary);
             if (!primary) button.setStrokeWidth(dp(1));

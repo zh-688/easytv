@@ -12,7 +12,6 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
-import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public abstract class BaseAlertDialog extends DialogFragment {
@@ -41,7 +40,7 @@ public abstract class BaseAlertDialog extends DialogFragment {
         return dialog;
     }
 
-    protected MaterialAlertDialogBuilder builder() {
+    protected WebHtvAlertDialogBuilder builder() {
         return new WebHtvAlertDialogBuilder(requireActivity(), R.style.ThemeOverlay_WebHTV_Dialog);
     }
 
@@ -51,10 +50,20 @@ public abstract class BaseAlertDialog extends DialogFragment {
     protected void initEvent() {
     }
 
-    protected void setWidth(float factor) {
+    /** 内容类弹窗宽度档：竖屏 0.92 屏宽（横屏 0.62、封顶 720dp），见 LightDialog。 */
+    protected void setContentWidth() {
+        setWindowWidth(LightDialog.contentWidthPx(requireContext()));
+    }
+
+    /** 选择类弹窗宽度档：min(380dp, 82% 屏宽)，见 LightDialog。 */
+    protected void setChoiceWidth() {
+        setWindowWidth(LightDialog.choiceWidthPx(requireContext()));
+    }
+
+    private void setWindowWidth(int width) {
         if (getDialog() == null || getDialog().getWindow() == null) return;
         WindowManager.LayoutParams params = getDialog().getWindow().getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth() * factor);
+        params.width = width;
         getDialog().getWindow().setAttributes(params);
     }
 }

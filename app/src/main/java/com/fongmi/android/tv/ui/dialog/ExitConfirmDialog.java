@@ -18,7 +18,6 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogExitConfirmBinding;
-import com.fongmi.android.tv.utils.ResUtil;
 
 public final class ExitConfirmDialog extends DialogFragment {
 
@@ -77,8 +76,7 @@ public final class ExitConfirmDialog extends DialogFragment {
         Dialog dialog = getDialog();
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
-        int screenWidth = ResUtil.getScreenWidth(requireContext());
-        int width = Math.max(ResUtil.dp2px(420), Math.min((int) (screenWidth * 0.48f), ResUtil.dp2px(620)));
+        int width = LightDialog.choiceWidthPx(requireContext());
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = width;
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;

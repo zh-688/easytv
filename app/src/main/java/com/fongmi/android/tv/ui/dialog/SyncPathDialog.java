@@ -82,7 +82,7 @@ public class SyncPathDialog extends BaseAlertDialog {
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(ResUtil.isLand(requireContext()) ? 0.52f : 0.92f);
+        setContentWidth();
     }
 
     private void rebuild() {

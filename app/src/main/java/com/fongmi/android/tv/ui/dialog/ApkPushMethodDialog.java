@@ -62,7 +62,7 @@ public class ApkPushMethodDialog extends BaseAlertDialog {
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(0.88f);
+        setChoiceWidth();
     }
 
     private void select(boolean local) {

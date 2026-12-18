@@ -61,7 +61,7 @@ public class DohDialog extends BaseAlertDialog implements DohAdapter.OnClickList
     @Override
     public void onStart() {
         super.onStart();
-        setWidth(0.4f);
+        setChoiceWidth();
     }
 
     public interface Listener {
