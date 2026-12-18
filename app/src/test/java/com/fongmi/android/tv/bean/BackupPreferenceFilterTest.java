@@ -119,6 +119,28 @@ public class BackupPreferenceFilterTest {
     }
 
     @Test
+    public void serverAccessTokenNeverLeavesDevice() {
+        SyncOptions everything = new SyncOptions()
+                .config(true)
+                .spider(true)
+                .webHome(true)
+                .settings(true);
+
+        // 本地 HTTP 服务令牌只属于本机：任何同步选项都不带走，
+        // 全量备份写出与恢复落盘共用的 stripExcluded 也必须剔除。
+        assertFalse(Backup.include("server_access_token", everything));
+        assertTrue(Backup.isClassified("server_access_token"));
+        Map<String, Object> source = new HashMap<>();
+        source.put("server_access_token", "secret");
+        source.put("server_lan", true);
+        source.put("theme_mode", 1);
+        Map<String, Object> stripped = Backup.stripExcluded(source);
+        assertFalse(stripped.containsKey("server_access_token"));
+        assertFalse(stripped.containsKey("server_lan"));
+        assertTrue(stripped.containsKey("theme_mode"));
+    }
+
+    @Test
     public void playbackExperimentStateRemainsDeviceLocal() {
         SyncOptions everything = new SyncOptions()
                 .config(true)
@@ -221,6 +243,114 @@ public class BackupPreferenceFilterTest {
         assertTrue(Backup.include("update_oci_mirror_url", settings));
         assertFalse(Backup.include("update_channel", settings));
         assertFalse(Backup.include("update_fallback", settings));
+    }
+
+    @Test
+    public void credentialsAreStrippedFromBackupByDefault() {
+        Map<String, Object> source = new HashMap<>();
+        source.put("shell_proxy_url", "socks5://user:pass@127.0.0.1:1080");
+        source.put("shell_proxy", true);
+        source.put("login_state_paths", "app/shared_prefs/x.xml");
+        source.put("login_state_snapshot", "{}");
+        source.put("quark_cookie", "ck-value");
+        source.put("site_token_abc", "token-value");
+        source.put("spider_plain_setting", "keep");
+        source.put("tmdb_config", "{\"apiKey\":\"k1\",\"apikey\":\"k1\",\"accessToken\":\"t1\","
+                + "\"omdbApiKey\":\"o1\",\"language\":\"zh-CN\",\"proxyBase\":\"https://user:pass@proxy.example\"}");
+        source.put("playback_remote_sync_config",
+                "[{\"id\":\"a\",\"name\":\"n\",\"url\":\"https://example.com/?token=abc\",\"token\":\"tok\"}]");
+        source.put("playback_webhook_config",
+                "[{\"id\":\"w\",\"url\":\"https://example.com/hook\",\"token\":\"tok\",\"secret\":\"sec\",\"keyId\":\"kid\"}]");
+        source.put("github_proxy", "https://user:pass@proxy.example/");
+        source.put("theme_mode", 1);
+
+        Map<String, Object> stripped = Backup.stripCredentials(source);
+
+        assertFalse(stripped.containsKey("shell_proxy_url"));
+        assertFalse(stripped.containsKey("login_state_paths"));
+        assertFalse(stripped.containsKey("login_state_snapshot"));
+        assertFalse(stripped.containsKey("quark_cookie"));
+        assertFalse(stripped.containsKey("site_token_abc"));
+        // 普通设置不误伤
+        assertEquals(true, stripped.get("shell_proxy"));
+        assertEquals("keep", stripped.get("spider_plain_setting"));
+        assertEquals(1, stripped.get("theme_mode"));
+        String tmdb = (String) stripped.get("tmdb_config");
+        assertFalse(tmdb.contains("k1"));
+        assertFalse(tmdb.contains("t1"));
+        assertFalse(tmdb.contains("o1"));
+        assertFalse(tmdb.contains("user:pass"));
+        assertTrue(tmdb.contains("zh-CN"));
+        String remote = (String) stripped.get("playback_remote_sync_config");
+        assertFalse(remote.contains("tok"));
+        assertFalse(remote.contains("token=abc"));
+        assertTrue(remote.contains("\"a\""));
+        String webhook = (String) stripped.get("playback_webhook_config");
+        assertFalse(webhook.contains("tok"));
+        assertFalse(webhook.contains("sec"));
+        assertFalse(webhook.contains("kid"));
+        assertTrue(webhook.contains("example.com/hook"));
+        assertEquals("https://proxy.example/", stripped.get("github_proxy"));
+    }
+
+    @Test
+    public void syncStripsCredentialsUnlessLoginStateChecked() {
+        Map<String, Object> source = new HashMap<>();
+        source.put("tmdb_config", "{\"apiKey\":\"k1\",\"language\":\"zh-CN\"}");
+        source.put("quark_cookie", "ck-value");
+        source.put("login_state_paths", "app/x");
+        source.put("theme_mode", 1);
+        SyncOptions noLogin = new SyncOptions().config(true).spider(true).settings(true).loginState(false);
+        SyncOptions withLogin = new SyncOptions().config(true).spider(true).settings(true).loginState(true);
+
+        Map<String, Object> stripped = Backup.filter(source, noLogin);
+        assertFalse(((String) stripped.get("tmdb_config")).contains("k1"));
+        assertFalse(stripped.containsKey("quark_cookie"));
+        assertFalse(stripped.containsKey("login_state_paths"));
+        assertEquals(1, stripped.get("theme_mode"));
+
+        Map<String, Object> full = Backup.filter(source, withLogin);
+        assertTrue(((String) full.get("tmdb_config")).contains("k1"));
+        assertEquals("ck-value", full.get("quark_cookie"));
+        assertEquals("app/x", full.get("login_state_paths"));
+    }
+
+    @Test
+    public void restorePreservesLocalCredentialsWhenBackupHasNone() {
+        Map<String, Object> incoming = new HashMap<>();
+        incoming.put("tmdb_config", "{\"language\":\"zh-TW\"}");
+        incoming.put("playback_webhook_config", "[{\"id\":\"w\",\"url\":\"https://example.com/hook\"}]");
+        Map<String, Object> current = new HashMap<>();
+        current.put("tmdb_config", "{\"apiKey\":\"mine\",\"language\":\"zh-CN\"}");
+        current.put("playback_webhook_config", "[{\"id\":\"w\",\"token\":\"mytok\"},{\"id\":\"other\",\"token\":\"nope\"}]");
+        current.put("shell_proxy_url", "socks5://user:pass@127.0.0.1:1080");
+        current.put("login_state_paths", "app/x");
+        current.put("quark_cookie", "ck-value");
+
+        Backup.mergeCredentials(incoming, current);
+
+        assertTrue(((String) incoming.get("tmdb_config")).contains("mine"));
+        assertTrue(((String) incoming.get("tmdb_config")).contains("zh-TW"));
+        assertTrue(((String) incoming.get("playback_webhook_config")).contains("mytok"));
+        assertEquals("socks5://user:pass@127.0.0.1:1080", incoming.get("shell_proxy_url"));
+        assertEquals("app/x", incoming.get("login_state_paths"));
+        assertEquals("ck-value", incoming.get("quark_cookie"));
+    }
+
+    @Test
+    public void restoreWithCredentialsOverwritesLocalOnes() {
+        // 含凭据的旧备份照常恢复：非空值覆盖本机
+        Map<String, Object> incoming = new HashMap<>();
+        incoming.put("tmdb_config", "{\"apiKey\":\"theirs\"}");
+        incoming.put("shell_proxy_url", "socks5://other:pass@127.0.0.1:1081");
+        Map<String, Object> current = new HashMap<>();
+        current.put("tmdb_config", "{\"apiKey\":\"mine\"}");
+        current.put("shell_proxy_url", "socks5://user:pass@127.0.0.1:1080");
+
+        Backup.mergeCredentials(incoming, current);
+
+        assertTrue(((String) incoming.get("tmdb_config")).contains("theirs"));
+        assertEquals("socks5://other:pass@127.0.0.1:1081", incoming.get("shell_proxy_url"));
     }
 
     private static SyncOptions everything() {

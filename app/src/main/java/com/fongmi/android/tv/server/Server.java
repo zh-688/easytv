@@ -22,7 +22,7 @@ public class Server {
     /** 与 setting.Setting.isServerLan() 同一个键；这里经 core 的 SettingSource 读，避免 server 反向依赖 setting 门面。 */
     private static final String LAN_KEY = "server_lan";
     private static final String LOOPBACK = "127.0.0.1";
-    /** 局域网管理开启后自动关闭时长：端点无鉴权，防开一次忘关长期暴露。 */
+    /** 局域网管理开启后自动关闭时长：播放兼容端点仍无鉴权，防开一次忘关长期暴露。 */
     private static final long LAN_AUTO_OFF_MS = 30L * 60 * 1000;
     private final Handler lanHandler = new Handler(Looper.getMainLooper());
     private final Runnable lanAutoOff = this::expireLan;
@@ -91,8 +91,9 @@ public class Server {
         return getAddress(false);
     }
 
+    /** 推送/文件页地址（二维码与浏览器打开用）：页面与 /action 等端点需令牌，自动拼上。 */
     public String getAddress(int tab) {
-        return getAddress(false) + "?tab=" + tab;
+        return ServerToken.append(getAddress(false) + "?tab=" + tab);
     }
 
     public String getAddress(String path) {

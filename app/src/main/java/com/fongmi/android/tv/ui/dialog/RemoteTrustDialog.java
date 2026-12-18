@@ -60,6 +60,7 @@ import com.fongmi.android.tv.remote.RemoteStore;
 import com.fongmi.android.tv.remote.RemoteTokens;
 import com.fongmi.android.tv.bean.SyncOptions;
 import com.fongmi.android.tv.server.Server;
+import com.fongmi.android.tv.server.ServerToken;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
@@ -2952,7 +2953,8 @@ public final class RemoteTrustDialog {
 
     private static void showServerQr(FragmentActivity activity, Binding binding) {
         Server.get().start();
-        String server = Server.get().getAddress(false) + "/remote/trust/setup";
+        // 二维码带令牌：扫码设备打开/回传中转地址时凭此通过校验
+        String server = ServerToken.append(Server.get().getAddress(false) + "/remote/trust/setup");
         DialogRemoteTrustQrBinding dialogBinding = DialogRemoteTrustQrBinding.inflate(LayoutInflater.from(activity));
         dialogBinding.image.setImageBitmap(QRCode.getLightBitmap(server, 220, 1));
         dialogBinding.value.setText(server);

@@ -8,6 +8,7 @@ import com.fongmi.android.tv.remote.RemoteModels.ServerCapabilities;
 import com.fongmi.android.tv.remote.RemoteModels.RemoteProfile;
 import com.fongmi.android.tv.remote.RemoteStore;
 import com.fongmi.android.tv.remote.RemoteTokens;
+import com.fongmi.android.tv.server.ServerToken;
 import com.fongmi.android.tv.server.impl.Process;
 import com.fongmi.android.tv.utils.Notify;
 import com.github.catvod.net.OkHttp;
@@ -98,7 +99,8 @@ public class RemoteTrustSetup implements Process {
                 + ".msg{margin:12px 0 0;padding:9px 10px;border-radius:8px;background:#e8f0fe;color:#174ea6;overflow-wrap:anywhere}.current{margin-top:12px;color:#5f6368;font-size:13px;overflow-wrap:anywhere}"
                 + "</style></head><body><main><h1>远程托管中转服务</h1>"
                 + "<p class=\"hint\">填写中转服务 URL，提交后会保存到当前设备。</p>"
-                + "<form method=\"post\" action=\"" + PATH + "\"><label for=\"serverUrl\">中转服务 URL</label>"
+                // 表单无法带请求头，action 拼令牌 query（本页本身已过令牌校验才渲染）
+                + "<form method=\"post\" action=\"" + ServerToken.append(PATH) + "\"><label for=\"serverUrl\">中转服务 URL</label>"
                 + "<input id=\"serverUrl\" name=\"serverUrl\" type=\"url\" inputmode=\"url\" autocomplete=\"url\" placeholder=\"https://example.workers.dev\" value=\"" + escape(current) + "\" autofocus>"
                 + "<button type=\"submit\">保存到此设备</button>"
                 + (!TextUtils.isEmpty(message) ? "<div class=\"msg\">" + escape(message) + "</div>" : "")

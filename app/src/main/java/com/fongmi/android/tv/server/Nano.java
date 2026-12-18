@@ -42,9 +42,10 @@ public class Nano extends NanoHTTPD {
     /**
      * @param hostname 绑定地址：{@code "127.0.0.1"} 只听回环（默认，局域网连不进来）；
      *                 {@code null} 是 NanoHTTPD 的通配绑定，听全部网卡（局域网管理开启时）。
-     *                 本服务全部端点都没有鉴权（/manage/*、/upload、/delFile、/action、
-     *                 /debug/*、/proxy、/file…），绑定范围就是唯一的访问控制，
-     *                 所以默认必须回环，通配只能来自用户在增强设置里显式开启。
+     *                 敏感端点（/manage/*、/upload、/delFile、/action、/debug/*…）
+     *                 另有随机令牌校验（见 {@link ServerToken}），但播放兼容端点
+     *                 （/proxy、/file、/spider…）仍无鉴权，所以默认必须回环，
+     *                 通配只能来自用户在增强设置里显式开启。
      */
     public Nano(String hostname, int port) {
         super(hostname, port);
@@ -92,6 +93,15 @@ public class Nano extends NanoHTTPD {
     @Override
     public Response serve(IHTTPSession session) {
         String url = session.getUri().trim();
+        // 敏感端点先验令牌再解析 body：未授权请求不落上传临时文件、不进任何处理器。
+        // 令牌走请求头或 query 参数，query 在 parseBody 前已在 getParms 里。
+        if (ServerToken.requiresToken(url) && !ServerToken.isAuthorized(session)) {
+            SpiderDebug.log("server", "unauthorized %s %s", session.getMethod(), redactUrlForLog(url));
+            Response response = error(Response.Status.UNAUTHORIZED,
+                    "未授权：链接缺少访问令牌，请从 App 内重新打开或扫码");
+            response.addHeader("Cache-Control", "no-store");
+            return response;
+        }
         Map<String, String> files = new HashMap<>();
         if (session.getMethod() == Method.POST && shouldParseBody(url)) parse(session, files);
         if (shouldLogRequest(url)) SpiderDebug.log("server", "%s %s params=%s", session.getMethod(), redactUrlForLog(url), redactParamsForLog(session.getParms()));

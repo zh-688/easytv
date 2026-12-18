@@ -44,7 +44,10 @@ public final class ManagePageDialog {
         ManageService.start(activity);
         String localUrl = ManageService.getLocalUrl();
         String lanUrl = ManageService.getLanUrl();
-        SpiderDebug.log("server", "manage page ready url=%s lan=%s", localUrl, lanUrl);
+        // 日志只记不带令牌的地址，避免令牌随日志导出泄露
+        SpiderDebug.log("server", "manage page ready url=%s lan=%s",
+                Server.get().getAddress(true) + ManageService.PATH,
+                Server.get().getAddress(false) + ManageService.PATH);
 
         DialogManagePageBinding binding = DialogManagePageBinding.inflate(LayoutInflater.from(activity));
         String message = activity.getString(R.string.manage_page_dialog_message, lanUrl, localUrl);

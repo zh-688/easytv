@@ -87,12 +87,18 @@ public class ManageService extends Service {
         SpiderDebug.log("server", "manage page close signal received");
     }
 
+    /** 管理页地址带访问令牌：扫码/点链接/复制打开即可用，手输不带令牌的地址会被拒。 */
     public static String getLocalUrl() {
-        return Server.get().getAddress(true) + PATH;
+        return ServerToken.append(Server.get().getAddress(true) + PATH);
     }
 
     public static String getLanUrl() {
-        return Server.get().getAddress(false) + PATH;
+        return ServerToken.append(Server.get().getAddress(false) + PATH);
+    }
+
+    /** 不带令牌的展示地址：通知栏等可能被旁人看到的场合只显示这个。 */
+    private static String getPlainDisplayUrl() {
+        return Server.get().getAddress(!Server.get().isLanBound()) + PATH;
     }
 
     /** 本机展示/打开用的地址：局域网未开启时服务只绑回环，连自己的局域网 IP 也会被拒绝。 */
@@ -197,7 +203,8 @@ public class ManageService extends Service {
         syncLocks();
         App.removeCallbacks(checker);
         App.post(checker, CHECK_INTERVAL);
-        SpiderDebug.log("server", "manage service started url=%s lan=%s ip=%s batteryOptimized=%s wake=%s wifi=%s", getLocalUrl(), getLanUrl(), Util.getIp(), !isIgnoringBatteryOptimizations(this), isWakeLockHeld(), isWifiLockHeld());
+        // 日志只记不带令牌的地址：令牌进了日志等于随日志导出一起泄露。
+        SpiderDebug.log("server", "manage service started url=%s lan=%s ip=%s batteryOptimized=%s wake=%s wifi=%s", Server.get().getAddress(true) + PATH, Server.get().getAddress(false) + PATH, Util.getIp(), !isIgnoringBatteryOptimizations(this), isWakeLockHeld(), isWifiLockHeld());
     }
 
     @Override
@@ -402,7 +409,7 @@ public class ManageService extends Service {
         return new NotificationCompat.Builder(this, Notify.DEFAULT)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(getString(R.string.manage_page_notification_title))
-                .setContentText(getDisplayUrl())
+                .setContentText(getPlainDisplayUrl())
                 .setContentIntent(openIntent())
                 .setOngoing(true)
                 .setSilent(true)

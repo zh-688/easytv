@@ -24,6 +24,8 @@ import com.github.catvod.utils.Prefers;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.ToNumberPolicy;
 import com.google.gson.annotations.SerializedName;
 
@@ -95,7 +97,7 @@ public class Backup {
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "site_health_dialog_sort", "site_health_sort", "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language", "theme_color_enabled",
             "theme_profile_json", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog",
-            "tmdb_match_mode", "ui_scale");
+            "tmdb_match_mode", "ui_scale", "http_cache");
 
     /**
      * 已删除功能的死键黑名单：备份、恢复、同步共用，逐键列明，永不写出、永不落盘。
@@ -119,12 +121,14 @@ public class Backup {
     /**
      * 安全决定：默认不同步、也不进备份文件、恢复也不落盘的键。
      * 局域网管理/设备发现是本机暴露面开关，同步到另一台设备等于替它开门；
-     * subtitle_source_environment 是字幕源参数 JSON，内含 ASSRT_TOKEN 等 token
-     * （subtitle_assrt_token 是其旧键），plugin_environment 是用户给插件填的参数，
-     * 同样可能含密钥。整键排除，不做部分同步；换机后需在本机重新开启/填写。
+     * server_access_token 是本地 HTTP 服务敏感端点的访问令牌，只属于本机，
+     * 带走等于把本机管理权交给拿到备份的人；subtitle_source_environment 是
+     * 字幕源参数 JSON，内含 ASSRT_TOKEN 等 token（subtitle_assrt_token 是其旧键），
+     * plugin_environment 是用户给插件填的参数，同样可能含密钥。
+     * 整键排除，不做部分同步；换机后需在本机重新开启/填写，令牌在本机重新生成。
      */
     private static final Set<String> SECURITY_LOCAL_PREFS = Set.of(
-            "server_lan", "nsd_discovery",
+            "server_lan", "nsd_discovery", "server_access_token",
             "subtitle_assrt_token", "subtitle_source_environment", "plugin_environment");
 
     /**
@@ -148,6 +152,38 @@ public class Backup {
             "web_home_startup_home_key", "web_home_startup_user_chrome",
             // 本机对主题 URL 的信任决定，换机需重新确认
             "web_home_theme_trusted_url");
+
+    /**
+     * 凭据类偏好：默认不进备份文件（手动/自动/恢复前快照都一样），手动备份时
+     * 用户勾选「包含登录态与凭据」才写入；一键同步则由登录态勾选（默认不勾）
+     * 一并门控。备份 zip 落在公共 /TV/ 目录，分享备份不应等于分享登录态。
+     * 与 SECURITY_LOCAL_PREFS 的区别：那批永不离开本机；这批是用户可主动
+     * 选择带走的凭据，恢复旧备份（含凭据）时照常落盘。
+     *
+     * <p>整键排除：shell_proxy_url 可能带代理账号密码；login_state_* 是登录态
+     * 学习结果（路径/快照/候选），与 login-state.zip 同进同退。
+     */
+    private static final Set<String> CREDENTIAL_PREFS = Set.of("shell_proxy_url");
+
+    /**
+     * JSON 配置里只抹凭据子字段、保留其余普通设置（语言/站点规则/开关等），
+     * 避免为排除一个 Key 把整份配置丢掉。字段名含各配置的历史别名。
+     */
+    private static final Map<String, Set<String>> CREDENTIAL_JSON_FIELDS = Map.of(
+            "tmdb_config", Set.of("apiKey", "apikey", "api_key", "tmdbApiKey", "key",
+                    "accessToken", "token", "readAccessToken", "bearerToken",
+                    "omdbApiKey", "omdbKey", "imdbApiKey"),
+            "playback_remote_sync_config", Set.of("token"),
+            "playback_webhook_config", Set.of("token", "secret", "keyId"));
+
+    /** URL 类设置：只剥掉 userinfo（user:pass@），地址本身是普通设置。 */
+    private static final Set<String> URL_PREFS = Set.of(
+            "github_proxy", "update_github_proxy_url", "update_oci_mirror_url",
+            "live_epg_url", "web_home_theme_url", "doh");
+
+    /** JSON 配置里同样只剥 userinfo 与敏感查询参数的 URL 子字段。 */
+    private static final Set<String> CREDENTIAL_JSON_URL_FIELDS = Set.of(
+            "url", "proxyBase", "apiBase");
 
     @SerializedName("site")
     private List<Site> site;
@@ -174,10 +210,17 @@ public class Backup {
     @SerializedName("prefers")
     private Map<String, ?> prefers;
 
+    /** 全量备份，默认不含凭据（见 CREDENTIAL_PREFS）。 */
     public static Backup create() {
+        return create(false);
+    }
+
+    public static Backup create(boolean includeCredentials) {
         Backup backup = new Backup();
-        // 全量备份也不带死键与安全本地键（见 DEAD_PREFS / SECURITY_LOCAL_PREFS）
-        backup.setPrefers(stripExcluded(Prefers.getPrefers().getAll()));
+        // 全量备份也不带死键与安全本地键（见 DEAD_PREFS / SECURITY_LOCAL_PREFS）；
+        // 凭据只在用户手动勾选时写入，自动备份/恢复前快照走默认 false。
+        Map<String, Object> prefers = stripExcluded(Prefers.getPrefers().getAll());
+        backup.setPrefers(includeCredentials ? prefers : stripCredentials(prefers));
         backup.setSite(AppDatabase.get().getSiteDao().findAll());
         backup.setLive(AppDatabase.get().getLiveDao().findAll());
         backup.setKeep(AppDatabase.get().getKeepDao().findAll());
@@ -388,12 +431,15 @@ public class Backup {
         return result;
     }
 
-    private static Map<String, ?> filter(Map<String, ?> source, SyncOptions options) {
+    static Map<String, Object> filter(Map<String, ?> source, SyncOptions options) {
         Map<String, Object> result = new HashMap<>();
         for (Map.Entry<String, ?> entry : source.entrySet()) {
             if (entry.getValue() != null && include(entry.getKey(), options)) result.put(entry.getKey(), entry.getValue());
         }
-        return result;
+        // 同步与备份共用凭据门控：登录态未勾选（默认）时，设置/爬虫数据里夹带的
+        // TMDB Key、同步/Webhook Token、代理密码、爬虫 Cookie 一并抹掉，
+        // 不因勾了「设置」就经局域网明文带走；勾选登录态才完整同步。
+        return options.isLoginState() ? result : stripCredentials(result);
     }
 
     /** 同步分类。SPIDER 是兜底：只有爬虫自己写的动态键才应落到这里。 */
@@ -466,6 +512,177 @@ public class Backup {
         return result;
     }
 
+    /**
+     * 键本身就是凭据（整键排除）：代理 URL、登录态学习结果，以及爬虫自己写进
+     * 默认 prefs 的 Cookie/Token 类动态键（键名命中凭据词）。爬虫普通设置键
+     * 不命中，照常备份；命中但其实是开关类键（如 cookie_mode）会被多排除，
+     * 恢复时保留本机现值（见 mergeCredentials），同机不受影响。
+     */
+    static boolean isCredentialPref(String key) {
+        if (key == null) return false;
+        if (CREDENTIAL_PREFS.contains(key) || key.startsWith("login_state_")) return true;
+        return category(key) == Category.SPIDER && credentialName(key);
+    }
+
+    private static boolean credentialName(String key) {
+        String name = key.toLowerCase(java.util.Locale.ROOT);
+        return name.contains("token") || name.contains("cookie")
+                || name.contains("password") || name.contains("passwd")
+                || name.contains("secret") || name.contains("apikey")
+                || name.contains("api_key") || name.contains("credential")
+                || name.contains("private_key") || name.contains("authorization")
+                || name.contains("passport") || name.contains("session_id")
+                || name.contains("sessionid") || name.contains("_auth")
+                || name.startsWith("auth_") || name.equals("ck")
+                || name.endsWith("_ck");
+    }
+
+    /**
+     * 写出前抹掉凭据：整键凭据删除，JSON 配置只删凭据子字段，URL 只剥
+     * userinfo/敏感查询参数。JSON 解析失败时整键删除（宁可丢配置不漏凭据）。
+     */
+    static Map<String, Object> stripCredentials(Map<String, ?> source) {
+        Map<String, Object> result = new HashMap<>();
+        if (source == null) return result;
+        for (Map.Entry<String, ?> entry : source.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            if (value == null || isCredentialPref(key)) continue;
+            if (CREDENTIAL_JSON_FIELDS.containsKey(key) && value instanceof String) {
+                String redacted = redactCredentialJson(key, (String) value);
+                if (redacted != null) result.put(key, redacted);
+            } else if (URL_PREFS.contains(key) && value instanceof String) {
+                result.put(key, stripUrlCredentials((String) value));
+            } else {
+                result.put(key, value);
+            }
+        }
+        return result;
+    }
+
+    private static String redactCredentialJson(String key, String json) {
+        if (json == null || json.isBlank()) return json;
+        try {
+            JsonElement element = JsonParser.parseString(json);
+            redactCredentialElement(key, element);
+            return element.toString();
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static void redactCredentialElement(String key, JsonElement element) {
+        if (element == null) return;
+        if (element.isJsonArray()) {
+            for (JsonElement item : element.getAsJsonArray()) redactCredentialElement(key, item);
+            return;
+        }
+        if (!element.isJsonObject()) return;
+        JsonObject object = element.getAsJsonObject();
+        for (String field : CREDENTIAL_JSON_FIELDS.getOrDefault(key, Set.of())) object.remove(field);
+        for (String field : CREDENTIAL_JSON_URL_FIELDS) {
+            JsonElement url = object.get(field);
+            if (url != null && url.isJsonPrimitive() && url.getAsJsonPrimitive().isString()) {
+                object.addProperty(field, stripUrlCredentials(url.getAsString()));
+            }
+        }
+    }
+
+    /** 剥掉 URL 的 user:pass@ 与 token/key/secret 等敏感查询参数，其余原样。 */
+    static String stripUrlCredentials(String value) {
+        if (value == null || value.isEmpty()) return value;
+        String result = value.replaceAll("://[^/@\\s]+@", "://");
+        result = result.replaceAll("(?i)([?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|auth)=)[^&#\\s]*", "$1");
+        return result;
+    }
+
+    /**
+     * 恢复落盘前把本机现值补回备份里缺失的凭据：不含凭据的新备份恢复到同机时，
+     * 不能把已填的 TMDB Key/Token/登录态清掉；含凭据的旧备份里非空值照常覆盖。
+     * 代价：发送方主动清空的凭据不会同步清空接收方（与登录态未勾选时保留本机
+     * 一致）。数组型配置（远程同步/Webhook）按 id 对应补回，不串到别的条目。
+     */
+    static Map<String, Object> mergeCredentials(Map<String, Object> values, Map<String, ?> current) {
+        if (current == null || current.isEmpty()) return values;
+        for (Map.Entry<String, ?> entry : current.entrySet()) {
+            String key = entry.getKey();
+            Object currentValue = entry.getValue();
+            if (currentValue == null) continue;
+            if (isCredentialPref(key) || CREDENTIAL_JSON_FIELDS.containsKey(key)) {
+                if (!values.containsKey(key)) values.put(key, currentValue);
+            } else if (URL_PREFS.contains(key) && currentValue instanceof String
+                    && values.get(key) instanceof String) {
+                String incoming = (String) values.get(key);
+                if (stripUrlCredentials((String) currentValue).equals(incoming)) {
+                    values.put(key, currentValue);
+                }
+            }
+        }
+        for (String key : CREDENTIAL_JSON_FIELDS.keySet()) {
+            if (values.get(key) instanceof String && current.get(key) instanceof String) {
+                String merged = mergeCredentialJson(key, (String) values.get(key), (String) current.get(key));
+                if (merged != null) values.put(key, merged);
+            }
+        }
+        return values;
+    }
+
+    private static String mergeCredentialJson(String key, String incomingJson, String currentJson) {
+        try {
+            JsonElement incoming = JsonParser.parseString(incomingJson);
+            JsonElement current = JsonParser.parseString(currentJson);
+            mergeCredentialElement(key, incoming, current);
+            return incoming.toString();
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static void mergeCredentialElement(String key, JsonElement incoming, JsonElement current) {
+        if (incoming == null || current == null) return;
+        if (incoming.isJsonArray() && current.isJsonArray()) {
+            Map<String, JsonObject> currentById = new HashMap<>();
+            for (JsonElement item : current.getAsJsonArray()) {
+                if (item.isJsonObject()) {
+                    JsonElement id = item.getAsJsonObject().get("id");
+                    if (id != null && id.isJsonPrimitive()) currentById.put(id.getAsString(), item.getAsJsonObject());
+                }
+            }
+            for (JsonElement item : incoming.getAsJsonArray()) {
+                if (!item.isJsonObject()) continue;
+                JsonElement id = item.getAsJsonObject().get("id");
+                JsonObject match = id != null && id.isJsonPrimitive() ? currentById.get(id.getAsString()) : null;
+                if (match != null) mergeCredentialObject(key, item.getAsJsonObject(), match);
+            }
+            return;
+        }
+        if (incoming.isJsonObject() && current.isJsonObject()) {
+            mergeCredentialObject(key, incoming.getAsJsonObject(), current.getAsJsonObject());
+        }
+    }
+
+    private static void mergeCredentialObject(String key, JsonObject incoming, JsonObject current) {
+        for (String field : CREDENTIAL_JSON_FIELDS.getOrDefault(key, Set.of())) {
+            JsonElement value = incoming.get(field);
+            boolean empty = value == null || (value.isJsonPrimitive() && value.getAsString().isEmpty());
+            JsonElement currentValue = current.get(field);
+            if (empty && currentValue != null && currentValue.isJsonPrimitive()
+                    && !currentValue.getAsString().isEmpty()) {
+                incoming.add(field, currentValue.deepCopy());
+            }
+        }
+        for (String field : CREDENTIAL_JSON_URL_FIELDS) {
+            JsonElement value = incoming.get(field);
+            JsonElement currentValue = current.get(field);
+            if (value != null && currentValue != null
+                    && value.isJsonPrimitive() && currentValue.isJsonPrimitive()
+                    && stripUrlCredentials(currentValue.getAsString()).equals(value.getAsString())
+                    && !currentValue.getAsString().equals(value.getAsString())) {
+                incoming.add(field, currentValue.deepCopy());
+            }
+        }
+    }
+
     static boolean isWebHomeExtensionPref(String key) {
         return PREF_WEB_HOME_EXTENSION.equals(key) || key.startsWith("web_home_extension_") || key.startsWith("web_home_ext_enabled_");
     }
@@ -484,6 +701,8 @@ public class Backup {
     private static void restorePrefers(Map<String, ?> rawValues, boolean clear, boolean preserveMissingWebHomePrefs) {
         // 旧备份可能带着死键/安全本地键，落盘前统一剔除，不复活已删功能、不替本机开门
         Map<String, Object> values = stripExcluded(rawValues);
+        // 不含凭据的备份不清空本机凭据；含凭据的旧备份非空值照常覆盖（见 mergeCredentials）
+        mergeCredentials(values, Prefers.getPrefers().getAll());
         Map<String, Object> preserved = new HashMap<>();
         if (clear) {
             for (Map.Entry<String, ?> entry : Prefers.getPrefers().getAll().entrySet()) {

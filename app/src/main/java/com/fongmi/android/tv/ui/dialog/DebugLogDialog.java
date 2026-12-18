@@ -12,6 +12,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.server.Server;
+import com.fongmi.android.tv.server.ServerToken;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -30,9 +31,10 @@ public final class DebugLogDialog {
 
     public static void show(FragmentActivity activity) {
         Server.get().start();
-        String localUrl = Server.get().getAddress("/debug/logs");
-        String lanUrl = Server.get().getAddress(false) + "/debug/logs";
-        SpiderDebug.log("debug", "logs service ready url=%s lan=%s", localUrl, lanUrl);
+        String localUrl = ServerToken.append(Server.get().getAddress("/debug/logs"));
+        String lanUrl = ServerToken.append(Server.get().getAddress(false) + "/debug/logs");
+        // 日志只记不带令牌的地址，避免令牌随日志导出泄露
+        SpiderDebug.log("debug", "logs service ready url=%s lan=%s", Server.get().getAddress("/debug/logs"), Server.get().getAddress(false) + "/debug/logs");
         String message = activity.getString(R.string.debug_log_dialog_message, lanUrl, localUrl);
         if (!Server.get().isLanBound()) message += "\n\n" + activity.getString(R.string.server_lan_disabled_hint);
         MaterialTextView content = new MaterialTextView(activity);

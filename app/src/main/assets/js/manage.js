@@ -68,6 +68,15 @@ const LOGIN_TEXTAREA_LIMIT = 32 * 1024;
 const LOGIN_TEXTAREA_LINE_LIMIT = 1600;
 const LOGIN_PREVIEW_ROW_CHARS = 1200;
 
+// 访问令牌：管理页链接/二维码带 ?token= 打开，后续请求改走请求头，
+// 不再把令牌拼进每个请求 URL（下载类锚点链接无法带请求头，单独拼 query）。
+const serverToken = new URLSearchParams(window.location.search).get('token') || '';
+if (serverToken) $.ajaxSetup({ headers: { 'X-Server-Token': serverToken } });
+function withToken(url) {
+    if (!serverToken) return url;
+    return url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(serverToken);
+}
+
 function escPath(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
 function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function itemId(path) { return String(path || '').replace(/[^a-zA-Z0-9_-]/g, '_'); }
@@ -79,7 +88,7 @@ function healthKey(url = target) { return String(url || '').replace(/\/+$/, '');
 
 function fileApi(path, download = false) {
     path = fileRequestPath(path);
-    if (mode === 'remote' && target) return '/manage/remote/file?' + new URLSearchParams({ target, path, download: download ? '1' : '' }).toString();
+    if (mode === 'remote' && target) return withToken('/manage/remote/file?' + new URLSearchParams({ target, path, download: download ? '1' : '' }).toString());
     const encoded = path.split('/').map(encodeURIComponent).join('/');
     return '/file' + encoded + (download ? '?download=1' : '');
 }
@@ -658,7 +667,7 @@ function downloadArchive(paths) {
     const query = new URLSearchParams({ ...targetParam(), paths: paths.join('\n') }).toString();
     if (blockOfflineRemote(archiveApi(), targetParam())) return;
     const a = document.createElement('a');
-    a.href = archiveApi() + '?' + query;
+    a.href = withToken(archiveApi() + '?' + query);
     a.download = paths.length === 1 ? (paths[0].split('/').filter(Boolean).pop() || 'files') + '.zip' : 'webhtv-files.zip';
     document.body.appendChild(a);
     a.click();

@@ -370,6 +370,16 @@ public class Setting {
         SettingSource.current().put("incognito", incognito);
     }
 
+    /** 接口响应磁盘缓存开关，默认开；只缓存服务端声明可缓存的 GET，播放/解析不走它。 */
+    public static boolean isHttpCache() {
+        return SettingSource.current().getBoolean(SettingKeys.HTTP_CACHE, true);
+    }
+
+    public static void putHttpCache(boolean enabled) {
+        SettingSource.current().put(SettingKeys.HTTP_CACHE, enabled);
+        com.github.catvod.net.OkHttp.setHttpCacheEnabled(enabled);
+    }
+
     /** NSD 设备发现广播（让其他设备在局域网发现本机做同步/推送），默认关省电。 */
     public static boolean isNsdDiscovery() {
         return SettingSource.current().getBoolean("nsd_discovery", false);
@@ -383,7 +393,8 @@ public class Setting {
      * 局域网管理访问：本地 HTTP 服务（Nano）是否听全部网卡。默认关 = 只绑 127.0.0.1，
      * 本机 file:// 本地包、/proxy、/file 等回环用途不受影响；开启后其他设备才能连
      * 管理页、推送二维码、投屏取文件、同步/推送、调试日志的局域网地址。
-     * 端点无鉴权，开启即同网段任何设备可读写文件与配置，所以默认关、显式 opt-in。
+     * 敏感端点有随机令牌校验（ServerToken），但播放兼容端点（/proxy、/file…）
+     * 仍无鉴权，开启即同网段可达，所以默认关、显式 opt-in。
      * 键名 "server_lan" 与 server.Server 读取的是同一个键，改名必须两处一起改。
      */
     public static boolean isServerLan() {

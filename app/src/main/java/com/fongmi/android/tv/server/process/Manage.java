@@ -305,7 +305,9 @@ public class Manage implements Process {
     private FormBody buildForwardBody(Map<String, String> params) {
         FormBody.Builder body = new FormBody.Builder();
         for (Map.Entry<String, String> entry : params.entrySet()) {
-            if ("target".equals(entry.getKey())) continue;
+            // target 是转发路由参数；token 是本机令牌，都不能发给对端设备
+            // （对端令牌不同，发过去既泄露本机令牌也过不了对端校验）。
+            if ("target".equals(entry.getKey()) || "token".equals(entry.getKey())) continue;
             body.add(entry.getKey(), entry.getValue() == null ? "" : entry.getValue());
         }
         return body.build();
@@ -589,7 +591,7 @@ public class Manage implements Process {
         MpvConfigSync.Archive mpvArchive = null;
         LoginStateSync.Archive loginArchive = null;
         try {
-            if (!pull && SyncFiles.hasPaths(options)) archive = SyncFiles.createArchive(SyncFiles.getPaths(options));
+            if (!pull && SyncFiles.hasPaths(options)) archive = SyncFiles.createArchive(SyncFiles.getPaths(options), !options.isLoginState());
             if (!pull && options.isMpvConfig()) mpvArchive = MpvConfigSync.createArchive();
             if (!pull && options.isLoginState()) loginArchive = LoginStateSync.createArchive();
             RequestBody body = buildSyncBody(pull, options, archive, mpvArchive, loginArchive);

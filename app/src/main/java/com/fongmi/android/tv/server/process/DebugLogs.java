@@ -3,6 +3,7 @@ package com.fongmi.android.tv.server.process;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.server.Server;
+import com.fongmi.android.tv.server.ServerToken;
 import com.fongmi.android.tv.server.impl.Process;
 import com.fongmi.android.tv.setting.Setting;
 import com.github.catvod.crawler.DebugLogStore;
@@ -43,16 +44,16 @@ public class DebugLogs implements Process {
         }
         if (url.startsWith("/debug/enable")) {
             Setting.putDebugLog(true);
-            return noCache(NanoHTTPD.newFixedLengthResponse(Response.Status.REDIRECT, NanoHTTPD.MIME_HTML, ""), "/debug/logs");
+            return noCache(NanoHTTPD.newFixedLengthResponse(Response.Status.REDIRECT, NanoHTTPD.MIME_HTML, ""), ServerToken.append("/debug/logs"));
         }
         if (url.startsWith("/debug/disable")) {
             Setting.putDebugLog(false);
-            return noCache(NanoHTTPD.newFixedLengthResponse(Response.Status.REDIRECT, NanoHTTPD.MIME_HTML, ""), "/debug/logs");
+            return noCache(NanoHTTPD.newFixedLengthResponse(Response.Status.REDIRECT, NanoHTTPD.MIME_HTML, ""), ServerToken.append("/debug/logs"));
         }
         if (url.startsWith("/debug/clear")) {
             DebugLogStore.clear();
             if (DebugLogStore.isEnabled()) Setting.logDebugEnvironment("clear");
-            return noCache(NanoHTTPD.newFixedLengthResponse(Response.Status.REDIRECT, NanoHTTPD.MIME_HTML, ""), "/debug/logs");
+            return noCache(NanoHTTPD.newFixedLengthResponse(Response.Status.REDIRECT, NanoHTTPD.MIME_HTML, ""), ServerToken.append("/debug/logs"));
         }
         if (url.startsWith("/debug/stream")) return stream(session);
         if (url.startsWith("/debug/mpd")) return mpd();
@@ -222,7 +223,7 @@ public class DebugLogs implements Process {
                 + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">"
                 + "<title>调试日志</title><style>" + css() + "</style></head><body>"
                 + "<main><header class=\"console-head\"><div class=\"brand\"><h1>调试日志</h1><span id=\"meta\" class=\"meta\" data-version=\"" + DebugLogStore.version() + "\">" + status + " · " + DebugLogStore.bytes() / 1024 + " KB</span></div>"
-                + "<div class=\"primary-actions\"><a id=\"download\" class=\"action\" href=\"/debug/logs.txt\" download=\"webhtv-debug-log.txt\" title=\"下载 TXT 日志\" aria-label=\"下载 TXT 日志\">下载</a>" + clear + "<button id=\"pause\" aria-pressed=\"false\">暂停</button><button id=\"tools-open\" aria-haspopup=\"dialog\" aria-controls=\"log-drawer\">工具<span id=\"filter-count\" class=\"count\" hidden></span></button></div>"
+                + "<div class=\"primary-actions\"><a id=\"download\" class=\"action\" href=\"" + ServerToken.append("/debug/logs.txt") + "\" download=\"webhtv-debug-log.txt\" title=\"下载 TXT 日志\" aria-label=\"下载 TXT 日志\">下载</a>" + clear + "<button id=\"pause\" aria-pressed=\"false\">暂停</button><button id=\"tools-open\" aria-haspopup=\"dialog\" aria-controls=\"log-drawer\">工具<span id=\"filter-count\" class=\"count\" hidden></span></button></div>"
                 + "<div id=\"search-panel\" class=\"search-panel\" hidden><input id=\"filter\" type=\"search\" aria-label=\"搜索日志\" placeholder=\"搜索日志关键词\"><button id=\"search-hide\">收起</button></div>"
                 + "<div class=\"category-row\"><nav class=\"tabs\" aria-label=\"日志分类\"><button class=\"chip on\" data-mode=\"all\" aria-pressed=\"true\">全部</button><button class=\"chip\" data-mode=\"diagnostic\">音视频诊断</button><button class=\"chip\" data-mode=\"console\">Console</button><button class=\"chip\" data-mode=\"player\">播放</button><button class=\"chip\" data-mode=\"proxy\">代理</button><button class=\"chip\" data-mode=\"webhome\">WebHome</button><button class=\"chip\" data-mode=\"webview\">WebView</button><button class=\"chip\" data-mode=\"api\">站源</button><button class=\"chip\" data-mode=\"pan\">网盘</button><button class=\"chip\" data-mode=\"server\">服务</button><button class=\"chip\" data-mode=\"sync\">同步</button><button class=\"chip\" data-mode=\"startup\">启动</button><button class=\"chip\" data-mode=\"error\">错误</button></nav><button id=\"search-toggle\" aria-expanded=\"false\" aria-controls=\"search-panel\">搜索</button></div></header>"
                 + banner
@@ -284,7 +285,8 @@ public class DebugLogs implements Process {
 
     private String scriptEnhanced(boolean temporary) {
         // 崩溃会话的标题由页面固定：轮询只刷新字节数，不能把「崩溃会话」改回「记录中」。
-        return "const rawEl=document.getElementById('raw'),logs=document.getElementById('logs'),meta=document.getElementById('meta'),summary=document.getElementById('summary'),filter=document.getElementById('filter'),simple=document.getElementById('simple'),pause=document.getElementById('pause'),download=document.getElementById('download'),crashSession=" + (temporary ? "true" : "false") + ";"
+        return "const serverToken=new URLSearchParams(location.search).get('token')||'',authHeaders=serverToken?{'X-Server-Token':serverToken}:{};"
+                + "const rawEl=document.getElementById('raw'),logs=document.getElementById('logs'),meta=document.getElementById('meta'),summary=document.getElementById('summary'),filter=document.getElementById('filter'),simple=document.getElementById('simple'),pause=document.getElementById('pause'),download=document.getElementById('download'),crashSession=" + (temporary ? "true" : "false") + ";"
                 + "let raw=rawEl.textContent,mode='all',paused=false,stick=true,lastVersion=Number(meta.dataset.version||0),lastSeq=-1,lastRun='',lastGeneration=-1;simple.checked=false;document.body.classList.remove('simple');addEventListener('scroll',()=>{if(toolsOpen())return;resetX();stick=(innerHeight+scrollY)>=(document.body.scrollHeight-80)},{passive:true});setInterval(resetX,500);"
                 + "document.querySelectorAll('.chip').forEach(b=>{b.setAttribute('aria-pressed',b.classList.contains('on'));b.tabIndex=b.classList.contains('on')?0:-1;b.onclick=()=>selectCategory(b)});filter.oninput=()=>{render();updateFilterState()};simple.onchange=()=>{document.body.classList.toggle('simple',simple.checked);render();resetX()};pause.onclick=()=>{paused=!paused;pause.textContent=paused?'继续':'暂停';pause.classList.toggle('on',paused);pause.setAttribute('aria-pressed',paused)};"
                 + "download.onclick=()=>{paused=true;pause.textContent='继续';pause.classList.add('on');pause.setAttribute('aria-pressed','true')};"
@@ -320,7 +322,7 @@ public class DebugLogs implements Process {
                 + "if(['player','player-engine','playback-flow','exo-source'].includes(r.tag)){e.kind='player';e.state=low.includes('error')?'err':'ok';e.badge='播放';e.title=r.tag==='playback-flow'?'播放页面/服务链路':r.tag==='player-engine'?'播放器内核事件':r.tag==='exo-source'?'媒体源创建':'播放解析/状态';e.detail=r.msg;return e}return e}"
                 + "function pass(e,key){if(!diagPass(e))return false;const all=(e.raw+' '+e.title+' '+e.detail).toLowerCase();if(key&&!all.includes(key))return false;if(mode==='all')return !(e.kind==='server'&&e.state==='raw');if(mode==='error')return e.kind==='error'||e.state==='err'||e.diag&&e.diag.level==='fatal';return e.kind===mode}"
                 + "function render(){try{const key=filter.value.trim().toLowerCase();const rows=raw.split('\\n').filter(Boolean).map(parse).map(explain);let shown=0,hit=0,err=0,playerProxy=0,webview=0,consoleCount=0,api=0;const html=[];rows.forEach(e=>{if(e.kind==='proxy'&&e.title.includes('命中'))hit++;if(e.kind==='error'||e.state==='err')err++;if(e.kind==='player'&&(e.title.includes('代理')||e.raw.includes('via proxy')))playerProxy++;if(e.kind==='webview')webview++;if(e.kind==='console')consoleCount++;if(e.kind==='api')api++;if(!pass(e,key))return;shown++;html.push('<div class=\"entry '+e.state+'\"><div class=\"top\"><span class=\"badge\">'+esc(e.badge)+'</span><span class=\"title\">'+esc(e.title)+'</span><span class=\"time\">'+esc(e.time)+'</span></div><div class=\"detail\">'+esc(e.detail)+'</div><code class=\"rawline\">'+esc(e.raw)+'</code></div>')});logs.innerHTML=html.join('')||'<div class=\"entry raw\"><div class=\"detail\">没有匹配日志</div></div>';summary.textContent='显示 '+shown+'/'+rows.length+' 行 · 错误 '+err+' 条 · 代理命中 '+hit+' 次 · 播放代理链路 '+playerProxy+' 次 · Console '+consoleCount+' 条 · WebView '+webview+' 条 · 站源 '+api+' 条';summary.title=summary.textContent;rawEl.hidden=true;resetX()}catch(err){rawEl.hidden=false;logs.innerHTML='<div class=\"entry err\"><div class=\"detail\">日志页面渲染失败，已显示原始日志：'+esc(err&&err.message?err.message:err)+'</div></div>';summary.textContent='渲染失败 · 已显示原始日志';resetX()}}"
-                + "async function poll(){try{if(!paused){const r=await fetch('/debug/stream?afterSeq='+lastSeq+'&run='+encodeURIComponent(lastRun)+'&generation='+lastGeneration,{cache:'no-store'});const j=await r.json();lastSeq=j.newestSeq;lastRun=j.runId;lastGeneration=j.generation;const h=j.health||{};meta.textContent=(crashSession?'崩溃会话 · 自动开启':h.completeness==='partial'?'日志不完整':j.enabled?'记录中':'已关闭')+' · '+Math.ceil((j.bytes||0)/1024)+' KB';meta.classList.toggle('partial',h.completeness==='partial');meta.title=h.completeness==='partial'?'日志不完整，详见下载说明':meta.textContent;if(j.reset||j.gap||j.text){raw=(j.reset||j.gap?'':raw)+(j.text||'');if(raw.length>524288){const cut=raw.indexOf('\\n',raw.length-524288);raw=cut<0?'':raw.slice(cut+1)}rawEl.textContent=raw;render();if(stick&&!toolsOpen())scrollTo(0,document.body.scrollHeight)}}}catch(e){meta.textContent='日志连接失败，稍后重试'}setTimeout(poll,1500)}render();poll();";
+                + "async function poll(){try{if(!paused){const r=await fetch('/debug/stream?afterSeq='+lastSeq+'&run='+encodeURIComponent(lastRun)+'&generation='+lastGeneration,{cache:'no-store',headers:authHeaders});const j=await r.json();lastSeq=j.newestSeq;lastRun=j.runId;lastGeneration=j.generation;const h=j.health||{};meta.textContent=(crashSession?'崩溃会话 · 自动开启':h.completeness==='partial'?'日志不完整':j.enabled?'记录中':'已关闭')+' · '+Math.ceil((j.bytes||0)/1024)+' KB';meta.classList.toggle('partial',h.completeness==='partial');meta.title=h.completeness==='partial'?'日志不完整，详见下载说明':meta.textContent;if(j.reset||j.gap||j.text){raw=(j.reset||j.gap?'':raw)+(j.text||'');if(raw.length>524288){const cut=raw.indexOf('\\n',raw.length-524288);raw=cut<0?'':raw.slice(cut+1)}rawEl.textContent=raw;render();if(stick&&!toolsOpen())scrollTo(0,document.body.scrollHeight)}}}catch(e){meta.textContent='日志连接失败，稍后重试'}setTimeout(poll,1500)}render();poll();";
     }
 
     private String diagnosticHtml(String localUrl, String lanUrl, boolean enabled, boolean temporary) {
@@ -354,22 +356,23 @@ public class DebugLogs implements Process {
                 </section>
                 <section id="tool-panel-utilities" role="tabpanel" aria-labelledby="tool-tab-utilities" hidden>
                   <div class="form-section"><h3>诊断包</h3><div class="action-row"><button id="diag-zip">下载诊断 ZIP</button></div><p class="hint">包含保留日志、报告和结构化事件；仅需 TXT 时使用顶部「下载」。</p></div>
-                  <div class="form-section"><h3>采集管理</h3><div class="action-row"><a class="action" href="/debug/logs">刷新页面</a></div><div class="action-row">%s<button id="info-toggle" aria-expanded="false" aria-controls="address-panel">地址说明</button></div>
+                  <div class="form-section"><h3>采集管理</h3><div class="action-row"><a class="action" href="%s">刷新页面</a></div><div class="action-row">%s<button id="info-toggle" aria-expanded="false" aria-controls="address-panel">地址说明</button></div>
                     <section id="address-panel" hidden><p class="hint">页面显示最近日志窗口，下载包含保留的轮转日志。关闭采集会清空日志。音视频就绪回调不代表实际看见或听见。</p><div class="addr"><a href="%s">本机地址：%s</a><a href="%s">局域网地址：%s</a></div></section>
                   </div><div class="form-section"><h3>日志概况</h3><p id="summary" class="hint summary"></p></div>
                 </section>
               </div>
               <p id="diag-feedback" class="drawer-feedback" role="status"></p>
             </dialog>
-            """, control,
-                escape(localUrl), escape(localUrl), escape(lanUrl), escape(lanUrl));
+            """, escape(ServerToken.append("/debug/logs")), control,
+                escape(ServerToken.append(localUrl)), escape(localUrl),
+                escape(ServerToken.append(lanUrl)), escape(lanUrl));
     }
 
     private String diagnosticScript() {
         return """
             function diagEl(id){return document.getElementById('diag-'+id)}
             function diagSay(text){diagEl('feedback').textContent=text;if(!toolsOpen())openTools('diagnostics')}
-            async function diagPost(path,data,binary){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{}),cache:'no-store'});if(!r.ok){let j;try{j=await r.json()}catch(e){}throw Error(j&&j.message||'操作失败，请重试')}return binary?r.blob():r.json()}
+            async function diagPost(path,data,binary){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...authHeaders},body:JSON.stringify(data||{}),cache:'no-store'});if(!r.ok){let j;try{j=await r.json()}catch(e){}throw Error(j&&j.message||'操作失败，请重试')}return binary?r.blob():r.json()}
             function diagRun(action){return Promise.resolve().then(action).catch(e=>diagSay(e.message||'操作失败'))}
             diagEl('mark').onclick=()=>diagRun(async()=>{await diagPost('/debug/diag/mark',{symptom:diagEl('symptom').value});diagSay('已标记，继续记录后 15 秒；随后下载可包含故障前后上下文')});
             diagEl('deep').onclick=()=>{if(confirm('开启本次播放的 60 秒深度统计？只记录低分辨率画面和 PCM 数值，不保存图像或声音；到期自动停止。'))diagRun(async()=>{await diagPost('/debug/diag/deep',{seconds:60,consent:true});diagSay('已开启限时统计')})};
@@ -377,12 +380,12 @@ public class DebugLogs implements Process {
             diagEl('fel-bind').onclick=()=>{if(confirm('暂时暂停当前播放，运行最多 30 秒的 FEL 绑定对照？结束后恢复播放，不读取或保存画面。'))diagRun(async()=>{await diagPost('/debug/diag/fel-bind',{consent:true});diagEl('fel-bind').disabled=true;diagSay('已请求绑定对照，结果将写入日志')})};
             diagEl('fel-cancel').onclick=()=>diagRun(async()=>{await diagPost('/debug/diag/fel-bind-stop');diagSay('已请求取消，正在释放诊断资源')});
             diagEl('zip').onclick=()=>diagRun(async()=>{diagSay('正在生成诊断包…');const blob=await diagPost('/debug/diag/export',{},true);if(!blob.size)throw Error('诊断包为空，请重试 TXT 下载');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='webhtv-av-report.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);diagSay('诊断包已生成，含日志、可读报告、结构化事件和校验信息')});
-            document.querySelectorAll('[data-debug-action]').forEach(button=>button.onclick=()=>diagRun(async()=>{const r=await fetch(button.dataset.debugAction,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});if(!r.ok){const j=await r.json();throw Error(j.message)}location.reload()}));
+            document.querySelectorAll('[data-debug-action]').forEach(button=>button.onclick=()=>diagRun(async()=>{const r=await fetch(button.dataset.debugAction,{method:'POST',headers:{'Content-Type':'application/json',...authHeaders},body:'{}',cache:'no-store'});if(!r.ok){const j=await r.json();throw Error(j.message)}location.reload()}));
             function diagPass(e){const trace=diagEl('trace').value,attempt=diagEl('attempt').value,domain=diagEl('domain').value,priority=diagEl('priority').value;if(!trace&&!attempt&&!domain&&!priority)return true;const d=e.diag;if(!d)return false;if(trace&&d.trace!==trace||attempt&&String(d.attemptId)!==attempt)return false;const name=d.event||'',p=d.observed&&d.observed.property&&d.observed.property.value||'';if(domain==='video'&&!/video|surface|display|pixel/.test(name+' '+p))return false;if(domain==='audio'&&!/audio|pcm|volume|mute|avsync/.test(name+' '+p))return false;if(priority==='critical'&&d.priority!=='critical'&&!/error|fatal|warn/.test(d.level))return false;if(priority==='error'&&!/error|fatal/.test(d.level))return false;return true}
             ['trace','attempt','domain','priority'].forEach(id=>diagEl(id).onchange=()=>{updateFilterState();render()});
             function diagOptions(id,values,label){const el=diagEl(id),selected=el.value,all=Array.from(values).slice(-100);if(selected&&!all.includes(selected))all.push(selected);const signature=all.join('|');if(el.dataset.signature===signature)return;el.dataset.signature=signature;el.textContent='';const first=document.createElement('option');first.value='';first.textContent=label;el.appendChild(first);all.forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;el.appendChild(option)});el.value=selected}
             function diagFilters(){const traces=new Set(),attempts=new Set();raw.split('\\n').forEach(line=>{const r=parse(line);if(r.tag!=='av-diag')return;try{const d=JSON.parse(r.msg);if(d.trace&&d.trace!=='none')traces.add(d.trace);if(d.attemptId)attempts.add(String(d.attemptId))}catch(e){}});diagOptions('trace',traces,'所有播放记录');diagOptions('attempt',attempts,'所有尝试')}
-            async function diagStatus(){try{const r=await fetch('/debug/diag/status',{cache:'no-store'}),j=await r.json();diagEl('status').textContent=(j.engine||'暂无播放')+(j.deepRemainingMs>0?' · 深度统计剩余 '+Math.ceil(j.deepRemainingMs/1000)+' 秒':' · 标准记录');const s=j.felBindProbeState||'unavailable',labels={unavailable:'当前播放不支持对照',ready:'可运行',queued:'等待播放器响应',armed:'等待下一帧',quiescing:'准备暂停播放',running:'正在测量',cancelling:'正在取消',completed:'已完成，结果见日志',cancelled:'已取消',failed:'未完成，请查看日志并确认正在播放', 'timed-out':'已到时间上限，结果见日志'};diagEl('fel-status').textContent=labels[s]||s;diagEl('fel-bind').disabled=s==='unavailable'||j.felBindProbeActive||j.deepRemainingMs>0;diagEl('fel-cancel').disabled=!j.felBindProbeActive;diagEl('deep').disabled=!!j.felBindProbeActive;diagFilters()}catch(e){}setTimeout(diagStatus,3000)}diagStatus();
+            async function diagStatus(){try{const r=await fetch('/debug/diag/status',{cache:'no-store',headers:authHeaders}),j=await r.json();diagEl('status').textContent=(j.engine||'暂无播放')+(j.deepRemainingMs>0?' · 深度统计剩余 '+Math.ceil(j.deepRemainingMs/1000)+' 秒':' · 标准记录');const s=j.felBindProbeState||'unavailable',labels={unavailable:'当前播放不支持对照',ready:'可运行',queued:'等待播放器响应',armed:'等待下一帧',quiescing:'准备暂停播放',running:'正在测量',cancelling:'正在取消',completed:'已完成，结果见日志',cancelled:'已取消',failed:'未完成，请查看日志并确认正在播放', 'timed-out':'已到时间上限，结果见日志'};diagEl('fel-status').textContent=labels[s]||s;diagEl('fel-bind').disabled=s==='unavailable'||j.felBindProbeActive||j.deepRemainingMs>0;diagEl('fel-cancel').disabled=!j.felBindProbeActive;diagEl('deep').disabled=!!j.felBindProbeActive;diagFilters()}catch(e){}setTimeout(diagStatus,3000)}diagStatus();
             """;
     }
 

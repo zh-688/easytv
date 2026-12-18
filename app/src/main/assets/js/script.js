@@ -11,6 +11,10 @@ let danmakuMode = 1;
 let danmakuSize = 25;
 let dialogClosing = false;
 
+// 访问令牌：二维码/链接带 ?token= 打开，后续请求改走请求头。
+const serverToken = new URLSearchParams(window.location.search).get('token') || '';
+if (serverToken) $.ajaxSetup({ headers: { 'X-Server-Token': serverToken } });
+
 function search() {
     doAction('search', { word: $('#keyword').val() });
 }

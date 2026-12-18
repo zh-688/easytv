@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityCrashBinding;
 import com.fongmi.android.tv.server.Server;
+import com.fongmi.android.tv.server.ServerToken;
 import com.fongmi.android.tv.utils.AppVersion;
 import com.fongmi.android.tv.utils.CrashLogSession;
 import com.fongmi.android.tv.utils.CrashLogText;
@@ -142,8 +143,8 @@ public class CrashActivity extends AppCompatActivity {
             } catch (Throwable ignored) {
                 host = "";
             }
-            String lan = Server.get().getAddress(false) + "/debug/logs";
-            String local = Server.get().getAddress("/debug/logs");
+            String lan = ServerToken.append(Server.get().getAddress(false) + "/debug/logs");
+            String local = ServerToken.append(Server.get().getAddress("/debug/logs"));
             String lanHost = host;
             post(() -> bindLogAddress(lanHost, lan, local));
         } catch (Throwable ignored) {

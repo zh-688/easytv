@@ -17,8 +17,9 @@ import org.robolectric.RobolectricTestRunner;
 /**
  * 本地 HTTP 服务绑定范围的钉住测试。
  *
- * <p><b>要防的是什么。</b>Nano 的全部端点（/manage/*、/upload、/delFile、/action、
- * /debug/*、/proxy、/file…）都没有鉴权，绑定地址就是唯一的访问控制。默认必须只绑
+ * <p><b>要防的是什么。</b>Nano 的敏感端点（/manage/*、/upload、/delFile、/action、
+ * /debug/*…）有令牌校验（见 ServerTokenTest），但播放兼容端点（/proxy、/file、
+ * /spider…）仍无鉴权，绑定地址仍是它们唯一的访问控制。默认必须只绑
  * 127.0.0.1，局域网通配绑定只能来自用户在增强设置里显式开启「局域网管理访问」。
  * 如果有人把默认值改成开、把 bindHost 改回通配、或让 Setting 与 Server 读的键名
  * 对不上（设置开了服务却没听局域网，或反过来），这里要红。
