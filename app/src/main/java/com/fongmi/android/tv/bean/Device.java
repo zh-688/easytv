@@ -108,6 +108,21 @@ public class Device implements Diffable<Device>, Comparable<Device> {
 
 
 
+    /** 本机设备（身份量走缓存，ip/time 实时取）。DLNA 删除时曾与 get(RemoteDevice) 一并误删，管理页/扫描仍在用，恢复。 */
+    public static Device get() {
+        ensureIdentity();
+        Device device = new Device();
+        device.setTime(App.time());
+        device.setSerial(identitySerial);
+        device.setEth(identityEth);
+        device.setWlan(identityWlan);
+        device.setUuid(identityUuid);
+        device.setName(identityName);
+        device.setIp(localAddress());
+        device.setType(identityType);
+        return device;
+    }
+
     public static Device objectFrom(String str) {
         return App.gson().fromJson(str, Device.class);
     }
