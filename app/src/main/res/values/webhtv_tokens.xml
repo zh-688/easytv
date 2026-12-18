@@ -17,7 +17,6 @@
     <color name="webhtv_color_success">#146C2E</color>
     <color name="webhtv_color_on_success">#FFFFFF</color>
     <color name="webhtv_color_success_container">#C4EED0</color>
-    <color name="webhtv_color_on_success_container">#00210B</color>
     <color name="webhtv_color_warning">#7A5900</color>
     <color name="webhtv_color_on_warning">#FFFFFF</color>
     <color name="webhtv_color_warning_container">#FFDF9A</color>

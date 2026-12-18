@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 全局弹窗深色色板：深梅面板/行 + 紫描边 + 白字 + 淡紫次要（外观与语言同款）。 -->
-    <color name="dialog_dark_panel">#E62E2742</color>
     <color name="dialog_dark_panel_solid">#2E2742</color>
     <color name="dialog_dark_row">#352E47</color>
     <color name="dialog_dark_row_selected">#4A3D66</color>

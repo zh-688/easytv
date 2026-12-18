@@ -25,7 +25,5 @@
     <string name="control_episode_column_double">Double</string>
     <string name="control_episode_column">Long title columns</string>
     <string name="control_compact_episode_title">Compact title</string>
-    <string name="device_select">Select devices</string>
-    <string name="device_offline">Device is offline</string>
     <string name="detail_episode_season_context">Episode · Season %1$d</string>
 </resources>

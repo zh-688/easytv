@@ -170,18 +170,6 @@
 
     <style name="Widget.WebHTV.LightDialog" />
 
-    <style name="Widget.WebHTV.LightDialog.Label" parent="Widget.WebHTV.Label" />
-
-    <style name="Widget.WebHTV.LightDialog.Helper" parent="Widget.WebHTV.Helper" />
-
-    <style name="Widget.WebHTV.LightDialog.Input" parent="Widget.WebHTV.Input" />
-
-    <style name="Widget.WebHTV.LightDialog.Button.Tonal" parent="Widget.WebHTV.Button.Tonal" />
-
-    <style name="Widget.WebHTV.LightDialog.Button.Outlined" parent="Widget.WebHTV.Button.Outlined" />
-
-    <style name="Widget.WebHTV.LightDialog.Button.Text" parent="Widget.WebHTV.Button.Text" />
-
     <style name="DialogFullScreen" parent="Theme.Material3.Dark.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
@@ -313,13 +301,6 @@
         <item name="titleTextColor">@color/white</item>
     </style>
 
-    <style name="TextAppearance.WebHTV.LightDialogSliderLabel" parent="TextAppearance.MaterialComponents.Tooltip">
-        <item name="android:textColor">@color/white</item>
-    </style>
-
-    <style name="Widget.WebHTV.LightDialogSliderLabel" parent="Widget.WebHTV.SliderLabel" />
-
-
     <!--
         glass 子树专用的焦点环覆盖层：把 tvFocusRing/tvCurrentRing 重绑到视频层派生色。
 
@@ -343,7 +324,6 @@
         <item name="android:scaleType">center</item>
         <item name="android:tint">@color/webhtv_color_player_control</item>
     </style>
-
 
     <style name="ToolbarWhiteText" parent="">
         <item name="actionMenuTextColor">@android:color/white</item>
@@ -423,16 +403,6 @@
     <style name="ThemeOverlay.FloatingNav" parent="">
         <item name="motionDurationLong2">0</item>
         <item name="motionDurationMedium4">0</item>
-    </style>
-    <style name="Widget.FloatingNav.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:width">56dp</item>
-        <item name="android:height">48dp</item>
-        <item name="android:color">#D9D3F7</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.FloatingNavIndicator</item>
-    </style>
-    <style name="ShapeAppearance.FloatingNavIndicator" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
     </style>
 
 </resources>

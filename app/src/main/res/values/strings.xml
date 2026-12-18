@@ -151,8 +151,6 @@
     <string name="danmaku_max_scroll_lines">Max scroll rows</string>
     <string name="danmaku_max_top_lines">Max top rows</string>
     <string name="danmaku_max_bottom_lines">Max bottom rows</string>
-    <string name="danmaku_top_rows">Top rows</string>
-    <string name="danmaku_bottom_rows">Bottom rows</string>
     <string name="danmaku_display_rows">Display rows</string>
     <string name="danmaku_rows_1">1 row</string>
     <string name="danmaku_rows_2">2 rows</string>
@@ -168,10 +166,8 @@
     <string name="danmaku_show_positioned">Positioned</string>
     <string name="danmaku_show_subtitle">Subtitle type</string>
     <string name="danmaku_show_special">Special type</string>
-    <string name="danmaku_section_appearance">Appearance</string>
     <string name="danmaku_section_display">Display</string>
     <string name="danmaku_section_timing">Timing</string>
-    <string name="danmaku_section_density">Density</string>
     <string name="danmaku_reset">Reset</string>
 
     <!-- Parse -->
@@ -194,7 +190,6 @@
     <string name="setting_live">Live</string>
     <string name="setting_wall">Wallpaper</string>
     <string name="setting_config_dialog_title">%1$s %2$s</string>
-    <string name="setting_builtin_wall">Built-in wallpapers</string>
     <string name="setting_player">Player setting</string>
     <string name="setting_danmaku">Danmaku setting</string>
     <string name="setting_subtitle">Subtitle setting</string>
@@ -229,7 +224,6 @@
    <string name="setting_play_speed">Playback speed</string>
     <string name="setting_episode_history">Remember episode progress</string>
     <string name="setting_history_aggregation">Aggregate history by TMDB</string>
-    <string name="setting_history_aggregation_hint">Unify history across sources based on TMDB match</string>
     <string name="setting_global_history">Resume history across configs</string>
     <string name="history_other_config">Other config</string>
     <string name="history_source_unavailable">Source unavailable</string>
@@ -283,8 +277,6 @@
     <string name="setting_manage_page">Management page</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_confirm">Confirm</string>
-    <string name="remote_trust_push_url">Push URL</string>
-    <string name="remote_trust_send_push">Push playback</string>
     <string name="remote_trust_config_type">Type</string>
     <string name="remote_trust_config_name">Config name, optional</string>
     <string name="remote_trust_config_add">Add</string>
@@ -410,7 +402,6 @@
     <string name="playback_webhook_summary">Active %1$d · Total %2$d</string>
     <string name="playback_webhook_name">Name</string>
     <string name="playback_webhook_url">Endpoint URL</string>
-    <string name="playback_webhook_token">Server token</string>
     <string name="playback_webhook_token_optional">Server token, optional</string>
     <string name="playback_webhook_site_keys">Site keys, blank for all</string>
     <string name="playback_webhook_preset">Field preset</string>
@@ -419,7 +410,6 @@
     <string name="playback_webhook_preset_full">Complete</string>
     <string name="playback_webhook_preset_anonymous">Anonymous</string>
     <string name="playback_webhook_preset_custom">Custom</string>
-    <string name="playback_webhook_fields">Custom fields</string>
     <string name="playback_webhook_fields_summary">Fields: %1$s</string>
     <string name="playback_webhook_select_fields">Select fields</string>
     <string name="playback_webhook_interval">Progress interval</string>
@@ -473,22 +463,14 @@
     <string name="web_home_extension_add_source">Add</string>
     <string name="web_home_extension_debug">Debug</string>
     <string name="web_home_extension_refresh">Refresh</string>
-    <string name="web_home_extension_clear_cache">Clear</string>
     <string name="web_home_extension_user_sources">User sources</string>
-    <string name="web_home_extension_loaded_extensions">Loaded extensions</string>
-    <string name="web_home_extension_user_source_status">User source · %1$s</string>
-    <string name="web_home_extension_site_scope">Site: %1$s</string>
     <string name="web_home_extension_add_file">File</string>
     <string name="web_home_extension_add_link">Link</string>
     <string name="web_home_extension_add_code">Code</string>
-    <string name="web_home_extension_add_form">Form</string>
     <string name="web_home_extension_form_mode">Form</string>
     <string name="web_home_extension_text_mode">Text (JSON)</string>
     <string name="web_home_extension_source_type">Source type</string>
-    <string name="web_home_extension_choose_file">Choose file</string>
     <string name="web_home_extension_edit_source">Edit source</string>
-    <string name="web_home_extension_edit_code">Edit local code</string>
-    <string name="web_home_extension_edit_form">Edit form</string>
     <string name="web_home_extension_link_hint">Extension link</string>
     <string name="web_home_extension_json_hint">User extension sources JSON</string>
     <string name="web_home_extension_name_hint">Name</string>
@@ -538,18 +520,14 @@
     <string name="web_home_extension_save_preview">Save</string>
     <string name="web_home_extension_network_all">All</string>
     <string name="web_home_extension_network_web">Resources</string>
-    <string name="web_home_extension_network_fetch">Fetch</string>
-    <string name="web_home_extension_network_xhr">XHR</string>
     <string name="web_home_extension_network_script">Scripts</string>
     <string name="web_home_extension_network_error">Errors</string>
-    <string name="web_home_extension_network_native">Native</string>
     <string name="web_home_extension_network_detail">Request detail</string>
     <string name="web_home_extension_network_detail_smaller">-</string>
     <string name="web_home_extension_network_detail_bigger">+</string>
     <string name="web_home_extension_network_filter">Filter URL / status / detail</string>
     <string name="web_home_extension_network_empty">No requests captured for this filter</string>
     <string name="web_home_extension_network_select">Select a request to view details.</string>
-    <string name="web_home_extension_network_clear">Clear requests</string>
     <string name="setting_shell_proxy">Proxy</string>
     <string name="setting_shell_proxy_config">Proxy</string>
     <string name="setting_custom_csp">Custom site scripts</string>
@@ -581,7 +559,6 @@
     <string name="setting_custom_csp_ext">ext</string>
     <string name="setting_custom_csp_home">Home</string>
     <string name="setting_custom_csp_home_page">homePage</string>
-    <string name="setting_custom_csp_home_page_optional">homePage</string>
     <string name="setting_custom_csp_extensions_toggle">Extensions</string>
     <string name="setting_custom_csp_extensions">Extension URL / JSON</string>
     <string name="setting_custom_csp_extensions_file">File</string>
@@ -599,7 +576,6 @@
     <string name="setting_custom_csp_live_name">Live %1$d</string>
     <string name="setting_custom_csp_other_name">Other %1$d</string>
     <string name="setting_custom_csp_other_fields">field</string>
-    <string name="setting_custom_csp_other_json">value JSON</string>
     <string name="setting_custom_csp_key">key</string>
     <string name="setting_custom_csp_type">type</string>
     <string name="setting_custom_csp_player_type">playerType</string>
@@ -621,7 +597,6 @@
     <string name="setting_custom_csp_searchable">searchable</string>
     <string name="setting_custom_csp_changeable">changeable</string>
     <string name="setting_custom_csp_quick_search">quickSearch</string>
-    <string name="setting_custom_csp_insert">Insert position</string>
     <string name="setting_custom_csp_insert_decrease">Decrease insert position</string>
     <string name="setting_custom_csp_insert_increase">Increase insert position</string>
     <string name="setting_custom_csp_import">File</string>
@@ -630,10 +605,7 @@
     <string name="setting_custom_csp_jar">Jar</string>
     <string name="setting_custom_csp_link">Link</string>
     <string name="setting_custom_csp_up">Move up</string>
-    <string name="setting_proxy_url">socks5://127.0.0.1:9978</string>
     <string name="setting_proxy_hosts">Matched hosts</string>
-    <string name="setting_proxy_rules">Proxy rules</string>
-    <string name="setting_proxy_rules_raw">Raw rules</string>
     <string name="setting_proxy_rules_hint">Raw JSON: {&quot;proxy&quot;:[{&quot;hosts&quot;:[&quot;example.com&quot;],&quot;urls&quot;:[&quot;socks5://127.0.0.1:1080&quot;]}]}</string>
     <string name="setting_proxy_default_url">Default proxy URL</string>
     <string name="setting_proxy_rule_url">Proxy URL</string>
@@ -660,7 +632,6 @@
     <string name="setting_proxy_test_running">Testing proxy...</string>
     <string name="setting_proxy_test_success">Proxy test passed: %1$s</string>
     <string name="setting_proxy_test_failed">Proxy test failed: %1$s</string>
-    <string name="setting_one_key_sync">One-key sync</string>
     <string name="setting_incognito">Incognito mode</string>
     <string name="setting_touch_optimization">Touch optimization</string>
     <string name="setting_drive_check">Drive link check</string>
@@ -684,7 +655,6 @@
     <string name="setting_theme_mode_light">Light</string>
     <string name="setting_theme_mode_dark">Dark</string>
     <string name="setting_theme_color">Theme color</string>
-    <string name="setting_theme_editor">Customize theme</string>
     <string name="theme_editor_edit_mode">Preview &amp; edit</string>
     <string name="theme_editor_dark">Dark</string>
     <string name="theme_editor_light">Light</string>
@@ -692,7 +662,6 @@
     <string name="theme_editor_inherit">Inherit default</string>
     <string name="theme_editor_clear">Use automatic color</string>
     <string name="theme_editor_dirty">Previewing unsaved changes on this page only</string>
-    <string name="theme_editor_reset_done">Default loaded into draft. Save to apply.</string>
     <string name="theme_editor_save_failed">Unable to save: %1$s</string>
     <string name="theme_editor_apply">Save &amp; apply</string>
     <string name="theme_editor_reset">Reset to default</string>
@@ -711,8 +680,6 @@
     <string name="theme_editor_preset_red">Rose</string>
     <string name="theme_editor_preset_purple">Iris</string>
     <string name="theme_editor_preview_title">Aa Title</string>
-    <string name="theme_editor_preview_body">Body text</string>
-    <string name="theme_editor_preview_secondary">Secondary text</string>
     <string name="theme_editor_preview_filled">Filled button</string>
     <string name="theme_editor_preview_tonal">Tonal button</string>
     <string name="theme_editor_slot_primary">Primary</string>
@@ -797,7 +764,6 @@
     <string name="setting_long_press_system_caption">Long-press for system settings</string>
     <string name="player_subtitle_style_entry">Subtitle size &amp; position</string>
     <string name="player_subtitle_style_summary">Adjust in the subtitle panel while playing</string>
-    <string name="setting_proxy">Proxy</string>
     <string name="setting_cache">Cache</string>
     <string name="cache_management_title">Cache management</string>
     <string name="cache_management_scanning">Calculating…</string>
@@ -870,7 +836,6 @@
     <string name="setting_backup">Backup</string>
     <string name="setting_restore">Restore</string>
     <string name="setting_about">About</string>
-    <string name="setting_version">Version</string>
     <string name="setting_choose">Choose</string>
     <string name="setting_choose_dir">Folder</string>
     <string name="setting_reset">Reset</string>
@@ -913,56 +878,10 @@
     <string name="backup_permission_denied">Storage permission is required to back up or restore data</string>
 
     <!-- Device Sync -->
-    <string name="device_select">Select devices</string>
-    <string name="device_offline">Device is offline</string>
-    <string name="sync_success">Sync completed</string>
     <string name="sync_progress">Syncing...</string>
     <string name="sync_failed">Sync failed</string>
-    <string name="sync_mode_to_remote">This device -> selected device</string>
-    <string name="sync_mode_from_remote">Selected device -> this device</string>
-    <string name="sync_local_device">This device</string>
-    <string name="sync_remote_device">Selected device</string>
-    <string name="sync_sender">Sender</string>
-    <string name="sync_receiver">Receiver</string>
-    <string name="sync_change_device">Select</string>
-    <string name="sync_push">Push</string>
-    <string name="sync_pull">Pull</string>
-    <string name="sync_select_all">Select all</string>
-    <string name="sync_select_none">Deselect all</string>
-    <string name="sync_item_config">Interfaces and source lists</string>
-    <string name="sync_item_spider">Jar/script saved data</string>
-    <string name="sync_item_mpv_config">MPV configuration management</string>
-    <string name="sync_item_login_state">Login state</string>
-    <string name="sync_item_webhome">WebHome saved data</string>
-    <string name="sync_item_search">Search records</string>
-    <string name="sync_item_history">Watch history</string>
-    <string name="sync_item_keep">Favorites</string>
-    <string name="sync_item_settings">App settings</string>
-    <string name="sync_device_mobile">Phone</string>
-    <string name="sync_device_tv">TV</string>
-    <string name="sync_discovering">Discovering devices...</string>
-    <string name="sync_no_device">No device found. Keep both devices on the same LAN with WebHTV open, then refresh.</string>
-    <string name="sync_start">Start sync</string>
-    <string name="sync_cancel">Cancel sync</string>
-    <string name="sync_prepare_files">Preparing sync files...</string>
-    <string name="sync_prepare_progress">Compressing: %1$d files, %2$s, %3$s/s</string>
-    <string name="sync_wait_remote">Waiting for the selected device to send data...</string>
-    <string name="sync_upload_prepare">Ready to upload: %1$d files, %2$s, compressed %3$s</string>
-    <string name="sync_upload_progress">%1$d%% · %2$s / %3$s · %4$s/s · %5$d files</string>
-    <string name="sync_canceled">Sync canceled</string>
-    <string name="sync_select_device_first">Select a device first</string>
-    <string name="sync_failed_with_reason">Sync failed: %1$s</string>
     <string name="sync_receive_success">Sync data received</string>
-    <string name="sync_paths_title">Sync folders</string>
-    <string name="sync_paths_edit">Edit</string>
-    <string name="sync_paths_desc">One external-storage relative path per line. TV, TVBox and TVData are synced by default. You can add local package folders; folder contents are synced with Jar/script saved data.</string>
-    <string name="sync_paths_hint">TV&#10;TVBox&#10;TVData</string>
-    <string name="sync_paths_up">Collapse</string>
     <string name="sync_paths_refresh">Refresh</string>
-    <string name="sync_paths_enter">Open folder</string>
-    <string name="sync_paths_empty">No folders in this directory</string>
-    <string name="sync_paths_selected">Selected: %1$s</string>
-    <string name="sync_paths_selected_empty">No folders selected</string>
     <string name="login_state_message">Learn cookie and login-state file paths for one-key sync. %1$d paths are selected. Use Manage paths to review candidates and inspect file contents.</string>
     <string name="login_state_learning_message">Learning is active. Log in to the drive account, return here, then finish learning. %1$d paths are currently selected.</string>
     <string name="login_state_start">Start learning</string>
@@ -984,14 +903,9 @@
     <string name="login_state_preview_truncated">Read-only preview, content is truncated</string>
     <string name="login_state_paths_title">Login state paths</string>
     <string name="login_state_manage_paths">Manage paths</string>
-    <string name="login_state_paths_empty_selected">No login state paths selected</string>
-    <string name="login_state_paths_selected_count">%1$d selected, %2$d ready, %3$d missing</string>
     <string name="login_state_paths_empty_selected_with_pending">No login state paths selected · %1$d pending</string>
     <string name="login_state_paths_selected_count_with_pending">%1$d selected, %2$d ready, %3$d missing · %4$d pending</string>
-    <string name="login_state_confirm_pending">Select pending</string>
-    <string name="login_state_confirm_pending_count">Select pending %1$d</string>
     <string name="login_state_confirm_empty">No items waiting for confirmation</string>
-    <string name="login_state_confirm_done">%1$d pending items selected</string>
     <string name="login_state_reveal_pending">Show pending</string>
     <string name="login_state_reveal_pending_count">Show pending %1$d</string>
     <string name="login_state_pending_revealed">%1$d pending items are shown in the tree</string>
@@ -1010,7 +924,6 @@
 
     <!-- Player -->
     <string name="player">Player</string>
-    <string name="player_default">Default player</string>
     <string name="player_render">Render</string>
     <string name="multi_thread_proxy_button">Multi-thread</string>
     <string name="multi_thread_proxy_title">Multi-thread playback acceleration</string>
@@ -1041,91 +954,13 @@
     <string name="player_exo_4k_compat">Playback performance</string>
     <string name="player_immersive_audio_mode">Immersive audio mode</string>
     <string name="player_performance">Playback performance</string>
-    <string name="player_performance_recommended">Balanced</string>
     <string name="player_performance_auto">Auto</string>
-    <string name="player_performance_compatible">Compatible</string>
     <string name="player_performance_lightweight">Light</string>
-    <string name="player_performance_original">Original</string>
     <string name="player_performance_help">Guide</string>
     <string name="player_performance_help_title">Playback performance guide</string>
     <string name="player_performance_help_close">Close</string>
     <string name="player_performance_help_intro">Current player engine: %1$s. Most users should leave the profile on Auto. Light targets lower-end devices, combines stability choices from the former Compatible profile with lower fixed resource budgets, and replaces that separate profile. Engine-specific decode, output, and protocol controls remain available below for unusual devices and create a Custom profile when changed. Most low-level changes take effect after playback restarts or the player is rebuilt.</string>
     <string name="player_performance_common_section">Common settings</string>
-    <string name="player_performance_profile_merge">Balanced profile merge</string>
-    <string name="player_performance_profile_merge_enabled">Merged into Auto · rollback available</string>
-    <string name="player_performance_profile_merge_rolled_back">Legacy Balanced restored</string>
-    <string name="player_performance_profile_merge_help">Balanced is merged into Auto by default. Legacy Balanced selections are migrated independently for EXO, MPV and IJK, while Compatible, Light and Custom selections are preserved. Local rollback restores only migrated engines that still remain on Auto; choices made after migration are not overwritten. The historical A/B report stays available, but real device acceptance has not been established by build or JVM tests.</string>
-    <string name="player_performance_profile_merge_rollback_title">Restore the legacy Balanced profile?</string>
-    <string name="player_performance_profile_merge_rollback_message">The Balanced tab will return. Engines migrated from Balanced will be restored only if they are still on Auto. Compatible, Light or Custom choices made after migration will not be changed. A/B collection remains off until you explicitly enroll again.</string>
-    <string name="player_performance_profile_merge_rollback_confirm">Restore Balanced</string>
-    <string name="player_performance_profile_merge_enable_title">Merge Balanced into Auto again?</string>
-    <string name="player_performance_profile_merge_enable_message">Legacy Balanced selections will be migrated to Auto independently for each engine and the Balanced tab will be hidden. Existing A/B samples are retained, while new collection is disabled. Compatible, Light and Custom choices are preserved.</string>
-    <string name="player_performance_profile_merge_enable_confirm">Merge into Auto</string>
-    <string name="player_performance_lightweight_assessment_collection">Auto/Light assessment collection</string>
-    <string name="player_performance_lightweight_assessment_help">This is an internal, device-local observational V-06A assessment. It is off by default, has no user-facing enrollment entry and never randomizes profiles. It observes only the selected Auto or Light profile, and admits only hardware-decoded sessions on low-RAM devices or sessions that actually use software decoding. Internal experiment authorization and the current engine domain must both be enabled. Passing only permits a further product review; it never hides or removes Light automatically.</string>
-    <string name="player_performance_lightweight_assessment_enable_title">Join the Auto/Light assessment?</string>
-    <string name="player_performance_lightweight_assessment_enable_message">Samples stay on this device, are not uploaded or backed up, and never switch profiles automatically. Only low-RAM hardware decoding or actual software decoding enters the report. Every valid group needs at least 20 usable Auto and 20 usable Light samples. Pause, seek, speed changes, profile changes and experimental interventions invalidate the current sample.</string>
-    <string name="player_performance_lightweight_assessment_enable_confirm">Join assessment</string>
-    <string name="player_performance_lightweight_assessment_report">Auto/Light assessment report</string>
-    <string name="player_performance_lightweight_assessment_report_value">Auto %1$d · Light %2$d · %3$s</string>
-    <string name="player_performance_lightweight_assessment_report_title">Auto/Light device-local assessment</string>
-    <string name="player_performance_lightweight_assessment_report_summary">Status: %1$s\nAuto samples: %2$d\nLight samples: %3$d\nGroups: %4$d\nEvaluable groups: %5$d\nPassed: %6$d\nFailed: %7$d\nInsufficient or missing: %8$d\nCritical coverage: %9$d / %10$d\n\nFurther retention review requires all six EXO, MPV and IJK low-RAM hardware/software cells and every group to pass. This report never removes the Light profile automatically.</string>
-    <string name="player_performance_lightweight_assessment_coverage_missing">Coverage cells missing</string>
-    <string name="player_performance_lightweight_assessment_missing_coverage">Missing coverage</string>
-    <string name="player_performance_lightweight_assessment_coverage_low_ram_hardware">low-RAM hardware</string>
-    <string name="player_performance_lightweight_assessment_coverage_software">software decode</string>
-    <string name="player_performance_lightweight_assessment_clear">Clear Light assessment</string>
-    <string name="player_performance_lightweight_assessment_clear_title">Clear Auto/Light samples?</string>
-    <string name="player_performance_lightweight_assessment_clear_message">All device-local Auto/Light assessment samples will be deleted. Enrollment remains and eligible sessions can be collected again. The historical Auto/Balanced A/B report is unaffected.</string>
-    <string name="player_performance_lightweight_assessment_clear_confirm">Clear samples</string>
-    <string name="player_performance_compatibility_assessment">Compatible retention assessment</string>
-    <string name="player_performance_compatibility_assessment_help">V-06B is a fail-closed audit of whether the Compatible profile can ever be reconsidered. It checks EXO, MPV and IJK coverage for codec failures, hardware capability misreporting, output-mode faults, and protocol/Range faults, plus visual-correctness detection and long-term problem-device evidence. Existing recovery is bounded and depends on explicit errors or observable metrics. Green screens, wrong colors or an incorrect picture without a decoder error cannot currently be detected reliably, so the present conclusion is to retain Compatible. This report never hides, migrates or removes a profile.</string>
-    <string name="player_performance_compatibility_assessment_value">%1$s · reliable %2$d / %3$d</string>
-    <string name="player_performance_compatibility_assessment_title">Compatible profile retention assessment</string>
-    <string name="player_performance_compatibility_assessment_summary">Current conclusion: %1$s\nReliable coverage: %2$d / %3$d\nLimited: %4$d\nUnverified: %5$d\nUnobservable: %6$d\nMissing: %7$d\n\nEvery requirement must have reliable automated recovery and long-term device evidence before further review. Even full coverage would only permit another product decision; this report never removes Compatible automatically.</string>
-    <string name="player_performance_compatibility_assessment_blockers">Current blockers</string>
-    <string name="player_performance_compatibility_assessment_retain">Retain Compatible</string>
-    <string name="player_performance_compatibility_assessment_review">Further review possible</string>
-    <string name="player_performance_compatibility_coverage_reliable">reliable</string>
-    <string name="player_performance_compatibility_coverage_limited">limited</string>
-    <string name="player_performance_compatibility_coverage_unverified">unverified</string>
-    <string name="player_performance_compatibility_coverage_unobservable">unobservable</string>
-    <string name="player_performance_compatibility_coverage_missing">missing</string>
-    <string name="player_performance_compatibility_area_codec">codec initialization/runtime recovery</string>
-    <string name="player_performance_compatibility_area_hardware_misreport">hardware capability misreport recovery</string>
-    <string name="player_performance_compatibility_area_output">output-mode fault recovery</string>
-    <string name="player_performance_compatibility_area_protocol">protocol and Range fault recovery</string>
-    <string name="player_performance_compatibility_area_visual">green-screen, wrong-color and incorrect-picture detection</string>
-    <string name="player_performance_compatibility_area_device_evidence">long-term evidence from problem devices</string>
-    <string name="player_performance_experiment_profile_ab_collection">Auto/balanced A/B collection</string>
-    <string name="player_performance_experiment_profile_ab_invalid">Invalid or stale enrollment</string>
-    <string name="player_performance_experiment_profile_ab_enable_title">Join Auto/balanced validation?</string>
-    <string name="player_performance_experiment_profile_ab_enable_message">This internal collection is off by default, has no user-facing enrollment entry and stays on this device. It observes only the selected Auto or balanced profile; it never randomizes or changes profiles. Samples are admitted only while internal experiment authorization and the current engine domain are enabled. They store bounded numeric metrics and enum/digest grouping facts, never URLs, hosts, paths, headers, raw fingerprints or decoder names. The report cannot merge or migrate profiles automatically.</string>
-    <string name="player_performance_experiment_profile_ab_enable_confirm">Join validation</string>
-    <string name="player_performance_experiment_profile_ab_help">Device-local, opt-in infrastructure for comparing Auto and balanced within the same device, engine, decoder, protocol, stream, MIME/HDR and path group. Successful samples require at least 30 seconds of valid playback; attributable playback errors can be retained to avoid survivor bias. Data expires after 30 days and is bounded. The report needs at least 20 usable samples per arm for every group and never changes a profile.</string>
-    <string name="player_performance_experiment_profile_ab_report">Auto/balanced A/B report</string>
-    <string name="player_performance_experiment_profile_ab_report_value">Auto %1$d · Balanced %2$d · %3$s</string>
-    <string name="player_performance_experiment_profile_ab_report_title">Auto/balanced local validation report</string>
-    <string name="player_performance_experiment_profile_ab_report_summary">Status: %1$s\nAuto samples: %2$d\nBalanced samples: %3$d\nGroups: %4$d\nEvaluable groups: %5$d\nPassed: %6$d\nFailed: %7$d\nInsufficient or missing: %8$d\n\nThis device-local report is evidence only and never changes the current merge state by itself.</string>
-    <string name="player_performance_experiment_profile_ab_no_data">No data</string>
-    <string name="player_performance_experiment_profile_ab_insufficient">Insufficient samples</string>
-    <string name="player_performance_experiment_profile_ab_metrics_missing">Metrics missing</string>
-    <string name="player_performance_experiment_profile_ab_passed">Passed</string>
-    <string name="player_performance_experiment_profile_ab_failed">Failed</string>
-    <string name="player_performance_experiment_profile_ab_failed_metrics">Regressed metrics</string>
-    <string name="player_performance_experiment_profile_ab_missing_metrics">Missing metrics</string>
-    <string name="player_performance_experiment_profile_ab_metric_first_frame">first frame</string>
-    <string name="player_performance_experiment_profile_ab_metric_rebuffer_ratio">rebuffer ratio</string>
-    <string name="player_performance_experiment_profile_ab_metric_rebuffer_count">rebuffer count</string>
-    <string name="player_performance_experiment_profile_ab_metric_peak_pss">peak PSS</string>
-    <string name="player_performance_experiment_profile_ab_metric_dropped">dropped-frame rate</string>
-    <string name="player_performance_experiment_profile_ab_metric_live_lag">live lag</string>
-    <string name="player_performance_experiment_profile_ab_metric_error_rate">playback error rate</string>
-    <string name="player_performance_experiment_profile_ab_clear">Clear local report</string>
-    <string name="player_performance_experiment_profile_ab_clear_title">Clear Auto/balanced samples?</string>
-    <string name="player_performance_experiment_profile_ab_clear_message">All device-local Auto/balanced validation samples will be deleted. If legacy Balanced is restored, collection can be explicitly enrolled again.</string>
-    <string name="player_performance_experiment_profile_ab_clear_confirm">Clear samples</string>
-    <string name="pan_diagnostic_section">Diagnostics</string>
     <string name="pan_diagnostic_entry">Link test</string>
     <string name="pan_diagnostic_title">Playback link diagnostics</string>
     <string name="player_kernel">Player engine</string>
@@ -1145,15 +980,11 @@
     <string name="disc_menu_open_hint">Open the disc top menu. Long press for navigation controls.</string>
     <string name="disc_menu_navigation">Menu navigation</string>
     <string name="disc_menu_touch_hint">Tap the disc buttons directly, or select with these controls.</string>
-    <string name="mpv_config_target">%1$s · %2$s</string>
-    <string name="mpv_config_name_hint">Name (optional)</string>
     <string name="mpv_config_history">History</string>
-    <string name="mpv_config_script_hint">Script URL or choose local script</string>
     <string name="mpv_config_custom_button_new">New script button</string>
     <string name="mpv_config_custom_button_new_desc">Add a button to the player controls</string>
     <string name="mpv_config_custom_button_title">Script buttons</string>
     <string name="mpv_config_custom_button_subtitle">Manage playback buttons in the script list</string>
-    <string name="mpv_config_custom_button_empty">No custom buttons yet</string>
     <string name="mpv_config_custom_button_empty_slot">Empty slot</string>
     <string name="mpv_config_custom_button_drag">Drag to reorder</string>
     <string name="mpv_config_custom_button_import_export">Import / Export</string>
@@ -1164,7 +995,6 @@
     <string name="mpv_config_custom_button_exported">Buttons exported</string>
     <string name="mpv_config_custom_button_file_invalid">Unable to read or write the selected file</string>
     <string name="mpv_config_custom_button_lua_section">Lua scripts</string>
-    <string name="mpv_config_custom_button_add">New script button</string>
     <string name="mpv_config_custom_button_edit">Edit script button</string>
     <string name="mpv_config_custom_button_name">Button title</string>
     <string name="mpv_config_custom_button_name_hint">For example: Change quality</string>
@@ -1172,12 +1002,9 @@
     <string name="mpv_config_custom_button_long">Long press Lua</string>
     <string name="mpv_config_custom_button_startup">Run on MPV startup</string>
     <string name="mpv_config_custom_button_enabled">Enable button</string>
-    <string name="mpv_config_custom_button_enabled_short">ON</string>
-    <string name="mpv_config_custom_button_disabled_short">OFF</string>
     <string name="mpv_config_custom_button_delete">Delete button</string>
     <string name="mpv_config_custom_button_delete_message">Delete “%1$s”?</string>
     <string name="mpv_config_custom_button_saved">Custom button saved</string>
-    <string name="mpv_config_custom_buttons_limit">You can add up to 8 custom buttons</string>
     <string name="mpv_config_custom_button_trigger">Trigger</string>
     <string name="mpv_config_custom_button_trigger_click">Click</string>
     <string name="mpv_config_custom_button_trigger_long">Long press</string>
@@ -1195,7 +1022,6 @@
     <string name="mpv_config_script_import_url_desc">Download and save a remote Lua/JS script</string>
     <string name="mpv_config_script_import_file">Import script file</string>
     <string name="mpv_config_script_import_file_desc">Choose a Lua/JS script file from this device</string>
-    <string name="mpv_config_saved">MPV config saved. Reopen playback to apply it.</string>
     <string name="mpv_config_new">New</string>
     <string name="mpv_config_in_use">In use</string>
     <string name="mpv_config_more">More actions</string>
@@ -1209,7 +1035,6 @@
     <string name="mpv_config_delete_message">Delete “%1$s”? This cannot be undone.</string>
     <string name="mpv_config_create_title">New config</string>
     <string name="mpv_config_create_desc">Choose how to start. Leave the name blank to generate one automatically.</string>
-    <string name="mpv_config_done">Done</string>
     <string name="mpv_config_name">Name</string>
     <string name="mpv_config_name_optional">Name (optional)</string>
     <string name="mpv_config_name_example">For example: 4K playback</string>
@@ -1232,20 +1057,14 @@
     <string name="mpv_config_profile_saved">Config saved</string>
     <string name="mpv_config_switched">Now using “%1$s”. Reopen playback to apply it.</string>
     <string name="mpv_config_default_copy">Default config copy</string>
-    <string name="mpv_config_current">Currently using: %1$s</string>
-    <string name="mpv_config_apply_selected">Apply selected</string>
     <string name="mpv_config_close">Close</string>
-    <string name="player_libass">libass</string>
     <string name="player_caption">System caption style</string>
     <string name="player_background">Background play</string>
     <string name="player_audio_decode">Audio software decode</string>
     <string name="player_audio_passthrough">Audio passthrough</string>
     <string name="player_video_decode">Video software decode</string>
     <string name="player_aac_track">Prefer aac track</string>
-    <string name="player_music_notification">Music background notification</string>
     <string name="player_audio_notification">Music/audiobook background notification</string>
-    <string name="player_audio_book_notification">Audiobook background notification</string>
-    <string name="player_adblock">Remove ads</string>
     <string name="player_tunnel">Tunnel mode</string>
     <string name="player_buffer">Forward buffer target</string>
     <string name="player_buffer_bytes">Memory buffer limit</string>
@@ -1331,49 +1150,12 @@
     <string name="subtitle_manual_applied">Subtitle applied: %1$s</string>
     <string name="subtitle_manual_apply_failed">Subtitle found but could not be applied</string>
     <string name="subtitle_manual_inactive">Start playback before searching subtitles</string>
-    <string name="player_subtitle_realtime_model">Real-time recognition language</string>
-    <string name="subtitle_realtime_source_language">Original audio language</string>
-    <string name="subtitle_realtime_model_status">%1$s · %2$s</string>
-    <string name="subtitle_realtime_model_select_title">Select audio source language</string>
-    <string name="subtitle_realtime_model_delete_action">Delete model</string>
-    <string name="subtitle_realtime_model_missing">Not downloaded (tap to download)</string>
-    <string name="subtitle_realtime_model_ready">Downloaded (tap to delete)</string>
-    <string name="subtitle_realtime_model_downloading">Downloading...</string>
-    <string name="subtitle_realtime_model_downloading_progress">Downloading %1$d%%</string>
-    <string name="subtitle_realtime_model_deleting">Deleting...</string>
-    <string name="subtitle_realtime_model_download_success">Real-time subtitle model downloaded</string>
-    <string name="subtitle_realtime_model_download_failed">Model download failed: %1$s</string>
-    <string name="subtitle_realtime_model_delete_title">Delete real-time subtitle model</string>
-    <string name="subtitle_realtime_model_delete_message">Delete the downloaded model and disable real-time AI subtitles?</string>
-    <string name="subtitle_realtime_model_delete_success">Real-time subtitle model deleted</string>
-    <string name="subtitle_realtime_model_delete_failed">Model deletion failed: %1$s</string>
-    <string name="subtitle_realtime_action">Real-time AI subtitles</string>
-    <string name="subtitle_realtime_preparing">Preparing the selected real-time subtitle model...</string>
-    <string name="subtitle_realtime_preparing_progress">Preparing subtitle model %1$d%%</string>
-    <string name="subtitle_realtime_on">Real-time AI subtitles enabled</string>
-    <string name="subtitle_realtime_off">Real-time AI subtitles disabled</string>
-    <string name="subtitle_realtime_failed">Real-time subtitle failed: %1$s</string>
-    <string name="subtitle_realtime_pcm_title">Disable incompatible audio modes</string>
-    <string name="subtitle_realtime_pcm_required">Real-time AI subtitles require PCM audio. Disable audio passthrough and tunnel mode now, then continue?</string>
-    <string name="subtitle_realtime_speed_title">Reset playback speed</string>
-    <string name="subtitle_realtime_speed_required">Synchronized real-time subtitles currently require 1x playback. Reset the speed and continue?</string>
-    <string name="subtitle_realtime_speed_disabled">Real-time subtitles were disabled because playback speed changed</string>
-    <string name="subtitle_realtime_model_delete_error">Cannot delete the subtitle model</string>
-    <string name="subtitle_realtime_model_directory_error">Cannot create the subtitle model directory</string>
-    <string name="subtitle_realtime_model_partial_error">Cannot replace the partial model download</string>
-    <string name="subtitle_realtime_model_incomplete">Incomplete model file: %1$s</string>
-    <string name="subtitle_realtime_model_checksum_error">Model file checksum failed: %1$s</string>
-    <string name="subtitle_realtime_model_install_error">Cannot install model file: %1$s</string>
-    <string name="subtitle_realtime_model_memory_low">This model requires at least %1$d MB of device memory</string>
-    <string name="subtitle_realtime_model_memory_available_low">Available memory is low. Close background apps and try again</string>
-    <string name="subtitle_realtime_model_storage_low">At least %1$d MB of free storage is required</string>
     <string name="lut_original">Original</string>
     <string name="lut_missing">Preset missing</string>
     <string name="lut_summary">%1$s · %2$d%%</string>
     <string name="lut_title_value">%1$s · %2$s</string>
     <string name="lut_strength_value">Strength %1$d%%</string>
     <string name="lut_preview_delay_value">%1$ds</string>
-    <string name="lut_import">Import</string>
     <string name="lut_local">Local</string>
     <string name="lut_reset">Reset</string>
     <string name="lut_all">All</string>
@@ -1404,10 +1186,6 @@
     <string name="danmaku_api_invalid">Invalid danmaku API URL</string>
     <string name="danmaku_auto_load">Auto search</string>
     <string name="danmaku_spider_first">Spider first</string>
-    <string name="danmaku_search_title">Danmaku search</string>
-    <string name="danmaku_search_empty">No matching danmaku found</string>
-    <string name="danmaku_source_default">Danmaku</string>
-    <string name="danmaku_source_count">%1$d items</string>
 
     <!-- Search -->
     <string name="search_keyword">Keywords…</string>
@@ -1441,7 +1219,6 @@
     <string name="dialog_positive">OK</string>
     <string name="dialog_action_clean">Clean</string>
     <string name="dialog_action_disable">Disable</string>
-    <string name="dialog_action_overwrite">Overwrite</string>
     <string name="dialog_action_rollback">Roll back</string>
     <string name="dialog_negative">Cancel</string>
     <string name="setting_reset_app">Reset app</string>
@@ -1449,7 +1226,6 @@
     <string name="dialog_reset_app_data">All app data will be reset, and app will be shutdown.</string>
     <string name="reset_app_failed">Unable to reset app data. Please try again.</string>
 
-    <string name="dialog_audio_site_rules">Audio source rules: enabled sources or keywords, separated by ;. Default: [音];[听]</string>
     <string name="dialog_audio_site_manage">Select audio sources</string>
     <string name="dialog_audio_site_default">Default [音]/[听]</string>
     <string name="dialog_audio_playback_style">Audio playback style</string>
@@ -1489,10 +1265,8 @@
     <string name="cat_web_external">Opened in browser</string>
     <string name="cat_web_download">Downloading %1$s to Downloads</string>
     <string name="cat_web_download_failed">Download failed</string>
-    <string name="dialog_short_drama_site_rules">Short drama source rules: enabled sources or keywords, separated by ;. Default: [短];短剧</string>
     <string name="dialog_short_drama_site_manage">Select short drama sources</string>
     <string name="dialog_short_drama_site_default">Default [短]/短剧</string>
-    <string name="dialog_short_drama_site_disabled">Excluded: %1$s</string>
     <string name="dialog_short_drama_enabled_label">Enabled rules</string>
     <string name="dialog_short_drama_disabled_label">Excluded</string>
     <string name="dialog_short_drama_add_hint">Add a keyword or site…</string>
@@ -1528,8 +1302,6 @@
         no failure reason, and retrying can never succeed), so the title is not error-colored and
         the primary action is "Add source" rather than "Retry".
     -->
-    <string name="home_no_config_title">No content source yet</string>
-    <string name="home_no_config_description">Add a VOD content source to start browsing.</string>
     <string name="home_no_config_action">Add source</string>
     <!--
         本地文件浏览器空态。主动作是**重新扫描当前目录**，不是"返回上级"——因为：
@@ -1566,16 +1338,12 @@
     <string name="error_play_stage_output">Audio/video output failed. Reopen playback or try another decode mode.</string>
     <string name="error_play_stage_drm">DRM authorization or protected-media handling failed. Choose another line or player.</string>
     <string name="error_play_stage_unknown">Playback failed. Retry or switch player.</string>
-    <string name="error_play_flag">No flag data</string>
     <string name="error_play_timeout">Timed out</string>
-    <string name="error_play_fallback">%1$s playback failed, switched to %2$s</string>
     <string name="error_play_ijk_unavailable">IJK is unavailable on this device</string>
-    <string name="error_play_ijk_unavailable_switch">IJK is unavailable on this device, switched to %1$s</string>
     <string name="error_detail">No play data</string>
     <string name="error_empty">Nothing here 👀</string>
 
     <!-- Update -->
-    <string name="update_version">New version <xliff:g name="name">%s</xliff:g></string>
     <string name="update_title">Version update</string>
     <string name="update_hint">Choose a version to view release notes and update.</string>
     <string name="update_check">Checking for updates…</string>
@@ -1602,7 +1370,6 @@
     <string name="update_status_latest">Latest</string>
     <string name="update_status_unavailable">Unavailable</string>
     <string name="update_expand">Expand</string>
-    <string name="update_collapse">Collapse</string>
     <string name="update_backup_title">Backup Before Update</string>
     <string name="update_backup_message">It is recommended to backup your current configuration before updating. Would you like to backup first?</string>
     <string name="update_backup_positive">Backup &amp; Update</string>
@@ -1617,7 +1384,6 @@
     <string name="update_source_github">GitHub</string>
     <string name="update_source_oci">OCI</string>
     <string name="update_github_proxy">GitHub proxy</string>
-    <string name="update_github_proxy_value">GitHub proxy · %1$s</string>
     <string name="update_oci_mirror">OCI Registry mirror</string>
     <string name="update_oci_mirror_value">OCI mirror · %1$s</string>
     <string name="update_custom_url">Custom HTTPS origin</string>
@@ -1630,7 +1396,6 @@
     <string name="update_settings_saved">Update settings saved</string>
     <string name="apk_push_url_busy">Another APK link download is already active</string>
     <string name="apk_push_url_schedule_failed">Unable to start the APK link download</string>
-    <string name="apk_push_url_downloading">APK link received. Downloading on this device...</string>
     <string name="apk_push_url_install_ready">APK downloaded. Confirm installation.</string>
     <string name="apk_push_url_download_failed">APK link download failed: %1$s</string>
     <string name="apk_push_url_progress_title">Receiving APK</string>
@@ -1893,36 +1658,6 @@
         <item>System</item>
     </string-array>
 
-    <string-array name="select_realtime_subtitle_model">
-        <item>Mandarin (about 31 MB)</item>
-        <item>Cantonese (about 135 MB)</item>
-        <item>English (about 45 MB)</item>
-        <item>German (about 71 MB)</item>
-        <item>French (about 71 MB)</item>
-        <item>Spanish (about 156 MB)</item>
-        <item>Japanese (about 73 MB)</item>
-        <item>Chinese + English (about 199 MB)</item>
-    </string-array>
-    <string-array name="select_realtime_subtitle_model_value">
-        <item>zh</item>
-        <item>yue</item>
-        <item>en</item>
-        <item>de</item>
-        <item>fr</item>
-        <item>es</item>
-        <item>ja</item>
-        <item>zh-en</item>
-    </string-array>
-    <string-array name="select_realtime_subtitle_language">
-        <item>Mandarin</item>
-        <item>Cantonese</item>
-        <item>English</item>
-        <item>German</item>
-        <item>French</item>
-        <item>Spanish</item>
-        <item>Japanese</item>
-        <item>Chinese + English</item>
-    </string-array>
     <string-array name="select_subtitle_language">
         <item>Chinese first</item>
         <item>Simplified Chinese</item>
@@ -1972,14 +1707,12 @@
     <string name="setting_tmdb_source">TMDB data config</string>
     <string name="setting_tmdb_match_mode">TMDB match mode</string>
     <string name="setting_detail_open_mode">Detail page mode</string>
-    <string name="setting_detail_open_original">Original detail</string>
     <string name="setting_detail_open_native">TMDB embedded enhancement</string>
     <string name="setting_detail_open_original_enhanced">Native enhancement</string>
     <string name="setting_detail_open_fusion">Immersive fusion</string>
     <string name="setting_detail_open_enhanced">Colorful detail</string>
     <string name="setting_detail_open_player">Detail direct play</string>
     <string name="setting_detail_open_direct">Native playback</string>
-    <string name="setting_detail_open_cinema">Cinema stage</string>
     <string name="setting_detail_theme_mode">Detail page theme</string>
     <string name="setting_detail_theme_current">Current theme</string>
     <string name="setting_detail_theme_native">Native dark</string>
@@ -2025,17 +1758,14 @@
     <string name="dialog_tmdb_route_custom">Custom</string>
     <string name="dialog_tmdb_api_custom_hint">Custom API base URL, e.g. https://api.tmdb.org</string>
     <string name="dialog_tmdb_image_custom_hint">Custom image base URL, e.g. https://images.tmdb.org</string>
-    <string name="dialog_tmdb_api_host_hint">https://api.tmdb.org or choose a built-in mirror</string>
     <string name="dialog_tmdb_proxy_host_help">API and image routes can be selected independently. Auto ranks the verified routes by latency and switches after failure; itv666 and wsrv.nl are included, and custom endpoints are supported.</string>
     <string name="dialog_tmdb_image_host_label">TMDB image route</string>
-    <string name="dialog_tmdb_image_host_hint">For example https://images.tmdb.org</string>
     <string name="dialog_tmdb_section_data">Data source</string>
     <string name="dialog_tmdb_section_ratings">Ratings</string>
     <string name="dialog_tmdb_section_rules">Source rules</string>
     <string name="dialog_omdb_api_key_label">OMDb API Key (Optional, for IMDB ratings)</string>
     <string name="dialog_omdb_api_key_hint">Enter OMDb API Key</string>
     <string name="dialog_omdb_api_key_tip">Get free API Key (1000/day): https://www.omdbapi.com/apikey.aspx</string>
-    <string name="dialog_tmdb_enable_label">Enable TMDB metadata</string>
     <string name="dialog_tmdb_enable_tip">This dialog only configures TMDB data, language, image host, and source rules. Detail page mode controls whether TMDB is used.</string>
     <string name="dialog_tmdb_enabled_sites_label">Enabled sources</string>
     <string name="dialog_tmdb_disabled_sites_label">Exclude rules</string>
@@ -2046,7 +1776,6 @@
     <string name="dialog_tmdb_site_manage">Select sources</string>
     <string name="dialog_tmdb_reset_default">Reset to default</string>
     <string name="tmdb_cast_label">Cast</string>
-    <string name="tmdb_loading_detail">Loading details…</string>
     <string name="tmdb_loading_episodes">Loading episodes...</string>
     <string name="tmdb_powered_by">Powered by TMDB</string>
     <string name="tmdb_photos_label">Backdrops</string>
@@ -2095,11 +1824,9 @@
 
     <string name="detail_tmdb_photos">Stills</string>
     <string name="detail_tmdb_posters">Posters</string>
-    <string name="detail_no_overview">No overview</string>
     <string name="detail_image_rotate">Rotate</string>
     <string name="tmdb_external_links_label">External links</string>
     <string name="tmdb_ratings_label">Ratings</string>
-    <string name="tmdb_ratings_votes">Votes</string>
     <string name="control_display">Display</string>
     <string name="display_time">Time</string>
     <string name="display_traffic">Speed</string>
@@ -2166,10 +1893,8 @@
     <string name="detail_tmdb_creators">Creators</string>
     <string name="detail_tmdb_works">You Might Like</string>
     <string name="detail_tmdb_loading_detail">Loading TMDB details...</string>
-    <string name="detail_episode_detail_title">Episode %1$d · %2$s</string>
     <string name="detail_episode_guests">Guest Cast</string>
     <string name="detail_episode_crew">Crew</string>
-    <string name="detail_episode_original_name">Original: %1$s</string>
     <string name="detail_person_biography">Biography</string>
     <string name="detail_person_empty">No person information</string>
     <string name="detail_person_info">Personal Info</string>
@@ -2195,7 +1920,6 @@
     <string name="viewing_report_select_range">Select Report Range</string>
     <string name="viewing_report_generate">Generate Report</string>
     <string name="viewing_report_refresh">Refresh</string>
-    <string name="viewing_report_refreshing">Refreshing report...</string>
     <string name="viewing_report_loading_local">Loading cached report...</string>
     <string name="viewing_report_generating">Generating report...</string>
     <string name="viewing_report_empty">No viewing records in this time range</string>
@@ -2230,7 +1954,6 @@
     <string name="ad_rule_select_all">Select all</string>
     <string name="ad_rule_invert_selection">Invert selection</string>
     <string name="ad_rule_ignore_all">Ignore all</string>
-    <string name="ad_rule_import_empty">No source rules pending review</string>
     <string name="ad_rule_section_custom">Custom rules</string>
     <string name="ad_rule_section_server">Rules from source config</string>
     <string name="ad_rule_empty">No rules</string>
@@ -2239,8 +1962,6 @@
     <string name="ad_rule_disable_imported_confirm">Temporarily disable all imported source rules? You can re-enable them together at any time.</string>
     <string name="ad_rule_delete_confirm">Delete rule</string>
     <string name="ad_rule_delete_message">Delete “%1$s”? Imported source rules can be re-imported from the pending review list.</string>
-    <string name="ad_rule_server_empty">From config · none</string>
-    <string name="ad_rule_server_summary">From config · %d rules (read-only)</string>
     <string name="ad_rule_edit_title">Edit rule</string>
     <string name="ad_rule_field_name">Rule name (optional)</string>
     <string name="ad_rule_field_hosts">Hosts (one per line)</string>
@@ -2251,13 +1972,7 @@
     <string name="ad_rule_field_exclude_hint">Matching URLs are never blocked</string>
     <string name="ad_rule_empty_input">Fill in at least one field</string>
     <string name="ad_rule_invalid_regex">Invalid regular expression: %s</string>
-    <string name="ad_rule_count">%d rules</string>
     <string name="ad_rule_count_with_pending">%1$d rules · %2$d pending review</string>
-    <string name="ad_rule_preview_title">AI ad analysis</string>
-    <string name="ad_rule_confidence_value">Confidence: %d%%</string>
-    <string name="ad_rule_low_confidence_warning">Low confidence and weak evidence. Review manually before applying.</string>
-    <string name="ad_rule_preview_hosts">Blocked hosts</string>
-    <string name="ad_rule_preview_regex">Ad patterns (regex)</string>
     <string name="ad_block_stats">Ad blocking stats</string>
     <string name="ad_block_total">Total blocked</string>
     <string name="ad_feedback_count">AI reports</string>
@@ -2297,18 +2012,6 @@
     <string name="ad_site_count">Sites involved</string>
     <string name="ad_top_site">Most blocked site</string>
     <string name="ad_top_site_share">Share of blocks</string>
-    <string name="ad_stats_times">times</string>
-    <string name="ad_stats_percent">%.1f%%</string>
-    <string name="ad_stats_site_name">Site</string>
-    <string name="ad_stats_rule_name">Rule</string>
-    <string name="ad_stats_count">Count</string>
-    <string name="ad_stats_source">Source</string>
-    <string name="ad_stats_source_default">Default</string>
-    <string name="ad_stats_source_manual">Manual</string>
-    <string name="ad_stats_source_unknown">Unknown</string>
-    <string name="ad_rule_preview_exclude">Allowlist (regex)</string>
-    <string name="ad_rule_preview_none">(none)</string>
-    <string name="ad_rule_preview_confirm">Apply and block</string>
     <string name="ad_rule_section_summary">AI/custom %1$d · source config %2$d · built-in HLS %3$d</string>
     <string name="ad_rule_hls_builtin_summary">Built-in HLS · v%1$d · %2$s</string>
     <string name="ad_rule_hls_enabled">Enabled</string>
@@ -2326,7 +2029,6 @@
     <string name="ad_rule_imported_disable_confirm">Temporarily disable this imported source rule?\nYou can re-enable it at any time, and re-import it from the pending review list after deleting.</string>
     <string name="ad_rule_ai_disable_confirm">Temporarily disable this AI rule?\nYou can re-enable it at any time.</string>
     <string name="ad_rule_manual_disable_confirm">Temporarily disable this manual rule?\nYou can re-enable it at any time.</string>
-    <string name="ad_rule_default_enable_confirm">Re-enable this default rule?</string>
 
 <string name="player_karaoke_status_free">Karaoke · Free sing</string>
 
@@ -2459,12 +2161,6 @@
 <string name="player_karaoke_track_advanced">Advanced options</string>
 
 <string name="player_karaoke_track_back">Back</string>
-
-<string name="player_karaoke_track_basic_pitch_tflite">Basic Pitch: %1$s</string>
-
-<string name="player_karaoke_track_option_enabled">Enabled</string>
-
-<string name="player_karaoke_track_option_disabled">Disabled</string>
 
 <string name="player_karaoke_track_sources_hint">One repo per line: owner/repo@branch or https://github.com/owner/repo/tree/branch</string>
 
@@ -2668,20 +2364,15 @@
 <string name="player_audio_repeat">Repeat</string>
 
     <string name="web_theme_detail_loading">Loading details…</string>
-    <string name="node_title">Preparing cat source</string>
     <string name="node_prepare">Preparing…</string>
     <string name="node_hint">First run only: the Node runtime is downloaded once and reused afterwards.</string>
     <string name="node_downloading">Downloading Node runtime</string>
-    <string name="node_extracting">Extracting…</string>
     <string name="node_bundle">Checking cat source bundle…</string>
     <string name="node_starting">Starting service…</string>
     <string name="node_waiting">Waiting for service to be ready…</string>
     <string name="node_ready">Cat source ready</string>
     <string name="node_stopping">Stopping previous cat source…</string>
     <string name="node_switch_restart">Switching cat source…</string>
-    <string name="node_background">Run in background</string>
-    <string name="node_speed">%1$s/s</string>
-    <string name="node_size_pair">%1$s / %2$s</string>
     <string name="setting_ad">Ad blocking</string>
     <string name="setting_ad_summary">Master switch, rules, intro skip</string>
     <string name="setting_ad_group_basic">Basic</string>
@@ -2699,7 +2390,6 @@
     <string name="site_health_report_search_hint">Search by site name</string>
     <string name="nav_following">Following</string>
     <string name="home_following">Following</string>
-    <string name="sync_item_follow">Following</string>
     <string name="following">Follow</string>
     <string name="following_add">Add to following</string>
     <string name="following_added">Following</string>
@@ -2738,7 +2428,6 @@
     <string name="following_unwatched_none">Up to date</string>
     <string name="following_new_count">New %1$d</string>
     <string name="following_enabled_hint">Following is currently disabled.</string>
-    <string name="following_notification_permission_hint">Notifications were not authorized; in-app badges still work.</string>
     <string name="following_server_import">Import subscriptions</string>
     <string name="following_server_url">Server address (http/https)</string>
     <string name="following_server_token">Token (not stored)</string>
@@ -2877,32 +2566,7 @@
     <string name="home_vod">Vod</string>
     <string name="home_recommend">Recommend</string>
     <string name="home">Home</string>
-    <string name="apk_push_failed">APK push failed: %1$s</string>
-    <string name="apk_push_invalid">Select a valid APK file</string>
-    <string name="apk_push_method_target">Target: %1$s</string>
-    <string name="apk_push_no_space">Not enough storage to prepare the APK</string>
-    <string name="apk_push_preparing">Preparing APK...</string>
     <string name="apk_push_progress">Pushing APK · %1$d%% · %2$s / %3$s</string>
-    <string name="apk_push_read_failed">Unable to read the selected APK</string>
-    <string name="apk_push_ready">Push APK · %1$s · %2$s</string>
-    <string name="apk_push_receiver_unsupported">The receiving device does not support APK push. Update WebHTV first.</string>
-    <string name="apk_push_select_device">Push APK · Select receiving device</string>
-    <string name="apk_push_success">APK sent. Confirm installation on the receiving device.</string>
-    <string name="apk_push_url_failed">APK link push failed</string>
-    <string name="apk_push_url_failed_reason">APK link push failed: %1$s</string>
-    <string name="apk_push_url_hint">HTTPS APK link</string>
-    <string name="apk_push_url_invalid">Enter a valid HTTPS APK link without credentials</string>
-    <string name="apk_push_url_required">Enter an HTTPS APK link</string>
-    <string name="apk_push_url_send">Send link</string>
-    <string name="apk_push_url_sent">Link sent. The TV is downloading the APK.</string>
-    <string name="apk_push_url_target">Push APK link · %1$s</string>
-    <string name="apk_push_url_unsupported">The receiving device does not support APK link push. Update WebHTV first.</string>
-    <string name="push_play_failed">Playback push failed</string>
-    <string name="push_play_failed_reason">Playback push failed: %1$s</string>
-    <string name="push_play_select_device">Push playback · Select receiving device</string>
-    <string name="push_play_success">Playback URL sent</string>
-    <string name="push_play_target">Push playback · %1$s</string>
-    <string name="push_play_url_required">Enter a playback URL</string>
     <string-array name="select_background">
         <item>Off</item>
         <item>On</item>
@@ -2912,12 +2576,7 @@
         <item>Standard</item>
     </string-array>
     <string name="shortcut">Shortcut has been added.</string>
-    <string name="apk_push_method_title">Push APK</string>
-    <string name="apk_push_method_local">Choose local APK</string>
-    <string name="apk_push_method_link">Push by link</string>
     <string name="live_program_empty">No program guide</string>
-    <string name="menu_more">More</string>
-    <string name="live_program_title">Program guide</string>
     <string name="dialog_clear">Clear</string>
 
     <!--
@@ -2994,7 +2653,6 @@
     <string name="lab_module_missing">Module not found: %1$s</string>
     <string name="lab_config_load_failed">Config failed to load: %1$s</string>
     <string name="lab_package_not_online">This package is not available yet</string>
-    <string name="lab_package_not_installed">This package is not installed yet</string>
     <string name="hint_long_press_reload_config">Long-press to reload config</string>
     <string name="hint_long_press_link">Filter; long-press to open config</string>
     <string name="hint_long_press_search_current_site">Search; long-press to search current site</string>

@@ -149,8 +149,6 @@
     <string name="danmaku_max_scroll_lines">最大滾動行數</string>
     <string name="danmaku_max_top_lines">最大頂部行數</string>
     <string name="danmaku_max_bottom_lines">最大底部行數</string>
-    <string name="danmaku_top_rows">頂部行數</string>
-    <string name="danmaku_bottom_rows">底部行數</string>
     <string name="danmaku_display_rows">顯示行數</string>
     <string name="danmaku_rows_1">1行</string>
     <string name="danmaku_rows_2">2行</string>
@@ -166,10 +164,8 @@
     <string name="danmaku_show_positioned">定位彈幕</string>
     <string name="danmaku_show_subtitle">字幕型</string>
     <string name="danmaku_show_special">特效型</string>
-    <string name="danmaku_section_appearance">外觀</string>
     <string name="danmaku_section_display">顯示</string>
     <string name="danmaku_section_timing">時間</string>
-    <string name="danmaku_section_density">密度</string>
     <string name="danmaku_reset">重設</string>
 
     <!-- Parse -->
@@ -190,7 +186,6 @@
     <string name="setting_live">直播</string>
     <string name="setting_wall">壁紙</string>
     <string name="setting_config_dialog_title">%1$s%2$s</string>
-    <string name="setting_builtin_wall">內置壁紙</string>
     <string name="setting_player">播放設定</string>
     <string name="setting_danmaku">彈幕設定</string>
     <string name="setting_subtitle">字幕設定</string>
@@ -249,8 +244,6 @@
     <string name="setting_manage_page">管理頁面</string>
     <string name="dialog_cancel">取消</string>
     <string name="dialog_confirm">確認</string>
-    <string name="remote_trust_push_url">推送播放地址</string>
-    <string name="remote_trust_send_push">推送播放</string>
     <string name="remote_trust_config_type">類型</string>
     <string name="remote_trust_config_name">接口名稱，可選</string>
     <string name="remote_trust_config_add">新增</string>
@@ -375,7 +368,6 @@
     <string name="playback_webhook_summary">啟用 %1$d · 總數 %2$d</string>
     <string name="playback_webhook_name">名稱</string>
     <string name="playback_webhook_url">端點 URL</string>
-    <string name="playback_webhook_token">服務端 Token</string>
     <string name="playback_webhook_token_optional">服務端 Token，可選</string>
     <string name="playback_webhook_site_keys">站點 key，留空為全部</string>
     <string name="playback_webhook_preset">欄位預設</string>
@@ -384,7 +376,6 @@
     <string name="playback_webhook_preset_full">完整</string>
     <string name="playback_webhook_preset_anonymous">匿名</string>
     <string name="playback_webhook_preset_custom">自訂</string>
-    <string name="playback_webhook_fields">自訂欄位</string>
     <string name="playback_webhook_fields_summary">欄位：%1$s</string>
     <string name="playback_webhook_select_fields">選擇欄位</string>
     <string name="playback_webhook_interval">進度間隔</string>
@@ -438,22 +429,14 @@
     <string name="web_home_extension_add_source">新增</string>
     <string name="web_home_extension_debug">調試</string>
     <string name="web_home_extension_refresh">重新整理</string>
-    <string name="web_home_extension_clear_cache">清快取</string>
     <string name="web_home_extension_user_sources">使用者擴展源</string>
-    <string name="web_home_extension_loaded_extensions">已載入擴展</string>
-    <string name="web_home_extension_user_source_status">使用者源 · %1$s</string>
-    <string name="web_home_extension_site_scope">站點：%1$s</string>
     <string name="web_home_extension_add_file">檔案</string>
     <string name="web_home_extension_add_link">連結</string>
     <string name="web_home_extension_add_code">代碼</string>
-    <string name="web_home_extension_add_form">表單</string>
     <string name="web_home_extension_form_mode">表單</string>
     <string name="web_home_extension_text_mode">文字(JSON)</string>
     <string name="web_home_extension_source_type">來源方式</string>
-    <string name="web_home_extension_choose_file">選擇檔案</string>
     <string name="web_home_extension_edit_source">編輯擴展源</string>
-    <string name="web_home_extension_edit_code">編輯本地代碼</string>
-    <string name="web_home_extension_edit_form">編輯表單</string>
     <string name="web_home_extension_link_hint">擴展連結</string>
     <string name="web_home_extension_json_hint">使用者擴展源 JSON</string>
     <string name="web_home_extension_name_hint">名稱</string>
@@ -503,18 +486,14 @@
     <string name="web_home_extension_save_preview">儲存</string>
     <string name="web_home_extension_network_all">全部</string>
     <string name="web_home_extension_network_web">頁面資源</string>
-    <string name="web_home_extension_network_fetch">Fetch</string>
-    <string name="web_home_extension_network_xhr">XHR</string>
     <string name="web_home_extension_network_script">腳本請求</string>
     <string name="web_home_extension_network_error">錯誤</string>
-    <string name="web_home_extension_network_native">原生</string>
     <string name="web_home_extension_network_detail">請求詳情</string>
     <string name="web_home_extension_network_detail_smaller">-</string>
     <string name="web_home_extension_network_detail_bigger">+</string>
     <string name="web_home_extension_network_filter">過濾 URL / 狀態 / 詳情</string>
     <string name="web_home_extension_network_empty">目前過濾條件下沒有請求</string>
     <string name="web_home_extension_network_select">選擇一個請求查看詳情。</string>
-    <string name="web_home_extension_network_clear">清空請求</string>
     <string name="setting_shell_proxy">代理</string>
     <string name="setting_shell_proxy_config">代理</string>
     <string name="setting_custom_csp">自訂站點腳本</string>
@@ -535,7 +514,6 @@
     <string name="setting_custom_csp_ext">ext</string>
     <string name="setting_custom_csp_home">首頁</string>
     <string name="setting_custom_csp_home_page">homePage</string>
-    <string name="setting_custom_csp_home_page_optional">homePage</string>
     <string name="setting_custom_csp_extensions_toggle">擴展</string>
     <string name="setting_custom_csp_extensions">擴展 URL / JSON</string>
     <string name="setting_custom_csp_extensions_file">檔案</string>
@@ -553,7 +531,6 @@
     <string name="setting_custom_csp_live_name">直播 %1$d</string>
     <string name="setting_custom_csp_other_name">其他 %1$d</string>
     <string name="setting_custom_csp_other_fields">field</string>
-    <string name="setting_custom_csp_other_json">value JSON</string>
     <string name="setting_custom_csp_key">key</string>
     <string name="setting_custom_csp_type">type</string>
     <string name="setting_custom_csp_player_type">playerType</string>
@@ -575,7 +552,6 @@
     <string name="setting_custom_csp_searchable">searchable</string>
     <string name="setting_custom_csp_changeable">changeable</string>
     <string name="setting_custom_csp_quick_search">quickSearch</string>
-    <string name="setting_custom_csp_insert">插入位置</string>
     <string name="setting_custom_csp_insert_decrease">減少插入位置</string>
     <string name="setting_custom_csp_insert_increase">增加插入位置</string>
     <string name="setting_custom_csp_import">檔案</string>
@@ -584,10 +560,7 @@
     <string name="setting_custom_csp_jar">Jar</string>
     <string name="setting_custom_csp_link">連結</string>
     <string name="setting_custom_csp_up">上移</string>
-    <string name="setting_proxy_url">socks5://127.0.0.1:9978</string>
     <string name="setting_proxy_hosts">匹配網域</string>
-    <string name="setting_proxy_rules">代理規則</string>
-    <string name="setting_proxy_rules_raw">Raw 規則</string>
     <string name="setting_proxy_rules_hint">Raw JSON：{&quot;proxy&quot;:[{&quot;hosts&quot;:[&quot;example.com&quot;],&quot;urls&quot;:[&quot;socks5://127.0.0.1:1080&quot;]}]}</string>
     <string name="setting_proxy_default_url">預設代理位址</string>
     <string name="setting_proxy_rule_url">代理位址</string>
@@ -609,7 +582,6 @@
     <string name="setting_proxy_test_running">正在測試代理...</string>
     <string name="setting_proxy_test_success">代理測試通過：%1$s</string>
     <string name="setting_proxy_test_failed">代理測試失敗：%1$s</string>
-    <string name="setting_one_key_sync">一鍵同步</string>
     <string name="setting_incognito">無痕模式</string>
     <string name="setting_touch_optimization">觸屏優化</string>
     <string name="setting_drive_check">網盤檢測</string>
@@ -633,7 +605,6 @@
     <string name="setting_theme_mode_light">淺色</string>
     <string name="setting_theme_mode_dark">深色</string>
     <string name="setting_theme_color">主題色彩</string>
-    <string name="setting_theme_editor">自訂主題</string>
     <string name="theme_editor_edit_mode">預覽與編輯</string>
     <string name="theme_editor_dark">深色</string>
     <string name="theme_editor_light">淺色</string>
@@ -641,7 +612,6 @@
     <string name="theme_editor_inherit">繼承預設</string>
     <string name="theme_editor_clear">恢復自動</string>
     <string name="theme_editor_dirty">僅在本頁預覽，尚未儲存</string>
-    <string name="theme_editor_reset_done">預設配色已載入草稿，儲存後生效</string>
     <string name="theme_editor_save_failed">儲存失敗：%1$s</string>
     <string name="theme_editor_apply">儲存套用</string>
     <string name="theme_editor_reset">恢復預設</string>
@@ -660,8 +630,6 @@
     <string name="theme_editor_preset_red">薔薇紅</string>
     <string name="theme_editor_preset_purple">鳶尾紫</string>
     <string name="theme_editor_preview_title">標題文字</string>
-    <string name="theme_editor_preview_body">內文文字</string>
-    <string name="theme_editor_preview_secondary">次要文字</string>
     <string name="theme_editor_preview_filled">填充按鈕</string>
     <string name="theme_editor_preview_tonal">色調按鈕</string>
     <string name="theme_editor_slot_primary">主色</string>
@@ -746,7 +714,6 @@
     <string name="setting_long_press_system_caption">長按開啟系統設定</string>
     <string name="player_subtitle_style_entry">字幕大小與位置</string>
     <string name="player_subtitle_style_summary">播放時在字幕面板調整</string>
-    <string name="setting_proxy">代理</string>
     <string name="setting_cache">暫存</string>
     <string name="cache_management_title">暫存管理</string>
     <string name="cache_management_scanning">計算中…</string>
@@ -819,7 +786,6 @@
     <string name="setting_backup">備份</string>
     <string name="setting_restore">還原</string>
     <string name="setting_about">關於</string>
-    <string name="setting_version">版本</string>
     <string name="setting_choose">選擇</string>
     <string name="setting_choose_dir">資料夾</string>
     <string name="setting_reset">重置</string>
@@ -862,41 +828,9 @@
     <string name="backup_permission_denied">需要儲存權限才能備份或恢復資料</string>
 
     <!-- Device Sync -->
-    <string name="device_select">選擇設備</string>
-    <string name="device_offline">設備已離線</string>
-    <string name="sync_success">同步完成</string>
     <string name="sync_progress">正在同步...</string>
     <string name="sync_failed">同步失敗</string>
-    <string name="sync_mode_to_remote">本機 -> 選中設備</string>
-    <string name="sync_mode_from_remote">選中設備 -> 本機</string>
-    <string name="sync_local_device">本機</string>
-    <string name="sync_remote_device">選中設備</string>
-    <string name="sync_sender">發送</string>
-    <string name="sync_receiver">接收</string>
-    <string name="sync_change_device">選擇設備</string>
-    <string name="sync_push">推送</string>
-    <string name="sync_pull">拉取</string>
-    <string name="sync_select_all">全選</string>
-    <string name="sync_select_none">取消全選</string>
-    <string name="sync_item_config">接口與站源列表</string>
-    <string name="sync_item_spider">Jar/腳本保存資料</string>
-    <string name="sync_item_mpv_config">MPV 配置管理</string>
-    <string name="sync_item_login_state">登入狀態</string>
-    <string name="sync_item_webhome">WebHome 主頁資料</string>
-    <string name="sync_item_search">搜尋記錄</string>
-    <string name="sync_item_history">觀看記錄</string>
-    <string name="sync_item_keep">收藏資料</string>
-    <string name="sync_item_settings">應用設定</string>
-    <string name="sync_paths_title">同步目錄</string>
-    <string name="sync_paths_edit">編輯</string>
-    <string name="sync_paths_desc">每行一個外置儲存相對路徑，預設同步 TV、TVBox、TVData。可加入本地包目錄；目錄內容會隨 Jar/腳本保存資料一起同步。</string>
-    <string name="sync_paths_hint">TV&#10;TVBox&#10;TVData</string>
-    <string name="sync_paths_up">收起</string>
     <string name="sync_paths_refresh">刷新</string>
-    <string name="sync_paths_enter">打開目錄</string>
-    <string name="sync_paths_empty">目前目錄沒有可選資料夾</string>
-    <string name="sync_paths_selected">已選：%1$s</string>
-    <string name="sync_paths_selected_empty">未選擇目錄</string>
     <string name="login_state_message">學習 Cookie 和登入狀態檔案路徑，供一鍵同步使用。目前已選 %1$d 條，可在管理路徑中查看候選和檔案內容。</string>
     <string name="login_state_learning_message">學習中。請去完成網盤登入，返回這裡後點擊完成學習。目前已選 %1$d 條路徑。</string>
     <string name="login_state_start">開始學習</string>
@@ -918,14 +852,9 @@
     <string name="login_state_preview_truncated">唯讀預覽，內容已截斷</string>
     <string name="login_state_paths_title">登入狀態路徑</string>
     <string name="login_state_manage_paths">管理路徑</string>
-    <string name="login_state_paths_empty_selected">未選擇登入狀態路徑</string>
-    <string name="login_state_paths_selected_count">已選 %1$d 條，可同步 %2$d 條，缺失 %3$d 條</string>
     <string name="login_state_paths_empty_selected_with_pending">未選擇登入狀態路徑 · 待確認 %1$d 條</string>
     <string name="login_state_paths_selected_count_with_pending">已選 %1$d 條，可同步 %2$d 條，缺失 %3$d 條 · 待確認 %4$d 條</string>
-    <string name="login_state_confirm_pending">勾選待確認</string>
-    <string name="login_state_confirm_pending_count">勾選待確認 %1$d</string>
     <string name="login_state_confirm_empty">沒有待確認項</string>
-    <string name="login_state_confirm_done">已勾選 %1$d 個待確認項</string>
     <string name="login_state_reveal_pending">顯示待確認</string>
     <string name="login_state_reveal_pending_count">顯示待確認 %1$d</string>
     <string name="login_state_pending_revealed">已在目錄樹中顯示 %1$d 個待確認項</string>
@@ -941,25 +870,10 @@
     <string name="login_state_state_has_pending">含待確認</string>
     <string name="login_state_state_partial">部分已選</string>
     <string name="login_state_state_missing">缺失</string>
-    <string name="sync_device_mobile">手機</string>
-    <string name="sync_device_tv">電視</string>
-    <string name="sync_discovering">正在發現設備...</string>
-    <string name="sync_no_device">未發現設備，請確認兩台設備在同一局域網並已打開 WebHTV，然後刷新。</string>
-    <string name="sync_start">開始同步</string>
-    <string name="sync_cancel">取消同步</string>
-    <string name="sync_prepare_files">正在準備同步文件...</string>
-    <string name="sync_prepare_progress">正在壓縮：%1$d 個文件，%2$s，%3$s/s</string>
-    <string name="sync_wait_remote">正在等待選中設備發送資料...</string>
-    <string name="sync_upload_prepare">準備上傳：%1$d 個文件，%2$s，壓縮後 %3$s</string>
-    <string name="sync_upload_progress">%1$d%% · %2$s / %3$s · %4$s/s · %5$d 個文件</string>
-    <string name="sync_canceled">同步已取消</string>
-    <string name="sync_select_device_first">請先選擇設備</string>
-    <string name="sync_failed_with_reason">同步失敗：%1$s</string>
     <string name="sync_receive_success">已接收同步資料</string>
 
     <!-- Player -->
     <string name="player">播放核心</string>
-    <string name="player_default">預設播放核心</string>
     <string name="player_render">渲染方式</string>
     <string name="multi_thread_proxy_button">多線程</string>
     <string name="multi_thread_proxy_title">多線程播放加速</string>
@@ -990,91 +904,13 @@
     <string name="player_exo_4k_compat">播放效能</string>
     <string name="player_immersive_audio_mode">沉浸音訊模式</string>
     <string name="player_performance">播放效能</string>
-    <string name="player_performance_recommended">均衡</string>
     <string name="player_performance_auto">自動</string>
-    <string name="player_performance_compatible">相容</string>
     <string name="player_performance_lightweight">輕量</string>
-    <string name="player_performance_original">原版</string>
     <string name="player_performance_help">說明</string>
     <string name="player_performance_help_title">播放效能參數說明</string>
     <string name="player_performance_help_close">關閉</string>
     <string name="player_performance_help_intro">目前播放器內核：%1$s。一般使用者保持「自動」即可；「輕量」面向低階裝置，整合原相容檔的穩定性取向並降低固定資源預算，取代原本獨立的相容檔。遇到特殊硬解、輸出或協定問題仍可直接調整下方參數形成「自訂」。目前內核可用參數均直接顯示並按用途分組，多數底層參數需重新播放或重建播放器後生效。</string>
     <string name="player_performance_common_section">常用參數</string>
-    <string name="player_performance_profile_merge">均衡檔合併</string>
-    <string name="player_performance_profile_merge_enabled">已合併到自動 · 可回退</string>
-    <string name="player_performance_profile_merge_rolled_back">已恢復舊均衡檔</string>
-    <string name="player_performance_profile_merge_help">均衡檔預設合併到自動檔。舊均衡選擇會分別遷移 EXO、MPV、IJK，相容、輕量和自訂選擇保持不變。本機回退只恢復遷移過且目前仍是自動檔的內核，不覆蓋遷移後新選的檔位。歷史 A/B 報告繼續保留，但建置和 JVM 測試不能證明真實裝置已完成驗收。</string>
-    <string name="player_performance_profile_merge_rollback_title">恢復舊均衡檔？</string>
-    <string name="player_performance_profile_merge_rollback_message">將重新顯示均衡標籤。曾從均衡遷移且目前仍為自動的內核會恢復均衡；遷移後改選的相容、輕量或自訂不會被覆蓋。A/B 採集仍保持關閉，需要時必須重新明確加入。</string>
-    <string name="player_performance_profile_merge_rollback_confirm">恢復均衡檔</string>
-    <string name="player_performance_profile_merge_enable_title">重新把均衡檔合併到自動？</string>
-    <string name="player_performance_profile_merge_enable_message">各內核的舊均衡選擇會遷移到自動並隱藏均衡標籤；已有 A/B 樣本保留，新增採集停止。相容、輕量和自訂選擇保持不變。</string>
-    <string name="player_performance_profile_merge_enable_confirm">合併到自動檔</string>
-    <string name="player_performance_lightweight_assessment_collection">自動/輕量檔評估採集</string>
-    <string name="player_performance_lightweight_assessment_help">這是 V-06A 的本機內部觀察性評估，預設關閉、沒有使用者加入入口，也不會隨機切檔。它只觀察實際選擇的自動檔或輕量檔，並且只接納低記憶體裝置的硬解會話或實際軟解會話；內部實驗授權和目前內核分域必須同時開啟。即使評估通過也只表示可以進一步討論，不會自動隱藏或刪除輕量檔。</string>
-    <string name="player_performance_lightweight_assessment_enable_title">加入自動/輕量檔評估？</string>
-    <string name="player_performance_lightweight_assessment_enable_message">採集僅保存在本機，不上傳、不備份，也不會自動切換檔位。只有低記憶體硬解或實際軟解會話會進入報告；每個有效分組的自動檔和輕量檔都至少需要 20 條可用樣本。暫停、Seek、改速、檔位變化和實驗干預會作廢目前樣本。</string>
-    <string name="player_performance_lightweight_assessment_enable_confirm">加入評估</string>
-    <string name="player_performance_lightweight_assessment_report">自動/輕量檔評估報告</string>
-    <string name="player_performance_lightweight_assessment_report_value">自動 %1$d · 輕量 %2$d · %3$s</string>
-    <string name="player_performance_lightweight_assessment_report_title">自動/輕量檔本機評估報告</string>
-    <string name="player_performance_lightweight_assessment_report_summary">狀態：%1$s\n自動檔樣本：%2$d\n輕量檔樣本：%3$d\n分組數：%4$d\n可評估分組：%5$d\n通過：%6$d\n失敗：%7$d\n不足或指標缺失：%8$d\n關鍵覆蓋：%9$d / %10$d\n\n只有 EXO、MPV、IJK 的低記憶體硬解與軟解六個單元全部覆蓋且所有分組通過，才具備進一步去留複核條件。本報告不會自動刪除輕量檔。</string>
-    <string name="player_performance_lightweight_assessment_coverage_missing">覆蓋單元不足</string>
-    <string name="player_performance_lightweight_assessment_missing_coverage">缺少覆蓋</string>
-    <string name="player_performance_lightweight_assessment_coverage_low_ram_hardware">低記憶體硬解</string>
-    <string name="player_performance_lightweight_assessment_coverage_software">軟解</string>
-    <string name="player_performance_lightweight_assessment_clear">清除輕量檔評估</string>
-    <string name="player_performance_lightweight_assessment_clear_title">清除自動/輕量檔樣本？</string>
-    <string name="player_performance_lightweight_assessment_clear_message">將刪除本機全部自動/輕量檔評估樣本；加入狀態會保留，之後符合條件的播放仍可重新採集。歷史自動/均衡檔 A/B 報告不受影響。</string>
-    <string name="player_performance_lightweight_assessment_clear_confirm">清除樣本</string>
-    <string name="player_performance_compatibility_assessment">相容檔去留評估</string>
-    <string name="player_performance_compatibility_assessment_help">V-06B 以失敗關閉方式稽核相容檔是否具備進一步去留複核條件。它分別檢查 EXO、MPV、IJK 對 codec 錯誤、硬解能力虛報、輸出模式異常及協定/Range 異常的覆蓋，並要求能夠識別畫面正確性和具備問題裝置長期證據。現有自動回退都有範圍限制，依賴明確錯誤或可觀察指標；decoder 不報錯時的綠屏、錯色或錯誤畫面目前無法可靠識別，因此目前結論是繼續保留相容檔。本報告不會隱藏、遷移或刪除任何檔位。</string>
-    <string name="player_performance_compatibility_assessment_value">%1$s · 可靠覆蓋 %2$d / %3$d</string>
-    <string name="player_performance_compatibility_assessment_title">相容檔去留評估報告</string>
-    <string name="player_performance_compatibility_assessment_summary">目前結論：%1$s\n可靠覆蓋：%2$d / %3$d\n受限：%4$d\n未驗證：%5$d\n不可觀察：%6$d\n缺失：%7$d\n\n只有全部要求都具備可靠自動回退和問題裝置長期證據，才允許再次進行產品決策；即使全部滿足，本報告也不會自動刪除相容檔。</string>
-    <string name="player_performance_compatibility_assessment_blockers">目前阻塞項</string>
-    <string name="player_performance_compatibility_assessment_retain">必須保留相容檔</string>
-    <string name="player_performance_compatibility_assessment_review">可進一步複核</string>
-    <string name="player_performance_compatibility_coverage_reliable">可靠</string>
-    <string name="player_performance_compatibility_coverage_limited">受限</string>
-    <string name="player_performance_compatibility_coverage_unverified">未驗證</string>
-    <string name="player_performance_compatibility_coverage_unobservable">不可觀察</string>
-    <string name="player_performance_compatibility_coverage_missing">缺失</string>
-    <string name="player_performance_compatibility_area_codec">codec 初始化/執行錯誤自動回退</string>
-    <string name="player_performance_compatibility_area_hardware_misreport">硬解能力虛報自動回退</string>
-    <string name="player_performance_compatibility_area_output">輸出模式異常自動回退</string>
-    <string name="player_performance_compatibility_area_protocol">協定與 Range 異常自動回退</string>
-    <string name="player_performance_compatibility_area_visual">綠屏、錯色和錯誤畫面自動識別</string>
-    <string name="player_performance_compatibility_area_device_evidence">問題裝置長期證據</string>
-    <string name="player_performance_experiment_profile_ab_collection">自動/均衡檔 A/B 採集</string>
-    <string name="player_performance_experiment_profile_ab_invalid">加入狀態損壞或已過期</string>
-    <string name="player_performance_experiment_profile_ab_enable_title">加入自動/均衡檔驗收？</string>
-    <string name="player_performance_experiment_profile_ab_enable_message">這是預設關閉且不提供使用者加入入口的內部採集，資料只保留在本機。它只觀察實際選擇的自動檔或均衡檔，不會隨機分檔或自動改檔；只有內部實驗授權和目前內核分域同時啟用時才接納樣本。持久化內容只包含有界數值、列舉和摘要分組，不保存 URL、host、路徑、header、原始 fingerprint 或 decoder 名稱。報告不會自動合併檔位或遷移使用者。</string>
-    <string name="player_performance_experiment_profile_ab_enable_confirm">加入驗收</string>
-    <string name="player_performance_experiment_profile_ab_help">這是本機明確加入的驗收基礎設施，只在相同裝置、內核、decoder、協定、直播/點播、MIME/HDR 和路徑分組內比較自動檔與均衡檔。成功樣本至少需要 30 秒有效播放；可歸因播放錯誤可單獨保留，避免只統計成功工作階段。資料 30 天過期且容量有界；每個分組每檔至少 20 個可用樣本才可驗收，報告絕不會修改檔位。</string>
-    <string name="player_performance_experiment_profile_ab_report">自動/均衡檔 A/B 報告</string>
-    <string name="player_performance_experiment_profile_ab_report_value">自動 %1$d · 均衡 %2$d · %3$s</string>
-    <string name="player_performance_experiment_profile_ab_report_title">自動/均衡檔本機驗收報告</string>
-    <string name="player_performance_experiment_profile_ab_report_summary">狀態：%1$s\n自動檔樣本：%2$d\n均衡檔樣本：%3$d\n分組數：%4$d\n可驗收分組：%5$d\n通過：%6$d\n失敗：%7$d\n不足或指標缺失：%8$d\n\n本機報告只提供證據，不會自行改變目前檔位合併狀態。</string>
-    <string name="player_performance_experiment_profile_ab_no_data">無資料</string>
-    <string name="player_performance_experiment_profile_ab_insufficient">樣本不足</string>
-    <string name="player_performance_experiment_profile_ab_metrics_missing">指標缺失</string>
-    <string name="player_performance_experiment_profile_ab_passed">通過</string>
-    <string name="player_performance_experiment_profile_ab_failed">失敗</string>
-    <string name="player_performance_experiment_profile_ab_failed_metrics">退化指標</string>
-    <string name="player_performance_experiment_profile_ab_missing_metrics">缺失指標</string>
-    <string name="player_performance_experiment_profile_ab_metric_first_frame">首幀</string>
-    <string name="player_performance_experiment_profile_ab_metric_rebuffer_ratio">重新緩衝占比</string>
-    <string name="player_performance_experiment_profile_ab_metric_rebuffer_count">重新緩衝次數</string>
-    <string name="player_performance_experiment_profile_ab_metric_peak_pss">峰值 PSS</string>
-    <string name="player_performance_experiment_profile_ab_metric_dropped">掉幀率</string>
-    <string name="player_performance_experiment_profile_ab_metric_live_lag">直播延遲</string>
-    <string name="player_performance_experiment_profile_ab_metric_error_rate">播放錯誤率</string>
-    <string name="player_performance_experiment_profile_ab_clear">清除本機報告</string>
-    <string name="player_performance_experiment_profile_ab_clear_title">清除自動/均衡檔樣本？</string>
-    <string name="player_performance_experiment_profile_ab_clear_message">將刪除本機全部自動/均衡檔驗收樣本；如恢復舊均衡檔，之後仍可重新明確加入採集。</string>
-    <string name="player_performance_experiment_profile_ab_clear_confirm">清除樣本</string>
-    <string name="pan_diagnostic_section">診斷工具</string>
     <string name="pan_diagnostic_entry">鏈路診斷</string>
     <string name="pan_diagnostic_title">播放鏈路診斷</string>
     <string name="player_kernel">播放器內核</string>
@@ -1094,11 +930,7 @@
     <string name="disc_menu_open_hint">開啟原碟主選單；長按開啟選單導覽</string>
     <string name="disc_menu_navigation">選單導覽</string>
     <string name="disc_menu_touch_hint">可直接點選畫面中的選單按鈕，也可使用方向鍵選擇</string>
-    <string name="mpv_config_target">%1$s · %2$s</string>
-    <string name="mpv_config_name_hint">名稱（可選）</string>
     <string name="mpv_config_history">歷史</string>
-    <string name="mpv_config_script_hint">腳本 URL 或選擇本機腳本</string>
-    <string name="mpv_config_saved">MPV 設定已儲存，重新進入播放後生效</string>
     <string name="mpv_config_new">新增</string>
     <string name="mpv_config_in_use">使用中</string>
     <string name="mpv_config_more">更多操作</string>
@@ -1112,7 +944,6 @@
     <string name="mpv_config_delete_message">確定刪除「%1$s」嗎？此操作無法復原。</string>
     <string name="mpv_config_create_title">新增設定</string>
     <string name="mpv_config_create_desc">選擇一種方式開始；名稱可以留空，系統會自動產生。</string>
-    <string name="mpv_config_done">完成</string>
     <string name="mpv_config_name">名稱</string>
     <string name="mpv_config_name_optional">名稱（選填）</string>
     <string name="mpv_config_name_example">例如：4K 播放最佳化</string>
@@ -1135,14 +966,11 @@
     <string name="mpv_config_profile_saved">設定已儲存</string>
     <string name="mpv_config_switched">已切換為「%1$s」，重新進入播放後生效</string>
     <string name="mpv_config_default_copy">預設設定副本</string>
-    <string name="mpv_config_current">目前使用：%1$s</string>
-    <string name="mpv_config_apply_selected">套用所選</string>
     <string name="mpv_config_close">關閉</string>
     <string name="mpv_config_custom_button_new">新增腳本按鈕</string>
     <string name="mpv_config_custom_button_new_desc">新增至播放器控制層</string>
     <string name="mpv_config_custom_button_title">腳本按鈕</string>
     <string name="mpv_config_custom_button_subtitle">在腳本清單中管理播放控制按鈕</string>
-    <string name="mpv_config_custom_button_empty">尚無自訂按鈕</string>
     <string name="mpv_config_custom_button_empty_slot">空白位</string>
     <string name="mpv_config_custom_button_drag">拖動調整順序</string>
     <string name="mpv_config_custom_button_import_export">匯入/匯出</string>
@@ -1153,7 +981,6 @@
     <string name="mpv_config_custom_button_exported">按鈕匯出成功</string>
     <string name="mpv_config_custom_button_file_invalid">無法讀取或寫入所選檔案</string>
     <string name="mpv_config_custom_button_lua_section">Lua 指令碼</string>
-    <string name="mpv_config_custom_button_add">新增腳本按鈕</string>
     <string name="mpv_config_custom_button_edit">編輯腳本按鈕</string>
     <string name="mpv_config_custom_button_name">按鈕名稱</string>
     <string name="mpv_config_custom_button_name_hint">例如：切換畫質</string>
@@ -1161,12 +988,9 @@
     <string name="mpv_config_custom_button_long">長按 Lua</string>
     <string name="mpv_config_custom_button_startup">MPV 啟動時執行</string>
     <string name="mpv_config_custom_button_enabled">啟用按鈕</string>
-    <string name="mpv_config_custom_button_enabled_short">啟用</string>
-    <string name="mpv_config_custom_button_disabled_short">停用</string>
     <string name="mpv_config_custom_button_delete">刪除按鈕</string>
     <string name="mpv_config_custom_button_delete_message">確定刪除「%1$s」嗎？</string>
     <string name="mpv_config_custom_button_saved">自訂按鈕已儲存</string>
-    <string name="mpv_config_custom_buttons_limit">最多新增 8 個自訂按鈕</string>
     <string name="mpv_config_custom_button_trigger">執行時機</string>
     <string name="mpv_config_custom_button_trigger_click">點擊</string>
     <string name="mpv_config_custom_button_trigger_long">長按</string>
@@ -1184,17 +1008,13 @@
     <string name="mpv_config_script_import_url_desc">下載遠端 Lua/JS 指令碼並儲存</string>
     <string name="mpv_config_script_import_file">匯入指令碼檔案</string>
     <string name="mpv_config_script_import_file_desc">從本機選擇 Lua/JS 指令碼檔案</string>
-    <string name="player_libass">字幕渲染</string>
     <string name="player_caption">系統字幕樣式</string>
     <string name="player_background">背景播放</string>
     <string name="player_audio_decode">音訊軟解</string>
     <string name="player_audio_passthrough">音訊直通</string>
     <string name="player_video_decode">視訊軟解</string>
     <string name="player_aac_track">AAC優先</string>
-    <string name="player_music_notification">音樂背景通知</string>
     <string name="player_audio_notification">音樂/有聲書背景通知</string>
-    <string name="player_audio_book_notification">有聲書背景通知</string>
-    <string name="player_adblock">去廣告</string>
     <string name="player_tunnel">隧道模式</string>
     <string name="player_buffer">前向緩衝目標</string>
     <string name="player_buffer_bytes">記憶體緩衝上限</string>
@@ -1276,49 +1096,12 @@
     <string name="subtitle_manual_applied">已套用字幕：%1$s</string>
     <string name="subtitle_manual_apply_failed">已找到字幕但無法套用</string>
     <string name="subtitle_manual_inactive">請先開始播放再搜尋字幕</string>
-    <string name="player_subtitle_realtime_model">即時識別語言</string>
-    <string name="subtitle_realtime_source_language">原聲識別語言</string>
-    <string name="subtitle_realtime_model_status">%1$s · %2$s</string>
-    <string name="subtitle_realtime_model_select_title">選擇音訊原語言</string>
-    <string name="subtitle_realtime_model_delete_action">刪除模型</string>
-    <string name="subtitle_realtime_model_missing">未下載（點擊下載）</string>
-    <string name="subtitle_realtime_model_ready">已下載（點擊刪除）</string>
-    <string name="subtitle_realtime_model_downloading">下載中...</string>
-    <string name="subtitle_realtime_model_downloading_progress">正在下載 %1$d%%</string>
-    <string name="subtitle_realtime_model_deleting">刪除中...</string>
-    <string name="subtitle_realtime_model_download_success">即時字幕模型下載完成</string>
-    <string name="subtitle_realtime_model_download_failed">模型下載失敗：%1$s</string>
-    <string name="subtitle_realtime_model_delete_title">刪除即時字幕模型</string>
-    <string name="subtitle_realtime_model_delete_message">刪除已下載的模型並關閉即時 AI 字幕？</string>
-    <string name="subtitle_realtime_model_delete_success">即時字幕模型已刪除</string>
-    <string name="subtitle_realtime_model_delete_failed">模型刪除失敗：%1$s</string>
-    <string name="subtitle_realtime_action">即時 AI 字幕</string>
-    <string name="subtitle_realtime_preparing">正在準備所選即時字幕模型...</string>
-    <string name="subtitle_realtime_preparing_progress">正在準備字幕模型 %1$d%%</string>
-    <string name="subtitle_realtime_on">即時 AI 字幕已開啟</string>
-    <string name="subtitle_realtime_off">即時 AI 字幕已關閉</string>
-    <string name="subtitle_realtime_failed">即時字幕失敗：%1$s</string>
-    <string name="subtitle_realtime_pcm_title">關閉衝突的音訊模式</string>
-    <string name="subtitle_realtime_pcm_required">即時 AI 字幕需要取得 PCM 音訊，因此必須關閉音訊直通和隧道模式。是否立即關閉並繼續開啟？</string>
-    <string name="subtitle_realtime_speed_title">恢復正常播放速度</string>
-    <string name="subtitle_realtime_speed_required">同步即時字幕目前需要 1 倍速播放。是否恢復為 1 倍速後繼續？</string>
-    <string name="subtitle_realtime_speed_disabled">播放速度已變更，即時字幕已關閉</string>
-    <string name="subtitle_realtime_model_delete_error">無法刪除字幕模型</string>
-    <string name="subtitle_realtime_model_directory_error">無法建立字幕模型目錄</string>
-    <string name="subtitle_realtime_model_partial_error">無法取代未完成的模型檔案</string>
-    <string name="subtitle_realtime_model_incomplete">模型檔案不完整：%1$s</string>
-    <string name="subtitle_realtime_model_checksum_error">模型檔案校驗失敗：%1$s</string>
-    <string name="subtitle_realtime_model_install_error">無法安裝模型檔案：%1$s</string>
-    <string name="subtitle_realtime_model_memory_low">此模型至少需要 %1$d MB 裝置記憶體</string>
-    <string name="subtitle_realtime_model_memory_available_low">目前可用記憶體不足，請關閉背景應用程式後重試</string>
-    <string name="subtitle_realtime_model_storage_low">至少需要 %1$d MB 可用儲存空間</string>
     <string name="lut_original">原色</string>
     <string name="lut_missing">預設不存在</string>
     <string name="lut_summary">%1$s · %2$d%%</string>
     <string name="lut_title_value">%1$s · %2$s</string>
     <string name="lut_strength_value">強度 %1$d%%</string>
     <string name="lut_preview_delay_value">%1$d秒</string>
-    <string name="lut_import">導入</string>
     <string name="lut_local">本地</string>
     <string name="lut_reset">重置</string>
     <string name="lut_all">全部</string>
@@ -1349,10 +1132,6 @@
     <string name="danmaku_api_invalid">彈幕接口地址無效</string>
     <string name="danmaku_auto_load">自動搜尋</string>
     <string name="danmaku_spider_first">爬蟲優先</string>
-    <string name="danmaku_search_title">彈幕搜尋</string>
-    <string name="danmaku_search_empty">沒有找到匹配的彈幕</string>
-    <string name="danmaku_source_default">彈幕</string>
-    <string name="danmaku_source_count">%1$d 筆</string>
 
     <!-- Search -->
     <string name="search_keyword">關鍵字…</string>
@@ -1385,7 +1164,6 @@
     <string name="dialog_positive">確定</string>
     <string name="dialog_action_clean">清理</string>
     <string name="dialog_action_disable">停用</string>
-    <string name="dialog_action_overwrite">覆蓋</string>
     <string name="dialog_action_rollback">回退</string>
     <string name="dialog_negative">取消</string>
     <string name="setting_reset_app">重置應用</string>
@@ -1393,13 +1171,11 @@
     <string name="dialog_reset_app_data">所有數據將會被重置，App即將被關閉.</string>
     <string name="reset_app_failed">重置失敗，請重試。</string>
 
-    <string name="dialog_audio_site_rules">音訊源規則:關聯站源或關鍵詞,用 ; 分隔。預設:[音];[听]</string>
     <string name="dialog_audio_site_manage">選擇音訊源</string>
     <string name="dialog_audio_site_default">預設 [音]/[听]</string>
     <string name="dialog_audio_playback_style">音訊播放風格</string>
     <string name="dialog_audio_playback_style_immersive">沉浸音訊（上游合併版）</string>
     <string name="dialog_audio_playback_style_built_in">標準音訊（自研版）</string>
-    <string name="dialog_short_drama_site_rules">短劇源規則:關聯站源或關鍵詞,用 ; 分隔。預設:[短];短劇</string>
     <string name="dialog_short_drama_site_manage">選擇短劇源</string>
     <string name="dialog_short_drama_site_default">預設 [短]/短劇</string>
     <string name="dialog_reset">重置</string>
@@ -1431,8 +1207,6 @@
         它**不是失敗**（沒有網址可請求，也沒有失敗原因，重試永遠不會成功），所以標題不用
         錯誤色、主動作也不是「重試」而是「新增接口」——直接把使用者帶到接口管理清單。
     -->
-    <string name="home_no_config_title">還沒有設定接口</string>
-    <string name="home_no_config_description">新增一個點播接口後即可瀏覽內容。</string>
     <string name="home_no_config_action">新增接口</string>
     <!--
         本機檔案瀏覽器空態。主動作是**重新掃描目前目錄**，不是「返回上級」——因為：
@@ -1468,16 +1242,12 @@
     <string name="error_play_stage_output">音視訊輸出失敗，請重新進入播放或切換解碼方式</string>
     <string name="error_play_stage_drm">DRM 驗證或受保護媒體處理失敗，請更換線路或播放器</string>
     <string name="error_play_stage_unknown">播放失敗，請重試或切換播放器</string>
-    <string name="error_play_flag">暫無線路資料</string>
     <string name="error_play_timeout">連線逾時</string>
-    <string name="error_play_fallback">%1$s 播放失敗，已切換到 %2$s</string>
     <string name="error_play_ijk_unavailable">目前裝置不可用 IJK 內核</string>
-    <string name="error_play_ijk_unavailable_switch">目前裝置不可用 IJK 內核，已切換到 %1$s</string>
     <string name="error_detail">暫無播放資料</string>
     <string name="error_empty">這裡什麼都沒有 👀</string>
 
     <!-- Update -->
-    <string name="update_version">發現新版本 <xliff:g name="name">%s</xliff:g></string>
     <string name="update_title">版本更新</string>
     <string name="update_hint">選擇版本查看更新內容並安裝。</string>
     <string name="update_check">正在檢查更新…</string>
@@ -1504,7 +1274,6 @@
     <string name="update_status_latest">已最新</string>
     <string name="update_status_unavailable">暫無</string>
     <string name="update_expand">展開</string>
-    <string name="update_collapse">收起</string>
     <string name="update_backup_title">更新前備份</string>
     <string name="update_backup_message">建議在更新前備份當前配置，以便更新後出現問題時可以恢復。是否先備份？</string>
     <string name="update_backup_positive">備份並更新</string>
@@ -1519,7 +1288,6 @@
     <string name="update_source_github">GitHub</string>
     <string name="update_source_oci">OCI</string>
     <string name="update_github_proxy">GitHub 代理</string>
-    <string name="update_github_proxy_value">GitHub 代理 · %1$s</string>
     <string name="update_oci_mirror">OCI 映像代理</string>
     <string name="update_oci_mirror_value">OCI 映像 · %1$s</string>
     <string name="update_custom_url">自訂 HTTPS 位址</string>
@@ -1532,7 +1300,6 @@
     <string name="update_settings_saved">更新設定已儲存</string>
     <string name="apk_push_url_busy">已有 APK 連結下載工作正在進行</string>
     <string name="apk_push_url_schedule_failed">無法啟動 APK 連結下載</string>
-    <string name="apk_push_url_downloading">已收到 APK 連結，正在本機下載…</string>
     <string name="apk_push_url_install_ready">APK 已下載，請確認安裝</string>
     <string name="apk_push_url_download_failed">APK 連結下載失敗：%1$s</string>
     <string name="apk_push_url_progress_title">正在接收 APK</string>
@@ -1697,36 +1464,6 @@
         <item>系統</item>
     </string-array>
 
-    <string-array name="select_realtime_subtitle_model">
-        <item>普通話（約 31 MB）</item>
-        <item>粵語（約 135 MB）</item>
-        <item>英語（約 45 MB）</item>
-        <item>德語（約 71 MB）</item>
-        <item>法語（約 71 MB）</item>
-        <item>西班牙語（約 156 MB）</item>
-        <item>日語（約 73 MB）</item>
-        <item>中英混合（約 199 MB）</item>
-    </string-array>
-    <string-array name="select_realtime_subtitle_model_value">
-        <item>zh</item>
-        <item>yue</item>
-        <item>en</item>
-        <item>de</item>
-        <item>fr</item>
-        <item>es</item>
-        <item>ja</item>
-        <item>zh-en</item>
-    </string-array>
-    <string-array name="select_realtime_subtitle_language">
-        <item>普通話</item>
-        <item>粵語</item>
-        <item>英語</item>
-        <item>德語</item>
-        <item>法語</item>
-        <item>西班牙語</item>
-        <item>日語</item>
-        <item>中英混合</item>
-    </string-array>
     <string-array name="select_subtitle_language">
         <item>中文優先</item>
         <item>簡體中文</item>
@@ -1776,14 +1513,12 @@
     <string name="setting_tmdb_source">TMDB 數據配置</string>
     <string name="setting_tmdb_match_mode">TMDB 匹配模式</string>
     <string name="setting_detail_open_mode">詳情頁模式</string>
-    <string name="setting_detail_open_original">原始詳情</string>
     <string name="setting_detail_open_native">TMDB 內嵌增強</string>
     <string name="setting_detail_open_original_enhanced">原生增強</string>
     <string name="setting_detail_open_fusion">沉浸融合</string>
     <string name="setting_detail_open_enhanced">炫彩詳情</string>
     <string name="setting_detail_open_player">詳情直放</string>
     <string name="setting_detail_open_direct">影視原生</string>
-    <string name="setting_detail_open_cinema">光影劇幕</string>
     <string name="setting_detail_theme_mode">詳情頁主題</string>
     <string name="setting_detail_theme_current">目前主題</string>
     <string name="setting_detail_theme_native">原生暗色</string>
@@ -1829,17 +1564,14 @@
     <string name="dialog_tmdb_route_custom">自訂</string>
     <string name="dialog_tmdb_api_custom_hint">自訂 API 位址，例如 https://api.tmdb.org</string>
     <string name="dialog_tmdb_image_custom_hint">自訂圖片位址，例如 https://images.tmdb.org</string>
-    <string name="dialog_tmdb_api_host_hint">預設 https://api.tmdb.org，可選擇內建代理或輸入自訂位址</string>
     <string name="dialog_tmdb_proxy_host_help">API 和圖片線路可以分別選擇。自動模式會按已驗證線路的延遲排序，失敗時切換；已加入 itv666 和 wsrv.nl，也支援輸入自訂位址。</string>
     <string name="dialog_tmdb_image_host_label">TMDB 圖片線路</string>
-    <string name="dialog_tmdb_image_host_hint">例如 https://images.tmdb.org</string>
     <string name="dialog_tmdb_section_data">數據源</string>
     <string name="dialog_tmdb_section_ratings">評分擴展</string>
     <string name="dialog_tmdb_section_rules">站點規則</string>
     <string name="dialog_omdb_api_key_label">OMDb API Key（可選，用於 IMDB 評分）</string>
     <string name="dialog_omdb_api_key_hint">輸入 OMDb API Key</string>
     <string name="dialog_omdb_api_key_tip">免費獲取 API Key（每天1000次）: https://www.omdbapi.com/apikey.aspx</string>
-    <string name="dialog_tmdb_enable_label">啟用 TMDB 元數據增強</string>
     <string name="dialog_tmdb_enable_tip">這裡僅配置 TMDB 數據源、語言、圖片域名與站點規則；啟用狀態在「詳情頁模式」中控制。</string>
     <string name="dialog_tmdb_enabled_sites_label">啟用站點規則</string>
     <string name="dialog_tmdb_disabled_sites_label">排除規則</string>
@@ -1850,7 +1582,6 @@
     <string name="dialog_tmdb_site_manage">選擇站點</string>
     <string name="dialog_tmdb_reset_default">恢復默認</string>
     <string name="tmdb_cast_label">演員</string>
-    <string name="tmdb_loading_detail">正在載入劇集資訊...</string>
     <string name="tmdb_loading_episodes">正在載入劇集資訊...</string>
     <string name="tmdb_powered_by">數據來源：TMDB</string>
     <string name="tmdb_photos_label">劇照</string>
@@ -1877,11 +1608,9 @@
 
     <string name="detail_tmdb_photos">劇照</string>
     <string name="detail_tmdb_posters">海報</string>
-    <string name="detail_no_overview">暫無簡介</string>
     <string name="detail_image_rotate">旋轉</string>
     <string name="tmdb_external_links_label">外部連結</string>
     <string name="tmdb_ratings_label">評分與數據</string>
-    <string name="tmdb_ratings_votes">人評分</string>
     <string name="control_display">屏顯</string>
     <string name="display_time">時間</string>
     <string name="display_traffic">網速</string>
@@ -1945,10 +1674,8 @@
     <string name="detail_tmdb_creators">主創團隊</string>
     <string name="detail_tmdb_works">猜你喜歡</string>
     <string name="detail_tmdb_loading_detail">正在載入 TMDB 詳情...</string>
-    <string name="detail_episode_detail_title">第 %1$d 集 · %2$s</string>
     <string name="detail_episode_guests">客串演員</string>
     <string name="detail_episode_crew">職員</string>
-    <string name="detail_episode_original_name">原始名稱：%1$s</string>
     <string name="detail_person_biography">簡介</string>
     <string name="detail_person_empty">暫無人物資訊</string>
     <string name="detail_person_info">個人資訊</string>
@@ -1997,7 +1724,6 @@
         <item>自動切換</item>
         <item>手動確認</item>
     </string-array>
-
 
     <string-array name="select_auto_skip_intro_outro">
         <item>關閉</item>
@@ -2177,12 +1903,6 @@
 <string name="player_karaoke_track_advanced">進階選項</string>
 
 <string name="player_karaoke_track_back">返回</string>
-
-<string name="player_karaoke_track_basic_pitch_tflite">Basic Pitch：%1$s</string>
-
-<string name="player_karaoke_track_option_enabled">已開啟</string>
-
-<string name="player_karaoke_track_option_disabled">已關閉</string>
 
 <string name="player_karaoke_track_sources_hint">每行一個倉庫：owner/repo@branch 或 https://github.com/owner/repo/tree/branch</string>
 
@@ -2385,7 +2105,6 @@
 
 <string name="player_audio_repeat">循環</string>
 
-
     <!-- Auto-generated missing translations -->
     <string name="live_no_epg">00:00 - 23:59 暫無節目信息</string>
     <string name="setting_home_vod_auto_load">默認加載點播</string>
@@ -2402,7 +2121,6 @@
    <string name="setting_play_speed">播放倍速</string>
     <string name="setting_episode_history">記錄分集進度</string>
     <string name="setting_history_aggregation">歷史記錄跨源聚合</string>
-    <string name="setting_history_aggregation_hint">基於 TMDB 匹配統一不同源的歷史記錄</string>
     <string name="setting_global_history">跨介面歷史續播</string>
     <string name="setting_interface_failover">介面失效自動切換</string>
     <string name="interface_failover_title">介面載入失敗</string>
@@ -2476,7 +2194,6 @@
     <string name="cat_web_external">已用瀏覽器開啟</string>
     <string name="cat_web_download">正在下載 %1$s 到「下載」目錄</string>
     <string name="cat_web_download_failed">下載失敗</string>
-    <string name="dialog_short_drama_site_disabled">已排除：%1$s</string>
     <string name="dialog_short_drama_enabled_label">啓用規則</string>
     <string name="dialog_short_drama_disabled_label">已排除</string>
     <string name="dialog_short_drama_add_hint">添加關鍵詞或站點…</string>
@@ -2498,7 +2215,6 @@
     <string name="search_filter_empty">暫無達到 %1$d%% 相似度的結果，可降低相似度查看更多</string>
     <string name="search_filter_empty_exact">暫無精確匹配結果，可降低相似度查看更多</string>
     <string name="detail_site_not_searchable">當前站源不支持搜索</string>
-    <string name="viewing_report_refreshing">刷新報告中...</string>
     <string name="setting_ad_rule_manage">廣告規則管理</string>
     <string name="ad_rule_add_manual">手動添加規則</string>
     <string name="ad_rule_import_candidates">待審核接口規則（%d）</string>
@@ -2509,15 +2225,12 @@
     <string name="ad_rule_select_all">全選</string>
     <string name="ad_rule_invert_selection">反選</string>
     <string name="ad_rule_ignore_all">忽略全部</string>
-    <string name="ad_rule_import_empty">暫無待審核接口規則</string>
     <string name="ad_rule_section_custom">自定義規則</string>
     <string name="ad_rule_section_server">接口配置規則</string>
     <string name="ad_rule_empty">暫無規則</string>
     <string name="ad_rule_enable_imported">全部啟用介面匯入規則</string>
     <string name="ad_rule_disable_imported">全部停用介面匯入規則</string>
     <string name="ad_rule_disable_imported_confirm">確定停用全部介面匯入規則嗎？之後可以隨時批量重新啟用。</string>
-    <string name="ad_rule_server_empty">來自配置 · 暫無</string>
-    <string name="ad_rule_server_summary">來自配置 · 共 %d 條（只讀）</string>
     <string name="ad_rule_edit_title">編輯規則</string>
     <string name="ad_rule_field_name">規則名稱（可選）</string>
     <string name="ad_rule_field_hosts">域名列表（每行一個）</string>
@@ -2528,13 +2241,7 @@
     <string name="ad_rule_field_exclude_hint">匹配的 URL 不會被屏蔽</string>
     <string name="ad_rule_empty_input">至少填寫一項</string>
     <string name="ad_rule_invalid_regex">正則表達式無效：%s</string>
-    <string name="ad_rule_count">%d 條規則</string>
     <string name="ad_rule_count_with_pending">%1$d 條規則 · %2$d 條待審核</string>
-    <string name="ad_rule_preview_title">AI 廣告分析結果</string>
-    <string name="ad_rule_confidence_value">置信度：%d%%</string>
-    <string name="ad_rule_low_confidence_warning">置信度較低，證據不足，建議人工核對後再應用</string>
-    <string name="ad_rule_preview_hosts">屏蔽域名</string>
-    <string name="ad_rule_preview_regex">廣告規則（正則）</string>
     <string name="ad_block_stats">廣告攔截統計</string>
     <string name="ad_block_total">總攔截次數</string>
     <string name="ad_feedback_count">AI 反饋次數</string>
@@ -2549,18 +2256,6 @@
     <string name="ad_site_count">涉及站點數</string>
     <string name="ad_top_site">攔截最多站點</string>
     <string name="ad_top_site_share">攔截佔比</string>
-    <string name="ad_stats_times">次</string>
-    <string name="ad_stats_percent">%.1f%%</string>
-    <string name="ad_stats_site_name">站點</string>
-    <string name="ad_stats_rule_name">規則</string>
-    <string name="ad_stats_count">次數</string>
-    <string name="ad_stats_source">來源</string>
-    <string name="ad_stats_source_default">默認</string>
-    <string name="ad_stats_source_manual">手動</string>
-    <string name="ad_stats_source_unknown">未知</string>
-    <string name="ad_rule_preview_exclude">白名單（正則）</string>
-    <string name="ad_rule_preview_none">（無）</string>
-    <string name="ad_rule_preview_confirm">應用並屏蔽</string>
     <string name="ad_rule_section_summary">AI/自定義 %1$d 條 · 接口配置 %2$d 條 · 內置 HLS %3$d 條</string>
     <string name="ad_rule_hls_builtin_summary">內置 HLS · v%1$d · %2$s</string>
     <string name="ad_rule_hls_enabled">已啓用</string>
@@ -2578,7 +2273,6 @@
     <string name="ad_rule_imported_disable_confirm">臨時停用此接口導入規則？\n可隨時重新啓用，刪除後也可從待審核規則重新導入。</string>
     <string name="ad_rule_ai_disable_confirm">臨時停用此 AI 識別規則？\n可隨時重新啓用。</string>
     <string name="ad_rule_manual_disable_confirm">臨時停用此手動規則？\n可隨時重新啓用。</string>
-    <string name="ad_rule_default_enable_confirm">重新啓用此默認規則？</string>
     <string-array name="select_render">
         <item>Surface</item>
         <item>Texture</item>
@@ -2602,20 +2296,15 @@
         <item>追更頁面</item>
         <item>站點注入</item>
     </string-array>
-    <string name="node_title">正在準備貓源</string>
     <string name="node_prepare">準備中…</string>
     <string name="node_hint">僅首次需要：Node 執行環境下載一次後即可重複使用。</string>
     <string name="node_downloading">下載 Node 執行環境</string>
-    <string name="node_extracting">解壓中…</string>
     <string name="node_bundle">檢查貓源 bundle…</string>
     <string name="node_starting">啟動服務…</string>
     <string name="node_waiting">等待服務就緒…</string>
     <string name="node_ready">貓源已就緒</string>
     <string name="node_stopping">正在關閉舊貓源服務…</string>
     <string name="node_switch_restart">正在切換貓源…</string>
-    <string name="node_background">背景繼續</string>
-    <string name="node_speed">%1$s/s</string>
-    <string name="node_size_pair">%1$s / %2$s</string>
     <string name="setting_ad">去廣告</string>
     <string name="setting_ad_summary">總開關、規則、片頭片尾</string>
     <string name="setting_ad_group_basic">基礎</string>
@@ -2633,7 +2322,6 @@
     <string name="site_health_report_search_hint">按站點名稱搜尋</string>
     <string name="nav_following">追更</string>
     <string name="home_following">追更</string>
-    <string name="sync_item_follow">追更</string>
     <string name="following">追更</string>
     <string name="following_add">加入追更</string>
     <string name="following_added">已追更</string>
@@ -2671,7 +2359,6 @@
     <string name="following_unwatched_none">已看完目前更新</string>
     <string name="following_new_count">新 %1$d 集</string>
     <string name="following_enabled_hint">追更功能目前已關閉。</string>
-    <string name="following_notification_permission_hint">未取得通知權限；站內角標和手動檢查仍可使用。</string>
     <string name="following_server_import">匯入訂閱</string>
     <string name="following_server_url">伺服器位址（http/https）</string>
     <string name="following_server_token">Token（不會儲存）</string>
@@ -2756,32 +2443,7 @@
     <string name="home_vod">點播</string>
     <string name="home_recommend">更新推薦</string>
     <string name="home">首頁</string>
-    <string name="apk_push_failed">APK推送失敗：%1$s</string>
-    <string name="apk_push_invalid">請選擇有效的APK檔案</string>
-    <string name="apk_push_method_target">接收裝置：%1$s</string>
-    <string name="apk_push_no_space">儲存空間不足，無法準備APK</string>
-    <string name="apk_push_preparing">正在準備APK…</string>
     <string name="apk_push_progress">推送apk · %1$d%% · %2$s / %3$s</string>
-    <string name="apk_push_read_failed">無法讀取所選APK</string>
-    <string name="apk_push_ready">推送apk · %1$s · %2$s</string>
-    <string name="apk_push_receiver_unsupported">接收裝置不支援APK推送，請先更新WebHTV</string>
-    <string name="apk_push_select_device">推送apk · 選擇接收裝置</string>
-    <string name="apk_push_success">APK已傳送，請在接收裝置確認安裝</string>
-    <string name="apk_push_url_failed">APK 連結推送失敗</string>
-    <string name="apk_push_url_failed_reason">APK 連結推送失敗：%1$s</string>
-    <string name="apk_push_url_hint">HTTPS APK 連結</string>
-    <string name="apk_push_url_invalid">請輸入不含帳號密碼的有效 HTTPS APK 連結</string>
-    <string name="apk_push_url_required">請輸入 HTTPS APK 連結</string>
-    <string name="apk_push_url_send">傳送連結</string>
-    <string name="apk_push_url_sent">連結已傳送，電視正在下載 APK</string>
-    <string name="apk_push_url_target">連結推送 APK · %1$s</string>
-    <string name="apk_push_url_unsupported">接收裝置不支援連結推送 APK，請先更新 WebHTV</string>
-    <string name="push_play_failed">播放推送失敗</string>
-    <string name="push_play_failed_reason">播放推送失敗：%1$s</string>
-    <string name="push_play_select_device">推送播放 · 選擇接收裝置</string>
-    <string name="push_play_success">播放地址已推送</string>
-    <string name="push_play_target">推送播放 · %1$s</string>
-    <string name="push_play_url_required">請輸入播放地址</string>
     <string-array name="select_background">
         <item>關閉</item>
         <item>開啟</item>
@@ -2791,9 +2453,6 @@
         <item>標準</item>
     </string-array>
     <string name="shortcut"> 已於主螢幕新增捷徑。</string>
-    <string name="apk_push_method_title">推送 APK</string>
-    <string name="apk_push_method_local">選擇本機 APK</string>
-    <string name="apk_push_method_link">透過連結推送</string>
     <string name="live_program_empty">暫無節目預告</string>
     <string name="vod_home">推薦</string>
     <string name="nav_vod">點播</string>
@@ -2802,10 +2461,8 @@
     <string name="menu_site">站點</string>
     <string name="menu_search">搜尋</string>
     <string name="menu_reset">重設</string>
-    <string name="menu_more">更多</string>
     <string name="menu_delete">刪除</string>
     <string name="live_source_select">選擇直播源</string>
-    <string name="live_program_title">節目預告</string>
     <string name="dialog_delete_record">刪除全部紀錄？</string>
     <string name="dialog_delete_history">觀看紀錄將會全部刪除。</string>
     <string name="dialog_clear">清空</string>
@@ -2859,7 +2516,6 @@
     <string name="lab_module_missing">找不到模組: %1$s</string>
     <string name="lab_config_load_failed">配置載入失敗: %1$s</string>
     <string name="lab_package_not_online">該包暫未上線</string>
-    <string name="lab_package_not_installed">該包尚未安裝</string>
     <string name="hint_long_press_reload_config">長按重新載入配置</string>
     <string name="hint_long_press_link">篩選，長按開啟介面</string>
     <string name="hint_long_press_search_current_site">搜尋，長按搜尋目前站點</string>

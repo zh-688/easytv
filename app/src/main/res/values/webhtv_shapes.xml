@@ -1,27 +1,11 @@
 <resources>
-    <style name="ShapeAppearance.WebHTV.ExtraSmall" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">4dp</item>
-    </style>
-    <style name="ShapeAppearance.WebHTV.Small" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">8dp</item>
-    </style>
     <style name="ShapeAppearance.WebHTV.Medium" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">12dp</item>
     </style>
-    <style name="ShapeAppearance.WebHTV.Large" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">16dp</item>
-    </style>
     <style name="ShapeAppearance.WebHTV.ExtraLarge" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/webhtv_size_dialog_corner</item>
-    </style>
-    <style name="ShapeAppearance.WebHTV.Full" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
     </style>
     <!--
         ADR-0083：原先只定义在 values-television/styles.xml，而引用它的是
