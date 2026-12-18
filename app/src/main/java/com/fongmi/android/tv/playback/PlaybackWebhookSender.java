@@ -135,7 +135,7 @@ public final class PlaybackWebhookSender {
         if (!TextUtils.isEmpty(delivery.dedupeKey)) builder.header("X-WebHTV-Dedupe-Key", delivery.dedupeKey);
         PlaybackHttpHeaders.header(builder, "X-WebHTV-Config-Key", delivery.configKey);
         PlaybackHttpHeaders.header(builder, "X-WebHTV-Config-Name", delivery.configName);
-        try (Response response = OkHttp.client(TIMEOUT_MS).newCall(builder.build()).execute()) {
+        try (Response response = OkHttp.strictClient(TIMEOUT_MS).newCall(builder.build()).execute()) {
             if (!response.isSuccessful()) throw new IllegalStateException("HTTP " + response.code());
         }
     }

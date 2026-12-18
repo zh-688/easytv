@@ -542,8 +542,11 @@ public class VodConfig extends BaseConfig {
         round.callback.error(errorMessage(message));
     }
 
-    /** 错误文案区分超时/网络/HTTP/解析，用户能分清是网、接口还是格式问题。 */
+    /** 错误文案区分证书/超时/网络/HTTP/解析，用户能分清是网、接口还是格式问题。 */
     private static String configErrorMessage(Throwable error) {
+        // 配置源自签/过期证书或被中间人拦截时严格校验会拒，先于其它分类给出可判断文案。
+        if (com.github.catvod.net.OkHttp.isCertificateError(error))
+            return ResUtil.getString(R.string.error_config_certificate);
         for (Throwable e = error; e != null; e = e.getCause()) {
             String name = e.getClass().getSimpleName();
             String msg = e.getMessage() == null ? "" : e.getMessage();

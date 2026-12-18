@@ -61,7 +61,7 @@ public final class PlaybackIdentityResolver {
             builder.header("X-WebHTV-Address-Match-Version", PlaybackConfigIdentity.ADDRESS_MATCH_VERSION);
             builder.header("X-WebHTV-Request-Id", UUID.randomUUID().toString());
             if (!TextUtils.isEmpty(remote.token)) builder.header("X-WebHTV-Token", remote.token);
-            try (Response response = OkHttp.client(TIMEOUT_MS).newCall(builder.build()).execute()) {
+            try (Response response = OkHttp.strictClient(TIMEOUT_MS).newCall(builder.build()).execute()) {
                 String text = response.body() == null ? "" : response.body().string();
                 if (response.code() == 404 || response.code() == 405 || response.code() == 501) {
                     config.identityResolutionState("unsupported").save();

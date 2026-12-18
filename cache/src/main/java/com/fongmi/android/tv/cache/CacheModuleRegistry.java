@@ -22,7 +22,8 @@ public final class CacheModuleRegistry {
     private static final Set<String> MANAGED_ROOTS = Set.of(
             "exo", "mpv_hls", "mpv-demuxer-cache", "mpv_lut_shaders", "fontconfig",
             "lyrics", "karaoke_tracks", "webhome_ext", "webhome_raw", "epg",
-            "image_manager_disk_cache", "js", "py", "jar", "plugin-http-cache"
+            "image_manager_disk_cache", "js", "py", "jar", "plugin-http-cache",
+            com.github.catvod.net.OkHttp.HTTP_CACHE_DIRECTORY
     );
 
     private static final Set<String> PROTECTED_NAMES = Set.of(
@@ -128,6 +129,11 @@ public final class CacheModuleRegistry {
                 module(CacheModuleId.PLUGIN_HTTP_CACHE, CacheGroup.PLUGIN, List.of(
                         CacheRoot.tree(new File(cache, CacheHooks.PLUGIN_HTTP_CACHE_DIRECTORY))
                 ), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.AGE_BASED, false, true, false, false),
+                // 接口响应磁盘缓存（OkHttp Cache，约 50MB 自带 LRU）。清理走 owner 的
+                // evictAll 而不是删文件，免得和活着的 journal 打架；见 CacheCleanupManager。
+                module(CacheModuleId.HTTP_RESPONSE, CacheGroup.NETWORK, List.of(
+                        CacheRoot.tree(new File(cache, com.github.catvod.net.OkHttp.HTTP_CACHE_DIRECTORY))
+                ), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.LRU, true, true, false, false),
                 module(CacheModuleId.LEGACY_FILES, CacheGroup.LEGACY, CacheLegacyRules.roots(cache), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.AGE_BASED, true, true, false, false),
                 module(CacheModuleId.UNCLASSIFIED, CacheGroup.UNCLASSIFIED, List.of(CacheRoot.orphanTree(cache,
                         union(union(MANAGED_ROOTS, PROTECTED_NAMES), union(CacheLegacyRules.names(), UNCLASSIFIED_FILES)),

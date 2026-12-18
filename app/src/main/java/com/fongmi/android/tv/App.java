@@ -147,6 +147,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 改为在此注册。必须先于任何 Setting.* 读取。
         com.fongmi.android.tv.core.setting.SettingSource.install(
                 new com.fongmi.android.tv.setting.SharedPrefsSettingSource());
+        // 接口响应磁盘缓存开关（默认开）注入 catvod 网络层；须先于任何 client 派生，
+        // 拦截器逐请求读这个值，设置页切换后立即生效。
+        com.github.catvod.net.OkHttp.setHttpCacheEnabled(com.fongmi.android.tv.setting.Setting.isHttpCache());
         // ADR-0055：utils 的 4 处 api 依赖收口（AppBackup / AudioUtil / ImgUtil / Sniffer），
         // 断掉 api <-> utils 这对双向依赖。Site/Rule 以 Object 传递，因为 :core 不能依赖 bean。
         com.fongmi.android.tv.core.ConfigHooks.install(new com.fongmi.android.tv.core.ConfigHooks.Impl() {

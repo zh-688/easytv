@@ -3208,4 +3208,10 @@
     <string name="control_play_pause">Play or pause</string>
     <string name="control_lock">Lock screen</string>
     <string name="control_rotate">Rotate screen</string>
+    <string name="backup_credentials_title">Backup options</string>
+    <string name="backup_include_credentials">Include login state and credentials (drive cookies, TMDB key, sync/webhook tokens, proxy password, etc. Do not check before sharing the backup)</string>
+    <string name="error_config_certificate">Configuration blocked: the server\'s HTTPS certificate failed verification (expired, self-signed, or possibly intercepted). Check the interface address or switch interfaces.</string>
+    <string name="update_failed_certificate">Update blocked: the update server\'s HTTPS certificate failed verification (expired, self-signed, or possibly intercepted). Check/download stopped.</string>
+    <string name="setting_http_cache">Interface response cache</string>
+    <string name="cache_module_http_response">Interface response cache</string>
 </resources>

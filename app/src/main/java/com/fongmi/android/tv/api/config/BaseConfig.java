@@ -140,6 +140,7 @@ abstract class BaseConfig {
             // noConfig 渲染成空态并给出「添加接口」这种可执行的主动作。
             if (TextUtils.isEmpty(config.getUrl())) App.post(callback::noConfig);
             else if (this instanceof VodConfig) ((VodConfig) this).onConfigFailure(config, callback, e);
+            else if (OkHttp.isCertificateError(e)) App.post(() -> callback.error(Notify.getError(R.string.error_config_certificate, e)));
             else App.post(() -> callback.error(Notify.getError(R.string.error_config_get, e)));
         } finally {
             if (taskId.get() == id && !originPrivateLoad) postEvent();
@@ -168,7 +169,8 @@ abstract class BaseConfig {
 
     private JsonArray fetch(String url) {
         try {
-            JsonElement parsed = Json.parse(OkHttp.string(UrlUtil.convert(url)));
+            // headers/proxy/rules/doh 等远程子配置同属接口配置，走严格校验。
+            JsonElement parsed = Json.parse(OkHttp.stringStrict(UrlUtil.convert(url)));
             return parsed.isJsonArray() ? parsed.getAsJsonArray() : new JsonArray();
         } catch (Exception e) {
             return new JsonArray();

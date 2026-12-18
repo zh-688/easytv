@@ -394,6 +394,7 @@ public final class CacheCleanupManager {
             case DIAGNOSTIC_LOGS -> outcome(clearDiagnosticLogs());
             case PLUGIN_AUDIT -> outcome(clearPluginAudit());
             case PLUGIN_HTTP_CACHE -> clearTree(new File(cache, CacheHooks.PLUGIN_HTTP_CACHE_DIRECTORY));
+            case HTTP_RESPONSE -> outcome(com.github.catvod.net.OkHttp.evictHttpCache());
             case LEGACY_FILES -> clearLegacyPaths(cache, mode);
             // Owner-managed and deliberately unreported: a cleanup must not guess at caches whose
             // owner is unknown, so this module is only ever measured. The full sweep is the one

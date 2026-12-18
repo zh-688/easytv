@@ -48,6 +48,8 @@ public final class SettingKeys {
     public static final String KEYWORD = "keyword";
     public static final String TMDB_CONFIG = "tmdb_config";
 
+    /** 接口响应磁盘缓存开关。默认 true。 */
+    public static final String HTTP_CACHE = "http_cache";
     public static final String DRIVE_CHECK = "drive_check";
     public static final String SHELL_PROXY = "shell_proxy";
     public static final String WEB_HOME_EXTENSION = "web_home_extension";

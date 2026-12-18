@@ -121,7 +121,8 @@ public class ParseJob implements ParseCallback {
     }
 
     private void jsonParse(Parse item, String webUrl, boolean fatal) throws Exception {
-        try (Response res = OkHttp.newCall(item.getUrl() + webUrl, item.getHeader()).execute()) {
+        // 解析响应是时效性直链，不走接口磁盘缓存。
+        try (Response res = OkHttp.newCall(OkHttp.uncachedClient(), item.getUrl() + webUrl, item.getHeader()).execute()) {
             JsonObject object = Json.parse(res.body().string()).getAsJsonObject();
             String url = Json.safeString(object, "url");
             JsonObject data = object.getAsJsonObject("data");

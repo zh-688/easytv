@@ -23,7 +23,9 @@ public class Decoder {
     private static final Pattern JS_URI = Pattern.compile("\"(\\.|\\.\\.)/(.?|.+?)\\.js\\?(.?|.+?)\"");
 
     public static String getJson(String url, String tag) throws Exception {
-        try (Response res = OkHttp.newCall(url, tag).execute()) {
+        // 接口配置是 spider 代码的入口，https 拉取走严格证书校验，防中间人篡改注入。
+        // 本机地址（file/assets 转的 127.0.0.1、猫源 bundle）是 http，不受影响。
+        try (Response res = OkHttp.newCall(OkHttp.strictClient(), url, tag).execute()) {
             HttpUrl httpUrl = res.request().url();
             int size = HttpUrl.parse(url).querySize();
             if (httpUrl.querySize() == size) url = httpUrl.toString();

@@ -21,6 +21,7 @@ public class Download {
     private Callback callback;
     private Future<?> future;
     private String tag;
+    private boolean strict;
     private volatile boolean canceled;
 
     public static Download create(String url, File file) {
@@ -35,6 +36,12 @@ public class Download {
 
     public Download tag(String tag) {
         this.tag = tag;
+        return this;
+    }
+
+    /** 走严格证书校验 client。给下载后会被执行的代码（如 spider jar）；壁纸/EPG 等内容下载不用。 */
+    public Download strict() {
+        this.strict = true;
         return this;
     }
 
@@ -59,7 +66,7 @@ public class Download {
     }
 
     private void doInBackground() {
-        try (Response res = OkHttp.newCall(url, tag).execute()) {
+        try (Response res = (strict ? OkHttp.newCall(OkHttp.strictClient(), url, tag) : OkHttp.newCall(url, tag)).execute()) {
             if (!res.isSuccessful()) throw new IOException("Download failed: HTTP " + res.code());
             if (res.body() == null) throw new IOException("Download failed: empty response");
             boolean completed = download(res.body().byteStream(), getLength(res));

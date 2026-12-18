@@ -14,6 +14,7 @@ public enum CacheModuleId {
     PLUGIN_SCRIPTS("plugin.scripts"),
     PLUGIN_AUDIT("plugin.audit"),
     PLUGIN_HTTP_CACHE("plugin.http"),
+    HTTP_RESPONSE("network.http_response"),
     TEMP_FILES("temp.file"),
     DIAGNOSTIC_LOGS("diagnostic.logs"),
     LEGACY_FILES("legacy.file"),

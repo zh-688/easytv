@@ -81,6 +81,8 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
     private Update beta;
     private Update selected;
     private boolean force;
+    /** 本轮检查是否撞上证书校验失败（更新通道是严格校验）；提示时与普通失败区分。 */
+    private volatile boolean certificateError;
     private volatile boolean downloading;
     private boolean canceled;
     private int lastProgress = -1;
@@ -138,6 +140,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
     }
 
     private void doInBackground(FragmentActivity activity, boolean forceCheck) {
+        certificateError = false;
         long deadline = SystemClock.elapsedRealtime() + UPDATE_CHECK_TIMEOUT_MS;
         Future<Update> stableFuture = Task.executor().submit(() -> getUpdate(Update.CHANNEL_STABLE));
         Future<Update> betaFuture = Task.executor().submit(() -> getUpdate(Update.CHANNEL_BETA));
@@ -149,7 +152,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
                 App.post(() -> show(activity));
                 return;
             }
-            if (forceCheck) App.post(() -> Notify.show(hasErrorOnly() ? R.string.update_failed : R.string.update_latest));
+            if (forceCheck) App.post(() -> Notify.show(certificateError ? R.string.update_failed_certificate : hasErrorOnly() ? R.string.update_failed : R.string.update_latest));
             return;
         }
         selected = getPreferredUpdate();
@@ -193,6 +196,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
             JSONObject release = new JSONObject(UpdateHttp.string(Github.getLatestReleaseApi(), GITHUB_API_HEADERS, GITHUB_REQUEST_TIMEOUT_MS));
             return readGithubReleaseUpdate(channel, release);
         } catch (Exception e) {
+            if (UpdateHttp.isCertificateError(e)) certificateError = true;
             Log.w(TAG, "release_lookup_failed channel=" + channel + " type=" + e.getClass().getSimpleName());
             return Update.empty(channel);
         }
@@ -210,6 +214,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
             }
             Log.w(TAG, "release_manifest_not_found channel=" + channel + " releases=" + releases.length() + " asset=" + manifestName);
         } catch (Exception e) {
+            if (UpdateHttp.isCertificateError(e)) certificateError = true;
             Log.w(TAG, "release_lookup_failed channel=" + channel + " type=" + e.getClass().getSimpleName());
         }
         return Update.empty(channel);
@@ -273,6 +278,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
             if (update.hasManifest()) Log.i(TAG, "manifest_loaded channel=" + channel + " source=" + source);
             else Log.w(TAG, "manifest_invalid channel=" + channel + " source=" + source);
         } catch (Exception e) {
+            if (UpdateHttp.isCertificateError(e)) certificateError = true;
             Log.w(TAG, "manifest_load_failed channel=" + channel + " source=" + source + " type=" + e.getClass().getSimpleName());
             update.error = e.getMessage();
         }
@@ -557,7 +563,8 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         downloading = false;
         routes = null;
         resetProgress();
-        Notify.show(msg);
+        if (msg != null && msg.startsWith(UpdateHttp.CERTIFICATE_ERROR_PREFIX)) Notify.show(R.string.update_failed_certificate);
+        else Notify.show(msg);
         dismiss();
     }
 

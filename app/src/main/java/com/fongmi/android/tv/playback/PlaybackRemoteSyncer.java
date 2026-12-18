@@ -140,7 +140,7 @@ public final class PlaybackRemoteSyncer {
         PlaybackHttpHeaders.header(builder, "X-WebHTV-Since", config.cursor(configKey));
         if (config.maxItems > 0) builder.header("X-WebHTV-Limit", String.valueOf(config.maxItems));
         if (!TextUtils.isEmpty(config.token)) builder.header("X-WebHTV-Token", config.token);
-        try (Response response = OkHttp.client(TIMEOUT_MS).newCall(builder.build()).execute()) {
+        try (Response response = OkHttp.strictClient(TIMEOUT_MS).newCall(builder.build()).execute()) {
             if (!response.isSuccessful()) throw new IllegalStateException("HTTP " + response.code());
             return response.body() == null ? "" : response.body().string();
         }

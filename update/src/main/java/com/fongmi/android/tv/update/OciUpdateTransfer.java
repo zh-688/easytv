@@ -48,7 +48,7 @@ public final class OciUpdateTransfer implements UpdateTransfer, OciRegistryClien
         } catch (Exception e) {
             Path.clear(file);
             if (canceled || "Canceled".equals(e.getMessage())) return;
-            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            String message = UpdateHttp.errorMessage(e);
             ThreadingHooks.post(() -> callback.error(message));
         } finally {
             call = null;

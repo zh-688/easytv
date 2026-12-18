@@ -3166,4 +3166,10 @@
     <string name="control_play_pause">播放或暂停</string>
     <string name="control_lock">锁定屏幕</string>
     <string name="control_rotate">旋转屏幕</string>
+    <string name="backup_credentials_title">备份选项</string>
+    <string name="backup_include_credentials">包含登录态与凭据（云盘 Cookie、TMDB Key、同步/Webhook Token、代理密码等，分享备份前请勿勾选）</string>
+    <string name="error_config_certificate">配置加载被拦截：接口服务器的 HTTPS 证书校验失败（可能已过期、自签，或连接被拦截）。请确认接口地址，或更换接口。</string>
+    <string name="update_failed_certificate">更新被拦截：更新服务器的 HTTPS 证书校验失败（可能已过期、自签，或连接被拦截），已停止检查/下载。</string>
+    <string name="setting_http_cache">接口响应缓存</string>
+    <string name="cache_module_http_response">接口响应缓存</string>
 </resources>

@@ -108,6 +108,6 @@ public final class HttpUpdateTransfer implements UpdateTransfer {
     }
 
     private String message(Exception e) {
-        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        return UpdateHttp.errorMessage(e);
     }
 }
