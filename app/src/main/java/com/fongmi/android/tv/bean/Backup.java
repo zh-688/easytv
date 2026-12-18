@@ -114,7 +114,9 @@ public class Backup {
             // gitcloud 已删除（账号与收藏仓库；token 在独立 prefs 文件里，不走默认 prefs）
             "git_cloud_accounts", "git_cloud_favorite_repos",
             // site_mode 无任何读取方（getSiteMode 已删）
-            "site_mode");
+            "site_mode",
+            // 远程托管已删除（含中转令牌，旧备份恢复不复活）
+            "remote_trust_store");
     // 解析包（Thunder/Force/JianPian/TVBus）与 YouTube/NewPipe 已删除，
     // 经核查它们不写默认 prefs，无死键可列。
 
@@ -450,7 +452,6 @@ public class Backup {
                 || DEVICE_LOCAL_PREFS.contains(key)) return Category.NEVER;
         if (key.startsWith("playback_experiment_")
                 || key.startsWith("playback_performance_profile_merge_")
-                || key.startsWith("remote_trust_")
                 || key.startsWith("plugin_chip_pos:")) return Category.NEVER;
         // 歌词缓存不带走；逐曲歌词偏移是用户数据，随设置走（须先于 audio_lyric_ 判断）
         if (key.startsWith("audio_lyric_") && !key.startsWith("audio_lyric_offset_")) {

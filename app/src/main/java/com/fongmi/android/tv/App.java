@@ -29,7 +29,6 @@ import com.fongmi.android.tv.playstate.PlaybackRecoveryMonitor;
 import com.fongmi.android.tv.plugin.PluginBootstrap;
 import com.fongmi.android.tv.plugin.PluginController;
 import com.fongmi.android.tv.plugin.PluginHostEvents;
-import com.fongmi.android.tv.remote.RemoteAgent;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.ProxySetting;
@@ -417,10 +416,23 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Server.get().start();
         startMultiThreadProxy();
         PlaybackRemoteSyncer.start();
-        RemoteAgent.get().start();
+        cleanupRemoteTrustLegacy();
         if (com.fongmi.android.tv.setting.Setting.isNsdDiscovery()) NsdDeviceDiscovery.register();
         com.fongmi.android.tv.lab.LabAutoStart.start(this);
         SpiderDebug.log("startup", "background services ready cost=%sms", System.currentTimeMillis() - time);
+    }
+
+    /** 远程托管已删除：一次性清理旧令牌（prefs 键 + 公共存储镜像），幂等、无权限静默跳过。 */
+    private void cleanupRemoteTrustLegacy() {
+        try {
+            com.github.catvod.utils.Prefers.remove("remote_trust_store");
+            if (!Setting.hasFileAccess()) return;
+            File dir = new File(android.os.Environment.getExternalStorageDirectory(), "WebHTV/RemoteTrust");
+            new File(dir, "profile.json").delete();
+            new File(dir, "profile.json.tmp").delete();
+            dir.delete();
+        } catch (Throwable ignored) {
+        }
     }
 
     private void startMultiThreadProxy() {
@@ -451,7 +463,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         DanmakuSearchListFocusFixer.stop();
         MultiThreadProxy.stop();
         PlaybackRemoteSyncer.stop();
-        RemoteAgent.get().stop();
         NsdDeviceDiscovery.unregister();
     }
 

@@ -20,7 +20,6 @@ import com.fongmi.android.tv.bean.ShortDramaConfig;
 import com.fongmi.android.tv.lab.LabActivity;
 import com.fongmi.android.tv.playback.ViewingRecordSyncStore;
 import com.fongmi.android.tv.plugin.PluginSourceConfig;
-import com.fongmi.android.tv.remote.RemoteStore;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
@@ -43,7 +42,6 @@ import com.fongmi.android.tv.ui.dialog.DebugLogDialog;
 import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.ManagePageDialog;
 import com.fongmi.android.tv.ui.dialog.OneKeySyncDialog;
-import com.fongmi.android.tv.ui.dialog.RemoteTrustDialog;
 import com.fongmi.android.tv.ui.dialog.ShellProxyDialog;
 import com.fongmi.android.tv.ui.dialog.SiteHealthDialog;
 import com.fongmi.android.tv.ui.dialog.SiteNameDialog;
@@ -117,7 +115,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         mBinding.playbackArtworkWall.setOnClickListener(this::setPlaybackArtworkWall);
         mBinding.playbackWebhook.setOnClickListener(view -> ViewingRecordSyncDialog.show(this, this::setText));
         mBinding.managePage.setOnClickListener(view -> ManagePageDialog.show(this));
-        mBinding.remoteTrust.setOnClickListener(view -> RemoteTrustDialog.show(this, this::setText));
         mBinding.shellProxy.setOnClickListener(view -> ShellProxyDialog.show(this, this::setText));
         mBinding.shellProxy.setOnLongClickListener(v -> false);
         mBinding.shellProxyConfig.setVisibility(View.GONE);
@@ -136,7 +133,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         View[] order = {
                 mBinding.customCsp,
                 mBinding.webHomeExtension,
-                mBinding.remoteTrust,
                 mBinding.oneKeySync,
                 mBinding.playbackWebhook,
                 mBinding.loginState,
@@ -187,7 +183,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         safeSet("playbackArtworkWall", mBinding.playbackArtworkWallText, () -> getSwitch(SettingSource.current().getBoolean("playback_artwork_wall", true)));
         safeSet("playbackWebhook", mBinding.playbackWebhookText, () -> ViewingRecordSyncStore.summary(requireContext()));
         safeSet("managePage", mBinding.managePageText, () -> getString(R.string.manage_page_web));
-        safeSet("remoteTrust", mBinding.remoteTrustText, () -> RemoteStore.summary(requireContext()));
         safeSet("pluginManager", mBinding.pluginManagerText, () -> getString(R.string.plugin_manager_entry_count, PluginSourceConfig.get().entries().size()));
         setShellProxyText();
         setCustomCspText();

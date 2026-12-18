@@ -134,7 +134,6 @@ public final class ServerToken {
                 || url.startsWith("/delFolder") || url.startsWith("/delFile")) return true;
         // 调试日志导出与诊断控制
         if (url.equals("/debug") || url.startsWith("/debug/")) return true;
-        // 中转服务设置（写入远程托管配置）
-        return url.equals("/remote/trust/setup");
+        return false;
     }
 }

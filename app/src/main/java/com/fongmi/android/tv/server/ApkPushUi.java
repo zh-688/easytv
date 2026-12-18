@@ -7,7 +7,7 @@ import androidx.fragment.app.FragmentActivity;
  *
  * <p><b>Why this exists.</b> {@code server -> ui} had four edges, all of the same kind: a server
  * processor constructing a concrete UI type ({@code ApkPushProgressDialog}, {@code CustomWebView},
- * {@code CatWebActivity}, {@code RemoteTrustDialog}). A network-facing processor should not choose
+ * {@code CatWebActivity}). A network-facing processor should not choose
  * a dialog class; it should report progress and let the UI layer decide what to show. Two of the
  * four are single-call, so they get this port and the UI registers its implementation.
  *
@@ -15,11 +15,6 @@ import androidx.fragment.app.FragmentActivity;
  * the server does with it are set progress and dismiss.
  */
 public final class ApkPushUi {
-
-    /** The remote-trust UI reaction after a relay profile is saved. */
-    public interface RelaySaved {
-        void onRelaySetupSaved(String serverUrl);
-    }
 
     /** Builds the in-app web page intent; the UI layer owns the activity class. */
     public interface WebPageIntent {
@@ -60,12 +55,6 @@ public final class ApkPushUi {
                                      String url, com.fongmi.android.tv.impl.ParseCallback callback) {
         Sniffer value = sniffer;
         return value == null ? null : value.start(context, pattern, url, callback);
-    }
-
-    private static volatile RelaySaved relaySaved;
-
-    public static void installRelaySaved(RelaySaved value) {
-        relaySaved = value;
     }
 
     public static void onRelaySetupSaved(String serverUrl) {
