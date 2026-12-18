@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置子页退出（fade-through）：旧页淡出 + 轻微上移 + 极小收缩，160ms 加速，
+     略快于进入的 200ms，避免两页长时间半透明叠在一起。与 setting_page_enter
+     成对，进二级页与返回一级页共用，进出对称。fillAfter 防止动画结束到
+     FragmentManager 真正 hide 之间旧页闪回一帧。 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillAfter="true"
+    android:interpolator="@android:anim/accelerate_interpolator"
+    android:shareInterpolator="true">
+    <alpha
+        android:duration="160"
+        android:fromAlpha="1.0"
+        android:toAlpha="0.0" />
+    <translate
+        android:duration="160"
+        android:fromYDelta="0"
+        android:toYDelta="-0.8%" />
+    <scale
+        android:duration="160"
+        android:fromXScale="1.0"
+        android:fromYScale="1.0"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="0.996"
+        android:toYScale="0.996" />
+</set>
