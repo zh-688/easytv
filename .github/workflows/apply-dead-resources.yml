@@ -1,0 +1,87 @@
+name: Apply dead resources cleanup
+# 一次性清理（2026-12-18 死资源批次）：63 个零引用文件（42 drawable 名/9 color 名/6 layout 名，含电视变体）。
+# 与代码推送无先后依赖：被删文件零引用（仅 detail_episode_crew/node_hint 两字符串被死布局引用，已保留未删）。
+# 上传到 .github/workflows/ 后手动运行一次；重复运行无副作用。跑完 pull 一次再编译。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete dead resource files
+        run: |
+          files=(
+            "app/src/main/res/color-television/selector_control.xml"
+            "app/src/main/res/color/plugin_manager_action_icon.xml"
+            "app/src/main/res/color/selector_control.xml"
+            "app/src/main/res/color/selector_dialog_type.xml"
+            "app/src/main/res/color/text_remark.xml"
+            "app/src/main/res/color/text_site.xml"
+            "app/src/main/res/color/text_year.xml"
+            "app/src/main/res/color/webhtv_tmdb_button_bg.xml"
+            "app/src/main/res/color/webhtv_tmdb_button_stroke.xml"
+            "app/src/main/res/color/webhtv_tmdb_button_text.xml"
+            "app/src/main/res/drawable-television/ic_action_scan.xml"
+            "app/src/main/res/drawable-television/ic_sync_two.xml"
+            "app/src/main/res/drawable-television/shape_accent.xml"
+            "app/src/main/res/drawable-television/shape_danmaku_source_badge.xml"
+            "app/src/main/res/drawable/episode_card_focused.xml"
+            "app/src/main/res/drawable/episode_card_normal.xml"
+            "app/src/main/res/drawable/episode_card_selected.xml"
+            "app/src/main/res/drawable/ic_action_change_shadow.xml"
+            "app/src/main/res/drawable/ic_action_lab.xml"
+            "app/src/main/res/drawable/ic_action_rename.xml"
+            "app/src/main/res/drawable/ic_action_scan.xml"
+            "app/src/main/res/drawable/ic_git_cloud_backup.xml"
+            "app/src/main/res/drawable/ic_git_cloud_new.xml"
+            "app/src/main/res/drawable/ic_git_cloud_restore.xml"
+            "app/src/main/res/drawable/ic_setting_clipboard.xml"
+            "app/src/main/res/drawable/ic_sync_arrow_left.xml"
+            "app/src/main/res/drawable/ic_sync_arrow_left_blue.xml"
+            "app/src/main/res/drawable/ic_sync_arrow_right_blue.xml"
+            "app/src/main/res/drawable/ic_sync_phone.xml"
+            "app/src/main/res/drawable/ic_sync_tv.xml"
+            "app/src/main/res/drawable/ic_sync_two.xml"
+            "app/src/main/res/drawable/shape_accent.xml"
+            "app/src/main/res/drawable/shape_audio_disc_center.xml"
+            "app/src/main/res/drawable/shape_audio_more_item.xml"
+            "app/src/main/res/drawable/shape_audio_more_sheet.xml"
+            "app/src/main/res/drawable/shape_audio_seek_bg.xml"
+            "app/src/main/res/drawable/shape_audio_seek_progress.xml"
+            "app/src/main/res/drawable/shape_audio_stage.xml"
+            "app/src/main/res/drawable/shape_control_sheet_panel.xml"
+            "app/src/main/res/drawable/shape_control_sheet_scrim.xml"
+            "app/src/main/res/drawable/shape_controller.xml"
+            "app/src/main/res/drawable/shape_danmaku_search_input.xml"
+            "app/src/main/res/drawable/shape_danmaku_source_badge.xml"
+            "app/src/main/res/drawable/shape_lab_auto_tag.xml"
+            "app/src/main/res/drawable/shape_lab_bg_btn.xml"
+            "app/src/main/res/drawable/shape_lab_bg_tag.xml"
+            "app/src/main/res/drawable/shape_lab_sheet_handle.xml"
+            "app/src/main/res/drawable/shape_lab_spinner_bg.xml"
+            "app/src/main/res/drawable/shape_lab_type_tag.xml"
+            "app/src/main/res/drawable/shape_lab_uninstall_btn.xml"
+            "app/src/main/res/drawable/shape_lab_update_btn.xml"
+            "app/src/main/res/drawable/shape_player_osd_badge.xml"
+            "app/src/main/res/drawable/shape_player_osd_diagnostics.xml"
+            "app/src/main/res/drawable/shape_type_dialog.xml"
+            "app/src/main/res/drawable/shape_type_dialog_item.xml"
+            "app/src/main/res/drawable/shape_warning_background.xml"
+            "app/src/main/res/layout-television/adapter_danmaku_header.xml"
+            "app/src/main/res/layout/adapter_danmaku_header.xml"
+            "app/src/main/res/layout/adapter_theme_phone.xml"
+            "app/src/main/res/layout/dialog_node_progress.xml"
+            "app/src/main/res/layout/dialog_remote_trust_text_command.xml"
+            "app/src/main/res/layout/dialog_theme.xml"
+            "app/src/main/res/layout/dialog_tmdb_episode.xml"
+          )
+          for f in "${files[@]}"; do
+            if [ -f "$f" ]; then echo "delete: $f ($(stat -c%s "$f") bytes)"; else echo "already gone: $f"; fi
+            git rm -q --ignore-unmatch -- "$f"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then echo "no changes, nothing to commit"; else git diff --cached --stat; git commit -m "Remove dead drawable/color/layout resources (63 files)"; git push; echo done; fi
