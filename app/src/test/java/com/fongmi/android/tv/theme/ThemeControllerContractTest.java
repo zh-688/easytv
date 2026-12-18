@@ -64,8 +64,6 @@ public class ThemeControllerContractTest {
         assertTrue(colors.contains("<color name=\"following_page_bg\">@color/webhtv_color_surface</color>"));
         assertTrue(colors.contains("<color name=\"following_accent\">@color/webhtv_color_primary</color>"));
         assertTrue(colors.contains("<color name=\"following_danger\">@color/webhtv_color_error</color>"));
-        assertTrue(colors.contains("<color name=\"site_health_good\">@color/webhtv_color_health_good</color>"));
-        assertTrue(colors.contains("<color name=\"site_health_bad\">@color/webhtv_color_health_bad</color>"));
         String lab = read("src/main/res/values/lab_colors.xml");
         assertTrue(lab.contains("<color name=\"lab_surface\">@color/webhtv_color_surface_container_high</color>"));
         assertTrue(lab.contains("<color name=\"lab_text_primary\">@color/webhtv_color_on_surface</color>"));

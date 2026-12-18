@@ -532,41 +532,6 @@ public class PersonalRecommendationServiceTest {
     }
 
     @Test
-    public void shouldUseHistorySeed_filtersAudioSourcesForTmdbAndDouban() {
-        PersonalRecommendationService.SourceClassifier classifier = new PersonalRecommendationService.SourceClassifier() {
-            @Override
-            public boolean isAudio(String siteKey, String siteName) {
-                return true;
-            }
-
-            @Override
-            public boolean isShortDrama(String siteKey, String siteName) {
-                return false;
-            }
-        };
-
-        assertFalse(PersonalRecommendationService.shouldUseHistorySeed("fm", "凤凰FM[听]", false, classifier));
-        assertFalse(PersonalRecommendationService.shouldUseHistorySeed("fm", "凤凰FM[听]", true, classifier));
-    }
-
-    @Test
-    public void shouldUseHistorySeed_filtersShortDramaSourcesOnlyForTmdb() {
-        PersonalRecommendationService.SourceClassifier classifier = new PersonalRecommendationService.SourceClassifier() {
-            @Override
-            public boolean isAudio(String siteKey, String siteName) {
-                return false;
-            }
-
-            @Override
-            public boolean isShortDrama(String siteKey, String siteName) {
-                return true;
-            }
-        };
-
-        assertTrue(PersonalRecommendationService.shouldUseHistorySeed("mini", "荐片[APP]", false, classifier));
-        assertFalse(PersonalRecommendationService.shouldUseHistorySeed("mini", "荐片[APP]", true, classifier));
-    }
-
     private static TmdbItem item(int id, String title) {
         return item(id, title, 0.0, "", "", new ArrayList<>());
     }

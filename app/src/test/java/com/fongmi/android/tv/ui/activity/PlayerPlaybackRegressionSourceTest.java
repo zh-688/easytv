@@ -109,12 +109,10 @@ public class PlayerPlaybackRegressionSourceTest {
 
         int refresh = leanback.indexOf("private void applyActionButtonVisibility()");
         int refreshEnd = leanback.indexOf("\n    private ", refresh + 1);
-        int immersive = leanback.indexOf("updateImmersiveAudioAction();", refresh);
         int diagnostic = leanback.indexOf("updatePanDiagnosticAction();", refresh);
         int rebuild = leanback.indexOf("PlayerButtonSetting.applyVisibility(mActionButtons);", refresh);
         assertTrue("leanback must update runtime-only action visibility before rebuilding the full focus chain",
                 refresh >= 0 && refreshEnd > refresh
-                        && immersive > refresh && immersive < rebuild
                         && diagnostic > refresh && diagnostic < rebuild
                         && rebuild < refreshEnd);
     }
@@ -145,8 +143,6 @@ public class PlayerPlaybackRegressionSourceTest {
         String[] catalog = {
                 "new Item(QUALITY, R.string.detail_quality)",
                 "new Item(PAN_DIAGNOSTIC, R.string.pan_diagnostic_entry)",
-                "new Item(KARAOKE, R.string.player_karaoke_mode)",
-                "new Item(IMMERSIVE_AUDIO, R.string.player_immersive_audio_mode)",
                 "new Item(SEARCH, R.string.play_search)",
                 "new Item(PARSE, R.string.parse)",
                 "new Item(DISPLAY, R.string.control_display)",
@@ -158,15 +154,12 @@ public class PlayerPlaybackRegressionSourceTest {
                 "addActionButton(PlayerButtonSetting.SEARCH, mBinding.control.action.search);",
                 "addActionButton(PlayerButtonSetting.PAN_DIAGNOSTIC, mBinding.control.action.panDiagnostic);",
                 "addActionButton(PlayerButtonSetting.QUALITY, mBinding.control.action.actionQuality);",
-                "addActionButton(PlayerButtonSetting.KARAOKE, mBinding.control.action.karaoke);",
-                "addActionButton(PlayerButtonSetting.IMMERSIVE_AUDIO, mBinding.control.action.immersiveAudio);",
                 "addActionButton(PlayerButtonSetting.TIMER, mBinding.control.action.timer);"
         };
         for (String mapping : leanbackMappings) assertTrue("leanback VideoActivity is missing " + mapping, leanback.contains(mapping));
 
         String[] mobileMappings = {
                 "addActionButton(PlayerButtonSetting.QUALITY, mBinding.control.action.actionQuality);",
-                "addActionButton(PlayerButtonSetting.KARAOKE, mBinding.control.action.karaoke);",
         };
         for (String mapping : mobileMappings) assertTrue("mobile VideoActivity is missing " + mapping, mobile.contains(mapping));
 
@@ -424,12 +417,10 @@ public class PlayerPlaybackRegressionSourceTest {
                 "PlayerButtonSetting.apply(mBinding.control.action.video, PlayerButtonSetting.VIDEO,",
                 "PlayerButtonSetting.apply(mBinding.control.action.title, PlayerButtonSetting.TITLE,",
                 "PlayerButtonSetting.apply(mBinding.control.action.panDiagnostic, PlayerButtonSetting.PAN_DIAGNOSTIC,",
-                "PlayerButtonSetting.apply(mBinding.control.action.immersiveAudio, PlayerButtonSetting.IMMERSIVE_AUDIO,",
                 "PlayerButtonSetting.apply(mBinding.control.action.fullscreen, PlayerButtonSetting.FULLSCREEN,"
         }, new String[]{
                 "mBinding.control.action.title.setVisibility(",
                 "mBinding.control.action.panDiagnostic.setVisibility(",
-                "mBinding.control.action.immersiveAudio.setVisibility(",
                 "mBinding.control.action.fullscreen.setVisibility("
         });
 
@@ -442,14 +433,10 @@ public class PlayerPlaybackRegressionSourceTest {
 
         assertTrue("mobile control sheet parser row must obey the hidden switch",
                 mobileSheet.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE)"));
-        assertTrue("mobile control sheet immersive-audio row must obey the hidden switch",
-                mobileSheet.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.IMMERSIVE_AUDIO)"));
         assertTrue("mobile control sheet timer row must obey the hidden switch",
                 mobileSheet.contains("binding.timer.setVisibility(PlayerButtonSetting.isVisible(PlayerButtonSetting.TIMER)"));
         assertTrue("leanback control sheet parser row must obey the hidden switch",
                 leanbackSheet.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE)"));
-        assertFalse("leanback control sheet must gate immersive audio by the hidden switch, not by its own feature state alone",
-                leanbackSheet.contains("boolean visible = activity instanceof Listener listener && listener.isControlAudioContent();\n        binding.immersiveAudio.setVisibility("));
         assertTrue("the sheet fullscreen row may only be removed by the user's own choice",
                 leanbackSheet.contains("PlayerButtonSetting.apply(binding.fullscreen, PlayerButtonSetting.FULLSCREEN, true);"));
         assertFalse("the sheet must not copy the control bar's fullscreen display rule into its own row",

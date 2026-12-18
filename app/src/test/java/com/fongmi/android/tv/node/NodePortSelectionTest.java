@@ -156,14 +156,6 @@ public class NodePortSelectionTest {
                 method >= 0 && send > method && stop > send);
     }
 
-    @Test
-    public void staleSuppressionCreditsAccumulateAcrossReaderClosures() throws IOException {
-        String router = read("com/fongmi/android/tv/ui/novel/NovelRouter.java");
-        assertTrue("多次关闭时不能覆盖尚未消费的迟到结果额度",
-                router.contains("staleChapterResults.addAndGet(pending);")
-                        && router.contains("Math.max(staleUntil, readerClosedAt + PENDING_CHAPTER_TTL)"));
-    }
-
     /**
      * 复用运行中的 Node 必须过 {@code servesCurrentSource}（比完整来源身份），
      * 而不是自己拼一个只看地址的条件——后者在服务端原地更新 bundle 后会继续跑旧 JS。

@@ -136,8 +136,8 @@ public class CachePolicyEngineTest {
 
     @Test
     public void modulePlanIsExplicitAndSingleModule() {
-        assertEquals(List.of(CacheModuleId.LYRICS),
-                CachePolicyEngine.module(CacheModuleId.LYRICS).modules());
+        assertEquals(List.of(CacheModuleId.EPG),
+                CachePolicyEngine.module(CacheModuleId.EPG).modules());
     }
 
     @Test
@@ -152,7 +152,6 @@ public class CachePolicyEngineTest {
 
     @Test
     public void automaticCleanupExcludesPlaybackAndOwnerManagedModules() {
-        assertTrue(CachePolicyEngine.allowsAutomatic(CacheModuleId.LYRICS));
         assertTrue(CachePolicyEngine.allowsAutomatic(CacheModuleId.EPG));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.EXO));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.WEBHOME_RAW));

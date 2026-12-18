@@ -53,12 +53,10 @@ public class PlaybackOwnershipSourceTest {
         assertEquals("both start branches must pin the session key from startPlayer",
                 2, countOccurrences(source.substring(startPlayer, startPlayerEnd), "pinnedPlaybackKey = key;"));
 
-        int route = source.indexOf("NovelRouter.isReaderUrl(result)");
-        int firstPin = source.indexOf("pinnedPlaybackKey = key;", route);
-        int parse = source.indexOf("player().parse(", route);
-        int start = source.indexOf("player().start(", route);
+        int firstPin = source.indexOf("pinnedPlaybackKey = key;", startPlayer);
+        int parse = source.indexOf("player().parse(", startPlayer);
+        int start = source.indexOf("player().start(", startPlayer);
 
-        assertTrue("the reader route must return before anything is pinned", firstPin > route);
         assertTrue("pinning must happen before the player is handed the spec",
                 firstPin < parse && firstPin < start);
     }
@@ -379,8 +377,8 @@ public class PlaybackOwnershipSourceTest {
         assertTrue("the six-argument startPlayer must exist", startPlayer > 0);
         int body = source.indexOf("MediaMetadata metadata, long startPositionMs) {", startPlayer);
         assertTrue("the six-argument startPlayer body must be readable", body > startPlayer);
-        int route = source.indexOf("NovelRouter.isReaderUrl(result)", body);
-        assertTrue("the reader route must still be the first dispatch", route > body);
+        int route = source.indexOf("if (rejectUnsupportedDrm(key, result))", body);
+        assertTrue("the DRM dispatch must follow the exiting guard", route > body);
 
         String guard = source.substring(body, route);
         assertTrue("startPlayer must refuse to start once the page is exiting",

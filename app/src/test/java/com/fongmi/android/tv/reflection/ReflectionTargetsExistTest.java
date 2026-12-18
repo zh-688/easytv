@@ -83,21 +83,20 @@ public class ReflectionTargetsExistTest {
         try {
             Class.forName("com.fongmi.android.tv.ui.dialog.ControlDialog");
             fail("dialog.ControlDialog 又出现了：4.6-c6 已拆成 dialog/tv|phone，"
-                    + "合并会丢失两侧差异（TV 多 immersiveAudio/search/cast/timer）");
+                    + "合并会丢失两侧差异（TV 多 search/cast/timer）");
         } catch (ClassNotFoundException expected) {
             // 期望状态
         }
     }
 
     /**
-     * BasicPitch TFLite 生成器已摘除（模型与原生库不再打包），音高生成走纯 Java 实现，
-     * 这个类不应再出现。
+     * 卡拉OK整组已删除，BasicPitch TFLite 生成器不应再出现。
      */
     @Test
     public void basicPitchTfliteGeneratorStaysGone() {
         try {
             Class.forName("com.fongmi.android.tv.player.karaoke.BasicPitchTfliteGenerator");
-            fail("BasicPitchTfliteGenerator 又出现了：TFLite 已摘除，不要再打包模型/原生库");
+            fail("BasicPitchTfliteGenerator 又出现了：卡拉OK已删除，不要再打包模型/原生库");
         } catch (ClassNotFoundException expected) {
             // 期望状态
         }

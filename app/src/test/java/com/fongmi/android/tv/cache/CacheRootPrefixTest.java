@@ -70,7 +70,7 @@ public class CacheRootPrefixTest {
             Files.createDirectories(root.resolve("nested"));
             Files.writeString(root.resolve("nested/a.txt"), "12345", StandardCharsets.UTF_8);
 
-            CacheMeasurement result = CacheInventory.measureRoots(CacheModuleId.LYRICS,
+            CacheMeasurement result = CacheInventory.measureRoots(CacheModuleId.EPG,
                     List.of(CacheRoot.tree(root.toFile())));
 
             assertEquals(5, result.bytes());

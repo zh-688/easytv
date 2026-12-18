@@ -90,7 +90,7 @@ public class VideoActivityLayoutTest {
     }
 
     @Test
-    public void mobileLandscapeTmdbMovableIdsDoNotPointIntoAudioStage() throws Exception {
+    public void mobileLandscapeTmdbMovableIdsStayBoundToHeadings() throws Exception {
         List<Path> layoutFiles = Arrays.asList(
                 findMobileResPath().resolve(Path.of("layout-land", "activity_video_phone.xml")),
                 findMobileResPath().resolve(Path.of("layout-sw600dp-land", "activity_video_phone.xml"))
@@ -98,17 +98,11 @@ public class VideoActivityLayoutTest {
 
         for (Path layoutFile : layoutFiles) {
             assertTrue(layoutFile + " must exist", Files.exists(layoutFile));
-            Element audioStage = findAndroidId(layoutFile.toFile(), "audioStage");
             Element flagTitleBar = findAndroidId(layoutFile.toFile(), "flagTitleBar");
             Element episodeTitleBar = findAndroidId(layoutFile.toFile(), "episodeTitleBar");
 
-            assertTrue(layoutFile + " is missing @+id/audioStage", audioStage != null);
             assertTrue(layoutFile + " is missing @+id/flagTitleBar", flagTitleBar != null);
             assertTrue(layoutFile + " is missing @+id/episodeTitleBar", episodeTitleBar != null);
-            assertFalse(layoutFile + " must not bind flagTitleBar to the audio-stage layout",
-                    hasAncestorAndroidId(flagTitleBar, "audioStage"));
-            assertFalse(layoutFile + " must not bind episodeTitleBar to the audio-stage layout",
-                    hasAncestorAndroidId(episodeTitleBar, "audioStage"));
             assertTrue(layoutFile + " must bind flagTitleBar to the source heading",
                     hasDescendantAndroidText(flagTitleBar, "@string/detail_flag"));
             assertTrue(layoutFile + " must bind episodeTitleBar to the episode heading",
@@ -230,8 +224,8 @@ public class VideoActivityLayoutTest {
                 source.contains("mBinding.control.next.setVisibility(size < 2 ? View.GONE : View.VISIBLE);"));
         assertTrue("middle overlay prev button must depend only on episode count",
                 source.contains("mBinding.control.prev.setVisibility(size < 2 ? View.GONE : View.VISIBLE);"));
-        assertTrue("seekbar fullscreen button must depend only on lock and short-drama state",
-                source.contains("mBinding.control.fullscreen.setVisibility(isLock() || shortDrama ? View.GONE : View.VISIBLE);"));
+        assertTrue("seekbar fullscreen button must depend only on lock state",
+                source.contains("mBinding.control.fullscreen.setVisibility(isLock() ? View.GONE : View.VISIBLE);"));
 
         for (String id : List.of("next", "prev", "fullscreen")) {
             int line = source.indexOf("mBinding.control." + id + ".setVisibility(");
@@ -355,203 +349,12 @@ public class VideoActivityLayoutTest {
     }
 
     @Test
-    public void leanbackAudioModeReconcilesAfterTracksAndPlayerBecomeReady() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String tracksBody = methodBody(source, "protected void onTracksChanged()", "protected void onTitlesChanged()");
-        String stateBody = methodBody(source, "protected void onStateChanged(int state)", "protected void onPlayingChanged(boolean isPlaying)");
-
-        assertTrue("TV track changes must re-evaluate immersive audio after native players publish their video track",
-                tracksBody.indexOf("refreshLyrics();") >= 0
-                        && tracksBody.indexOf("refreshLyrics();") < tracksBody.indexOf("setTrackVisible();"));
-        assertTrue("TV READY state must correct any early audio-only classification made during prepare",
-                stateBody.contains("case Player.STATE_READY:")
-                        && stateBody.indexOf("refreshLyrics();") > stateBody.indexOf("case Player.STATE_READY:"));
-    }
-
-    @Test
-    public void leanbackImmersiveAudioRequiresExplicitSessionActivation() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String policyBody = methodBody(source, "private boolean shouldUseImmersiveAudio()", "private void syncAudioStageSurface(boolean visible)");
-
-        assertTrue("TV immersive audio must only continue after an explicit source launch or manual selection",
-                policyBody.contains("return PlayerSetting.isImmersiveAudioMode() && mImmersiveAudioRequested;"));
-        assertFalse("ordinary videos must not enter immersive audio from title or early track guesses",
-                policyBody.contains("isAudioOnly()") || policyBody.contains("isMusicLike()"));
-        assertTrue("configured audio-source launches must explicitly activate the immersive session",
-                source.contains("mImmersiveAudioRequested = true;")
-                        && source.indexOf("mImmersiveAudioRequested = true;") > source.indexOf("private void prepareImmersiveAudioPlayback("));
-        String modeBody = methodBody(source, "public void onImmersiveAudioModeChanged()", "private boolean dispatchAudioStageKey");
-        assertTrue("manual playback-style selection must explicitly update the immersive session",
-                modeBody.contains("mImmersiveAudioRequested = enabled;"));
-    }
-
-    @Test
-    public void leanbackImmersiveAudioSelectionPersistsForMatchingPlayback() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        Path settingPath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "setting", "PlayerSetting.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String setting = new String(Files.readAllBytes(settingPath), StandardCharsets.UTF_8);
-        String initBody = methodBody(source, "protected void initView(Bundle savedInstanceState)", "protected void initEvent()");
-        String newIntentBody = methodBody(source, "protected void onNewIntent(Intent intent)", "protected void initView(Bundle savedInstanceState)");
-        String restoreBody = methodBody(source, "private void restoreImmersiveAudioRequest()", "private Site getSite()");
-        String modeBody = methodBody(source, "public void onImmersiveAudioModeChanged()", "private boolean dispatchAudioStageKey");
-        String launchBody = methodBody(source, "private void prepareImmersiveAudioPlayback(AudioPlaybackResolver.Resolved resolved)", "private void applyImmersiveAudioSelection");
-
-        assertTrue("the explicit TV immersive-audio request must have a playback-scoped preference",
-                setting.contains("private static final String KEY_IMMERSIVE_AUDIO_PLAYBACK = \"immersive_audio_playback\";")
-                        && setting.contains("public static boolean isImmersiveAudioPlayback(String playbackKey)")
-                        && setting.contains("public static void putImmersiveAudioPlayback(String playbackKey)"));
-        assertTrue("a recreated TV playback must restore only the matching explicit request",
-                restoreBody.contains("mImmersiveAudioRequested = PlayerSetting.isImmersiveAudioPlayback(getHistoryKey());"));
-        assertFalse("restoring an explicit request must not fall back to title or early-track guesses",
-                restoreBody.contains("isAudioOnly()") || restoreBody.contains("isMusicLike()"));
-        assertTrue("TV initialization must restore the playback-scoped request before playback setup",
-                initBody.indexOf("restoreImmersiveAudioRequest();") >= 0
-                        && initBody.indexOf("restoreImmersiveAudioRequest();") < initBody.indexOf("super.initView(savedInstanceState);"));
-
-        int replaceIntent = newIntentBody.indexOf("getIntent().putExtras(intent);");
-        int hideOldStage = newIntentBody.indexOf("setAudioStageVisible(false);");
-        int restoreNewRequest = newIntentBody.indexOf("restoreImmersiveAudioRequest();");
-        assertTrue("singleTop playback changes must hide the old stage and recompute the request for the new content",
-                replaceIntent >= 0 && hideOldStage > replaceIntent && restoreNewRequest > hideOldStage);
-        assertTrue("manual selection must remember or clear the current playback identity",
-                modeBody.contains("boolean enabled = PlayerSetting.isImmersiveAudioMode();")
-                        && modeBody.contains("mImmersiveAudioRequested = enabled;")
-                        && modeBody.contains("PlayerSetting.putImmersiveAudioPlayback(enabled ? getHistoryKey() : \"\");"));
-
-        int launchIdentity = launchBody.indexOf("getIntent().putExtra(\"id\", resolved.getVodId());");
-        int rememberLaunch = launchBody.indexOf("PlayerSetting.putImmersiveAudioPlayback(getHistoryKey());");
-        assertTrue("configured audio-source launches must also remember their resolved playback identity",
-                launchIdentity >= 0 && rememberLaunch > launchIdentity);
-    }
-
-    @Test
-    public void leanbackImmersiveAudioHighlightReflectsActivePlayback() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        Path dialogPath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "dialog", "tv", "ControlDialogTv.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String dialog = new String(Files.readAllBytes(dialogPath), StandardCharsets.UTF_8);
-        String actionBody = methodBody(source, "private void updateImmersiveAudioAction()", "private void toggleImmersiveAudioMode()");
-        String toggleBody = methodBody(source, "private void toggleImmersiveAudioMode()", "private int getEpisodeColumn()");
-        String dialogInit = methodBody(dialog, "protected void initView()", "protected void initEvent()");
-        String dialogToggle = methodBody(dialog, "private void setImmersiveAudio()", "private void onTrack(View view)");
-
-        assertTrue("the TV action highlight must represent the active playback session, not only the global preference",
-                actionBody.contains("mBinding.control.action.immersiveAudio.setSelected(shouldUseImmersiveAudio());"));
-        assertFalse("the TV action must not remain highlighted while the current playback request is absent",
-                actionBody.contains("setSelected(PlayerSetting.isImmersiveAudioMode())"));
-        assertTrue("clicking an inactive highlighted-capable action must enable this playback instead of disabling the global preference",
-                toggleBody.contains("PlayerSetting.putImmersiveAudioMode(!shouldUseImmersiveAudio());"));
-        assertTrue("the control dialog must initialize from the current playback action state",
-                dialogInit.contains("binding.immersiveAudio.setSelected(parent.control.action.immersiveAudio.isSelected());"));
-        assertTrue("the control dialog must toggle its actual session state rather than a stale global value",
-                dialogToggle.contains("boolean enabled = !binding.immersiveAudio.isSelected();")
-                        && dialogToggle.contains("PlayerSetting.putImmersiveAudioMode(enabled);")
-                        && dialogToggle.contains("binding.immersiveAudio.setSelected(enabled);"));
-    }
-
-    @Test
-    public void leanbackAudioStageReconcilesRestoredViewVisibility() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String visibilityBody = methodBody(source, "private void setAudioStageVisible(boolean visible)", "private boolean shouldUseImmersiveAudio()");
-
-        int reconcileView = visibilityBody.indexOf("mBinding.audioStage.setVisibility(visible ? View.VISIBLE : View.GONE);");
-        int stateFastPath = visibilityBody.indexOf("if (mAudioStageVisible == visible)");
-        assertTrue("TV audio stage must reconcile the real View before trusting its cached visibility flag",
-                reconcileView >= 0 && stateFastPath > reconcileView);
-    }
-
-    @Test
-    public void leanbackVisibleAudioStageReclaimsForegroundOnSongChange() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String visibilityBody = methodBody(source, "private void setAudioStageVisible(boolean visible)", "private boolean shouldUseImmersiveAudio()");
-
-        int stateFastPath = visibilityBody.indexOf("if (mAudioStageVisible == visible)");
-        int bringToFront = visibilityBody.indexOf("mBinding.audioStage.bringToFront();");
-        int hideProgress = visibilityBody.indexOf("hideProgress();");
-        int hideControl = visibilityBody.indexOf("hideControl();");
-        int hideInfo = visibilityBody.indexOf("hideInfo();");
-        assertTrue("TV song changes must reclaim the audio-stage foreground even when its cached visibility is already true",
-                stateFastPath >= 0
-                        && bringToFront >= 0 && bringToFront < stateFastPath
-                        && hideProgress >= 0 && hideProgress < stateFastPath
-                        && hideControl >= 0 && hideControl < stateFastPath
-                        && hideInfo >= 0 && hideInfo < stateFastPath);
-    }
-
-    @Test
-    public void leanbackDisabledAudioStageHidesBeforeLyricsControllerEarlyReturn() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String refreshBody = methodBody(source, "private void refreshLyricsNow()", "private void scheduleRefreshKaraoke");
-
-        int audioContent = refreshBody.indexOf("boolean audioContent = shouldUseImmersiveAudio();");
-        int hideStage = refreshBody.indexOf("setAudioStageVisible(audioContent);");
-        int earlyReturn = refreshBody.indexOf("if (mLyrics == null || service() == null) return;");
-        assertTrue("TV disabled audio stage must be hidden even when lyrics controllers were never initialized",
-                audioContent >= 0 && hideStage > audioContent && earlyReturn > hideStage);
-    }
-
-    @Test
-    public void leanbackAudioStageOverlayIsNotManagedAsContent() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String setupBody = methodBody(source, "private void setupAudioStageOverlay()", "private void setupAudioStageFocusFeedback()");
-        String progress = new String(Files.readAllBytes(findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "custom", "ProgressLayout.java"))), StandardCharsets.UTF_8);
-
-        int reattach = setupBody.indexOf("addOverlayView(mBinding.audioStage, params);");
-        int resetState = setupBody.indexOf("mAudioStageVisible = false;");
-        int hideView = setupBody.indexOf("mBinding.audioStage.setVisibility(View.GONE);");
-        assertTrue("TV audio stage overlay must not become visible merely because it was reattached to the root",
-                reattach >= 0 && resetState > reattach && hideView > resetState);
-        assertTrue("ProgressLayout must support overlays that are not managed as normal content",
-                progress.contains("public void addOverlayView(View child, ViewGroup.LayoutParams params)")
-                        && progress.contains("mContentViews.remove(child);"));
-        assertTrue("audio stage must be added as an unmanaged overlay so showContent cannot reveal it",
-                setupBody.contains("mBinding.progressLayout.addOverlayView(mBinding.audioStage, params);"));
-    }
-
-    @Test
-    public void leanbackAudioStageRestoreProtectionDoesNotClearActiveSession() throws Exception {
-        Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        Element audioStage = findAndroidId(findMainResPath().resolve(Path.of("layout", "activity_video_tv.xml")).toFile(), "audioStage");
-
-        assertTrue("TV audio stage must opt out of restoring a previously visible overlay",
-                audioStage != null
-                        && "false".equals(audioStage.getAttribute("android:saveEnabled"))
-                        && source.contains("mBinding.audioStage.setSaveFromParentEnabled(false);"));
-        int onResume = source.indexOf("protected void onResume()");
-        int nextOverride = onResume >= 0 ? source.indexOf("\n    @Override", onResume + 1) : -1;
-        String resumeBody = onResume < 0 ? "" : source.substring(onResume, nextOverride > onResume ? nextOverride : source.length());
-        assertFalse("TV resume must not clear an explicitly activated immersive-audio session",
-                resumeBody.contains("setAudioStageVisible(false);"));
-    }
-
     @Test
     public void videoPlaybackStartKeepsMergedAudioPreparation() throws Exception {
         assertVideoPlaybackStartKeepsMergedAudioPreparation("TV",
                 tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java")));
         assertVideoPlaybackStartKeepsMergedAudioPreparation("mobile",
                 phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java")));
-    }
-
-    private static void assertVideoPlaybackStartKeepsMergedAudioPreparation(String label, Path sourcePath) throws Exception {
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String body = methodBody(source, "private void getPlayer(Flag flag, Episode episode)", "private void setPlayer(Result result)");
-
-        assertTrue(label + " playback must preserve per-episode play flags", body.contains("String playFlag = getEpisodePlayFlag(flag, episode);"));
-        assertTrue(label + " playback must update the audio episode identity before loading", body.contains("mPlaybackEpisodeKey = audioQueueEpisodeKey(episode);"));
-        assertTrue(label + " playback must load inline lyrics for the selected episode", body.contains("mInlineLyrics = getEpisodeInlineLyrics(episode);"));
-        assertTrue(label + " playback must update artwork before the new item starts", body.contains("applyPlaybackArtwork(episode);"));
-        assertTrue(label + " playback must clear lyrics and karaoke state between episodes",
-                body.contains("clearLyrics();") && body.contains("clearKaraokeState();"));
-        assertTrue(label + " playback must request content with the resolved per-episode flag and the show's kernel",
-                body.contains("mViewModel.playerContent(getKey(), playFlag, episode.getUrl(), applyHistoryPlayerKernel());"));
     }
 
     @Test
@@ -573,121 +376,14 @@ public class VideoActivityLayoutTest {
     }
 
     @Test
-    public void mobileAudioLifecycleKeepsStageStateInSync() throws Exception {
-        Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String tracksBody = methodBody(source, "protected void onTracksChanged()", "protected void onTitlesChanged()");
-        String audioStateBody = methodBody(source, "private void updateAudioOnlyState()", "protected void onTitlesChanged()");
-        String startBody = methodBody(source, "protected void onStart()", "protected void onStop()");
-        String resumeBody = methodBody(source, "protected void onResume()", "public void onConfigurationChanged(@NonNull Configuration newConfig)");
-        String configBody = methodBody(source, "public void onConfigurationChanged(@NonNull Configuration newConfig)", "public void onWindowFocusChanged(boolean hasFocus)");
-
-        assertTrue("mobile track changes must refresh lyrics after reconciling the final track set",
-                tracksBody.contains("updateAudioOnlyState();")
-                        && tracksBody.contains("syncPiPForPlaybackMode();")
-                        && tracksBody.contains("refreshLyrics();"));
-        assertTrue("mobile audio state must update desktop lyrics, stage visibility, and karaoke actions",
-                audioStateBody.contains("LyricsController.isAudioOnly(player())")
-                        && audioStateBody.contains("syncDesktopLyricsAudioContent();")
-                        && audioStateBody.contains("setAudioStageVisible(shouldUseImmersiveAudio());")
-                        && audioStateBody.contains("setKaraokeActionState();"));
-        assertTrue("mobile start must reset stale audio state before refreshing the current player",
-                startBody.indexOf("setAudioOnly(false);") >= 0
-                        && startBody.indexOf("setAudioOnly(false);") < startBody.indexOf("refreshLyrics();")
-                        && startBody.contains("syncLyricsPlaybackState();")
-                        && startBody.contains("syncKaraokePosition();"));
-        assertTrue("mobile resume must restore the audio stage and synchronize lyrics playback",
-                resumeBody.contains("if (mAudioStageVisible) restorePlaybackArtwork();")
-                        && resumeBody.contains("if (mAudioStageVisible) applyAudioBackground();")
-                        && resumeBody.contains("syncLyricsPlaybackState();")
-                        && resumeBody.contains("syncKaraokePosition();"));
-        assertTrue("mobile rotation must recreate a visible audio stage before applying video fullscreen rules",
-                configBody.contains("if (shouldRecreateAudioStageForOrientation(newConfig))")
-                        && configBody.contains("setAudioOnly(true);")
-                        && configBody.contains("recreate();"));
-    }
-
-    @Test
-    public void videoAudioControllersAreReleasedWithTheirActivity() throws Exception {
-        Path leanbackPath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String leanback = new String(Files.readAllBytes(leanbackPath), StandardCharsets.UTF_8);
-        String leanbackDestroy = methodBody(leanback, "protected void onDestroy()", "public String getSubtitlePlaybackKey()");
-        assertTrue("TV destroy must invalidate lyric work and close lyric sheets",
-                leanbackDestroy.contains("mLyricsSearchSeq++;")
-                        && leanbackDestroy.contains("mLyricsRefreshSeq++;")
-                        && leanbackDestroy.contains("dismissLyricsResultDialog();"));
-        assertTrue("TV destroy must release lyric and karaoke controllers",
-                leanbackDestroy.contains("mLyrics.release();") && leanbackDestroy.contains("mKaraoke.release();"));
-
-        Path mobilePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String mobile = new String(Files.readAllBytes(mobilePath), StandardCharsets.UTF_8);
-        String mobileDestroy = methodBody(mobile, "protected void onDestroy()", "public String getSubtitlePlaybackKey()");
-        assertTrue("mobile destroy must dismiss configuration-owned karaoke UI and cancel pitch generation",
-                mobileDestroy.contains("dismissKaraokeResultDialogForRecreation();")
-                        && mobileDestroy.contains("cancelKaraokePitchGeneration(false);")
-                        && mobileDestroy.contains("dismissLyricsResultDialog();"));
-        assertTrue("mobile destroy must release lyric and karaoke controllers",
-                mobileDestroy.contains("mLyrics.release();") && mobileDestroy.contains("mKaraoke.release();"));
-    }
-
-    @Test
-    public void videoAudioCallbacksKeepPlaybackStateSynchronized() throws Exception {
-        Path leanbackPath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String leanback = new String(Files.readAllBytes(leanbackPath), StandardCharsets.UTF_8);
-        String leanbackError = methodBody(leanback, "protected void onError(String msg)", "protected void onReclaim()");
-        String leanbackPlaying = methodBody(leanback, "protected void onPlayingChanged(boolean isPlaying)", "protected void onSizeChanged(VideoSize size)");
-        assertTrue("TV playback errors must clear stale lyrics and karaoke state",
-                leanbackError.contains("clearLyrics();") && leanbackError.contains("clearKaraokeState();"));
-        assertTrue("TV play/pause changes must update karaoke position and the immersive audio transport",
-                leanbackPlaying.contains("syncKaraokePosition();") && leanbackPlaying.contains("checkAudioPlayImg(isPlaying);"));
-
-        Path mobilePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String mobile = new String(Files.readAllBytes(mobilePath), StandardCharsets.UTF_8);
-        String mobileError = methodBody(mobile, "protected void onError(String msg)", "protected void onReload(String msg)");
-        String mobileState = methodBody(mobile, "protected void onStateChanged(int state)", "protected void onPlayingChanged(boolean isPlaying)");
-        String mobilePlaying = methodBody(mobile, "protected void onPlayingChanged(boolean isPlaying)", "protected void onSizeChanged(VideoSize size)");
-        assertTrue("mobile playback errors must clear stale lyrics and karaoke state",
-                mobileError.contains("clearLyrics();") && mobileError.contains("clearKaraokeState();"));
-        assertTrue("mobile READY state must refresh lyrics and reset the karaoke result for a new playback",
-                mobileState.contains("mPendingKaraokeResult == null")
-                        && mobileState.contains("mKaraokeResultShown = false;")
-                        && mobileState.contains("refreshLyrics();"));
-        assertTrue("mobile play/pause changes must synchronize lyrics, karaoke, PiP, and the audio transport",
-                mobilePlaying.contains("syncLyricsPlaybackState(isPlaying);")
-                        && mobilePlaying.contains("syncKaraokePosition();")
-                        && mobilePlaying.contains("syncPiPForPlaybackMode()")
-                        && mobilePlaying.contains("checkAudioPlayImg("));
-    }
-
-    @Test
-    public void videoPlayerResultsKeepMergedAudioMetadata() throws Exception {
-        Path leanbackPath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String leanback = new String(Files.readAllBytes(leanbackPath), StandardCharsets.UTF_8);
-        String leanbackPlayer = methodBody(leanback, "private void setPlayer(Result result)", "private boolean redirectToContentHandler(Result result)");
-        assertTrue("TV results without artwork must restore the selected episode artwork", leanbackPlayer.contains("else applyPlaybackArtwork(getPlaybackEpisode());"));
-        assertTrue("TV result descriptions must remain available as inline lyrics", leanbackPlayer.contains("setPlaybackLyrics(result.getDesc());"));
-        assertTrue("TV audio queue metadata must be applied before playback starts", leanbackPlayer.contains("applyAudioQueueMetadata(getPlaybackEpisode());"));
-
-        Path mobilePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String mobile = new String(Files.readAllBytes(mobilePath), StandardCharsets.UTF_8);
-        String mobilePlayer = methodBody(mobile, "private void setPlayer(Result result)", "private boolean redirectToAudioIfNeeded(Result result)");
-        assertTrue("mobile player results must wait until the playback service is connected",
-                mobilePlayer.contains("if (service() == null)") && mobilePlayer.contains("mPendingPlayerResult = result;"));
-        assertTrue("mobile results without artwork must restore the selected episode artwork", mobilePlayer.contains("else applyPlaybackArtwork(getPlaybackEpisode());"));
-        assertTrue("mobile result descriptions must remain available as inline lyrics", mobilePlayer.contains("setPlaybackLyrics(result.getDesc());"));
-        assertTrue("mobile audio queue metadata must be applied before playback starts", mobilePlayer.contains("applyAudioQueueMetadata(getPlaybackEpisode());"));
-    }
-
-    @Test
     public void mobilePlaybackServiceConsumesPendingMergedState() throws Exception {
         Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
         String connected = methodBody(source, "protected void onServiceConnected()", "protected void onPlayerRebuilt()");
         String detail = methodBody(source, "private void setDetail(Vod item)", "private void setText(Vod item)");
 
-        assertTrue("mobile service connection must restore desktop lyrics state before consuming queued playback",
-                connected.contains("syncDesktopLyricsAudioContent();")
-                        && connected.contains("if (consumePendingPlaybackResult()) return;")
+        assertTrue("mobile service connection must consume queued playback before loading detail",
+                connected.contains("if (consumePendingPlaybackResult()) return;")
                         && connected.indexOf("consumePendingPlaybackResult()") < connected.indexOf("checkId();"));
         assertTrue("mobile detail results must wait for the playback service just like player results",
                 detail.contains("if (service() == null)") && detail.contains("mPendingDetailVod = item;"));
@@ -701,36 +397,7 @@ public class VideoActivityLayoutTest {
                 phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java")));
     }
 
-    private static void assertDetailSwitchKeepsReusableAudioControllers(String label, Path sourcePath) throws Exception {
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        String body = methodBody(source, "private void getDetail(Vod item)", "private void setDetail(Result result)");
-
-        assertTrue(label + " detail switching must clear reusable lyrics and karaoke state",
-                body.contains("clearLyrics();") && body.contains("clearKaraokeState();"));
-        assertFalse(label + " detail switching must not release activity-owned audio controllers", body.contains(".release();"));
-        assertTrue(label + " detail switching must invalidate lyrics searches exactly once", occurrences(body, "mLyricsSearchSeq++;") == 1);
-    }
-
     @Test
-    public void videoClockKeepsLyricsAndKaraokeAdvancing() throws Exception {
-        Path leanbackPath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String leanback = new String(Files.readAllBytes(leanbackPath), StandardCharsets.UTF_8);
-        String leanbackClock = methodBody(leanback, "public void onTimeChanged(long time)", "private void updatePlaybackHistoryPosition()");
-        assertTrue("TV clock ticks must advance lyrics and karaoke state",
-                leanbackClock.contains("syncKaraokePosition();")
-                        && leanbackClock.contains("mLyrics.update(player());")
-                        && leanbackClock.contains("mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());"));
-
-        Path mobilePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String mobile = new String(Files.readAllBytes(mobilePath), StandardCharsets.UTF_8);
-        String mobileClock = methodBody(mobile, "public void onTimeChanged(long time)", "private void updatePlaybackHistoryPosition()");
-        assertTrue("mobile clock ticks must learn playlist metadata and advance lyrics and karaoke state",
-                mobileClock.contains("syncCurrentAudioPlaylistMetadata();")
-                        && mobileClock.contains("syncKaraokePosition();")
-                        && mobileClock.contains("mLyrics.update(player());")
-                        && mobileClock.contains("mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());"));
-    }
-
     @Test
     public void videoClockIgnoresTicksBeforeHistoryInitialization() throws Exception {
         Path leanbackPath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
@@ -763,24 +430,8 @@ public class VideoActivityLayoutTest {
     }
 
     @Test
-    public void videoDetailTextKeepsInlineLyricsMetadata() throws Exception {
-        Path leanbackPath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String leanback = new String(Files.readAllBytes(leanbackPath), StandardCharsets.UTF_8);
-        String leanbackText = methodBody(leanback, "private void setText(Vod item)", "private void setText(TextView view");
-        assertTrue("TV detail content must remain available as inline lyrics", leanbackText.contains("setDetailLyrics(item.getContent());"));
-        assertTrue("TV detail binding must refresh immersive audio labels", leanbackText.contains("updateAudioStageText();"));
-
-        Path mobilePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String mobile = new String(Files.readAllBytes(mobilePath), StandardCharsets.UTF_8);
-        String mobileText = methodBody(mobile, "private void setText(Vod item)", "private boolean shouldUseTmdbTabletWideLayout()");
-        assertTrue("mobile detail content must be captured before TMDB reveal can return early",
-                mobileText.indexOf("setDetailLyrics(item.getContent());") >= 0
-                        && mobileText.indexOf("setDetailLyrics(item.getContent());") < mobileText.indexOf("if (isTmdbDetailEnrichmentPending())"));
-        assertTrue("mobile detail binding must refresh immersive audio labels", mobileText.contains("updateAudioStageText();"));
-    }
-
     @Test
-    public void mobileConfigurationRestorePreservesPlaybackAndAudioMetadata() throws Exception {
+    public void mobileConfigurationRestorePreservesPlayback() throws Exception {
         Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
         String init = methodBody(source, "protected void initView(Bundle savedInstanceState)", "private void setupIntroSkipConfirmListener()");
@@ -793,10 +444,6 @@ public class VideoActivityLayoutTest {
                 checkFlag.contains("boolean preservePlayback = mRestoringConfigurationPlayback")
                         && checkFlag.contains("restoreFlagSelectionWithoutPlayback();")
                         && checkFlag.contains("mRestoringConfigurationPlayback = false;"));
-        assertTrue("mobile episode switches must persist current playlist metadata before selecting the next item",
-                episodeClick.contains("syncCurrentAudioPlaylistMetadata();")
-                        && episodeClick.contains("applyAudioQueueMetadata(item);")
-                        && episodeClick.indexOf("syncCurrentAudioPlaylistMetadata();") < episodeClick.indexOf("mFlagAdapter.toggle(item);"));
     }
 
     @Test
@@ -1004,204 +651,8 @@ public class VideoActivityLayoutTest {
     }
 
     @Test
-    public void mobileShortDramaKeepsStandardSettingButtonVisible() throws Exception {
-        Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        int showControl = source.indexOf("private void showControl()");
-        int shortDrama = source.indexOf("boolean shortDrama = isShortDramaSource();", showControl);
-        int setting = source.indexOf("mBinding.control.setting.setVisibility(mHistory == null || (isFullscreen() && !shortDrama) ? View.GONE : View.VISIBLE);", shortDrama);
-        int shortDramaViews = source.indexOf("private View[] getShortDramaControlViews()");
-        int dockedSetting = source.indexOf("mBinding.control.setting,", shortDramaViews);
-
-        assertTrue(sourcePath + " is missing showControl", showControl >= 0);
-        assertTrue("short drama mode must keep the standard setting button visible while fullscreen", setting > shortDrama);
-        assertTrue("short drama floating controls must include the standard setting button", dockedSetting > shortDramaViews);
-    }
-
-    @Test
-    public void mobileShortDramaDocksChangeSourceAndQuality() throws Exception {
-        // 反馈回归：短剧模式把整条 action 栏 GONE 掉，换源与画质只有搬进 dock 才可达，
-        // 否则短剧只能在选集里换线路(flag)，无法换站点、无法切画质。
-        Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        int views = source.indexOf("private View[] getShortDramaControlViews()");
-        assertTrue("getShortDramaControlViews must exist", views >= 0);
-        String body = source.substring(views, source.indexOf("\n    }", views));
-        // dock 里全是 48dp 图标，换源/画质/选集必须用专用 ImageView 入口，
-        // 不能直接搬 action 栏的 MaterialTextView，否则文字按钮与图标混排（见用户反馈截图）。
-        assertTrue("short drama dock must expose the change-source icon",
-                body.contains("mBinding.control.shortDramaChangeSource,"));
-        assertTrue("short drama dock must expose the quality icon",
-                body.contains("mBinding.control.shortDramaQuality,"));
-        assertFalse("short drama dock must not mix in action-bar text buttons",
-                body.contains("mBinding.control.action."));
-
-    }
-
-    @Test
-    public void mobileShortDramaPresentationSurvivesSourceChange() throws Exception {
-        // 反馈回归：换源(getDetail)会改写 intent 的 key，isShortDramaSource() 随之翻转为 false，
-        // 同一个竖屏会话中途退回长视频布局（右侧 dock 被拆、横屏 action 栏与全屏按钮露出）。
-        // 呈现形态与返回键行为必须读会话态，只有换到新条目(onNewIntent)才重置。
-        Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-
-        assertTrue("session flag must latch once the site-based check passes",
-                source.contains("if (isShortDramaSource()) shortDramaSession = true;"));
-
-        // 重置必须发生在 onNewIntent 里（换到新条目），而不是随便某处 —— 只断言赋值语句存在太弱。
-        String newIntent = methodBody(source, "protected void onNewIntent(Intent intent)", "protected void initView");
-        assertTrue("switching to another title must reset the session presentation",
-                newIntent.contains("shortDramaSession = false;"));
-        // 短剧 -> 非短剧新条目时必须交还竖屏方向与全屏布局，否则长视频卡在竖屏全屏无法旋转
-        int restore = newIntent.indexOf("if (shortDramaSession && !isShortDramaSource()) exitFullscreen();");
-        int reset = newIntent.indexOf("shortDramaSession = false;");
-        assertTrue("leaving a short drama session must hand back the portrait fullscreen chrome", restore >= 0);
-        assertTrue("the fullscreen handback must read the flag before it is cleared", restore < reset);
-
-        int showControl = source.indexOf("private void showControl()");
-        assertTrue("showControl must exist", showControl >= 0);
-        assertTrue("showControl must drive chrome from the session state",
-                source.indexOf("boolean shortDrama = isShortDramaSession();", showControl) > showControl);
-        assertFalse("presentation call sites must not re-derive short drama from the current site",
-                source.contains("canShowPiP(isShortDramaSource())")
-                        || source.contains("isFullscreen() && isShortDramaSource()"));
-    }
-
-    @Test
-    public void mobileShortDramaGesturesSwapAxesToAvoidMisfires() throws Exception {
-        // 用户反馈：竖屏短剧铺满屏幕，左右 1/4 竖滑调亮度/音量与中间竖滑切集互相误触。
-        // 短剧形态改为「整屏上下滑切集 + 长按后上下滑调亮度/音量」，两个手势类同步。
-        List<Path> gestureFiles = Arrays.asList(
-                findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "custom", "CustomKeyDown.java")),
-                findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "custom", "PlayerGesture.java"))
-        );
-
-        for (Path gestureFile : gestureFiles) {
-            String source = new String(Files.readAllBytes(gestureFile), StandardCharsets.UTF_8);
-            assertTrue(gestureFile + " must expose the short drama gesture mode", source.contains("public void setShortDrama(boolean shortDrama)"));
-            // 上下滑切集不再受左右 1/4 亮度/音量分区限制。
-            assertTrue(gestureFile + " must let short drama flings cover the side quarters",
-                    source.contains("(!shortDrama && isSide(e1))"));
-            // 亮度/音量不再由滑动起点的左右 1/4 触发。
-            assertTrue(gestureFile + " must stop routing short drama scrolls to brightness/volume",
-                    source.contains("else if (!shortDrama && isSide(e2)) checkSide(e2);"));
-            // 长按后 GestureDetector 不再回调 onScroll，调节必须由 onTouchEvent 自己驱动。
-            assertTrue(gestureFile + " must drive the long-press adjust from onTouchEvent",
-                    source.contains("action == MotionEvent.ACTION_MOVE") && source.contains("handleAdjust(e);"));
-            assertTrue(gestureFile + " must hand back the speed-up before adjusting", source.contains("private void startAdjust(MotionEvent e)"));
-            // 起点必须在 ACTION_DOWN 时记：onDown 会在边缘/缩放/锁定时提前返回，
-            // 拿上一次手势的起点算位移会让长按转调节一按就跳。
-            assertTrue(gestureFile + " must capture the down point from the raw stream",
-                    source.contains("if (action == MotionEvent.ACTION_DOWN) {") && source.contains("downY = e.getY();"));
-            assertFalse(gestureFile + " must not rely on onDown for the down point",
-                    methodBody(source, "public boolean onDown(@NonNull MotionEvent e)", "\n    }").contains("downY = e.getY();"));
-            // 切集方向在短剧下固定，不跟随直播的「反转」开关。
-            assertTrue(gestureFile + " must pin the short drama fling direction",
-                    source.contains("boolean invert = !shortDrama && LiveSetting.isInvert();"));
-
-            // onDown 在边缘/缩放/锁定时提前返回不走 reset()，所以每次抬手都要主动清标记，
-            // 否则上一次的 changeBright + anchorY 会让下一次手势没长按就跳亮度。
-            assertTrue(gestureFile + " must clear gesture flags when the stream ends",
-                    source.contains("private void clearGesture()") && source.contains("if (end) clearGesture();"));
-            assertTrue(gestureFile + " must reset the adjust anchor on cleanup",
-                    methodBody(source, "private void clearGesture()", "\n    }").contains("anchorY = Float.NaN;"));
-            // 没有本次手势自己建立的基准就不许调节，避免 NaN 基准算出静音/跟随系统亮度。
-            assertTrue(gestureFile + " must require an anchor established by this gesture",
-                    source.contains("if (!changeSpeed && Float.isNaN(anchorY)) return;"));
-            // CANCEL（被父容器拦截/来电）同样要交还倍速，否则播放卡在长按后的速率。
-            assertTrue(gestureFile + " must hand back the speed boost on cancel too", source.contains("if (changeSpeed && end) listener.onSpeedEnd();"));
-            // ACTION_POINTER_UP 不会复位 multiTouch，用实时指数判断才不会永久挡掉单指调节。
-            assertTrue(gestureFile + " must gate the adjust on the live pointer count",
-                    source.contains("action == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1"));
-            // 未测量的播放视图会让 deltaY/height 变成 Infinity/NaN，音量瞬间拉满或静音。
-            assertTrue(gestureFile + " must floor the view height before dividing",
-                    methodBody(source, "private void setVolume(float deltaY)", "\n    }").contains("Math.max(videoView.getMeasuredHeight(), 1)"));
-            assertTrue(gestureFile + " must skip volume when the stream has no range",
-                    source.contains("if (maxVolume <= 0) return;"));
-        }
-
-        // 手势轴向必须由「当前是否处于短剧全屏」推导：退出全屏回到内嵌小窗后若仍是短剧那套，
-        // 详情页上竖滑就会误切集；换到另一部短剧时形态不变，标记也不该被清掉。
-        String video = new String(Files.readAllBytes(phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"))), StandardCharsets.UTF_8);
-        assertTrue("the gesture mode must be derived from the current presentation",
-                video.contains("mKeyDown.setShortDrama(isFullscreen() && isShortDramaSession());"));
-        assertFalse("no call site may pin the gesture mode to a literal",
-                video.contains("mKeyDown.setShortDrama(true)") || video.contains("mKeyDown.setShortDrama(false)"));
-        for (String host : Arrays.asList("private void enterShortDramaFullscreen()", "private void enterFullscreen()", "private void exitFullscreen()", "protected void onNewIntent(Intent intent)")) {
-            int start = video.indexOf(host);
-            assertTrue(host + " must exist in VideoActivity", start >= 0);
-            int end = video.indexOf("\n    }", start);
-            assertTrue("presentation change must resync the gesture axes: " + host,
-                    end > start && video.substring(start, end).contains("syncShortDramaGesture();"));
-        }
-
-        String tmdb = new String(Files.readAllBytes(findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"))), StandardCharsets.UTF_8);
-        assertTrue("the inline gesture mode must be derived from the current presentation",
-                tmdb.contains("inlineGestureDetector.setShortDrama(inlineState.fullscreen && shouldUseInlineShortDramaMode());"));
-        assertFalse("no inline call site may pin the gesture mode to a literal",
-                tmdb.contains("inlineGestureDetector.setShortDrama(true)") || tmdb.contains("inlineGestureDetector.setShortDrama(false)"));
-        // enterInlineFullscreen 要直接重算：手动点全屏不走 applyInlineShortDramaMode。
-        // exitInlineFullscreen 经 resetInlineShortDramaMode 间接重算（它先置 inlineState.fullscreen=false）。
-        for (String host : Arrays.asList("private void applyInlineShortDramaMode()", "private void resetInlineShortDramaMode()", "private void enterInlineFullscreen()")) {
-            int start = tmdb.indexOf(host);
-            assertTrue(host + " must exist in TmdbDetailActivity", start >= 0);
-            int end = tmdb.indexOf("\n    }", start);
-            assertTrue("presentation change must resync the inline gesture axes: " + host,
-                    end > start && tmdb.substring(start, end).contains("syncInlineShortDramaGesture();"));
-        }
-        int exitInline = tmdb.indexOf("private void exitInlineFullscreen()");
-        assertTrue("exitInlineFullscreen must exist", exitInline >= 0);
-        String exitBody = tmdb.substring(exitInline, tmdb.indexOf("\n    }", exitInline));
-        int cleared = exitBody.indexOf("inlineState.fullscreen = false;");
-        int resync = exitBody.indexOf("resetInlineShortDramaMode();");
-        assertTrue("leaving inline fullscreen must resync the gesture axes after clearing the flag",
-                cleared >= 0 && resync > cleared);
-    }
-
-    @Test
-    public void mobileShortDramaQualityIconHasSingleSourceOfTruth() throws Exception {
-        // setQualityVisible 有 6 个调用点，其中多处显式传 false（未选中集数、切线路重置），
-        // 与 Result.isMulti() 的结论并不一致。dock 图标若自行推导 Result，就会与 action 栏
-        // 按钮状态相反。两者必须共用 setQualityVisible 记下的同一个结论。
-        Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-
-        String setter = methodBody(source, "private void setQualityVisible(boolean visible)", "private void updateActionQuality");
-        assertTrue("setQualityVisible must record its verdict for the dock icon to reuse",
-                setter.contains("mQualityVisible = visible;"));
-
-        String sync = methodBody(source, "private void syncShortDramaControlLayout(boolean shortDrama)", "private void dockShortDramaControls");
-        assertTrue("the docked quality icon must reuse the recorded verdict",
-                sync.contains("mBinding.control.shortDramaQuality.setVisibility(mQualityVisible ? View.VISIBLE : View.GONE);"));
-        // 注释里会提到 isMulti() 来解释为何不用它，所以先剥掉注释再断言
-        String syncCode = sync.replaceAll("(?m)//.*$", "");
-        assertFalse("the docked quality icon must not re-derive visibility from the player Result",
-                syncCode.contains("isMulti()") || syncCode.contains("isQualityAvailable()"));
-    }
-
-    @Test
-    public void mobileShortDramaRestoreIsIndependentOfDeclarationOrder() throws Exception {
-        // 同一容器现在有多个搬迁项（cast/keep/换源/画质/选集/设置同属顶部栏）。逐个「摘下并立刻插回」
-        // 会让后来者挤掉前者的位置，且 PlayerButtonSetting.applyOrder 可能已重排容器，
-        // 声明顺序不等于索引升序。还原必须先全部摘下、再按原始索引升序插回。
-        Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        int restore = source.indexOf("private void restoreShortDramaControls()");
-        assertTrue("restoreShortDramaControls must exist", restore >= 0);
-        String body = source.substring(restore, source.indexOf("\n    }", restore));
-
-        int detachLoop = body.indexOf("parent.removeView(item.view);");
-        int sort = body.indexOf("items.sort(Comparator.comparingInt(item -> item.index));");
-        int attachLoop = body.indexOf("item.parent.addView(item.view,");
-        assertTrue("restore must detach every docked view before re-attaching", detachLoop >= 0);
-        assertTrue("restore must re-attach in ascending original index order", sort > detachLoop);
-        assertTrue("restore must re-attach after sorting", attachLoop > sort);
-    }
-
-    @Test
     public void mobileQualityButtonStaysGatedByMultiUrlResult() throws Exception {
-        // 画质入口只在站点返回多个播放地址时出现；短剧同走这条判定，
+        // 画质入口只在站点返回多个播放地址时出现，
         // 不能为了让按钮常驻而绕开 isMulti()，否则会弹出只有一个选项的空面板。
         Path sourcePath = phoneSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
@@ -1348,15 +799,13 @@ public class VideoActivityLayoutTest {
         int ready = source.indexOf("case Player.STATE_READY:", method);
         int seek = source.indexOf("boolean pendingResumeSeekApplied = applyPendingResumeSeek();", ready);
         int reset = source.indexOf("player().reset();", ready);
-        int shortDrama = source.indexOf("applyShortDramaMode();", ready);
         int introSkip = source.indexOf("requestIntroSkipPlan();", ready);
         int autoSkipGuard = source.indexOf("if (!pendingResumeSeekApplied) applyAutoIntroSkip();", ready);
 
         assertTrue(sourcePath + " is missing onStateChanged", method >= 0);
         assertTrue("ready playback must capture whether a pending resume seek was applied", seek > ready);
         assertTrue("pending resume seek must not skip playback reset", reset > seek);
-        assertTrue("pending resume seek must not skip short-drama readiness", shortDrama > reset);
-        assertTrue("pending resume seek must not skip intro-skip planning", introSkip > shortDrama);
+        assertTrue("pending resume seek must not skip intro-skip planning", introSkip > reset);
         assertTrue("auto intro skip should wait for the deferred seek to settle", autoSkipGuard > introSkip);
     }
 
@@ -1368,15 +817,13 @@ public class VideoActivityLayoutTest {
         int ready = source.indexOf("case Player.STATE_READY:", method);
         int seek = source.indexOf("boolean pendingResumeSeekApplied = applyPendingResumeSeek();", ready);
         int reset = source.indexOf("player().reset();", ready);
-        int shortDrama = source.indexOf("applyShortDramaMode();", ready);
         int introSkip = source.indexOf("requestIntroSkipPlan();", ready);
         int autoSkipGuard = source.indexOf("if (!pendingResumeSeekApplied) applyAutoIntroSkip();", ready);
 
         assertTrue(sourcePath + " is missing onStateChanged", method >= 0);
         assertTrue("TV ready playback must capture whether a pending resume seek was applied", seek > ready);
         assertTrue("TV pending resume seek must not skip playback reset", reset > seek);
-        assertTrue("TV pending resume seek must not skip short-drama readiness", shortDrama > reset);
-        assertTrue("TV pending resume seek must not skip intro-skip planning", introSkip > shortDrama);
+        assertTrue("TV pending resume seek must not skip intro-skip planning", introSkip > reset);
         assertTrue("TV auto intro skip should wait for the deferred seek to settle", autoSkipGuard > introSkip);
     }
 
@@ -1385,9 +832,9 @@ public class VideoActivityLayoutTest {
         Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
         String getPlayer = methodBody(source, "private void getPlayer(Flag flag, Episode episode)", "private void setPlayer(Result result)");
-        String request = methodBody(source, "private void beginPlayerContentRequest(String key, String flag, String episode)", "private boolean isShortDramaSource()");
+        String request = methodBody(source, "private void beginPlayerContentRequest(String key, String flag, String episode)", "private void invalidatePlayerContent()");
         String setPlayer = methodBody(source, "private void setPlayer(Result result)", "private int danmakuTmdbId()");
-        String state = methodBody(source, "protected void onStateChanged(int state)", "public void onMediaItemTransition");
+        String state = methodBody(source, "protected void onStateChanged(int state)", "protected void onPlayingChanged(boolean isPlaying)");
         String error = methodBody(source, "protected void onError(String msg)", "protected void onReload(String msg)");
         int startPlayer = setPlayer.indexOf("startPlayer(getHistoryKey(), result");
         int markStarted = setPlayer.indexOf("mPlaybackPlayerStarted = true;");
@@ -2493,15 +1940,15 @@ public class VideoActivityLayoutTest {
     }
 
     @Test
-    public void leanbackAudioSurfaceDoesNotRestoreNativeTmdbMetadataOverSynopsis() throws Exception {
+    public void leanbackDetailVisibilityDoesNotRestoreNativeTmdbMetadataOverSynopsis() throws Exception {
         Path sourcePath = tvSrc(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java"));
         String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
         int method = source.indexOf("private void setVideoDetailsVisible(boolean visible)");
-        int end = source.indexOf("private void updateAudioStageText()", method);
+        int end = source.indexOf("private boolean shouldShowVideoDetailRemark", method);
         String body = method >= 0 && end > method ? source.substring(method, end) : "";
 
         assertTrue(sourcePath + " is missing setVideoDetailsVisible", method >= 0);
-        assertTrue("TMDB enhanced mode must keep the native director/actor rows hidden when audio surface state is restored",
+        assertTrue("TMDB enhanced mode must keep the native director/actor rows hidden",
                 body.contains("!shouldUseTmdbLayout() || isIntentTmdbPlayback()")
                         && body.contains("showNativeMetadata"));
     }
@@ -3807,27 +3254,25 @@ public class VideoActivityLayoutTest {
 
         // 用「是否已显式起播」而不是 player().isEmpty()：手动模式下详情页会先 prepare，
         // 播放器非空但没播，用 isEmpty 会把封面误判成该隐藏。
-        assertTrue("the idle cover must be gated on manual mode, a non-audio stage and not-yet-started playback",
+        assertTrue("the idle cover must be gated on manual mode and not-yet-started playback",
                 cover.contains("isManualPlaybackMode()")
-                        && cover.contains("!mAudioStageVisible")
                         && cover.contains("!mManualPlaybackStarted"));
         assertTrue("an empty cover url must hide the layer instead of leaving a blank hole",
                 cover.contains("if (TextUtils.isEmpty(url)) {")
                         && cover.contains("mBinding.videoCover.setVisibility(View.GONE);"));
 
-        String ready = methodBody(source, "protected void onStateChanged(int state)", "public void onMediaItemTransition");
+        String ready = methodBody(source, "protected void onStateChanged(int state)", "protected void onPlayingChanged(boolean isPlaying)");
         assertTrue("a ready player must drop the idle cover again", ready.contains("updateVideoCover();"));
 
         String layout = new String(Files.readAllBytes(findMainResPath().resolve(Path.of("layout", "activity_video_tv.xml"))), StandardCharsets.UTF_8);
         int exo = layout.indexOf("android:id=\"@+id/exo\"");
         int coverId = layout.indexOf("android:id=\"@+id/videoCover\"");
-        int audioStage = layout.indexOf("android:id=\"@+id/audioStage\"");
-        assertTrue("the cover must sit above the video surface and below the audio stage",
-                exo >= 0 && coverId > exo && audioStage > coverId);
+        assertTrue("the cover must sit above the video surface",
+                exo >= 0 && coverId > exo);
+        String coverElement = layout.substring(coverId, Math.min(layout.length(), coverId + 600));
         assertTrue("the cover must never become a remote-control focus target",
-                layout.contains("android:id=\"@+id/videoCover\"")
-                        && layout.substring(coverId, audioStage).contains("android:focusable=\"false\"")
-                        && layout.substring(coverId, audioStage).contains("android:visibility=\"gone\""));
+                coverElement.contains("android:focusable=\"false\"")
+                        && coverElement.contains("android:visibility=\"gone\""));
     }
 
     /**
@@ -3861,7 +3306,7 @@ public class VideoActivityLayoutTest {
         // 判定要贴合 findChildViewById 的真实语义：它返回「深度优先的第一个命中」。
         // 所以同名 id 本身不危险 —— 危险的是某个 binding 根布局直接声明的 id，在它自己的
         // inflate 顺序里被更早出现的 include 子树抢先命中且类型不同。
-        // 既有的 @id/video、@id/karaoke 声明在 include 之前，先命中的就是自己，因此安全；
+        // 既有的 @id/video 声明在 include 之前，先命中的就是自己，因此安全；
         // @id/prev、@id/next 分属两个各自独立的 binding 根，互不影响。
         // 必须覆盖 layout 的所有配置变体：ViewBinding 为它们生成同一个 binding 类，
         // bind() 在横屏/平板上跑的是另一份 XML，只扫 layout/ 会让变体里的撞名 id 完全没有防护。

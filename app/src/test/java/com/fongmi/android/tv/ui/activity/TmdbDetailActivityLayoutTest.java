@@ -1303,10 +1303,10 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         // 窗口期开启：history 重指向新集时，播放器仍停留在旧集。
         assertTrue("switching episodes must open the stale-progress window before touching history fields",
                 updateHistory.contains("inlineState.playbackSettled = false;"));
-        // 窗口期关闭：解析结果接管播放器时恢复写入；且必须在 NovelRouter 拦截之前。
-        assertTrue("startInlinePlayer must close the window before the NovelRouter guard",
+        // 窗口期关闭：解析结果接管播放器时恢复写入。
+        assertTrue("startInlinePlayer must close the window when the result takes over",
                 startPlayer.indexOf("inlineState.playbackSettled = true;") >= 0
-                        && startPlayer.indexOf("inlineState.playbackSettled = true;") < startPlayer.indexOf("NovelRouter.guardInlinePlay"));
+                        && startPlayer.indexOf("inlineState.playbackSettled = true;") < startPlayer.indexOf("currentInlineResult = result;"));
         // 每秒进度写入必须被守卫拦截。
         assertTrue("per-second progress must be blocked while the player still carries the previous episode",
                 onTime.contains("canUpdateProgress = isInlinePlayerSettledOnSelection();"));
@@ -2413,7 +2413,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         // c4 资源池化把这一族拆成 _tv / _phone / _tmdb 三份。
         String nativeLayout = readLeanbackLayout("view_control_vod_action_tv.xml");
         String fusionLayout = readLayout("activity_tmdb_detail.xml");
-        List<String> nativeOrder = List.of("next", "prev", "episodes", "reset", "search", "change2", "fullscreen", "player", "decode", "playParams", "panDiagnostic", "codecCapability", "speed", "scale", "actionQuality", "lut", "karaoke", "immersiveAudio", "text", "audio", "video", "opening", "ending", "danmaku", "title", "timer", "repeat");
+        List<String> nativeOrder = List.of("next", "prev", "episodes", "reset", "search", "change2", "fullscreen", "player", "decode", "playParams", "panDiagnostic", "codecCapability", "speed", "scale", "actionQuality", "lut", "text", "audio", "video", "opening", "ending", "danmaku", "title", "timer", "repeat");
         List<String> fusionOrder = List.of("playerNext", "playerPrev", "playerEpisodes", "playerRefresh", "playerChangeSource", "playerSearch", "playerFullscreenAction", "playerExternal", "playerDecode", "playerPlayParams", "playerMultiThreadProxy", "playerCodecCapability", "playerSpeed", "playerScale", "playerQuality", "playerLut", "playerParse", "playerDisplay", "playerTextTrack", "playerAudioTrack", "playerVideoTrack", "playerOpening", "playerEnding", "playerDanmaku", "playerChapter", "playerRepeat");
 
         assertAndroidIdOrder("native leanback player control order", nativeLayout, nativeOrder);
@@ -2905,7 +2905,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
 
         String restoreBody = activity.substring(restore, exitFullscreen);
         String focusBody = activity.substring(focusPlayerPanel, activity.indexOf("private void setDetailActionButton", focusPlayerPanel));
-        String enterFullscreenBody = activity.substring(enterFullscreen, activity.indexOf("private void applyInlineShortDramaMode()", enterFullscreen));
+        String enterFullscreenBody = activity.substring(enterFullscreen, activity.indexOf("private boolean shouldShowDetailFullscreenControlsOnReady()", enterFullscreen));
         String fullscreenBody = activity.substring(exitFullscreen, exitPiP);
         String backFromFullscreenBody = activity.substring(backFromFullscreen, activity.indexOf("private void finishPlaybackToHome()", backFromFullscreen));
         String enterPiPBody = activity.substring(enterPiP, exitPiP);
@@ -2927,7 +2927,6 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
                         && restoreBody.contains("binding.scroll.requestLayout();"));
         assertTrue("fullscreen exit calls restoreInlinePlayerPanelAfterOverlay to reset surface sizing and theme without reparent",
                 fullscreenBody.contains("applyInlinePlayerEmbeddedLayout();")
-                        && fullscreenBody.contains("resetInlineShortDramaMode();")
                         && fullscreenBody.contains("restoreInlinePlayerPanelAfterOverlay();")
                         && !fullscreenBody.contains("closeDetailFullscreenPlayer();")
                         && !fullscreenBody.contains("playerParent.addView(binding.playerPanel")

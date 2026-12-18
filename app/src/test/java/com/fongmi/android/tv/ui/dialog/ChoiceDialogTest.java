@@ -44,8 +44,7 @@ public class ChoiceDialogTest {
         assertTrue(tmdb.contains("ChoiceDialog.showSinglePlayer(this, R.string.detail_quality, labels,"));
         assertFalse(tmdb.contains("setSingleChoiceItems"));
 
-        for (String dialog : new String[]{"AudioSourceDialog", "ComicSourceDialog", "NovelSourceDialog",
-                "ShortDramaSourceDialog", "TmdbSourceDialog"}) {
+        for (String dialog : new String[]{"TmdbSourceDialog"}) {
             String source = readMain("ui/dialog/" + dialog + ".java");
             assertTrue(dialog + " site manage uses unified multi pill rows",
                     source.contains("ChoiceDialog.showMulti(activity,"));

@@ -34,8 +34,7 @@ import static org.junit.Assert.assertTrue;
  * 会引入裁切回归。所以倍率保留两个档位，但由本测试钉住"哪个站点属于哪一档"，
  * 将来不能悄悄把密集宿主挪到常规档。
  *
- * <p>明确不在收敛范围内的（它们不是焦点缩放）：{@code AudioMiniPlayer} 的
- * {@code 1.03f/90ms} 是拖拽反馈、{@code 0.94f→1f/180ms} 是出现动画；
+ * <p>明确不在收敛范围内的（它们不是焦点缩放）：
  * {@code PlayerGesture} 的缩放是画面手势；{@code TmdbCardFocusHelper} /
  * {@code TmdbEpisodeAdapter} 的 {@code setScaleX(1f)} 是刻意不缩放。
  */
@@ -60,7 +59,6 @@ public class TvFocusScaleContractTest {
 
     /** 非焦点缩放站点：必须**不**引用本助手，否则会把拖拽/画面手势也改成焦点手感。 */
     private static final String[] NON_FOCUS_SCALE_SITES = {
-            "app/src/main/java/com/fongmi/android/tv/ui/audio/AudioMiniPlayer.java",
             "app/src/main/java/com/fongmi/android/tv/ui/custom/PlayerGesture.java",
     };
 

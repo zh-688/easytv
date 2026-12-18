@@ -959,9 +959,6 @@ public class TvFocusRingContractTest {
             assertTrue(source + " 的焦点环必须取自 ThemeController.focusRingColor",
                     read(source).contains("ThemeController.focusRingColor"));
         }
-        // 播放器视频层焦点与普通焦点隔离，不受本规范约束（见 docs 阶段 M 的非目标）。
-        assertTrue("KaraokeStatusView 属于视频层，明确不在本规范范围内",
-                read("app/src/main/java/com/fongmi/android/tv/ui/custom/KaraokeStatusView.java").contains("0xCCFFD166"));
     }
 
     @Test

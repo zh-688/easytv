@@ -435,34 +435,6 @@ public class VideoDanmakuOwnershipTest {
         assertEquals(1, server.getRequestCount());
     }
 
-    @Test public void shortDramaRequeryRejectsPostedOldTokenEvenWhenTraceAndEpisodeAreReused() throws Exception {
-        TestVideo host = host(); Result shared = result();
-        response("old-short.xml"); accepted(host, shared); awaitPosted();
-        String trace = host.manager.getPlaybackTraceId();
-        Object oldToken = ReflectionHelpers.getField(host, "mAutoDanmaku");
-        response("new-short.xml");
-        ReflectionHelpers.callInstanceMethod(host, "searchShortDramaDanmaku",
-                ReflectionHelpers.ClassParameter.from(Episode.class, ReflectionHelpers.callInstanceMethod(host, "getEpisode")),
-                ReflectionHelpers.ClassParameter.from(List.class, shared.getDanmaku()));
-        awaitPosted(); drain();
-        assertEquals(trace, host.manager.getPlaybackTraceId());
-        assertNotSame(oldToken, ReflectionHelpers.getField(host, "mAutoDanmaku"));
-        assertEquals(Collections.singletonList(server.url("/new-short.xml").toString()), host.manager.applied);
-    }
-
-    @Test public void shortDramaQueryDoesNotCancelAnotherPagesPostedResult() throws Exception {
-        TestVideo a = host(), b = host();
-        response("other-page.xml"); accepted(b, result()); awaitPosted();
-        response("short-page.xml"); accepted(a, result()); awaitPosted();
-        response("short-new.xml");
-        ReflectionHelpers.callInstanceMethod(a, "searchShortDramaDanmaku",
-                ReflectionHelpers.ClassParameter.from(Episode.class, ReflectionHelpers.callInstanceMethod(a, "getEpisode")),
-                ReflectionHelpers.ClassParameter.from(List.class, Collections.emptyList()));
-        awaitPosted(); drain();
-        assertEquals(Collections.singletonList(server.url("/other-page.xml").toString()), b.manager.applied);
-        assertEquals(Collections.singletonList(server.url("/short-new.xml").toString()), a.manager.applied);
-    }
-
     @Test public void mobileGenerationGuardRejectsSameOwnerLateDecodeSuccess() throws Exception {
         TestVideo host = host(); Object mobile = mobileSeam(host);
         response("before-generation.xml"); acceptedMobile(host, mobile, result()); awaitPosted();
@@ -816,7 +788,6 @@ public class VideoDanmakuOwnershipTest {
     @Implements(VideoActivity.class)
     public static class UiIsolation extends SurfaceIsolation {
         @Implementation protected void hideProgress() { }
-        @Implementation protected void refreshLyrics() { }
         @Implementation protected void setQualityVisible(boolean visible) { }
         @Implementation protected void showProgress() { }
         @Implementation protected void applyPlaybackArtwork(Episode episode) { }

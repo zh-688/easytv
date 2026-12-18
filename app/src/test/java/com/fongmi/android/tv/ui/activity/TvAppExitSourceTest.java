@@ -38,7 +38,6 @@ public class TvAppExitSourceTest {
     public void fullExitStopsOwnedServicesBeforeRemovingTheTask() throws Exception {
         String coordinator = read("leanback", "java", "com", "fongmi", "android", "tv", "ui", "activity", "AppExitCoordinator.java");
 
-        assertTrue(coordinator.contains("AudioMiniPlayer.deactivateForFull(service)"));
         assertTrue(coordinator.contains("App.stopBackgroundServices()"));
         assertTrue(coordinator.contains("ManageService.stop(activity)"));
         assertTrue(coordinator.contains("PlaybackService.shutdown(activity)"));
@@ -63,7 +62,6 @@ public class TvAppExitSourceTest {
         String fixer = read("main", "java", "com", "fongmi", "android", "tv", "utils", "DanmakuSearchListFocusFixer.java");
         String server = read("main", "java", "com", "fongmi", "android", "tv", "server", "Server.java");
         String playback = read("main", "java", "com", "fongmi", "android", "tv", "service", "PlaybackService.java");
-        String syncer = read("main", "java", "com", "fongmi", "android", "tv", "playback", "PlaybackRemoteSyncer.java");
 
         assertTrue(app.contains("DanmakuSearchListFocusFixer.stop()"));
         assertTrue(app.contains("DanmakuSearchListFocusFixer.start()"));
@@ -72,16 +70,13 @@ public class TvAppExitSourceTest {
         // 同上：注销实现从 Server 挪到 PlaybackService.unpublish，语义仍是"只清掉自己那一份"。
         assertTrue(playback.contains("public static void unpublish(PlaybackService expected) {\n        if (current == expected) current = null;"));
         assertTrue(playback.contains("unpublish(this);"));
-        assertTrue(syncer.contains("public static void syncDue(boolean startup) {\n        if (!started) return;"));
     }
 
     @Test
     public void backgroundResumeIsDebouncedAndWorkerStopIsVisible() throws Exception {
         String app = read("main", "java", "com", "fongmi", "android", "tv", "App.java");
-        String syncer = read("main", "java", "com", "fongmi", "android", "tv", "playback", "PlaybackRemoteSyncer.java");
 
         assertTrue(app.contains("public static void resumeBackgroundServices() {\n        removeCallbacks(get().backgroundServicesStarter);"));
-        assertTrue(syncer.contains("private static volatile boolean started;"));
     }
     @Test
     public void deferredStartupWorkIsCancelledOnFullExit() throws Exception {
@@ -91,7 +86,6 @@ public class TvAppExitSourceTest {
         assertTrue(home.contains("App.removeCallbacks(mDelayedInitConfig, mDelayedPermissionRequest)"));
         assertTrue(home.contains("App.resumeBackgroundServices()"));
         assertTrue(app.contains("removeCallbacks(get().backgroundServicesStarter)"));
-        assertTrue(app.contains("PlaybackRemoteSyncer.stop()"));
     }
 
     /** 段式读源码；flavour 段与 Tv/Phone 后缀由 SourcePaths 统一处理。 */
