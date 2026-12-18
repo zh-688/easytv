@@ -10,13 +10,13 @@
 # Usage:
 #   bash scripts/perf/baseline_profile_build.sh --serial emulator-5556 [--out DIR]
 #        [--reset]      wipe the device profile and re-record the entry journeys first
-#        [--pkg PKG]    package name (default com.silent.android.webhtv)
+#        [--pkg PKG]    package name (default com.zh.easytv)
 #
 # Recording implies driving the app: launch, open a detail card and start
 # playback. --reset only clears state; commit the resulting text file.
 set -euo pipefail
 
-PKG="com.silent.android.webhtv"
+PKG="com.zh.easytv"
 SERIAL="emulator-5556"
 OUT_DIR=""
 RESET=0

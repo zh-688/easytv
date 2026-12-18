@@ -889,10 +889,6 @@ public class Setting {
         Prefers.put("theme_color", color);
     }
 
-    public static boolean isThemeColorEnabled() {
-        return Prefers.getBoolean("theme_color_enabled");
-    }
-
     public static int getWallColor() {
         return Prefers.getInt("wall_color", 0);
     }

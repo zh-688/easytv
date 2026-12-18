@@ -247,33 +247,9 @@ public class DanmakuSetting {
         Prefers.put("danmaku_scroll_gap_ratio", value);
     }
 
-    public static boolean isShowScroll() {
-        return Prefers.getBoolean("danmaku_show_scroll", true);
-    }
-
-    public static boolean isShowTop() {
-        return Prefers.getBoolean("danmaku_show_top", true);
-    }
-
-    public static boolean isShowBottom() {
-        return Prefers.getBoolean("danmaku_show_bottom", true);
-    }
-
-    public static boolean isShowReverse() {
-        return Prefers.getBoolean("danmaku_show_reverse", true);
-    }
-
-    public static boolean isShowPositioned() {
-        return Prefers.getBoolean("danmaku_show_positioned", true);
-    }
-
-    public static boolean isShowSubtitle() {
-        return Prefers.getBoolean("danmaku_show_subtitle", true);
-    }
-
-    public static boolean isShowSpecial() {
-        return Prefers.getBoolean("danmaku_show_special", true);
-    }
+    // 弹幕分类型开关（滚动/顶部/反向/定位/字幕型/特效型）无 UI、无写入方，
+    // 原先读 danmaku_show_* 键恒为默认 true；死键已进 Backup.DEAD_PREFS，
+    // getConfig 直接写 true，行为不变。底部固定原先就恒 false。
 
     /**
      * 真实配置过的接口地址：用户手填优先，其次订阅配置的 danmaku 字段。
@@ -385,13 +361,13 @@ public class DanmakuSetting {
                 .setMaxScrollLines(getDisplayLines())
                 .setMaxTopLines(getDisplayLines())
                 .setMaxBottomLines(0)
-                .setShowScroll(isShowScroll())
-                .setShowTop(isShowTop())
+                .setShowScroll(true)
+                .setShowTop(true)
                 .setShowBottom(false)
-                .setShowReverse(isShowReverse())
-                .setShowPositioned(isShowPositioned())
-                .setShowSubtitle(isShowSubtitle())
-                .setShowSpecial(isShowSpecial())
+                .setShowReverse(true)
+                .setShowPositioned(true)
+                .setShowSubtitle(true)
+                .setShowSpecial(true)
                 .build();
     }
 }

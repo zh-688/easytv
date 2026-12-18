@@ -61,7 +61,7 @@ public class Backup {
             "web_home_theme_enabled", "web_home_theme_url", "audio_config", "short_drama_config", "tmdb_enabled", "tmdb_config",
             "tmdb_model", "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
             "detail_open_mode", "detail_interaction_mode", "detail_theme_mode", "tmdb_detail_theme", "tmdb_detail_backdrop_slide", "personal_recommendation",
-            "episode_history", "global_history_mode", "history_aggregation_by_tmdb", "auto_skip_intro_outro", "viewing_record_sync_enabled", "viewing_record_sync_local_write",
+            "episode_history", "global_history_mode", "history_aggregation_by_tmdb", "viewing_record_sync_enabled", "viewing_record_sync_local_write",
             "playback_remote_sync_config", "playback_webhook_config", "playback_webhook_privacy_accepted", "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
             "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "update", "adblock",
             "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
@@ -87,15 +87,15 @@ public class Backup {
             "ai_group_rules", "app_branding_icon", "audio_background", "audio_background_decorated", "audio_background_decoration_seed", "audio_background_light_effect",
             "audio_background_seed", "audio_book_notification", "audio_cover_background", "audio_music_notification", "audio_pass_through", "audio_playlist_active",
             "audio_playlist_metadata", "audio_playlists", "auto_backup", "comic_source_config", "csp_warmup", "csp_warmup_mode",
-            "csp_warmup_sites", "debug_log", "debug_log_categories", "desktop_lyrics", "episode_column", "fullscreen_menu_key",
+            "csp_warmup_sites", "desktop_lyrics", "episode_column", "fullscreen_menu_key",
             "home_button", "home_button_sorted", "home_history", "home_menu_key", "home_site_lock", "home_vod_auto_load",
-            "immersive_audio_mode", "immersive_audio_playback", "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode", "karaoke_basic_pitch_tflite",
+            "immersive_audio_mode", "immersive_audio_playback", "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode",
             "karaoke_difficulty", "karaoke_github_sources", "karaoke_mic_delay", "karaoke_mode", "language", "live_list_style",
             "live_source_fallback", "lyrics_rows", "lyrics_source_mode", "lyrics_text_size", "lyrics_time_offset", "mpv_render",
-            "night_mode_default", "night_mode_level", "novel_source_config", "play_back_to_detail", "playback_artwork_wall", "player",
+            "night_mode_default", "night_mode_level", "novel_source_config", "playback_artwork_wall", "player",
             "player_auto_play", "player_defer_flag_switch", "player_remember_brightness", "plugin_source_config", "recommendation_not_interested", "search_detail_page",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
-            "site_health_dialog_sort", "site_health_sort", "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language", "theme_color_enabled",
+            "site_health_dialog_sort", "site_health_sort", "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
             "theme_profile_json", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog",
             "tmdb_match_mode", "ui_scale", "http_cache");
 
@@ -116,7 +116,17 @@ public class Backup {
             // site_mode 无任何读取方（getSiteMode 已删）
             "site_mode",
             // 远程托管已删除（含中转令牌，旧备份恢复不复活）
-            "remote_trust_store");
+            "remote_trust_store",
+            // theme_color_enabled 无写入方、无读取方（isThemeColorEnabled 已删）
+            "theme_color_enabled",
+            // 弹幕分类型开关无 UI、无写入方，恒为默认 true（DanmakuSetting 已删对应方法，
+            // getConfig 直接写 true；底部固定恒 false 与原行为一致）
+            "danmaku_show_scroll", "danmaku_show_top", "danmaku_show_bottom",
+            "danmaku_show_reverse", "danmaku_show_positioned", "danmaku_show_subtitle",
+            "danmaku_show_special",
+            // 以下三键全仓零引用：跳过片头片尾实际读 intro_skip_mode，
+            // karaoke_basic_pitch_tflite / play_back_to_detail 无任何读写方
+            "auto_skip_intro_outro", "karaoke_basic_pitch_tflite", "play_back_to_detail");
     // 解析包（Thunder/Force/JianPian/TVBus）与 YouTube/NewPipe 已删除，
     // 经核查它们不写默认 prefs，无死键可列。
 
@@ -143,6 +153,9 @@ public class Backup {
             "audio_mini_player_positioned", "audio_mini_player_x", "audio_mini_player_y",
             "desktop_lyrics_x", "desktop_lyrics_y", "player_brightness",
             "crash_restart_skip_config_once", "debug_last_process_exit_timestamp",
+            // 调试日志开关与分类是本机诊断状态：同步过去等于替另一台设备开日志，
+            // 故不同步；全量备份保留，同机恢复不丢（与 SECURITY_LOCAL 的区别见上）
+            "debug_log", "debug_log_categories",
             "following_work_cleaned",
             "mpv_vulkan_stable_environment_v1",
             "cache_mgmt_schema_version", "multi_thread_proxy_schema_version",

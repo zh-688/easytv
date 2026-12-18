@@ -1553,6 +1553,8 @@
     <string name="apk_push_url_canceled">已取消 APK 下載</string>
     <string name="update_download_identity">更新套件身份或簽章與目前應用程式不相符。</string>
     <string name="update_download_source_unavailable">此版本沒有可用的更新來源。</string>
+    <string name="update_missing_sha256">已拒絕更新：更新清單缺少 sha256 校驗值，無法確認更新包完整性。請等待發布方重新發布帶校驗值的清單。</string>
+    <string name="update_proxy_http">GitHub 代理地址是 http:// 開頭，更新下載只接受 https://。請把代理改成 https:// 地址，或關閉 GitHub 代理後重試。</string>
 
     <!-- Crash -->
     <string name="crash_info">發生意外錯誤\n即將自動重新啟動，本次不重新載入介面</string>

@@ -3,7 +3,7 @@
 #
 # 为什么单独一个脚本：badging-gate.sh 断言 uses-feature 与组件在场，但它读的是
 # 源码侧信息能覆盖的部分；本脚本核对的是「打出来的这个包」本身是否还是 WebHTV：
-#   1. applicationId 必须等于 com.hjdhnx.android.easytv（单包化后无 flavor 后缀）
+#   1. applicationId 必须等于 com.zh.easytv（紫映包名，单包化后无 flavor 后缀）
 #   2. leanback / touchscreen / microphone 三项 not-required（否则商店侧静默过滤）
 #   3. 6 个转发壳真身必须在场（Home/Live/Video x Tv/Phone）
 #
@@ -29,7 +29,7 @@ default_apk() {
 }
 
 APK="$(default_apk)"
-EXPECTED_ID="com.hjdhnx.android.easytv"
+EXPECTED_ID="com.zh.easytv"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --apk) APK="${2:-}"; shift 2 ;;

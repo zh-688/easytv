@@ -36,11 +36,44 @@ public class Update {
         return CHANNEL_BETA.equals(channel);
     }
 
-    public boolean hasManifest() {
+    /** sha256 必须是完整的 64 位十六进制摘要；缺失/畸形都视为没有校验值。 */
+    public boolean hasSha256() {
+        if (TextUtils.isEmpty(sha256) || sha256.length() != 64) return false;
+        for (int i = 0; i < sha256.length(); i++) {
+            char c = sha256.charAt(i);
+            boolean hex = c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F';
+            if (!hex) return false;
+        }
+        return true;
+    }
+
+    private boolean hasManifestFields() {
         return !TextUtils.isEmpty(name)
                 && !TextUtils.isEmpty(versionName)
                 && code > 0
                 && (!TextUtils.isEmpty(githubUrl) || oci != null && oci.isValid());
+    }
+
+    /**
+     * 清单其余字段齐全、唯独缺 sha256。CI 生成的清单恒带 sha256，
+     * 出现这种情况说明清单被改过或来源不可信，拒绝更新并单独提示，
+     * 而不是笼统报「已是最新/检测失败」。
+     */
+    public boolean isMissingSha256() {
+        return hasManifestFields() && !hasSha256();
+    }
+
+    public boolean hasManifest() {
+        // sha256 必填：没有校验值的更新包不提供下载（签名+包名校验仍保留，
+        // 见 Updater.validatePackage；sha256 是下载完整性/来源的第一道门）。
+        return hasManifestFields() && hasSha256();
+    }
+
+    /** 版本是否比当前安装新（不看清单完整性，供缺 sha256 时判断要不要提示）。 */
+    public boolean isNewerThanInstalled() {
+        if (code > BuildConfig.VERSION_CODE) return true;
+        if (code < BuildConfig.VERSION_CODE) return false;
+        return AppVersion.isNewer(name);
     }
 
     /**
@@ -54,10 +87,7 @@ public class Update {
      * open.
      */
     public boolean hasUpdate() {
-        if (!hasManifest()) return false;
-        if (code > BuildConfig.VERSION_CODE) return true;
-        if (code < BuildConfig.VERSION_CODE) return false;
-        return AppVersion.isNewer(name);
+        return hasManifest() && isNewerThanInstalled();
     }
 
     public String getText() {

@@ -35,6 +35,24 @@ public class SyncFilesOptionsTest {
     }
 
     @Test
+    public void unparsableSyncOptionsFailClosed() {
+        for (String json : new String[]{null, "", "{not json"}) {
+            SyncOptions options = SyncOptions.objectFrom(json);
+            assertFalse(options.isConfig());
+            assertFalse(options.isSpider());
+            assertFalse(options.isSearch());
+            assertFalse(options.isHistory());
+            assertFalse(options.isKeep());
+            assertFalse(options.isFollow());
+            assertFalse(options.isWebHome());
+            assertFalse(options.isSettings());
+            assertFalse(options.isLoginState());
+            assertFalse(options.isMpvConfig());
+            assertEquals("", options.getPaths());
+        }
+    }
+
+    @Test
     public void rawPathsCollapseNestedArchiveTargets() {
         assertEquals(List.of("TV", "TVBox"), SyncFiles.normalizeTargets(List.of("TV", "TV/CustomCsp", "TVBox", "TV/log")));
     }

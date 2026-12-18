@@ -336,7 +336,10 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     private boolean addShortcut(View view) {
-        ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(this, getString(R.string.nav_live)).setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher)).setIntent(new Intent(Intent.ACTION_VIEW, null, this, LiveActivityPhone.class)).setShortLabel(getString(R.string.nav_live)).build();
+        // 桌面快捷方式由启动器（外部应用）拉起，目标必须是 exported=true 的组件：
+        // LiveActivityPhone 是 exported=false，指过去点了没反应/被系统拒绝。
+        // 改指转发壳 LiveActivity（exported=true），由它按设备形态转发到 Phone/Tv 实现。
+        ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(this, getString(R.string.nav_live)).setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher)).setIntent(new Intent(Intent.ACTION_VIEW, null, this, LiveActivity.class)).setShortLabel(getString(R.string.nav_live)).build();
         PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 0, new Intent(this, ShortcutReceiver.class).setAction(ShortcutReceiver.ACTION), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         ShortcutManagerCompat.requestPinShortcut(this, info, pendingIntent.getIntentSender());
         return true;

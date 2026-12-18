@@ -40,13 +40,35 @@ public class SyncOptions {
         return new SyncOptions();
     }
 
+    /**
+     * 解析对端/请求带来的同步选项。fail-closed：解析失败或为空时全部关，
+     * 绝不回退 defaults()（那是对话框的勾选默认，config/settings 等为 true）——
+     * 否则一份坏 JSON 就能让同步在用户没勾选的情况下带走配置与设置。
+     * paths 同样清空，不回退本机保存的同步路径。
+     */
     public static SyncOptions objectFrom(String json) {
         try {
             SyncOptions options = App.gson().fromJson(json, SyncOptions.class);
-            return options == null ? defaults() : options;
+            return options == null ? allOff() : options;
         } catch (Exception e) {
-            return defaults();
+            return allOff();
         }
+    }
+
+    private static SyncOptions allOff() {
+        SyncOptions options = new SyncOptions();
+        options.config = false;
+        options.spider = false;
+        options.search = false;
+        options.history = false;
+        options.keep = false;
+        options.follow = false;
+        options.webHome = false;
+        options.settings = false;
+        options.loginState = false;
+        options.mpvConfig = false;
+        options.paths = "";
+        return options;
     }
 
     public boolean isConfig() {

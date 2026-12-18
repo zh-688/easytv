@@ -53,6 +53,24 @@ public class UpdateOrderingTest {
         assertFalse(update.hasUpdate());
     }
 
+    @Test
+    public void manifestWithoutSha256IsNotAnUpdate() {
+        Update update = manifest("stable", "v9.9.9-209901010000", BuildConfig.VERSION_CODE + 1);
+        update.sha256 = "";
+        assertTrue(update.isMissingSha256());
+        assertFalse("A manifest without sha256 must be refused", update.hasManifest());
+        assertFalse(update.hasUpdate());
+        assertTrue("...but it is still newer, so the user gets told why", update.isNewerThanInstalled());
+    }
+
+    @Test
+    public void manifestWithMalformedSha256IsNotAnUpdate() {
+        Update update = manifest("stable", "v9.9.9-209901010000", BuildConfig.VERSION_CODE + 1);
+        update.sha256 = "not-a-digest";
+        assertFalse(update.hasSha256());
+        assertFalse(update.hasUpdate());
+    }
+
     private static Update manifest(String channel, String name, int code) {
         Update update = new Update();
         update.channel = channel;
@@ -60,6 +78,7 @@ public class UpdateOrderingTest {
         update.versionName = "5.6.0";
         update.code = code;
         update.githubUrl = "https://example.invalid/" + name + ".apk";
+        update.sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         return update;
     }
 }

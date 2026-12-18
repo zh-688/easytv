@@ -16,7 +16,7 @@ import json
 import os
 import sys
 
-REPO = "hjdhnx/easytv"
+REPO = "zh-688/easytv"
 
 
 def main():

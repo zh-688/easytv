@@ -65,6 +65,8 @@ public class UpdaterFutureTest {
         valid.versionName = "5.7.0";
         valid.code = 561;
         valid.githubUrl = "https://example.invalid/app.apk";
+        assertFalse("sha256 is required", valid.hasManifest());
+        valid.sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         assertTrue(valid.hasManifest());
     }
 }

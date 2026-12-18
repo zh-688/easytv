@@ -76,7 +76,7 @@ public class GithubProxyTest {
 
     @Test
     public void probeUrlUsesNormalizedSourceAndFixedTarget() {
-        assertEquals("https://ghfast.top/https://github.com/hjdhnx/easytv/releases/download/update-channel/update.json",
+        assertEquals("https://ghfast.top/https://github.com/zh-688/easytv/releases/download/update-channel/update.json",
                 GithubProxy.probeUrl("https://ghfast.top"));
     }
 
@@ -95,6 +95,14 @@ public class GithubProxyTest {
         String url = "https://github.com/hjdhnx/easytv/releases/download/v1/app.apk";
 
         assertEquals(url, GithubProxy.config("https://ghfast.top", GithubProxy.MODE_FULL_URL, false).rewrite(url));
+    }
+
+    @Test
+    public void httpProxyIsFlaggedInsecure() {
+        org.junit.Assert.assertTrue(GithubProxy.config("http://ghfast.top", GithubProxy.MODE_FULL_URL, true).hasInsecureProxy());
+        org.junit.Assert.assertFalse(GithubProxy.config("https://ghfast.top", GithubProxy.MODE_FULL_URL, true).hasInsecureProxy());
+        org.junit.Assert.assertFalse("disabled proxy is direct, not insecure",
+                GithubProxy.config("http://ghfast.top", GithubProxy.MODE_FULL_URL, false).hasInsecureProxy());
     }
 
     @Test

@@ -313,19 +313,15 @@
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             />
+        <!-- 投屏播放页只由本机 DLNA 服务按类名显式启动（DLNAAvTransportImpl），
+             全仓无外部发送方/深链依赖 .cast action，故 exported=false 且不挂
+             intent-filter，避免任意应用拉起投屏页。 -->
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:name=".ui.activity.CastActivity"
-            android:screenOrientation="sensorLandscape"
-            >
-
-            <intent-filter>
-                <action android:name="${applicationId}.cast" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
+            android:screenOrientation="sensorLandscape" />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.CollectActivity"

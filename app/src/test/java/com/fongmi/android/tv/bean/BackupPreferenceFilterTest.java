@@ -369,7 +369,12 @@ public class BackupPreferenceFilterTest {
                 "ai_config", "ai_ad_detection", "ai_recommendation", "ai_title_extraction",
                 "ai_group_rule_privacy_ack_v1",
                 "subtitle_ai_chunk_count", "subtitle_ai_max_concurrency", "subtitle_realtime_model",
-                "git_cloud_accounts", "git_cloud_favorite_repos"};
+                "git_cloud_accounts", "git_cloud_favorite_repos",
+                "theme_color_enabled", "auto_skip_intro_outro",
+                "karaoke_basic_pitch_tflite", "play_back_to_detail",
+                "danmaku_show_scroll", "danmaku_show_top", "danmaku_show_bottom",
+                "danmaku_show_reverse", "danmaku_show_positioned",
+                "danmaku_show_subtitle", "danmaku_show_special"};
         Map<String, Object> source = new HashMap<>();
         for (String key : dead) {
             assertFalse(key, Backup.include(key, everything()));
@@ -420,6 +425,10 @@ public class BackupPreferenceFilterTest {
         // 但全量备份保留设备本地状态（stripExcluded 只剔死键与安全本地键）
         assertTrue(Backup.stripExcluded(Map.of("player_brightness", 0.5f))
                 .containsKey("player_brightness"));
+        // 调试日志开关/分类是设备本地：不同步，全量备份保留
+        assertFalse(Backup.include("debug_log", everything()));
+        assertFalse(Backup.include("debug_log_categories", everything()));
+        assertTrue(Backup.stripExcluded(Map.of("debug_log", true)).containsKey("debug_log"));
     }
 
     @Test
@@ -433,7 +442,7 @@ public class BackupPreferenceFilterTest {
                 "subtitle_preferred_language", "subtitle_auto_match", "subtitle_manual_source",
                 "intro_skip_mode", "intro_skip_kinds", "home_button", "home_history",
                 "live_list_style", "live_source_fallback", "auto_backup", "csp_warmup",
-                "tmdb_match_mode", "tmdb_detail_style", "theme_color_enabled",
+                "tmdb_match_mode", "tmdb_detail_style",
                 "audio_playlists", "comic_source_config", "novel_source_config",
                 "plugin_source_config", "recommendation_not_interested",
                 "cache_mgmt_limit_exo", "cache_mgmt_retention_days",

@@ -26,7 +26,9 @@ public final class GithubProxy {
      */
     public static volatile java.util.function.Supplier<String> sourcesIn = GithubProxy::defaultSources;
     public static volatile java.util.function.Supplier<String> modeIn = () -> MODE_FULL_URL;
-    public static volatile java.util.function.BooleanSupplier enabledIn = () -> true;
+    // 类级默认关闭：Setting 在启动时注入真实开关（Setting::isGithubProxyEnabled，
+    // 其自身默认也关）；注入前/未注入时不得默认走代理。
+    public static volatile java.util.function.BooleanSupplier enabledIn = () -> false;
 
     private GithubProxy() {
     }
@@ -126,7 +128,7 @@ public final class GithubProxy {
 
     public static String probeUrl(String source) {
         String proxy = normalize(isEmpty(source) ? first(sourcesIn.get()) : source);
-        return proxy + "https://github.com/hjdhnx/easytv/releases/download/update-channel/update.json";
+        return proxy + "https://github.com/zh-688/easytv/releases/download/update-channel/update.json";
     }
 
     public static final class Config implements com.fongmi.android.tv.core.GithubRewrite {
@@ -139,6 +141,11 @@ public final class GithubProxy {
             this.id = id;
             this.baseUrl = baseUrl;
             this.mode = mode;
+        }
+
+        /** 代理地址本身是 http://：拼出的下载 URL 非 https，更新下载会被拒绝。 */
+        public boolean hasInsecureProxy() {
+            return !DIRECT.equals(id) && baseUrl.toLowerCase(Locale.ROOT).startsWith("http://");
         }
 
         @Override

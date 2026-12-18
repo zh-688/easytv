@@ -147,6 +147,11 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         stable = awaitUpdate(stableFuture, Update.CHANNEL_STABLE, deadline);
         beta = awaitUpdate(betaFuture, Update.CHANNEL_BETA, deadline);
         if (!stable.hasUpdate() && !beta.hasUpdate()) {
+            // 有更新版本但清单缺 sha256：明确拒绝并说明原因，别让用户以为已是最新。
+            if (isMissingSha256Update(stable) || isMissingSha256Update(beta)) {
+                App.post(() -> Notify.show(R.string.update_missing_sha256));
+                return;
+            }
             if (forceCheck && (stable.hasManifest() || beta.hasManifest())) {
                 selected = getPreferredUpdate();
                 App.post(() -> show(activity));
@@ -157,6 +162,10 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         }
         selected = getPreferredUpdate();
         App.post(() -> show(activity));
+    }
+
+    private boolean isMissingSha256Update(Update update) {
+        return update != null && update.isMissingSha256() && update.isNewerThanInstalled();
     }
 
     private Update getPreferredUpdate() {
@@ -445,6 +454,12 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
     }
 
     private void startUpdate(View view) {
+        // sha256 必填（hasManifest 已门控，这里再兜底防 selected 被其它路径塞入）。
+        if (selected == null || !selected.hasSha256()) {
+            view.setEnabled(true);
+            Notify.show(R.string.update_missing_sha256);
+            return;
+        }
         // 下载前先比对包名：清单声明了包名且与本应用不符时直接提示，不白下几十 MB。
         if (selected != null && !TextUtils.isEmpty(selected.packageName)
                 && !BuildConfig.APPLICATION_ID.equals(selected.packageName)) {
@@ -459,7 +474,10 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         if (routes.isEmpty()) {
             downloading = false;
             view.setEnabled(true);
-            Notify.show(R.string.update_download_source_unavailable);
+            // 代理填了 http:// 地址时拼出的下载 URL 不是 https，构造下载目标会抛错
+            // 被路线规划吞掉、只剩空路线；这里点名原因，免得用户对着笼统提示猜。
+            Notify.show(GithubProxy.config().hasInsecureProxy()
+                    ? R.string.update_proxy_http : R.string.update_download_source_unavailable);
             return;
         }
         resetProgress();
@@ -481,7 +499,17 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
     private void startNextDownload() {
         if (routes == null || routeIndex >= routes.size()) return;
         UpdateTarget target = routes.get(routeIndex++);
-        transfer = target.kind == UpdateTarget.Kind.OCI ? new OciUpdateTransfer(target, getFile()) : new HttpUpdateTransfer(target.url, getFile(), selected == null ? 0 : selected.size);
+        try {
+            transfer = target.kind == UpdateTarget.Kind.OCI ? new OciUpdateTransfer(target, getFile()) : new HttpUpdateTransfer(target.url, getFile(), selected == null ? 0 : selected.size);
+        } catch (Exception e) {
+            // 下载目标构造抛错（如代理 http 地址拼出非 https URL）不能崩：
+            // 走统一 error 通道，尝试下一条路线，没有则提示。
+            Log.w(TAG, "download_target_invalid type=" + e.getClass().getSimpleName());
+            transfer = null;
+            error(ResUtil.getString(GithubProxy.config().hasInsecureProxy()
+                    ? R.string.update_proxy_http : R.string.update_download_source_unavailable));
+            return;
+        }
         transfer.start(this);
     }
 
@@ -605,11 +633,10 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
     private String validate(File file, Update update) {
         if (file == null || !file.exists() || file.length() <= 0) return ResUtil.getString(R.string.update_download_invalid);
         if (update != null && update.size > 0 && file.length() != update.size) return ResUtil.getString(R.string.update_download_incomplete);
-        boolean checksumVerified = false;
-        if (update != null && !TextUtils.isEmpty(update.sha256)) {
-            if (!update.sha256.equalsIgnoreCase(sha256(file))) return ResUtil.getString(R.string.update_download_checksum);
-            checksumVerified = true;
-        }
+        // sha256 必填：清单没给校验值就拒绝安装（签名+包名校验在下面照常做）。
+        if (update == null || !update.hasSha256()) return ResUtil.getString(R.string.update_missing_sha256);
+        if (!update.sha256.equalsIgnoreCase(sha256(file))) return ResUtil.getString(R.string.update_download_checksum);
+        boolean checksumVerified = true;
         if (!validatePackage(file, update, checksumVerified)) return ResUtil.getString(R.string.update_download_identity);
         return "";
     }

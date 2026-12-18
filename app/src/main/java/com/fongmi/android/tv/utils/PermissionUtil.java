@@ -64,7 +64,19 @@ public class PermissionUtil {
         if (callback != null) callback.accept(granted);
     }
 
+    /** 通知权限请求延迟：启动时紧跟存储权限连环弹两个系统框很扰人，先让首页站稳。 */
+    private static final long NOTIFY_REQUEST_DELAY_MS = 3000;
+    private static boolean notifyRequestPending;
+
     public static void requestNotify(FragmentActivity activity) {
-        PermissionX.init(activity).permissions(PermissionX.permission.POST_NOTIFICATIONS).request(new PermissionCallback());
+        if (activity == null || notifyRequestPending) return;
+        if (androidx.core.content.ContextCompat.checkSelfPermission(activity,
+                Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        notifyRequestPending = true;
+        activity.getWindow().getDecorView().postDelayed(() -> {
+            notifyRequestPending = false;
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            PermissionX.init(activity).permissions(PermissionX.permission.POST_NOTIFICATIONS).request(new PermissionCallback());
+        }, NOTIFY_REQUEST_DELAY_MS);
     }
 }

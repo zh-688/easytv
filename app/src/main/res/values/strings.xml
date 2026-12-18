@@ -1651,6 +1651,8 @@
     <string name="apk_push_url_canceled">APK download canceled</string>
     <string name="update_download_identity">The update package identity or signature does not match this app.</string>
     <string name="update_download_source_unavailable">The selected update source is not available for this release.</string>
+    <string name="update_missing_sha256">Update refused: the update manifest has no sha256 checksum, so the package cannot be verified. Please wait for a manifest with a checksum.</string>
+    <string name="update_proxy_http">The GitHub proxy address starts with http://, but update downloads require https://. Change the proxy to an https:// address or turn the GitHub proxy off and try again.</string>
 
     <!-- Crash -->
     <string name="crash_info">An unexpected error occurred.\nRestarting automatically without reloading the interface.</string>
