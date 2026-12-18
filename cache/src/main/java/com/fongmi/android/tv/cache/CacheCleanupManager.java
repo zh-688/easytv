@@ -228,7 +228,7 @@ public final class CacheCleanupManager {
                         CacheModuleId.UNCLASSIFIED, completed, total, 0, 0)));
             }
             preserved.addAll(activePluginScripts(cache));
-            sweepResidual(cache, preserved, CacheHooks.isUpdating(), CacheHooks.isApkPushActive(), warnings);
+            sweepResidual(cache, preserved, CacheHooks.isUpdating(), warnings);
         }
         CacheUsage after = measureCache(cache);
         CacheCleanupStatus status = cancelled ? CacheCleanupStatus.CANCELLED
@@ -290,7 +290,7 @@ public final class CacheCleanupManager {
      * of these keeps existing, because deleting it would take the preserved entry with it.</p>
      */
     static void sweepResidual(File cache, List<File> preserved, boolean updaterDownloading,
-                              boolean apkUrlPushing, List<String> warnings) {
+                              List<String> warnings) {
         File[] children = cache == null ? null : cache.listFiles();
         if (children == null) {
             warnings.add("cache root unreadable");
@@ -298,11 +298,11 @@ public final class CacheCleanupManager {
         }
         HashSet<String> kept = new HashSet<>();
         for (File file : preserved) if (file != null) kept.add(file.getAbsolutePath());
-        for (File child : children) sweepEntry(child, kept, updaterDownloading, apkUrlPushing, warnings);
+        for (File child : children) sweepEntry(child, kept, updaterDownloading, warnings);
     }
 
     private static void sweepEntry(File file, Set<String> preserved, boolean updaterDownloading,
-                                   boolean apkUrlPushing, List<String> warnings) {
+                                   List<String> warnings) {
         if (file == null || !file.exists() || preserved.contains(file.getAbsolutePath())) return;
         if (CachePathSafety.isSymbolicLink(file)) {
             warnings.add("symbolic link skipped: " + file.getName());
@@ -312,7 +312,7 @@ public final class CacheCleanupManager {
             warnings.add("protected file skipped: " + file.getName());
             return;
         }
-        if (CacheTempFilePolicy.isInUse(file.getName(), updaterDownloading, apkUrlPushing)) {
+        if (CacheTempFilePolicy.isInUse(file.getName(), updaterDownloading)) {
             warnings.add("in use skipped: " + file.getName());
             return;
         }
@@ -322,7 +322,7 @@ public final class CacheCleanupManager {
                 warnings.add("unreadable directory: " + file.getName());
                 return;
             }
-            for (File child : children) sweepEntry(child, preserved, updaterDownloading, apkUrlPushing, warnings);
+            for (File child : children) sweepEntry(child, preserved, updaterDownloading, warnings);
             File[] remaining = file.listFiles();
             if (remaining != null && remaining.length > 0) return;
         }
@@ -378,7 +378,7 @@ public final class CacheCleanupManager {
             case PLUGIN_SCRIPTS -> clearPluginCache(explicitRetention(mode, retention),
                     Set.copyOf(CacheHooks.activePluginKeys()));
             case TEMP_FILES -> clearTemporaryFiles(cache, explicitRetention(mode, TEMP_RETENTION_MS), limit,
-                    CacheHooks.isUpdating(), CacheHooks.isApkPushActive(), System.currentTimeMillis());
+                    CacheHooks.isUpdating(), System.currentTimeMillis());
             case DIAGNOSTIC_LOGS -> outcome(clearDiagnosticLogs());
             case PLUGIN_AUDIT -> outcome(clearPluginAudit());
             case PLUGIN_HTTP_CACHE -> clearTree(new File(cache, CacheHooks.PLUGIN_HTTP_CACHE_DIRECTORY));
@@ -483,7 +483,7 @@ public final class CacheCleanupManager {
      * deleting call can never disagree about them.</p>
      */
     static Outcome clearTemporaryFiles(File cache, long retentionMs, long limitBytes,
-                                       boolean updaterDownloading, boolean apkUrlPushing, long now) {
+                                       boolean updaterDownloading, long now) {
         File[] files = cache == null ? null : cache.listFiles(File::isFile);
         if (files == null) return new Outcome(false, List.of("cache root unreadable"));
         boolean success = true;
@@ -494,7 +494,7 @@ public final class CacheCleanupManager {
             String name = file.getName();
             if (!family.matches(name)) continue;
             if (!isExpired(file, now, retentionMs)
-                    || CacheTempFilePolicy.isInUse(name, updaterDownloading, apkUrlPushing)) {
+                    || CacheTempFilePolicy.isInUse(name, updaterDownloading)) {
                 remaining.add(file);
                 continue;
             }

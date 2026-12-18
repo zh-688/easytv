@@ -39,7 +39,7 @@ public class CacheFullCleanupTest {
         apk.setLastModified(NOW - 60_000L);
 
         CacheCleanupManager.Outcome outcome = CacheCleanupManager.clearTemporaryFiles(cache,
-                CacheCleanupManager.explicitRetention(CacheCleanupMode.MODULE, DAY_MS), 0L, false, false, NOW);
+                CacheCleanupManager.explicitRetention(CacheCleanupMode.MODULE, DAY_MS), 0L, false, NOW);
 
         assertTrue(outcome.success());
         assertFalse("a fresh sync archive must not survive the row's own button", archive.exists());
@@ -60,7 +60,7 @@ public class CacheFullCleanupTest {
         archive.setLastModified(NOW - 60_000L);
 
         CacheCleanupManager.Outcome outcome = CacheCleanupManager.clearTemporaryFiles(cache,
-                CacheCleanupManager.explicitRetention(CacheCleanupMode.LIGHT, DAY_MS), 0L, false, false, NOW);
+                CacheCleanupManager.explicitRetention(CacheCleanupMode.LIGHT, DAY_MS), 0L, false, NOW);
 
         assertTrue(outcome.success());
         assertTrue("an age-windowed run must keep a one-minute-old archive", archive.exists());
@@ -71,16 +71,13 @@ public class CacheFullCleanupTest {
     public void runningTransferSurvivesTheExplicitRequest() throws Exception {
         File cache = cacheDir("temp-in-use");
         File apk = write(cache, "update.apk", 2048);
-        File pushed = write(cache, "pushed-url-9.apk", 1024);
         apk.setLastModified(NOW - 60_000L);
-        pushed.setLastModified(NOW - 60_000L);
 
         CacheCleanupManager.Outcome outcome =
-                CacheCleanupManager.clearTemporaryFiles(cache, 0L, 0L, true, true, NOW);
+                CacheCleanupManager.clearTemporaryFiles(cache, 0L, 0L, true, NOW);
 
         assertTrue(outcome.success());
         assertTrue("the running updater keeps its download", apk.exists());
-        assertTrue("the running push keeps its archive", pushed.exists());
     }
 
     /**
@@ -98,7 +95,7 @@ public class CacheFullCleanupTest {
         archive.setLastModified(NOW - 60_000L);
 
         CacheCleanupManager.Outcome outcome =
-                CacheCleanupManager.clearTemporaryFiles(cache, 0L, 0L, false, false, NOW);
+                CacheCleanupManager.clearTemporaryFiles(cache, 0L, 0L, false, NOW);
 
         assertTrue(outcome.success());
         assertTrue("a .txt note is not part of the temporary family", notes.exists());
@@ -117,7 +114,7 @@ public class CacheFullCleanupTest {
         File activeScript = write(new File(cache, "js"), "active-site.js", 256);
 
         ArrayList<String> warnings = new ArrayList<>();
-        CacheCleanupManager.sweepResidual(cache, List.of(activeScript), false, false, warnings);
+        CacheCleanupManager.sweepResidual(cache, List.of(activeScript), false, warnings);
 
         assertFalse(leftover.exists());
         assertFalse("a tree no module owns is a leftover", staleTree.exists());
@@ -160,7 +157,7 @@ public class CacheFullCleanupTest {
         File leftover = write(cache, "unknown-owner.bin", 512);
 
         ArrayList<String> warnings = new ArrayList<>();
-        CacheCleanupManager.sweepResidual(cache, List.of(playback), true, false, warnings);
+        CacheCleanupManager.sweepResidual(cache, List.of(playback), true, warnings);
 
         assertTrue("a deferred playback cache keeps its tree", new File(playback, "segment.bin").exists());
         assertTrue("the mpv recovery file is never swept", recovery.exists());

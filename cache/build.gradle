@@ -25,7 +25,6 @@ dependencies {
     //   App.post ×11            -> ThreadingHooks.post（:core 已有契约）
     //   RefreshEvent.cache()    -> CacheHooks.publishCacheChanged()
     //   Updater.isDownloading() -> CacheHooks.isUpdating()
-    //   ApkUrlPush.isActive()   -> CacheHooks.isApkPushActive()
     //   BaseLoader.get()...     -> CacheHooks.activePluginKeys()
     //   WebHomeExtensionRegistry-> CacheHooks.clearWebHomeExtensions()
     //   WebHomeRawAdapter       -> CacheHooks.clearWebHomeRawCache()
