@@ -49,11 +49,6 @@ public class ReflectionTargetsExistTest {
         // TmdbDetailActivity：内嵌播放设置面板（本次修复）
         KNOWN_REFLECTION_TARGETS.put("com.fongmi.android.tv.ui.dialog.phone.ControlDialogPhone",
                 "TmdbDetailActivity.showInlineControlDialog / refreshInlineControlDialog");
-        // 投屏
-        KNOWN_REFLECTION_TARGETS.put("com.fongmi.android.tv.ui.dialog.CastDialog",
-                "TmdbDetailActivity inline cast");
-        KNOWN_REFLECTION_TARGETS.put("com.fongmi.android.tv.bean.CastVideo",
-                "投屏目标模型");
         // 全功能版专属：lite 包没有这个类，调用点是「找不到就降级」的有意设计。
         // 这条用 assertLoadable 之外的规则校验，见 fullEditionOnlyTargetIsOptional()。
     }

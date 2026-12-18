@@ -52,7 +52,6 @@ public class VideoActivityLayoutTest {
             "episode"
     );
     private static final List<String> REQUIRED_FULLSCREEN_CONTROL_IDS = Arrays.asList(
-            "cast",
             "keep",
             "osdDiagnostics",
             "info"
@@ -233,10 +232,8 @@ public class VideoActivityLayoutTest {
                 source.contains("mBinding.control.prev.setVisibility(size < 2 ? View.GONE : View.VISIBLE);"));
         assertTrue("seekbar fullscreen button must depend only on lock and short-drama state",
                 source.contains("mBinding.control.fullscreen.setVisibility(isLock() || shortDrama ? View.GONE : View.VISIBLE);"));
-        assertTrue("top cast button must depend only on fullscreen and playback state",
-                source.contains("mBinding.control.cast.setVisibility(isFullscreen() && mHistory != null && !player().isEmpty() ? View.VISIBLE : View.GONE);"));
 
-        for (String id : List.of("next", "prev", "fullscreen", "cast")) {
+        for (String id : List.of("next", "prev", "fullscreen")) {
             int line = source.indexOf("mBinding.control." + id + ".setVisibility(");
             assertTrue("missing overlay visibility line for mBinding.control." + id, line >= 0);
             String stmt = source.substring(line, source.indexOf(';', line));

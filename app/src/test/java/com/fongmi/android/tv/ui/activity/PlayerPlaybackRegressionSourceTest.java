@@ -150,7 +150,6 @@ public class PlayerPlaybackRegressionSourceTest {
                 "new Item(SEARCH, R.string.play_search)",
                 "new Item(PARSE, R.string.parse)",
                 "new Item(DISPLAY, R.string.control_display)",
-                "new Item(CAST, R.string.play_cast)",
                 "new Item(TIMER, R.string.play_timer)"
         };
         for (String item : catalog) assertTrue("player button settings catalog is missing " + item, settings.contains(item));
@@ -161,7 +160,6 @@ public class PlayerPlaybackRegressionSourceTest {
                 "addActionButton(PlayerButtonSetting.QUALITY, mBinding.control.action.actionQuality);",
                 "addActionButton(PlayerButtonSetting.KARAOKE, mBinding.control.action.karaoke);",
                 "addActionButton(PlayerButtonSetting.IMMERSIVE_AUDIO, mBinding.control.action.immersiveAudio);",
-                "addActionButton(PlayerButtonSetting.CAST, mBinding.control.action.cast);",
                 "addActionButton(PlayerButtonSetting.TIMER, mBinding.control.action.timer);"
         };
         for (String mapping : leanbackMappings) assertTrue("leanback VideoActivity is missing " + mapping, leanback.contains(mapping));
@@ -184,8 +182,7 @@ public class PlayerPlaybackRegressionSourceTest {
                 mobile.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE)")
                         && !mobile.contains("mBinding.control.parse.setVisibility(isFullscreen() && isUseParse() ? View.VISIBLE : View.GONE);"));
         assertTrue("TmdbDetailActivity configurable inline controls must obey shared visibility settings",
-                tmdb.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.CAST)")
-                        && tmdb.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE)"));
+                tmdb.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE)"));
         assertTrue("leanback parser controls must obey the shared parse visibility setting",
                 leanback.contains("PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE)"));
     }
@@ -426,13 +423,11 @@ public class PlayerPlaybackRegressionSourceTest {
                 "PlayerButtonSetting.apply(mBinding.control.action.audio, PlayerButtonSetting.AUDIO,",
                 "PlayerButtonSetting.apply(mBinding.control.action.video, PlayerButtonSetting.VIDEO,",
                 "PlayerButtonSetting.apply(mBinding.control.action.title, PlayerButtonSetting.TITLE,",
-                "PlayerButtonSetting.apply(mBinding.control.action.cast, PlayerButtonSetting.CAST,",
                 "PlayerButtonSetting.apply(mBinding.control.action.panDiagnostic, PlayerButtonSetting.PAN_DIAGNOSTIC,",
                 "PlayerButtonSetting.apply(mBinding.control.action.immersiveAudio, PlayerButtonSetting.IMMERSIVE_AUDIO,",
                 "PlayerButtonSetting.apply(mBinding.control.action.fullscreen, PlayerButtonSetting.FULLSCREEN,"
         }, new String[]{
                 "mBinding.control.action.title.setVisibility(",
-                "mBinding.control.action.cast.setVisibility(",
                 "mBinding.control.action.panDiagnostic.setVisibility(",
                 "mBinding.control.action.immersiveAudio.setVisibility(",
                 "mBinding.control.action.fullscreen.setVisibility("
@@ -443,7 +438,6 @@ public class PlayerPlaybackRegressionSourceTest {
                 "PlayerButtonSetting.apply(binding.playerQuality, PlayerButtonSetting.QUALITY, inlineQuality);",
                 // 融合模式悬浮图标按钮（上/下集、投屏、弹幕）按既有契约不随「播放器按钮」变，TmdbDetailActivityLayoutTest 已单独钉住。
                 "detailControlView(R.id.prev, View.class).setVisibility(!locked && hasPlayer && episodeCount >= 2 ? View.VISIBLE : View.GONE);",
-                "detailControlView(R.id.cast, View.class).setVisibility(!locked && hasInlineCast() ? View.VISIBLE : View.GONE);"
         }, new String[]{});
 
         assertTrue("mobile control sheet parser row must obey the hidden switch",

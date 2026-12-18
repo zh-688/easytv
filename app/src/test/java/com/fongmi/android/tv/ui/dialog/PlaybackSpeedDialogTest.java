@@ -82,7 +82,6 @@ public class PlaybackSpeedDialogTest {
                 {"leanback", "VideoActivity", "onSpeed"},
                 {"mobile", "LiveActivity", "onSpeed"},
                 {"leanback", "LiveActivity", "onSpeed"},
-                {"leanback", "CastActivity", "onSpeed"},
                 {"main", "TmdbDetailActivity", "changeInlineSpeed"}}) {
             String source = read(host[0], "ui/activity/" + host[1] + ".java");
             int start = source.indexOf("private void " + host[2] + "()");

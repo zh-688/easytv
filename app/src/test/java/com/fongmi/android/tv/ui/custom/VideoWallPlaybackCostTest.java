@@ -137,7 +137,6 @@ public class VideoWallPlaybackCostTest {
         // 这些页面靠 customWall()==false 完全不建壁纸视图，所以没有 customWallMotion 覆写。
         // 一旦有人把它们改回 true，动效会无声地回来，故在此加锁。
         assertWallDisabled(readSource("leanback", "ui/activity/LiveActivity.java"), "leanback LiveActivity");
-        assertWallDisabled(readSource("leanback", "ui/activity/CastActivity.java"), "leanback CastActivity");
         assertWallDisabled(readMainSource("ui/activity/AudioActivity.java"), "AudioActivity");
     }
 

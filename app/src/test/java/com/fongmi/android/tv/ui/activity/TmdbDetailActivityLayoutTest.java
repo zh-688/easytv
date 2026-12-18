@@ -97,7 +97,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         run("inlinePlaybackPublishesViewingRecordLifecycle", this::check__inlinePlaybackPublishesViewingRecordLifecycle); run("inlinePlaybackReconnectRestoresExistingResultBeforeRetryingSourceResolution", this::check__inlinePlaybackReconnectRestoresExistingResultBeforeRetryingSourceResolution); run("inlinePlaybackDoesNotResolveSourceAgainWhileServiceReconnects", this::check__inlinePlaybackDoesNotResolveSourceAgainWhileServiceReconnects);
         run("fusionInlineFullscreenConsoleMatchesNativeLeanbackStructure", this::check__fusionInlineFullscreenConsoleMatchesNativeLeanbackStructure); run("fusionInlineQualityAndVideoTrackLogicMatchesNativeLeanbackPlayer", this::check__fusionInlineQualityAndVideoTrackLogicMatchesNativeLeanbackPlayer); run("fusionInlineLutQuickFocusMatchesNativeLeanbackPlayer", this::check__fusionInlineLutQuickFocusMatchesNativeLeanbackPlayer);
         run("mobileFusionInlinePlayerActionLayoutExposesConfigContainer", this::check__mobileFusionInlinePlayerActionLayoutExposesConfigContainer); run("inlineControlsRemainAvailableBeforePlaybackStartsOrWhileLoading", this::check__inlineControlsRemainAvailableBeforePlaybackStartsOrWhileLoading); run("inlineGesturesStayInteractiveBeforePlaybackStarts", this::check__inlineGesturesStayInteractiveBeforePlaybackStarts);
-        run("inlineFullscreenRemainsAvailableWithoutAPlayerInstance", this::check__inlineFullscreenRemainsAvailableWithoutAPlayerInstance); run("inlinePlayerPersistentDisplayUsesUnifiedPlayerOsd", this::check__inlinePlayerPersistentDisplayUsesUnifiedPlayerOsd); run("mobileInlineCastReflectionKeepsR8MethodNames", this::check__mobileInlineCastReflectionKeepsR8MethodNames);
+        run("inlineFullscreenRemainsAvailableWithoutAPlayerInstance", this::check__inlineFullscreenRemainsAvailableWithoutAPlayerInstance); run("inlinePlayerPersistentDisplayUsesUnifiedPlayerOsd", this::check__inlinePlayerPersistentDisplayUsesUnifiedPlayerOsd);
         run("mobileFusionDetailKeepsInlinePlayerActionsInsideOverlay", this::check__mobileFusionDetailKeepsInlinePlayerActionsInsideOverlay); run("inlinePlayerConfirmSeparatesPanelClickAndHiddenKeyBehavior", this::check__inlinePlayerConfirmSeparatesPanelClickAndHiddenKeyBehavior); run("inlineFullscreenExitRestoresEmbeddedPlayerLayout", this::check__inlineFullscreenExitRestoresEmbeddedPlayerLayout);
         run("mobileInlinePipClearsEmbeddedOffsetAndStopsPlaybackWhenClosed", this::check__mobileInlinePipClearsEmbeddedOffsetAndStopsPlaybackWhenClosed); run("inlinePlayerScaleSurvivesPlayerCoreRebuild", this::check__inlinePlayerScaleSurvivesPlayerCoreRebuild); run("inlinePlayerPanelStaysInRootWithoutReparent", this::check__inlinePlayerPanelStaysInRootWithoutReparent);
         run("mobileInlineFullscreenKeepsLiveVideoVisibleDuringLayoutChanges", this::check__mobileInlineFullscreenKeepsLiveVideoVisibleDuringLayoutChanges); run("inlinePlaybackSpeedUsesPersonalDefaultAndRestoresAfterHold", this::check__inlinePlaybackSpeedUsesPersonalDefaultAndRestoresAfterHold); run("fusionInlinePlayerDelegatesSharedUiSetup", this::check__fusionInlinePlayerDelegatesSharedUiSetup);
@@ -2413,7 +2413,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         // c4 资源池化把这一族拆成 _tv / _phone / _tmdb 三份。
         String nativeLayout = readLeanbackLayout("view_control_vod_action_tv.xml");
         String fusionLayout = readLayout("activity_tmdb_detail.xml");
-        List<String> nativeOrder = List.of("next", "prev", "episodes", "reset", "search", "change2", "fullscreen", "player", "decode", "playParams", "panDiagnostic", "codecCapability", "speed", "scale", "actionQuality", "lut", "karaoke", "immersiveAudio", "text", "audio", "video", "opening", "ending", "danmaku", "title", "cast", "timer", "repeat");
+        List<String> nativeOrder = List.of("next", "prev", "episodes", "reset", "search", "change2", "fullscreen", "player", "decode", "playParams", "panDiagnostic", "codecCapability", "speed", "scale", "actionQuality", "lut", "karaoke", "immersiveAudio", "text", "audio", "video", "opening", "ending", "danmaku", "title", "timer", "repeat");
         List<String> fusionOrder = List.of("playerNext", "playerPrev", "playerEpisodes", "playerRefresh", "playerChangeSource", "playerSearch", "playerFullscreenAction", "playerExternal", "playerDecode", "playerPlayParams", "playerMultiThreadProxy", "playerCodecCapability", "playerSpeed", "playerScale", "playerQuality", "playerLut", "playerParse", "playerDisplay", "playerTextTrack", "playerAudioTrack", "playerVideoTrack", "playerOpening", "playerEnding", "playerDanmaku", "playerChapter", "playerRepeat");
 
         assertAndroidIdOrder("native leanback player control order", nativeLayout, nativeOrder);
@@ -2766,30 +2766,6 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         assertTrue("the retired legacy display panel must not render alongside the shared OSD",
                 !body.contains("binding.playerDisplay")
                         && !body.contains("Traffic.setSpeed"));
-    }
-    private void check__mobileInlineCastReflectionKeepsR8MethodNames() throws Exception {
-        Path sourcePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java"));
-        String source = new String(Files.readAllBytes(sourcePath), StandardCharsets.UTF_8);
-        Path proguardPath = findAppModulePath().resolve("proguard-rules.pro");
-        String proguard = new String(Files.readAllBytes(proguardPath), StandardCharsets.UTF_8);
-        int inlineCast = source.indexOf("protected void onInlineCast()");
-        int keepRule = proguard.indexOf("-keepclassmembernames class com.fongmi.android.tv.ui.dialog.CastDialog");
-
-        assertTrue(sourcePath + " is missing onInlineCast", inlineCast >= 0);
-        assertTrue("inline cast reflects CastDialog.create", source.indexOf("getMethod(\"create\")", inlineCast) > inlineCast);
-        // CastDialog.history 改为接两个字符串（不再依赖 History 类型，见 bean_history_files 豁免关闭），
-        // 反射签名随之变化；不变量不变：仍用反射调用 history 以保持 R8 方法名。
-        assertTrue("inline cast reflects CastDialog.history",
-                source.indexOf("getMethod(\"history\", String.class, String.class)", inlineCast) > inlineCast);
-        assertTrue("inline cast reflects CastDialog.video", source.indexOf("getMethod(\"video\", videoClass)", inlineCast) > inlineCast);
-        assertTrue("inline cast reflects CastDialog.fm", source.indexOf("getMethod(\"fm\", boolean.class)", inlineCast) > inlineCast);
-        assertTrue("inline cast reflects CastDialog.show", source.indexOf("getMethod(\"show\", androidx.fragment.app.FragmentActivity.class)", inlineCast) > inlineCast);
-        assertTrue("release R8 must keep CastDialog method names used by inline cast reflection", keepRule >= 0);
-        assertTrue("release R8 must keep CastDialog.create name", proguard.indexOf("public static com.fongmi.android.tv.ui.dialog.CastDialog create();", keepRule) > keepRule);
-        assertTrue("release R8 must keep CastDialog.history name", proguard.indexOf("public com.fongmi.android.tv.ui.dialog.CastDialog history(com.fongmi.android.tv.bean.History);", keepRule) > keepRule);
-        assertTrue("release R8 must keep CastDialog.video name", proguard.indexOf("public com.fongmi.android.tv.ui.dialog.CastDialog video(com.fongmi.android.tv.bean.CastVideo);", keepRule) > keepRule);
-        assertTrue("release R8 must keep CastDialog.fm name", proguard.indexOf("public com.fongmi.android.tv.ui.dialog.CastDialog fm(boolean);", keepRule) > keepRule);
-        assertTrue("release R8 must keep CastDialog.show name", proguard.indexOf("public void show(androidx.fragment.app.FragmentActivity);", keepRule) > keepRule);
     }
     private void check__mobileFusionDetailKeepsInlinePlayerActionsInsideOverlay() throws Exception {
         Path layoutPath = findMainResPath().resolve(Path.of("layout", "activity_tmdb_detail.xml"));
@@ -3284,7 +3260,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         // 融合模式全屏播放器的悬浮/图标按钮只根据集数、锁定、功能可用性显示，不受「播放器按钮设置」控制
         // （PlayerButtonSetting 只控制 playerActionRow 的横向文字按钮）。这些按钮的可见性行在
         // updateInlineButtons(...) 中，用 detailControlView(R.id.X).setVisibility(...) 更新。
-        for (String id : List.of("prev", "next", "fullscreen", "cast", "danmaku")) {
+        for (String id : List.of("prev", "next", "fullscreen", "danmaku")) {
             int line = source.indexOf("detailControlView(R.id." + id + ", View.class).setVisibility(");
             assertTrue("missing detailControlView visibility line for R.id." + id, line >= 0);
             int lineEnd = source.indexOf(';', line);

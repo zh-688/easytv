@@ -39,7 +39,6 @@ public class TvAppExitSourceTest {
         String coordinator = read("leanback", "java", "com", "fongmi", "android", "tv", "ui", "activity", "AppExitCoordinator.java");
 
         assertTrue(coordinator.contains("AudioMiniPlayer.deactivateForFull(service)"));
-        assertTrue(coordinator.contains("DLNARendererService.stop(activity)"));
         assertTrue(coordinator.contains("App.stopBackgroundServices()"));
         assertTrue(coordinator.contains("ManageService.stop(activity)"));
         assertTrue(coordinator.contains("PlaybackService.shutdown(activity)"));
@@ -89,11 +88,10 @@ public class TvAppExitSourceTest {
         String home = read("leanback", "java", "com", "fongmi", "android", "tv", "ui", "activity", "HomeActivity.java");
         String app = read("main", "java", "com", "fongmi", "android", "tv", "App.java");
 
-        assertTrue(home.contains("App.removeCallbacks(mDelayedInitConfig, mDelayedPermissionRequest, mDelayedDlnaStart)"));
+        assertTrue(home.contains("App.removeCallbacks(mDelayedInitConfig, mDelayedPermissionRequest)"));
         assertTrue(home.contains("App.resumeBackgroundServices()"));
         assertTrue(app.contains("removeCallbacks(get().backgroundServicesStarter)"));
         assertTrue(app.contains("PlaybackRemoteSyncer.stop()"));
-        assertTrue(app.contains("NsdDeviceDiscovery.unregister()"));
     }
 
     /** 段式读源码；flavour 段与 Tv/Phone 后缀由 SourcePaths 统一处理。 */

@@ -60,7 +60,7 @@ public class SettingPlaybackOverlayTest {
         // view_control_vod 已池化并按侧拆名为 _tv/_phone；另两个仍在 leanback 源集。
         String vodLayout = read(root.resolve(Path.of("src", "main", "res", "layout", "view_control_vod_tv.xml")));
         assertTrue(vodLayout.contains("android:background=\"@color/transparent\""));
-        for (String name : new String[]{"view_control_live.xml", "view_control_cast.xml"}) {
+        for (String name : new String[]{"view_control_live.xml"}) {
             String layout = read(root.resolve(Path.of("src", "main", "res", "layout", name)));
             assertTrue(layout.contains("android:background=\"@color/transparent\""));
         }

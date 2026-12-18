@@ -17,7 +17,6 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.bean.Group;
 import com.fongmi.android.tv.model.LiveViewModel;
-import com.fongmi.android.tv.databinding.ActivityCastBinding;
 import com.fongmi.android.tv.databinding.ActivityLiveTvBinding;
 import com.fongmi.android.tv.databinding.ActivityVideoTvBinding;
 import com.fongmi.android.tv.player.PlayerManager;
@@ -56,40 +55,10 @@ public class TvSeekOwnershipIntegrationTest {
     @After public void releasePlayers() { for (PlayerManager manager : managers) manager.release(); }
 
     @Test
-    public void castPreviewBackCancelsActualInputWithoutLeavingPage() {
-        TestCast host = cast();
-        ActivityCastBinding binding = ReflectionHelpers.getField(host, "mBinding");
-        burst(host, 10);
-        assertEquals(View.VISIBLE, binding.widget.center.getVisibility());
-        host.back();
-        drain();
-        assertEquals("Preview Back must consume the key burst, not seek later", 0, host.seeks);
-        assertFalse(host.isFinishing());
-    }
 
     @Test
-    public void castBackDownClearsTimerButKeepsPreviewBackBehavior() {
-        TestCast host = cast();
-        burst(host, 10);
-        host.dispatchKeyEvent(new KeyEvent(20, 20, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0));
-        drain();
-        assertEquals(0, host.seeks);
-        host.back();
-        assertFalse(host.isFinishing());
-    }
 
     @Test
-    public void castControlsCancelAndCurrentPlaybackStillAcceptsSeek() {
-        TestCast host = cast();
-        burst(host, 10);
-        ReflectionHelpers.callInstanceMethod(host, "showControl");
-        drain();
-        assertEquals(0, host.seeks);
-        ReflectionHelpers.callInstanceMethod(host, "hideControl");
-        burst(host, 20);
-        drain();
-        assertEquals(1, host.seeks);
-    }
 
     @Test
     public void videoCurrentInputAppliesAndSourceRestartRejectsQueuedInput() {
@@ -249,11 +218,6 @@ public class TvSeekOwnershipIntegrationTest {
         return ReflectionHelpers.getField(host, "mBinding");
     }
 
-    private TestCast cast() {
-        TestCast host = Robolectric.buildActivity(TestCast.class).get();
-        configure(host);
-        return host;
-    }
 
     private PlayerManager configure(PlaybackActivity host) {
         PlayerSetting.putPlayer(PlayerSetting.EXO);
@@ -261,10 +225,7 @@ public class TvSeekOwnershipIntegrationTest {
         managers.add(manager);
         host.setTheme(com.google.android.material.R.style.Theme_MaterialComponents_DayNight_NoActionBar);
         ViewBinding binding;
-        if (host instanceof CastActivity cast) {
-            binding = cast.getBinding();
-            ((ActivityCastBinding) binding).control.getRoot().setVisibility(View.GONE);
-        } else if (host instanceof LiveActivityTv live) {
+        if (host instanceof LiveActivityTv live) {
             binding = live.getBinding();
             ((ActivityLiveTvBinding) binding).control.getRoot().setVisibility(View.GONE);
             ((ActivityLiveTvBinding) binding).recycler.setVisibility(View.GONE);
@@ -299,12 +260,6 @@ public class TvSeekOwnershipIntegrationTest {
     }
     private static void drain() { ((ShadowLooper) Shadow.extract(Looper.getMainLooper())).idleFor(Duration.ofMillis(250)); }
 
-    public static class TestCast extends CastActivity {
-        int seeks;
-        @Override protected boolean seekTo(long deltaMs) { seeks++; return false; }
-        void back() { onBackInvoked(); }
-        void stopped() { onStop(); }
-    }
     public static class TestVideo extends VideoActivityTv {
         int seeks;
         @Override protected String getPlaybackKey() { return "same-url"; }

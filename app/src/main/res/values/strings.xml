@@ -89,7 +89,6 @@
     <string name="play_scale">Default</string>
     <string name="play_lut">LUT</string>
     <string name="play_config">Config</string>
-    <string name="play_cast">Cast</string>
     <string name="play_change">Change</string>
     <string name="play_short_display">Short</string>
     <string name="play_search">Search</string>
@@ -280,7 +279,6 @@
     <string name="repo_github">GitHub repository</string>
     <string name="repo_cnb">CNB repository</string>
     <string name="setting_debug_log">Debug log</string>
-    <string name="setting_nsd_discovery">LAN device discovery</string>
     <string name="setting_server_lan">LAN management access</string>
     <string name="server_lan_disabled_hint">LAN access is off: the LAN URL above will not connect right now. To open it from another device, first enable "LAN management access" in Enhance settings. The local URL on this device is unaffected.</string>
     <string name="setting_manage_page">Management page</string>
@@ -919,7 +917,6 @@
     <!-- Device Sync -->
     <string name="device_select">Select devices</string>
     <string name="device_offline">Device is offline</string>
-    <string name="cast_not_ready">Playback information is not ready. Try again shortly.</string>
     <string name="sync_success">Sync completed</string>
     <string name="sync_progress">Syncing...</string>
     <string name="sync_failed">Sync failed</string>
@@ -2837,10 +2834,7 @@
     <string name="control_other">Other</string>
     <string name="device_scan">Please scan WebHTV QRCode to bind</string>
     <string name="menu_delete">Delete</string>
-    <string name="menu_push_apk">Push APK</string>
-    <string name="menu_push_play">Push playback</string>
     <string name="menu_reset">Reset</string>
-    <string name="menu_sync">Sync</string>
     <string name="nav_vod">Vod</string>
     <string name="push_clip">Push clipboard content</string>
     <string name="nav_live">Live</string>

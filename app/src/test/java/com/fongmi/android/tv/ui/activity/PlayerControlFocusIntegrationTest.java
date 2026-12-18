@@ -151,7 +151,6 @@ public class PlayerControlFocusIntegrationTest {
 
         assertPlaybackScreenOffersExternalDispatch(resolveSidePhone(findMobileJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "activity", "LiveActivity.java")));
         assertPlaybackScreenOffersExternalDispatch(resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "activity", "LiveActivity.java")));
-        assertPlaybackScreenOffersExternalDispatch(resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "activity", "CastActivity.java")));
         assertPlaybackScreenOffersExternalDispatch(resolveSideTv(findLeanbackJavaPath(), Path.of("com", "fongmi", "android", "tv", "ui", "activity", "VideoActivity.java")));
     }
 

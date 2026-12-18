@@ -378,7 +378,6 @@ public class LeanbackForegroundContrastTest {
     @Test
     public void lightCardRowsKeepThePaletteFollowingRole() throws Exception {
         String[][] expectations = {
-                {"adapter_device.xml", "?attr/colorOnSurface", "?attr/colorOnSurfaceVariant"},
                 {"adapter_player_osd.xml", "?attr/colorOnSurface"},
                 {"adapter_recommendation_feedback.xml", "?attr/colorOnSurface", "?attr/colorOnSurfaceVariant"},
                 {"adapter_tmdb_item.xml", "?attr/colorOnSurface", "?attr/colorOnSurfaceVariant"},
