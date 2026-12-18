@@ -88,8 +88,10 @@ public final class LightDialog {
             window.setAttributes(params);
         }
         DialogSystemBars systemBars = new DialogSystemBars();
-        // 居中弹窗窗口 frame 包含状态栏区域（底部抽屉不加，见 DialogSystemBars）。
-        systemBars.setLayoutInScreen(!bottomSheet);
+        // 不给弹窗加 FLAG_LAYOUT_IN_SCREEN：第四轮加过，状态栏稳住了但
+        // 窗口 frame 扩到含状态栏区域后 insets/decor padding 首帧后落位，
+        // 面板弹出后还会再下降一点（纯淡动画也排除不掉，真机已验证）。
+        // 状态栏不变色靠 DialogSystemBars 的宿主重申 + 无压暗保持。
         systemBars.capture(activity);
         systemBars.applyPosted(dialog.getWindow());
     }

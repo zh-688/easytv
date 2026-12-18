@@ -55,11 +55,12 @@ import java.lang.ref.WeakReference;
  * 说明只写弹窗窗口的 appearance 系统不认或被盖。弹窗是宿主的 panel
  * 子窗口，系统栏外观可能跟随宿主窗口而非弹窗窗口；且宿主 EdgeToEdge 的
  * insets 监听在弹窗打开、宿主 insets 变化时可能把宿主 appearance 改掉。
- * 所以 apply 时把同一套明暗也重申到宿主窗口；居中弹窗再加
- * FLAG_LAYOUT_IN_SCREEN 让窗口 frame 包含状态栏区域，appearance 才
- * 可能被采纳（开关由 LightDialog 路径开启，底部/侧栏/player 面板不加，
- * 免得贴底面板的顶部 inset/高度被带偏）。压暗另在 LightDialog 降到 0，
- * 顶部背景与宿主完全一致，系统按后方亮度自动反色也没有理由翻白。
+ * 所以 apply 时把同一套明暗也重申到宿主窗口。压暗另在 LightDialog
+ * 降到 0，顶部背景与宿主完全一致，系统按后方亮度自动反色也没有
+ * 理由翻白。曾给居中弹窗加 FLAG_LAYOUT_IN_SCREEN 让窗口 frame 包含
+ * 状态栏区域，状态栏稳住了但 insets/decor padding 首帧后落位、面板
+ * 弹出后还会再下降一点（纯淡动画也排除不掉），已撤掉该 flag，
+ * 状态栏靠宿主重申 + 无压暗保持。
  */
 public final class DialogSystemBars {
 
@@ -68,14 +69,6 @@ public final class DialogSystemBars {
     private boolean hostLightNavigationBars;
     // 宿主弱引用：apply 时把明暗重申到宿主窗口（见类注释证据链）。
     private WeakReference<Activity> hostRef;
-    // 居中弹窗才开：窗口 frame 包含状态栏区域。底部/侧栏/player 面板
-    // 自有实例默认关，避免贴底面板的顶部 inset/高度计算被带偏。
-    private boolean layoutInScreen;
-
-    /** 居中弹窗路径开启（LightDialog.applySystemBars），其余面板不调。 */
-    public void setLayoutInScreen(boolean layoutInScreen) {
-        this.layoutInScreen = layoutInScreen;
-    }
 
     /** 打开弹窗前记录宿主系统栏是否可见。只记录第一次，后续调用不覆盖。 */
     public void capture(Activity activity) {
@@ -160,10 +153,6 @@ public final class DialogSystemBars {
                 window.setStatusBarContrastEnforced(false);
                 window.setNavigationBarContrastEnforced(false);
             }
-            // 居中弹窗窗口 frame 包含状态栏区域，appearance 才可能被系统
-            // 采纳（见类注释）；位置可能上移约半个状态栏高，可接受。
-            // 不加 FLAG_LAYOUT_NO_LIMITS，免得窗口探出屏幕边界。
-            if (layoutInScreen) window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
             writeAppearance(window);
             reaffirmHostAppearance();
         } else {
