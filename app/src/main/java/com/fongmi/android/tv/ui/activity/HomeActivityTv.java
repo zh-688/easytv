@@ -369,12 +369,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         return candidate.isHome() ? null : candidate;
     }
 
-    private void focusFirstCard(Class item) {
-        showCategoryContent(item);
-        getSupportFragmentManager().executePendingTransactions();
-        if (mFolder != null && isCurrentCategory(item)) mFolder.requestContentFocus(0, focusGeneration);
-    }
-
     private void focusCategoryButton(Class item) {
         if (item == null || getSupportFragmentManager().isStateSaved()) return;
         showCategoryContent(item);

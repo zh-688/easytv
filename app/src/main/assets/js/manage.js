@@ -3,10 +3,7 @@ const icFile = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewB
 const icTextFile = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%232F7D4F' d='M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6z'/><path fill='%23FFFFFF' d='M13 4v5h5zM8 12h8v1.6H8zM8 15h8v1.6H8zM8 18h5v1.6H8z'/></svg>`;
 const icBinaryFile = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%237B1E3A' d='M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6z'/><path fill='%23FFFFFF' d='M13 4v5h5zM8 12h3v3H8zM13 12h3v3h-3zM8 17h3v3H8zM13 17h3v3h-3z'/></svg>`;
 
-let mode = 'local';
 let currentView = 'files';
-let target = '';
-let targetName = '';
 let currentRoot = '';
 let currentParent = '';
 let currentFile = '';
@@ -15,12 +12,7 @@ let fileTreeCache = {};
 let fileTreeLoading = new Set();
 let pendingDelFolder = null;
 let warnToastTimer = null;
-let syncPaths = [];
-let syncLoadedKey = '';
-let syncTreeExpanded = new Set(['']);
-let syncTreeCache = {};
-let syncTreeLoading = new Set();
-let loginStateLoadedKey = '';
+let loginStateLoaded = false;
 let loginStateData = null;
 let loginStatePaths = [];
 let loginStatePathSet = new Set();
@@ -33,26 +25,21 @@ let loginStateExpanded = new Set(['app', 'sdcard']);
 let loginStateTreeCache = {};
 let loginStateTreeLoading = new Set();
 let cspRegistry = null;
-let cspLoadedKey = '';
+let cspLoaded = false;
 let cspRawDirty = false;
 let cspMode = 'form';
 let pendingCspIndex = -1;
-let proxyLoadedKey = '';
+let proxyLoaded = false;
 let dialogClosing = false;
 let loadingCount = 0;
 let heartbeatTimer = null;
-let remoteHealthTimer = null;
-let remoteHealth = {};
-let remoteHealthPending = {};
 let fileSelection = new Set();
 let currentFiles = [];
-let devicePanelOpen = false;
-let syncMode = 'push';
 let proxyEnabled = false;
 let proxyMode = 'form';
 let proxyRules = [];
 let proxySuggestSites = [];
-let configsLoadedKey = '';
+let configsLoaded = false;
 let configsData = [];
 let configFilter = 0;
 let editingConfig = null;
@@ -60,9 +47,6 @@ let editingConfig = null;
 const REQUEST_TIMEOUT = 12000;
 const FILE_TIMEOUT = 15000;
 const UPLOAD_TIMEOUT = 60000;
-const SYNC_TIMEOUT = 600000;
-const REMOTE_HEALTH_INTERVAL = 6000;
-const REMOTE_HEALTH_BLOCK_MS = 18000;
 const CONFIG_UPLOAD_DIR = 'WebHTV/Config';
 const LOGIN_TEXTAREA_LIMIT = 32 * 1024;
 const LOGIN_TEXTAREA_LINE_LIMIT = 1600;
@@ -80,15 +64,8 @@ function withToken(url) {
 function escPath(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
 function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function itemId(path) { return String(path || '').replace(/[^a-zA-Z0-9_-]/g, '_'); }
-function remoteManageActive() { return mode === 'remote' && currentView !== 'sync' && !!target; }
-function targetParam() { return remoteManageActive() ? { target } : {}; }
-function targetQuery(extra = {}) { return new URLSearchParams({ ...targetParam(), ...extra }).toString(); }
-function activeKey() { return mode + ':' + target; }
-function healthKey(url = target) { return String(url || '').replace(/\/+$/, ''); }
-
 function fileApi(path, download = false) {
     path = fileRequestPath(path);
-    if (mode === 'remote' && target) return withToken('/manage/remote/file?' + new URLSearchParams({ target, path, download: download ? '1' : '' }).toString());
     const encoded = path.split('/').map(encodeURIComponent).join('/');
     return '/file' + encoded + (download ? '?download=1' : '');
 }
@@ -100,7 +77,7 @@ function fileRequestPath(path) {
 }
 
 function archiveApi() {
-    return mode === 'remote' && target ? '/manage/remote/archive' : '/manage/file/archive';
+    return '/manage/file/archive';
 }
 
 function heartbeat(close = false) {
@@ -132,101 +109,6 @@ function startHeartbeat() {
     heartbeatTimer = setInterval(() => heartbeat(false), 20000);
 }
 
-function startRemoteHealth() {
-    if (remoteHealthTimer) clearInterval(remoteHealthTimer);
-    remoteHealthTimer = null;
-    if (!target || !(mode === 'remote' || currentView === 'sync')) {
-        updateTargetHealthUi();
-        return;
-    }
-    pingRemote(true);
-    remoteHealthTimer = setInterval(() => pingRemote(false), REMOTE_HEALTH_INTERVAL);
-}
-
-function pingRemote(force = false, callback) {
-    const key = healthKey();
-    if (!key) { if (callback) callback(false); return; }
-    if (remoteHealthPending[key]) {
-        if (callback) setTimeout(() => {
-            const state = targetHealth(key);
-            if (state && state.ok != null && !state.checking) callback(!!state.ok);
-            else pingRemote(force, callback);
-        }, 500);
-        return;
-    }
-    remoteHealthPending[key] = true;
-    if (!remoteHealth[key]) remoteHealth[key] = { checking: true, time: 0 };
-    else remoteHealth[key].checking = true;
-    updateTargetHealthUi();
-    $.ajax({ url: '/manage/remote/ping', data: { target: key }, timeout: 1800, cache: false })
-        .done(res => {
-            let data = {};
-            try { data = parseJson(res); } catch (e) {}
-            const device = data.device || {};
-            remoteHealth[key] = {
-                ok: !!data.ok,
-                checking: false,
-                time: Date.now(),
-                message: data.message || '',
-                name: device.name || ''
-            };
-            if (target === key && device.name && !targetName) targetName = device.name;
-        })
-        .fail((xhr, status) => {
-            remoteHealth[key] = { ok: false, checking: false, time: Date.now(), message: status || 'failed' };
-        })
-        .always(() => {
-            remoteHealthPending[key] = false;
-            updateTargetText();
-            updateTargetHealthUi();
-            renderDeviceHealth();
-            if (callback) callback(!!(remoteHealth[key] && remoteHealth[key].ok));
-        });
-}
-
-function targetHealth(url = target) {
-    return remoteHealth[healthKey(url)] || null;
-}
-
-function isRemoteOffline(url = target) {
-    const state = targetHealth(url);
-    return !!(state && state.ok === false && Date.now() - state.time < REMOTE_HEALTH_BLOCK_MS);
-}
-
-function isRemoteRequest(url, data) {
-    if (url === '/manage/remote/ping') return false;
-    if (data && data.target) return true;
-    if (String(url || '').includes('target=')) return true;
-    return String(url || '').startsWith('/manage/remote/');
-}
-
-function blockOfflineRemote(url, data) {
-    const remote = data && data.target ? data.target : target;
-    if (!isRemoteRequest(url, data) || !isRemoteOffline(remote)) return false;
-    warnToast('远端设备离线，已停止操作');
-    pingRemote(true);
-    return true;
-}
-
-function updateTargetHealthUi() {
-    const state = targetHealth();
-    const selected = !!target;
-    const offline = selected && state && state.ok === false;
-    const online = selected && state && state.ok === true;
-    const checking = selected && (!state || state.checking);
-    $('#remotePicker').toggleClass('remote-offline', !!offline).toggleClass('remote-online', !!online).toggleClass('remote-checking', !!checking);
-    $('#targetStatusDot').toggleClass('ok-dot', !!online).toggleClass('offline-dot', !!offline).toggleClass('pending-dot', !online && !offline);
-    $('#targetStatusText').text(!selected ? '远端设备' : offline ? '远端离线' : online ? '远端在线' : '检测中');
-}
-
-function renderDeviceHealth() {
-    $('#deviceList .device-item').each(function () {
-        const key = healthKey($(this).data('ip'));
-        const state = remoteHealth[key];
-        $(this).toggleClass('offline', !!(state && state.ok === false)).toggleClass('online', !!(state && state.ok === true));
-    });
-}
-
 function stopManagePage() {
     postAction('/manage/session', { stop: 'true' }, () => {
         $('#serviceStatus').text('页面已关闭').addClass('off');
@@ -235,8 +117,7 @@ function stopManagePage() {
 }
 
 function openBackgroundSettings() {
-    const data = mode === 'remote' && target ? { target } : {};
-    postAction('/manage/background/settings', data, res => {
+    postAction('/manage/background/settings', {}, res => {
         let info = {};
         try { info = parseJson(res); } catch (e) {}
         warnToast(info.opened ? '已尝试打开后台设置' : (info.guide || '未找到可直达的后台设置页'));
@@ -269,18 +150,14 @@ function ajaxJson(options, done, failText = '加载失败') {
 }
 
 function getJson(url, done, failText = '加载失败') {
-    if (blockOfflineRemote(url, null)) return;
     ajaxJson({ url }, done, failText);
 }
 
 function postJson(url, data, done, failText = '保存失败') {
-    const payload = { ...targetParam(), ...data };
-    if (blockOfflineRemote(url, payload)) return;
-    ajaxJson({ url, type: 'post', data: payload }, done, failText);
+    ajaxJson({ url, type: 'post', data }, done, failText);
 }
 
 function postAction(url, data, done, failText = '操作失败') {
-    if (blockOfflineRemote(url, data)) return;
     showLoading();
     $.ajax({ url, type: 'post', data, timeout: REQUEST_TIMEOUT, cache: false })
         .done(done)
@@ -288,110 +165,10 @@ function postAction(url, data, done, failText = '操作失败') {
         .always(hideLoading);
 }
 
-function setManageMode(next) {
-    mode = next;
-    $('#modeLocal').toggleClass('active', mode === 'local');
-    $('#modeRemote').toggleClass('active', mode === 'remote');
-    $('body').toggleClass('remote-mode', mode === 'remote').toggleClass('local-mode', mode === 'local');
-    updateActionModeText();
-    updateRemotePicker();
-    updateTargetText();
-    resetViewState();
-    if (mode === 'remote' || currentView === 'sync') loadDevices();
-    startRemoteHealth();
-    if (mode === 'remote' && target) pingRemote(true, ok => { if (ok) loadCurrentView(true); else warnToast('远端设备离线'); });
-    else loadCurrentView(true);
-}
-
-function updateTargetText() {
-    $('#manageTargetText').text(mode === 'remote' ? (target ? '远端管理 · ' + targetName : '远端管理 · 请选择设备') : '本机管理 · 当前 App 设备');
-    $('#targetDeviceText').html(target ? `<span>${escHtml(targetName || target)}</span><small>${escHtml(target)}</small>` : '<span>请选择设备</span>');
-    $('#syncTargetText').text(targetName || target || '未选择');
-}
-
-function resetViewState() {
-    currentRoot = '';
-    currentParent = '';
-    fileTreeExpanded = new Set(['']);
-    fileTreeCache = {};
-    fileTreeLoading = new Set();
-    syncLoadedKey = '';
-    loginStateLoadedKey = '';
-    loginStateExpanded = new Set(['app', 'sdcard']);
-    loginStateTreeCache = {};
-    loginStateTreeLoading = new Set();
-    cspLoadedKey = '';
-    proxyLoadedKey = '';
-    configsLoadedKey = '';
-    currentFiles = [];
-    clearFileSelection();
-}
-
-function loadDevices(scan = false) {
-    getJson('/manage/devices' + (scan ? '?scan=true' : ''), data => renderDevices(data.devices || []), '设备列表加载失败');
-}
-
-function scanDevices() {
-    devicePanelOpen = true;
-    updateRemotePicker();
-    loadDevices(true);
-    setTimeout(loadDevices, 1200);
-    setTimeout(loadDevices, 2600);
-}
-
-function renderDevices(devices) {
-    $('#deviceList').html(devices.map(device => {
-        const active = target === device.ip ? ' active' : '';
-        const state = targetHealth(device.ip);
-        const health = state && state.ok === false ? ' offline' : state && state.ok === true ? ' online' : '';
-        return `<button class="device-item${active}${health}" data-ip="${escHtml(device.ip || '')}" type="button" onclick="selectDevice('${escPath(device.ip)}','${escPath(device.name || device.ip)}')"><i class="device-dot"></i><span>${escHtml(device.name || device.ip)}</span><small>${escHtml(device.ip || '')}</small></button>`;
-    }).join('') || '<div class="empty-state">未发现设备，请确认电视和手机在同一局域网，并已打开 App</div>');
-    updateRemotePicker();
-    renderDeviceHealth();
-}
-
-function selectDevice(ip, name) {
-    target = ip;
-    targetName = name;
-    devicePanelOpen = false;
-    updateTargetText();
-    updateRemotePicker();
-    resetViewState();
-    startRemoteHealth();
-    pingRemote(true, ok => { if (ok) loadCurrentView(true); else warnToast('远端设备离线，稍后会自动重试'); });
-    loadDevices();
-}
-
-function toggleDevicePanel() {
-    devicePanelOpen = !devicePanelOpen;
-    updateRemotePicker();
-    if (devicePanelOpen) loadDevices();
-}
-
-function updateRemotePicker() {
-    const visible = mode === 'remote' || currentView === 'sync';
-    $('#remotePicker').css('display', visible ? 'grid' : 'none');
-    $('#deviceList').toggle(visible && devicePanelOpen);
-    $('#changeDeviceBtn').text(devicePanelOpen ? '收起列表' : '选择设备');
-    updateTargetText();
-}
-
 function showManageView(view) {
     currentView = view;
     activateManageView(view);
-    updateRemotePicker();
-    if (currentView === 'sync') loadDevices();
-    startRemoteHealth();
-    if (mode === 'remote' && currentView !== 'sync' && target) {
-        if (isRemoteOffline(target)) {
-            warnToast('远端设备离线，已停止加载');
-            pingRemote(true);
-            return;
-        }
-        pingRemote(true, ok => { if (ok) loadCurrentView(false); else warnToast('远端设备离线'); });
-    } else {
-        loadCurrentView(false);
-    }
+    loadCurrentView(false);
 }
 
 function activateManageView(view) {
@@ -401,24 +178,12 @@ function activateManageView(view) {
     $('#nav' + view.charAt(0).toUpperCase() + view.slice(1)).addClass('active');
 }
 
-function ensureTarget() {
-    if (mode !== 'remote' || currentView === 'sync' || target) return true;
-    warnToast('请先选择远端设备');
-    devicePanelOpen = true;
-    updateRemotePicker();
-    loadDevices();
-    return false;
-}
-
 function loadCurrentView(force) {
-    if (!ensureTarget()) return;
     if (currentView === 'files') listFile(force ? '' : currentRoot);
-    if (currentView === 'sync') loadSyncManage(force);
     if (currentView === 'loginState') loadLoginStateManage(force);
     if (currentView === 'csp') loadCspManage(force);
     if (currentView === 'proxy') loadProxyManage(force);
     if (currentView === 'configs') loadConfigsManage(force);
-    if (currentView === 'search' || currentView === 'push') updateActionModeText();
 }
 
 function formatFileSize(size, isDir) {
@@ -446,14 +211,10 @@ function renderFileBreadcrumb(path) {
 }
 
 function loadFileTree(path = '') {
-    path = syncNormalize(path);
+    path = normalizePath(path);
     if (fileTreeCache[path] || fileTreeLoading.has(path)) return;
     fileTreeLoading.add(path);
     const requestPath = path ? '/' + path : '';
-    if (blockOfflineRemote(fileApi(requestPath), null)) {
-        fileTreeLoading.delete(path);
-        return;
-    }
     $.ajax({ url: fileApi(requestPath), timeout: FILE_TIMEOUT, cache: false })
         .done(res => {
             let data;
@@ -469,7 +230,7 @@ function loadFileTree(path = '') {
 }
 
 function renderFileTree() {
-    const selected = syncNormalize(currentRoot);
+    const selected = normalizePath(currentRoot);
     const rootActive = selected ? '' : ' active';
     const rootExpanded = fileTreeExpanded.has('');
     const visible = [];
@@ -486,7 +247,7 @@ function renderFileTree() {
 }
 
 function buildFileTreeRows(path, depth, rows, visible) {
-    path = syncNormalize(path);
+    path = normalizePath(path);
     if (path && !fileTreeExpanded.has(path)) return;
     const tree = fileTreeCache[path];
     if (!tree) {
@@ -498,20 +259,20 @@ function buildFileTreeRows(path, depth, rows, visible) {
         if (a.dir !== b.dir) return b.dir - a.dir;
         return String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans');
     });
-    if (!items.length && path === syncNormalize(currentRoot)) rows.push(`<div class="file-tree-row muted" style="--depth:${depth + 1}"><span class="tree-toggle placeholder"></span><span class="tree-check file-tree-check"></span><div class="file-tree-main"><span>当前目录没有文件</span></div><div class="file-tree-actions"></div></div>`);
+    if (!items.length && path === normalizePath(currentRoot)) rows.push(`<div class="file-tree-row muted" style="--depth:${depth + 1}"><span class="tree-toggle placeholder"></span><span class="tree-check file-tree-check"></span><div class="file-tree-main"><span>当前目录没有文件</span></div><div class="file-tree-actions"></div></div>`);
     items.forEach(item => {
-        if (item.path) visible.push(syncNormalize(item.path));
+        if (item.path) visible.push(normalizePath(item.path));
         rows.push(buildFileTreeNode(item, depth + 1));
-        if (item.dir === 1 && fileTreeExpanded.has(syncNormalize(item.path || ''))) buildFileTreeRows(item.path, depth + 1, rows, visible);
+        if (item.dir === 1 && fileTreeExpanded.has(normalizePath(item.path || ''))) buildFileTreeRows(item.path, depth + 1, rows, visible);
     });
 }
 
 function buildFileTreeNode(item, depth) {
-    const path = syncNormalize(item.path || '');
+    const path = normalizePath(item.path || '');
     const ep = escPath(path);
     const isDir = Number(item.dir || 0) === 1;
     const expanded = isDir && fileTreeExpanded.has(path);
-    const active = isDir && syncNormalize(currentRoot) === path ? ' active' : '';
+    const active = isDir && normalizePath(currentRoot) === path ? ' active' : '';
     const checked = fileSelection.has(path) ? ' checked' : '';
     const icon = isDir ? icDir : icFile;
     const toggle = isDir ? `<button class="tree-toggle file-tree-toggle" type="button" onclick="toggleFileTree('${ep}')" aria-label="${expanded ? '收起' : '展开'}">${expanded ? '−' : '+'}</button>` : '<span class="tree-toggle placeholder"></span>';
@@ -528,7 +289,7 @@ function buildFileTreeNode(item, depth) {
 }
 
 function expandFileTreePath(path) {
-    path = syncNormalize(path);
+    path = normalizePath(path);
     fileTreeExpanded.add('');
     while (path) {
         const index = path.lastIndexOf('/');
@@ -538,7 +299,7 @@ function expandFileTreePath(path) {
 }
 
 function toggleFileTree(path) {
-    path = syncNormalize(path);
+    path = normalizePath(path);
     if (fileTreeExpanded.has(path)) {
         fileTreeExpanded.delete(path);
         renderFileTree();
@@ -550,7 +311,7 @@ function toggleFileTree(path) {
 }
 
 function parentPath(path) {
-    path = syncNormalize(path);
+    path = normalizePath(path);
     const index = path.lastIndexOf('/');
     return index < 0 ? '' : path.substring(0, index);
 }
@@ -570,9 +331,7 @@ function updateFileSelection() {
 }
 
 function listFile(path = '') {
-    if (!ensureTarget()) return;
     path = fileRequestPath(path);
-    if (blockOfflineRemote(fileApi(path), null)) return;
     showLoading();
     $.ajax({ url: fileApi(path), timeout: FILE_TIMEOUT, cache: false })
         .done(res => {
@@ -583,7 +342,7 @@ function listFile(path = '') {
         currentParent = info.parent || '';
         const files = info.files || [];
         currentFiles = files.map(node => node.path).filter(Boolean);
-        fileTreeCache[syncNormalize(path)] = { path: syncNormalize(path), parent: info.parent || '', items: files };
+        fileTreeCache[normalizePath(path)] = { path: normalizePath(path), parent: info.parent || '', items: files };
         expandFileTreePath(path);
         loadFileTree('');
         renderFileBreadcrumb(path);
@@ -594,7 +353,7 @@ function listFile(path = '') {
         .always(hideLoading);
 }
 
-function uploadFile() { if (ensureTarget()) $('#file_uploader').click(); }
+function uploadFile() { $('#file_uploader').click(); }
 function onFileSelected() {
     const files = $('#file_uploader')[0].files;
     if (!files.length) return;
@@ -609,25 +368,21 @@ function confirmUpload(yes) {
     if (!files.length) return;
     const formData = new FormData();
     formData.append('path', currentRoot);
-    const remote = mode === 'remote' && !!target;
-    if (blockOfflineRemote(remote ? '/manage/remote/upload' : '/upload', remote ? { target } : {})) return;
-    if (remote) formData.append('target', target);
     Array.from(files).forEach((file, index) => formData.append('files-' + index, file));
     showLoading();
-    $.ajax({ url: remote ? '/manage/remote/upload' : '/upload', type: 'post', data: formData, processData: false, contentType: false, timeout: UPLOAD_TIMEOUT })
+    $.ajax({ url: '/upload', type: 'post', data: formData, processData: false, contentType: false, timeout: UPLOAD_TIMEOUT })
         .done(() => listFile(currentRoot))
         .fail((xhr, status) => warnToast(requestError(xhr, status, '上传失败')))
         .always(() => { $('#file_uploader').val(''); hideLoading(); });
 }
 
-function showNewFolderDialog() { if (ensureTarget()) openDialog('newFolder'); }
+function showNewFolderDialog() { openDialog('newFolder'); }
 function confirmNewFolder(yes) {
     closeDialog('newFolder');
     const name = $('#newFolderContent').val().trim();
     $('#newFolderContent').val('');
     if (yes !== 1 || !name) return;
-    const remote = mode === 'remote' && !!target;
-    postAction(remote ? '/manage/remote/newFolder' : '/newFolder', { ...(remote ? { target } : {}), path: currentRoot, name }, () => listFile(currentRoot), '新增失败');
+    postAction('/newFolder', { path: currentRoot, name }, () => listFile(currentRoot), '新增失败');
 }
 
 function showDelFolderDialog(path, refreshPath) { pendingDelFolder = { path, refreshPath }; $('#delFolderContent').text('是否删除 ' + path); openDialog('delFolder'); }
@@ -636,23 +391,20 @@ function confirmDelFolder(yes) {
     if (yes !== 1 || !pendingDelFolder) { pendingDelFolder = null; return; }
     const { path, refreshPath } = pendingDelFolder;
     pendingDelFolder = null;
-    const remote = mode === 'remote' && !!target;
-    postAction(remote ? '/manage/remote/delFolder' : '/delFolder', { ...(remote ? { target } : {}), path }, () => listFile(refreshPath), '删除失败');
+    postAction('/delFolder', { path }, () => listFile(refreshPath), '删除失败');
 }
 
 function showDelFileDialog(path) { currentFile = path; $('#delFileContent').text('是否删除 ' + path); openDialog('delFile'); }
 function confirmDelFile(yes) {
     closeDialog('delFile');
     if (yes !== 1) return;
-    const remote = mode === 'remote' && !!target;
-    postAction(remote ? '/manage/remote/delFile' : '/delFile', { ...(remote ? { target } : {}), path: currentFile }, () => listFile(currentRoot), '删除失败');
+    postAction('/delFile', { path: currentFile }, () => listFile(currentRoot), '删除失败');
 }
 
 function selectFile(path) { currentFile = path; $('#fileUrl').text('file:/' + path); openDialog('fileInfoDialog'); }
 function downloadFile() { closeDialog('fileInfoDialog'); downloadPath(currentFile); }
 function downloadPath(path) {
     if (!path) return;
-    if (blockOfflineRemote(fileApi(path, true), null)) return;
     const a = document.createElement('a');
     a.href = fileApi(path, true);
     a.download = path.split('/').filter(Boolean).pop() || 'download';
@@ -664,8 +416,7 @@ function downloadPath(path) {
 function downloadSelectedArchive() { downloadArchive(Array.from(fileSelection)); }
 function downloadArchive(paths) {
     if (!paths || !paths.length) return;
-    const query = new URLSearchParams({ ...targetParam(), paths: paths.join('\n') }).toString();
-    if (blockOfflineRemote(archiveApi(), targetParam())) return;
+    const query = new URLSearchParams({ paths: paths.join('\n') }).toString();
     const a = document.createElement('a');
     a.href = withToken(archiveApi() + '?' + query);
     a.download = paths.length === 1 ? (paths[0].split('/').filter(Boolean).pop() || 'files') + '.zip' : 'webhtv-files.zip';
@@ -674,109 +425,13 @@ function downloadArchive(paths) {
     a.remove();
 }
 
-function loadSyncManage(force = false) {
-    if (syncLoadedKey === activeKey() && !force) return;
-    getJson('/manage/sync/paths?' + targetQuery(), data => {
-        syncPaths = data.paths || [];
-        syncLoadedKey = activeKey();
-        syncTreeCache = {};
-        expandSyncImportantPaths();
-        loadSyncTree('');
-        renderSyncPaths();
-        renderSyncTree();
-    });
-}
-
-function loadSyncTree(path = '') {
-    path = syncNormalize(path);
-    if (syncTreeCache[path] || syncTreeLoading.has(path)) return;
-    syncTreeLoading.add(path);
-    getJson('/manage/sync/tree?' + targetQuery({ path }), data => {
-        syncTreeLoading.delete(path);
-        syncTreeCache[path] = data || { path, dirs: [] };
-        renderSyncTree();
-    });
-}
-
-function renderSyncTree() {
-    $('#syncTreePath').text('/');
-    const rows = [];
-    buildSyncTreeRows('', 0, rows);
-    $('#syncTree').html(rows.join('') || '<div class="empty-state">没有可选目录</div>');
-    renderSyncPaths();
-}
-
-function buildSyncTreeRows(path, depth, rows) {
-    path = syncNormalize(path);
-    const tree = syncTreeCache[path];
-    if (!tree) {
-        rows.push(`<div class="sync-tree-row muted" style="--depth:${depth}"><span class="sync-tree-toggle placeholder"></span><span class="tree-check sync-tree-check"></span><div class="sync-tree-main"><span>加载中...</span></div></div>`);
-        loadSyncTree(path);
-        return;
-    }
-    (tree.dirs || []).forEach(item => {
-        const child = syncNormalize(item.path || '');
-        rows.push(buildSyncDir(item, depth));
-        if (syncTreeExpanded.has(child)) buildSyncTreeRows(child, depth + 1, rows);
-    });
-    if (tree.truncated) rows.push(`<div class="sync-tree-row muted" style="--depth:${depth}"><span class="sync-tree-toggle placeholder"></span><span class="tree-check sync-tree-check"></span><div class="sync-tree-main"><span>当前目录过多，仅显示前 300 个目录</span></div></div>`);
-}
-
-function buildSyncDir(item, depth) {
-    const path = item.path || '';
-    const ep = escPath(path);
-    const checked = syncPaths.includes(path) ? ' checked' : '';
-    const expanded = syncTreeExpanded.has(path);
-    const hasChildren = item.children !== false;
-    const toggle = hasChildren ? `<button class="sync-tree-toggle" type="button" onclick="toggleSyncTree('${ep}')" aria-label="${expanded ? '收起' : '展开'}">${expanded ? '−' : '+'}</button>` : '<span class="sync-tree-toggle placeholder"></span>';
-    const click = hasChildren ? `toggleSyncTree('${ep}')` : `toggleSyncPath('${ep}',!syncPaths.includes('${ep}'))`;
-    return `<div class="sync-tree-row" style="--depth:${depth}" data-path="${escHtml(path)}">
-        ${toggle}
-        <label class="tree-check sync-tree-check"><input id="sync_${itemId(path)}" type="checkbox" onchange="toggleSyncPath('${ep}',this.checked)"${checked}></label>
-        <button class="sync-tree-main" type="button" onclick="${click}"><img class="file-icon" src="${icDir}" alt=""><span>${escHtml(item.name || path)}</span></button>
-    </div>`;
-}
-
-function syncNormalize(path) { return String(path || '').replace(/^\/+|\/+$/g, ''); }
-function expandSyncPath(path) {
-    path = syncNormalize(path);
-    while (path) {
-        const index = path.lastIndexOf('/');
-        path = index < 0 ? '' : path.substring(0, index);
-        syncTreeExpanded.add(path);
-    }
-}
-function expandSyncImportantPaths() {
-    syncTreeExpanded.add('');
-    syncPaths.forEach(expandSyncPath);
-}
-function toggleSyncTree(path) {
-    path = syncNormalize(path);
-    if (syncTreeExpanded.has(path)) {
-        syncTreeExpanded.delete(path);
-        renderSyncTree();
-    } else {
-        syncTreeExpanded.add(path);
-        loadSyncTree(path);
-        renderSyncTree();
-    }
-}
-function toggleSyncPath(path, checked) { syncPaths = syncPaths.filter(item => item !== path); if (checked) { syncPaths.push(path); expandSyncPath(path); } renderSyncTree(); }
-function removeSyncPath(path) { syncPaths = syncPaths.filter(item => item !== path); renderSyncTree(); }
-function renderSyncPaths() {
-    syncPaths = Array.from(new Set(syncPaths.filter(Boolean)));
-    $('#syncPathChips').html(syncPaths.map(path => `<button class="path-chip" type="button" onclick="removeSyncPath('${escPath(path)}')">${escHtml(path)} ×</button>`).join('') || '<span class="empty-state compact">未选择目录</span>');
-    syncPaths.forEach(path => { const el = document.getElementById('sync_' + itemId(path)); if (el) el.checked = true; });
-}
-function saveSyncPaths() { postJson('/manage/sync/paths', { paths: syncPaths.join('\n') }, data => { syncPaths = data.paths || []; renderSyncPaths(); warnToast('同步目录已保存'); }); }
-function detectSyncPaths() { postJson('/manage/sync/detect', {}, data => { syncPaths = data.paths || []; expandSyncImportantPaths(); renderSyncPaths(); renderSyncTree(); warnToast('已自动加入本地包目录'); }, '自动识别失败'); }
-
+function normalizePath(path) { return String(path || '').replace(/^\/+|\/+$/g, ''); }
 function loadLoginStateManage(force = false) {
-    if (loginStateLoadedKey === activeKey() && !force) return;
-    getJson('/manage/login-state?' + targetQuery(), data => {
+    if (loginStateLoaded && !force) return;
+    getJson('/manage/login-state', data => {
         loginStateData = data || {};
         loginStatePaths = data.learned || [];
-        loginStateLoadedKey = activeKey();
+        loginStateLoaded = true;
         expandLoginStateImportantPaths();
         loadLoginStateTree('app');
         loadLoginStateTree('sdcard');
@@ -946,7 +601,7 @@ function toggleLoginStateLearning() {
     postJson('/manage/login-state/learn', { action: learning ? 'finish' : 'begin' }, data => {
         loginStateData = data || {};
         loginStatePaths = data.learned || [];
-        loginStateLoadedKey = activeKey();
+        loginStateLoaded = true;
         loginStateTreeCache = {};
         expandLoginStateImportantPaths();
         loadLoginStateTree('app');
@@ -974,7 +629,7 @@ function saveLoginStatePaths() {
     postJson('/manage/login-state/paths', { paths: loginStatePaths.join('\n') }, data => {
         loginStateData = data || {};
         loginStatePaths = data.learned || [];
-        loginStateLoadedKey = activeKey();
+        loginStateLoaded = true;
         loginStateTreeCache = {};
         expandLoginStateImportantPaths();
         loadLoginStateTree('app');
@@ -1089,7 +744,7 @@ function loadLoginStateTree(path, callback) {
         return;
     }
     loginStateTreeLoading.add(path);
-    getJson('/manage/login-state/tree?' + targetQuery({ path }), data => {
+    getJson('/manage/login-state/tree?' + new URLSearchParams({ path }).toString(), data => {
         loginStateTreeLoading.delete(path);
         loginStateTreeCache[path] = data || { path, items: [] };
         renderLoginStateManage();
@@ -1194,77 +849,9 @@ function toggleLoginStatePath(path, checked) {
     else removeLoginStatePath(path);
 }
 
-function setSyncMode(next) {
-    syncMode = next === 'pull' ? 'pull' : 'push';
-    $('#syncModePush').toggleClass('active', syncMode === 'push');
-    $('#syncModePull').toggleClass('active', syncMode === 'pull');
-}
-function syncOptionIds() { return ['syncOptConfig', 'syncOptSpider', 'syncOptLoginState', 'syncOptWebHome', 'syncOptSearch', 'syncOptHistory', 'syncOptKeep', 'syncOptSettings']; }
-function allSyncSelected() { return syncOptionIds().every(id => $('#' + id).prop('checked')); }
-function toggleSyncSelection() {
-    const checked = !allSyncSelected();
-    syncOptionIds().forEach(id => $('#' + id).prop('checked', checked));
-    updateSyncPathsVisible();
-}
-function updateSyncPathsVisible() {
-    const spider = $('#syncOptSpider').prop('checked');
-    $('#syncPathsPanel').toggle(spider);
-    $('#syncSelectBtn').text(allSyncSelected() ? '取消全选' : '全选');
-}
-function syncOptionsPayload() {
-    return {
-        config: $('#syncOptConfig').prop('checked'),
-        spider: $('#syncOptSpider').prop('checked'),
-        loginState: $('#syncOptLoginState').prop('checked'),
-        webHome: $('#syncOptWebHome').prop('checked'),
-        search: $('#syncOptSearch').prop('checked'),
-        history: $('#syncOptHistory').prop('checked'),
-        keep: $('#syncOptKeep').prop('checked'),
-        settings: $('#syncOptSettings').prop('checked'),
-        paths: syncPaths.join('\n')
-    };
-}
-function startSyncManage() {
-    if (!target) {
-        warnToast('请先选择远端设备');
-        devicePanelOpen = true;
-        updateRemotePicker();
-        loadDevices();
-        return;
-    }
-    const options = syncOptionsPayload();
-    if (!Object.keys(options).some(key => key !== 'paths' && options[key])) {
-        warnToast('至少选择一项同步内容');
-        return;
-    }
-    if (isRemoteOffline(target)) {
-        warnToast('远端设备离线，已停止同步');
-        pingRemote(true);
-        return;
-    }
-    showLoading();
-    $.ajax({
-        url: '/manage/sync/start',
-        type: 'post',
-        data: { device: target, mode: syncMode, options: JSON.stringify(options), paths: syncPaths.join('\n') },
-        timeout: SYNC_TIMEOUT,
-        cache: false
-    })
-        .done(res => {
-            let data = {};
-            try { data = parseJson(res); } catch (e) {}
-            const fileCount = Number(data.files || 0) + Number(data.loginFiles || 0);
-            const zipSize = Number(data.zipSize || 0) + Number(data.loginZipSize || 0);
-            const detail = fileCount ? ` · ${fileCount} 个文件 · ${formatFileSize(zipSize, false)}` : '';
-            warnToast((syncMode === 'push' ? '推送完成' : '拉取已完成') + detail);
-        })
-        .fail((xhr, status) => warnToast(requestError(xhr, status, '同步失败')))
-        .always(hideLoading);
-}
-
 function loadCspManage(force = false) {
-    if (cspLoadedKey === activeKey() && !force) return;
-    getJson('/manage/csp?' + targetQuery(), data => { cspRegistry = normalizeCspRegistry(data); cspLoadedKey = activeKey(); renderCspManage(); });
+    if (cspLoaded && !force) return;
+    getJson('/manage/csp', data => { cspRegistry = normalizeCspRegistry(data); cspLoaded = true; renderCspManage(); });
 }
 const CSP_KINDS = ['webHome', 'csp', 'live', 'other'];
 const CSP_ROOT_SKIP_FIELDS = ['enabled', 'insertIndex', 'homeKey', 'items', 'sites', 'lives', 'proxy'];
@@ -1874,9 +1461,9 @@ function saveCspManage() {
 }
 
 function loadProxyManage(force = false) {
-    if (proxyLoadedKey === activeKey() && !force) return;
-    getJson('/manage/proxy?' + targetQuery(), data => {
-        proxyLoadedKey = activeKey();
+    if (proxyLoaded && !force) return;
+    getJson('/manage/proxy', data => {
+        proxyLoaded = true;
         proxyEnabled = !!data.enabled;
         $('#proxyUrl').val(data.url || '');
         $('#proxyRules').val(formatProxyRules(parseProxyRules(data.rules || '')));
@@ -1933,7 +1520,7 @@ function addProxyRule() {
 }
 function showProxySuggestDialog() {
     if (!ensureProxyDefaultUrl()) return;
-    getJson('/manage/proxy/suggest/sites?' + targetQuery(), data => {
+    getJson('/manage/proxy/suggest/sites', data => {
         proxySuggestSites = Array.isArray(data.sites) ? data.sites : [];
         renderProxySuggestList();
         openDialog('proxySuggestDialog');
@@ -1953,7 +1540,7 @@ function buildProxySuggestRow(site) {
 }
 function applyProxySuggest(key, all) {
     if (!ensureProxyDefaultUrl()) return;
-    const query = targetQuery(all ? { all: 'true' } : { key });
+    const query = new URLSearchParams(all ? { all: 'true' } : { key }).toString();
     getJson('/manage/proxy/suggest?' + query, data => {
         const hosts = Array.isArray(data.hosts) ? data.hosts : [];
         if (!hosts.length) { warnToast('未发现可代理域名'); return; }
@@ -2241,9 +1828,9 @@ function saveProxyManage() {
 }
 
 function loadConfigsManage(force = false) {
-    if (configsLoadedKey === activeKey() && !force) return;
-    getJson('/manage/configs?' + targetQuery(), data => {
-        configsLoadedKey = activeKey();
+    if (configsLoaded && !force) return;
+    getJson('/manage/configs', data => {
+        configsLoaded = true;
         configsData = Array.isArray(data.items) ? data.items : [];
         renderConfigsManage();
     }, '接口配置加载失败');
@@ -2296,20 +1883,16 @@ function showConfigDialog(type = null, url = '', name = '') {
     openDialog('configDialog');
 }
 function chooseConfigLocalFile() {
-    if (mode === 'remote' && !target) { ensureActionTarget(); return; }
     $('#config_file_uploader').val('').click();
 }
 function onConfigLocalFileSelected() {
     const input = $('#config_file_uploader')[0];
     const file = input && input.files ? input.files[0] : null;
     if (!file) return;
-    const remote = mode === 'remote' && !!target;
     const data = new FormData();
     data.append('path', CONFIG_UPLOAD_DIR);
-    if (remote) data.append('target', target);
     data.append('files-0', file);
-    const url = remote ? '/manage/remote/upload' : '/upload';
-    if (blockOfflineRemote(url, remote ? { target } : {})) return;
+    const url = '/upload';
     showLoading();
     $.ajax({ url, type: 'post', data, processData: false, contentType: false, timeout: UPLOAD_TIMEOUT })
         .done(() => {
@@ -2329,7 +1912,7 @@ function saveConfigDialog() {
     const oldUrl = editingConfig && editingConfig.oldUrl && editingConfig.oldUrl !== url ? editingConfig.oldUrl : '';
     const save = () => postJson('/manage/configs', { type, name, url }, data => {
         configsData = data.items || [];
-        configsLoadedKey = activeKey();
+        configsLoaded = true;
         configFilter = type;
         renderConfigsManage();
         closeDialog('configDialog');
@@ -2341,7 +1924,7 @@ function saveConfigDialog() {
 function useConfig(type, url) {
     postJson('/manage/config/use', { type, url }, data => {
         configsData = data.items || [];
-        configsLoadedKey = activeKey();
+        configsLoaded = true;
         renderConfigsManage();
         warnToast('已切换接口，正在加载');
     }, '接口启用失败');
@@ -2349,39 +1932,21 @@ function useConfig(type, url) {
 function deleteConfig(type, url) {
     postJson('/manage/config/delete', { type, url }, data => {
         configsData = data.items || [];
-        configsLoadedKey = activeKey();
+        configsLoaded = true;
         renderConfigsManage();
         warnToast('接口已删除');
     }, '接口删除失败');
 }
-function updateActionModeText() {
-    const remote = mode === 'remote';
-    $('#searchTitle').text(remote ? '远端搜索' : '本机搜索');
-    $('#searchSubtitle').text(remote ? '让选中设备打开搜索结果页' : '让当前 App 打开搜索结果页');
-    $('#pushTitle').text(remote ? '远端推送' : '本机推送');
-    $('#pushSubtitle').text(remote ? '把播放地址推送到选中设备' : '把播放地址推送到当前 App');
-}
-function remoteSearch() {
-    const word = $('#remoteKeyword').val().trim();
+function localSearch() {
+    const word = $('#searchKeyword').val().trim();
     if (!word) { warnToast('请输入搜索关键词'); return; }
-    const payload = mode === 'remote' ? { target, do: 'search', word } : { do: 'search', word };
-    if (mode === 'remote' && !target) { ensureActionTarget(); return; }
-    postAction('/manage/action', payload, () => warnToast('已发送搜索'), '搜索发送失败');
+    postAction('/manage/action', { do: 'search', word }, () => warnToast('已发送搜索'), '搜索发送失败');
 }
-function remotePush() {
-    const url = $('#remotePushUrl').val().trim();
+function localPush() {
+    const url = $('#pushUrl').val().trim();
     if (!url) { warnToast('请输入播放地址'); return; }
-    const payload = mode === 'remote' ? { target, do: 'push', url } : { do: 'push', url };
-    if (mode === 'remote' && !target) { ensureActionTarget(); return; }
-    postAction('/manage/action', payload, () => warnToast('已发送推送'), '推送发送失败');
+    postAction('/manage/action', { do: 'push', url }, () => warnToast('已发送推送'), '推送发送失败');
 }
-function ensureActionTarget() {
-    warnToast('请先选择远端设备');
-    devicePanelOpen = true;
-    updateRemotePicker();
-    loadDevices();
-}
-
 function openDialog(id) { $('#' + id).show(); history.pushState({ dialog: id }, ''); }
 function closeDialog(id) { dialogClosing = true; $('#' + id).hide(); history.back(); }
 function warnToast(msg) { $('#warnToastContent').text(msg); $('#warnToast').show(); if (warnToastTimer) clearTimeout(warnToastTimer); warnToastTimer = setTimeout(() => { $('#warnToast').hide(); warnToastTimer = null; }, 1500); }
@@ -2395,11 +1960,9 @@ window.addEventListener('popstate', function () {
 
 $(function () {
     startHeartbeat();
-    setManageMode('local');
-    updateSyncPathsVisible();
+    loadCurrentView(true);
     $('#newFolderContent').on('keydown', function (e) { if (e.key === 'Enter') { this.blur(); confirmNewFolder(1); } });
     $(document).on('input', '#cspList input.csp-field', function () { syncCspFromCards(); });
     $(document).on('change', '#cspList .csp-field', function () { syncCspFromCards(); });
     $('#cspRaw').on('input', function () { cspRawDirty = true; });
-    $(document).on('change', '#viewSync input[type=checkbox]', updateSyncPathsVisible);
 });

@@ -5,6 +5,7 @@ import android.text.TextUtils;
 import com.fongmi.android.tv.playback.PlaybackApi;
 import com.fongmi.android.tv.playback.PlaybackFieldPolicy;
 import com.fongmi.android.tv.playback.PlaybackRecord;
+import com.fongmi.android.tv.playback.ViewingRecordSyncStore;
 import com.fongmi.android.tv.server.impl.Process;
 import com.github.catvod.crawler.SpiderDebug;
 import com.google.gson.JsonObject;
@@ -26,6 +27,9 @@ public class PlaybackRecordApi implements Process {
     public Response doResponse(IHTTPSession session, String url, Map<String, String> files) {
         if (session.getMethod() == NanoHTTPD.Method.OPTIONS) return cors(json(Response.Status.NO_CONTENT, ""), session);
         if (session.getMethod() != NanoHTTPD.Method.GET && session.getMethod() != NanoHTTPD.Method.POST) return cors(error(Response.Status.METHOD_NOT_ALLOWED, 405, "只支持 GET/POST"), session);
+        // 与 history/progress 端点同款门控：观影记录同步关闭（默认）时，
+        // 本端点不向局域网暴露当前播放记录（标题/集名/进度）。
+        if (!ViewingRecordSyncStore.isEnabled()) return cors(error(Response.Status.FORBIDDEN, 403, "观影记录同步未开启"), session);
         String siteKey = siteKey(session.getParms());
         if (TextUtils.isEmpty(siteKey)) return cors(error(Response.Status.BAD_REQUEST, 400, "siteKey不能为空"), session);
         try {

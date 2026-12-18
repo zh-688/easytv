@@ -738,10 +738,6 @@ private boolean runtimeSourceOnly;
         start(activity, SiteApi.PUSH, push.getId(), push.getName());
     }
 
-    public static void cast(Activity activity, History history) {
-        start(activity, history.getSiteKey(), history.getVodId(), history.getVodName(), history.getVodPic(), null, false, true, (TmdbItem) null, history.getWallPic());
-    }
-
     public static void collect(Activity activity, String key, String id, String name, String pic) {
         start(activity, key, id, name, pic, null, true, false);
     }
@@ -2191,7 +2187,8 @@ private boolean runtimeSourceOnly;
             if (!button.isButtonVisible()) continue;
             TextView view = new TextView(this);
             view.setTextSize(13);
-            view.setTextColor(Color.WHITE);
+            // 选中态底色是浅薰衣草，写死白字看不清；用现成状态色表（selected 深紫字）。
+            view.setTextColor(androidx.core.content.ContextCompat.getColorStateList(this, R.color.selector_control_sheet_text));
             view.setGravity(Gravity.CENTER);
             view.setMinHeight(ResUtil.dp2px(40));
             view.setMinWidth(ResUtil.dp2px(56));

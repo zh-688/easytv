@@ -21,10 +21,6 @@
             </div>
             <div class="manage-top-actions">
                 <span id="serviceStatus" class="status-pill">页面运行中</span>
-                <div class="segmented">
-                    <button id="modeLocal" class="segment active" onclick="setManageMode('local')">本机</button>
-                    <button id="modeRemote" class="segment" onclick="setManageMode('remote')">远端</button>
-                </div>
             </div>
         </header>
 
@@ -35,21 +31,6 @@
                 <span id="backgroundGuideText">App 进入后台后可能断开连接，请允许后台高耗电或后台运行。</span>
             </div>
             <button id="backgroundSettingsBtn" class="md-btn md-btn-tonal md-btn-compact" onclick="openBackgroundSettings()" type="button">后台设置</button>
-        </section>
-
-        <section id="remotePicker" class="target-strip remote-picker">
-            <div class="target-main">
-                <div id="targetStatusDot" class="status-dot pending-dot"></div>
-                <div class="target-text">
-                    <div class="target-label" id="targetStatusText">远端设备</div>
-                    <div id="targetDeviceText" class="target-device">请选择设备</div>
-                </div>
-            </div>
-            <div class="target-actions">
-                <button id="changeDeviceBtn" class="md-btn md-btn-tonal md-btn-compact" onclick="toggleDevicePanel()" type="button">选择设备</button>
-                <button class="md-btn md-btn-tonal md-btn-compact" onclick="scanDevices()" type="button">发现</button>
-            </div>
-            <div id="deviceList" class="device-list"></div>
         </section>
 
         <main class="manage-body">
@@ -87,70 +68,6 @@
                         <div class="file-tree-panel file-tree-panel-full">
                             <div class="file-tree-title">目录树</div>
                             <div id="fileTree" class="file-tree file-tree-flat"></div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="viewSync" class="manage-view">
-                <div class="workspace-panel">
-                    <div class="workspace-hero">
-                        <div>
-                            <div class="manage-title">一键同步</div>
-                            <div class="manage-subtitle">发现设备、选择方向和同步内容，目录树用于 Jar/脚本保存数据</div>
-                        </div>
-                        <button class="md-btn md-btn-filled" onclick="startSyncManage()" type="button">开始同步</button>
-                    </div>
-                    <div class="sync-grid">
-                        <div class="manage-card sync-device-card">
-                            <div class="card-line sync-device-head">
-                                <div>
-                                    <div class="manage-card-title">同步设备</div>
-                                    <div class="manage-subtitle">选择目标设备和同步方向</div>
-                                </div>
-                            </div>
-                            <div class="sync-route">
-                                <div class="sync-node"><span class="node-role">本机</span><strong>当前设备</strong></div>
-                                <div class="sync-node"><span class="node-role">选中设备</span><strong id="syncTargetText">未选择</strong></div>
-                            </div>
-                            <div class="segmented sync-mode">
-                                <button id="syncModePush" class="segment active" onclick="setSyncMode('push')" type="button">本机 → 远端</button>
-                                <button id="syncModePull" class="segment" onclick="setSyncMode('pull')" type="button">远端 → 本机</button>
-                            </div>
-                        </div>
-                        <div class="manage-card sync-options-card">
-                            <div class="card-line">
-                                <div class="manage-card-title">同步内容</div>
-                                <button class="file-action" onclick="toggleSyncSelection()" type="button" id="syncSelectBtn">取消全选</button>
-                            </div>
-                            <div class="option-grid">
-                                <label class="option-check"><input id="syncOptConfig" type="checkbox" checked><span><strong>接口与站源列表</strong><small>接口配置、站源、直播源</small></span></label>
-                                <label class="option-check"><input id="syncOptSpider" type="checkbox" checked onchange="updateSyncPathsVisible()"><span><strong>Jar/脚本保存数据</strong><small>包含下方选中的同步目录</small></span></label>
-                                <label class="option-check"><input id="syncOptLoginState" type="checkbox" checked><span><strong>登录态</strong><small>学习到的 Cookie、Token 与登录状态文件</small></span></label>
-                                <label class="option-check"><input id="syncOptWebHome" type="checkbox" checked><span><strong>WebHome 主页数据</strong><small>WebHome 缓存与主页状态</small></span></label>
-                                <label class="option-check"><input id="syncOptSearch" type="checkbox" checked><span><strong>搜索记录</strong><small>关键词与热词</small></span></label>
-                                <label class="option-check"><input id="syncOptHistory" type="checkbox" checked><span><strong>观看记录</strong><small>播放历史与进度</small></span></label>
-                                <label class="option-check"><input id="syncOptKeep" type="checkbox" checked><span><strong>收藏数据</strong><small>收藏夹内容</small></span></label>
-                                <label class="option-check"><input id="syncOptSettings" type="checkbox"><span><strong>应用设置</strong><small>播放、渲染、代理等偏好</small></span></label>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="syncPathsPanel" class="manage-card sync-path-card">
-                        <div class="card-line csp-json-head">
-                            <div>
-                                <div class="manage-card-title">同步目录</div>
-                                <div class="manage-subtitle">默认包含 TV、TVBox、TVData，可自动识别已配置的本地接口包目录</div>
-                            </div>
-                            <div class="card-actions">
-                                <button class="md-btn md-btn-tonal md-btn-compact" onclick="detectSyncPaths()" type="button">自动识别本地包</button>
-                                <button class="md-btn md-btn-tonal md-btn-compact" onclick="loadSyncManage(true)" type="button">刷新</button>
-                                <button class="md-btn md-btn-filled md-btn-compact" onclick="saveSyncPaths()" type="button">保存目录</button>
-                            </div>
-                        </div>
-                        <div id="syncPathChips" class="chip-list"></div>
-                        <div class="sync-tree-shell">
-                            <div class="file-path" id="syncTreePath">/</div>
-                            <div id="syncTree"></div>
                         </div>
                     </div>
                 </div>
@@ -336,10 +253,10 @@
                     </div>
                 </div>
                 <div class="manage-card action-panel">
-                    <label class="form-label" for="remoteKeyword">搜索关键词</label>
+                    <label class="form-label" for="searchKeyword">搜索关键词</label>
                     <div class="action-row">
-                        <input id="remoteKeyword" class="md-input" type="search" placeholder="输入片名、演员或关键词" />
-                        <button class="md-btn md-btn-filled" onclick="remoteSearch()" type="button">搜索</button>
+                        <input id="searchKeyword" class="md-input" type="search" placeholder="输入片名、演员或关键词" />
+                        <button class="md-btn md-btn-filled" onclick="localSearch()" type="button">搜索</button>
                     </div>
                 </div>
             </section>
@@ -352,10 +269,10 @@
                     </div>
                 </div>
                 <div class="manage-card action-panel">
-                    <label class="form-label" for="remotePushUrl">播放地址</label>
+                    <label class="form-label" for="pushUrl">播放地址</label>
                     <div class="action-row">
-                        <input id="remotePushUrl" class="md-input" type="url" placeholder="http(s) 播放地址（不支持 magnet/ed2k 磁力链接）" />
-                        <button class="md-btn md-btn-filled" onclick="remotePush()" type="button">推送</button>
+                        <input id="pushUrl" class="md-input" type="url" placeholder="http(s) 播放地址（不支持 magnet/ed2k 磁力链接）" />
+                        <button class="md-btn md-btn-filled" onclick="localPush()" type="button">推送</button>
                     </div>
                 </div>
             </section>
@@ -363,7 +280,6 @@
 
         <nav class="md-nav-bar manage-nav">
             <button id="navFiles" class="md-nav-item active" onclick="showManageView('files')"><span class="md-nav-label">文件</span></button>
-            <button id="navSync" class="md-nav-item" onclick="showManageView('sync')"><span class="md-nav-label">同步</span></button>
             <button id="navLoginState" class="md-nav-item" onclick="showManageView('loginState')"><span class="md-nav-label">登录态</span></button>
             <button id="navCsp" class="md-nav-item" onclick="showManageView('csp')"><span class="md-nav-label">站点</span></button>
             <button id="navProxy" class="md-nav-item" onclick="showManageView('proxy')"><span class="md-nav-label">Proxy</span></button>

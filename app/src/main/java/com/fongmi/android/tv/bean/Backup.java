@@ -159,6 +159,10 @@ public class Backup {
             "following_work_cleaned",
             "mpv_vulkan_stable_environment_v1",
             "cache_mgmt_schema_version", "multi_thread_proxy_schema_version",
+            // 观影记录同步默认关的一次性重置标记（ViewingRecordSyncStore）：
+            // 本机标记不随同步走，接收设备自己重置一次；全量备份保留，
+            // 同机恢复不重复重置用户后来手动开启的选择
+            "viewing_record_sync_default_off_v1",
             "perf_pause_preload_policy_v2_migrated", "player_brightness_migrated",
             "player_button_hidden_seeded",
             "playback_performance_profile_auto_light_v1",
@@ -177,6 +181,7 @@ public class Backup {
      *
      * <p>整键排除：shell_proxy_url 可能带代理账号密码；login_state_* 是登录态
      * 学习结果（路径/快照/候选），与 login-state.zip 同进同退。
+     * shell_proxy_rules 不整键排除，只剥每条代理 URL 的账号密码（见 URL_PREFS）。
      */
     private static final Set<String> CREDENTIAL_PREFS = Set.of("shell_proxy_url");
 
@@ -191,10 +196,20 @@ public class Backup {
             "playback_remote_sync_config", Set.of("token"),
             "playback_webhook_config", Set.of("token", "secret", "keyId"));
 
-    /** URL 类设置：只剥掉 userinfo（user:pass@），地址本身是普通设置。 */
+    /**
+     * URL 类设置：只剥掉 userinfo（user:pass@），地址本身是普通设置。
+     * shell_proxy_rules 是多条代理规则的集合（JSON
+     * {@code {"proxy":[{"hosts":[...],"urls":["socks5://user:pass@host:port"]}]}}，
+     * 或旧版多行「域名 代理地址」文本），规则本体（域名/地址/端口）是普通设置，
+     * 只有每条代理 URL 里的账号密码是凭据；stripUrlCredentials 的正则全局替换，
+     * 一次覆盖全部出现处。恢复时 mergeCredentials 的 URL 分支同理：
+     * 备份里是脱敏版且与本机现值脱敏后一致时，保留本机带密码的原值不被覆盖。
+     * 与 shell_proxy_url 整键排除的区别：默认代理地址整条就是凭据载体，
+     * 规则集则保留结构、只抹密码，换机恢复后补填密码即可用。
+     */
     private static final Set<String> URL_PREFS = Set.of(
             "github_proxy", "update_github_proxy_url", "update_oci_mirror_url",
-            "live_epg_url", "web_home_theme_url", "doh");
+            "live_epg_url", "web_home_theme_url", "doh", "shell_proxy_rules");
 
     /** JSON 配置里同样只剥 userinfo 与敏感查询参数的 URL 子字段。 */
     private static final Set<String> CREDENTIAL_JSON_URL_FIELDS = Set.of(
@@ -602,10 +617,16 @@ public class Backup {
         }
     }
 
-    /** 剥掉 URL 的 user:pass@ 与 token/key/secret 等敏感查询参数，其余原样。 */
+    /**
+     * 剥掉 URL 的 user:pass@ 与 token/key/secret 等敏感查询参数，其余原样。
+     * 全局替换，一次覆盖文本里全部 URL（shell_proxy_rules 的多条规则即靠此）。
+     * userinfo 段贪婪匹配到主机前的最后一个 @：密码里含未编码的 @ 时
+     * 非贪婪写法只剥到第一个 @，会残留半截密码；字符类排除 /、空白与引号，
+     * 保证不跨路径段、不跨 JSON 字符串边界误吞相邻条目。
+     */
     static String stripUrlCredentials(String value) {
         if (value == null || value.isEmpty()) return value;
-        String result = value.replaceAll("://[^/@\\s]+@", "://");
+        String result = value.replaceAll("://[^/\\s\"']*@", "://");
         result = result.replaceAll("(?i)([?&](?:token|access_token|api_key|apikey|key|secret|password|passwd|auth)=)[^&#\\s]*", "$1");
         return result;
     }

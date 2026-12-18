@@ -75,11 +75,6 @@ public class VideoActivity extends AppCompatActivity {
         VideoActivityPhone.file(activity, path);
     }
 
-    public static void cast(Activity activity, History history) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.cast(activity, history); return; }
-        VideoActivityPhone.cast(activity, history);
-    }
-
     public static void collect(Activity activity, String key, String id, String name, String pic) {
         if (DeviceModePolicy.current().isTv()) { VideoActivityTv.collect(activity, key, id, name, pic); return; }
         VideoActivityPhone.collect(activity, key, id, name, pic);

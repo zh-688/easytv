@@ -3,17 +3,13 @@ package com.fongmi.android.tv.server.process;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
-import com.fongmi.android.tv.bean.Backup;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.setting.ConfigSyncPolicy;
-import com.fongmi.android.tv.bean.Device;
 import com.fongmi.android.tv.bean.Site;
-import com.fongmi.android.tv.bean.SyncOptions;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.server.Nano;
@@ -25,13 +21,8 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.utils.LoginStateSync;
-import com.fongmi.android.tv.core.mpvconf.MpvConfigSync;
-import com.fongmi.android.tv.utils.ProgressRequestBody;
-import com.fongmi.android.tv.server.ScanTask;
 import com.fongmi.android.tv.utils.SyncFiles;
 import com.fongmi.android.tv.core.AppContext;
-import com.github.catvod.crawler.SpiderDebug;
-import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Path;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -47,24 +38,16 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import fi.iki.elonen.NanoHTTPD;
 import fi.iki.elonen.NanoHTTPD.IHTTPSession;
 import fi.iki.elonen.NanoHTTPD.Response;
 import fi.iki.elonen.NanoHTTPD.Response.Status;
-import okhttp3.FormBody;
-import okhttp3.MediaType;
-import okhttp3.MultipartBody;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.ResponseBody;
 
 public class Manage implements Process {
 
     private static final int TREE_LIMIT = 300;
     private static final int LOGIN_STATE_FINDINGS_LIMIT = 300;
-    private static final MediaType ZIP = MediaType.parse("application/zip");
 
     @Override
     public boolean isRequest(IHTTPSession session, String url) {
@@ -77,22 +60,8 @@ public class Manage implements Process {
             ManageService.touch();
             if (url.equals("/manage/session")) return session(session.getParms());
             if (url.equals("/manage/background/settings")) return backgroundSettings(session);
-            if (url.equals("/manage/devices")) return devices(session.getParms());
-            if (url.equals("/manage/remote/ping")) return remotePing(session.getParms());
             if (url.equals("/manage/action")) return action(session);
-            if (url.equals("/manage/remote/file")) return remoteFile(session.getParms());
-            if (url.equals("/manage/remote/archive")) return remoteArchive(session.getParms());
-            if (url.equals("/manage/remote/upload")) return remoteUpload(session.getParms(), files);
-            if (url.equals("/manage/remote/newFolder")) return forwardTo(session, "/newFolder");
-            if (url.equals("/manage/remote/delFolder")) return forwardTo(session, "/delFolder");
-            if (url.equals("/manage/remote/delFile")) return forwardTo(session, "/delFile");
-            Response forwarded = forward(session, url);
-            if (forwarded != null) return forwarded;
             return switch (url) {
-                case "/manage/sync/paths" -> syncPaths(session.getParms());
-                case "/manage/sync/tree" -> syncTree(session.getParms());
-                case "/manage/sync/detect" -> detectSyncPaths();
-                case "/manage/sync/start" -> syncStart(session.getParms());
                 case "/manage/file/archive" -> fileArchive(session.getParms());
                 case "/manage/file/tree" -> fileTree(session.getParms());
                 case "/manage/configs" -> configs(session.getParms());
@@ -138,8 +107,6 @@ public class Manage implements Process {
     }
 
     private Response backgroundSettings(IHTTPSession session) throws IOException {
-        String target = session.getParms().get("target");
-        if (!TextUtils.isEmpty(target)) return forwardTo(session, "/manage/background/settings");
         boolean opened = ManageService.openBackgroundPowerSettings(AppContext.current().context());
         JsonObject object = new JsonObject();
         object.addProperty("opened", opened);
@@ -149,63 +116,7 @@ public class Manage implements Process {
         return json(object);
     }
 
-    private Response devices(Map<String, String> params) {
-        if (bool(params.get("scan"), false)) new ScanTask(new ScanTask.Listener() {
-            @Override
-            public void onFind(Device device) {
-            }
-        }).start();
-        JsonObject object = new JsonObject();
-        object.add("local", App.gson().toJsonTree(Device.get()));
-        JsonArray devices = new JsonArray();
-        for (Device device : Device.getAll()) if (device.isApp() && !Device.get().equals(device)) devices.add(App.gson().toJsonTree(device));
-        object.add("devices", devices);
-        return json(object);
-    }
-
-    private Response remotePing(Map<String, String> params) {
-        String target = params.get("target");
-        JsonObject object = new JsonObject();
-        object.addProperty("target", target == null ? "" : target);
-        object.addProperty("time", System.currentTimeMillis());
-        if (TextUtils.isEmpty(target)) {
-            object.addProperty("ok", false);
-            object.addProperty("message", "Missing target");
-            return json(object);
-        }
-        try (okhttp3.Response response = OkHttp.client(1200).newCall(new Request.Builder().url(target.replaceAll("/+$", "") + "/device").build()).execute()) {
-            ResponseBody body = response.body();
-            String text = body == null ? "" : body.string();
-            object.addProperty("ok", response.isSuccessful() && !TextUtils.isEmpty(text));
-            if (!response.isSuccessful()) object.addProperty("message", "HTTP " + response.code());
-            else if (!TextUtils.isEmpty(text)) object.add("device", App.gson().toJsonTree(Device.objectFrom(text)));
-        } catch (Exception e) {
-            object.addProperty("ok", false);
-            object.addProperty("message", e.getClass().getSimpleName());
-        }
-        return json(object);
-    }
-
-    private Response forward(IHTTPSession session, String url) throws IOException {
-        return forwardTo(session, url);
-    }
-
-    private Response forwardTo(IHTTPSession session, String url) throws IOException {
-        String target = session.getParms().get("target");
-        if (TextUtils.isEmpty(target)) return null;
-        String remote = target.replaceAll("/+$", "") + url;
-        FormBody body = buildForwardBody(session.getParms());
-        try (okhttp3.Response response = OkHttp.client(5000).newCall(new Request.Builder().url(remote).post(body).build()).execute()) {
-            ResponseBody responseBody = response.body();
-            String text = responseBody == null ? "" : responseBody.string();
-            Status status = response.isSuccessful() ? Status.OK : Status.lookup(response.code());
-            return NanoHTTPD.newFixedLengthResponse(status == null ? Status.INTERNAL_ERROR : status, response.header("Content-Type", "text/plain; charset=utf-8"), text);
-        }
-    }
-
     private Response action(IHTTPSession session) throws IOException {
-        Response forwarded = forwardTo(session, "/action");
-        if (forwarded != null) return forwarded;
         Map<String, String> params = session.getParms();
         String action = params.get("do");
         if ("search".equals(action)) {
@@ -219,106 +130,6 @@ public class Manage implements Process {
             return Nano.ok();
         }
         return Nano.ok();
-    }
-
-    private Response remoteFile(Map<String, String> params) throws IOException {
-        String target = params.get("target");
-        if (TextUtils.isEmpty(target)) return Nano.error(Status.BAD_REQUEST, "Missing target");
-        String path = params.getOrDefault("path", "");
-        String remote = target.replaceAll("/+$", "") + "/file" + encodePath(path) + (bool(params.get("download"), false) ? "?download=1" : "");
-        okhttp3.Response response = OkHttp.client(30000).newCall(new Request.Builder().url(remote).build()).execute();
-        ResponseBody responseBody = response.body();
-        if (responseBody == null) return NanoHTTPD.newFixedLengthResponse(Status.INTERNAL_ERROR, "text/plain; charset=utf-8", "Empty response");
-        Status status = response.isSuccessful() ? Status.OK : Status.lookup(response.code());
-        InputStream input = new FilterInputStream(responseBody.byteStream()) {
-            @Override
-            public void close() throws IOException {
-                try {
-                    super.close();
-                } finally {
-                    response.close();
-                }
-            }
-        };
-        Response result = NanoHTTPD.newFixedLengthResponse(status == null ? Status.INTERNAL_ERROR : status, response.header("Content-Type", "application/octet-stream"), input, responseBody.contentLength());
-        String disposition = response.header("Content-Disposition");
-        if (!TextUtils.isEmpty(disposition)) result.addHeader("Content-Disposition", disposition);
-        return result;
-    }
-
-    private Response remoteUpload(Map<String, String> params, Map<String, String> files) throws IOException {
-        String target = params.get("target");
-        if (TextUtils.isEmpty(target)) return Nano.error(Status.BAD_REQUEST, "Missing target");
-        MultipartBody.Builder body = new MultipartBody.Builder().setType(MultipartBody.FORM);
-        body.addFormDataPart("path", params.getOrDefault("path", ""));
-        for (String key : files.keySet()) {
-            File temp = new File(files.get(key));
-            String name = params.getOrDefault(key, temp.getName());
-            body.addFormDataPart(key, name, RequestBody.create(MediaType.parse("application/octet-stream"), temp));
-        }
-        String remote = target.replaceAll("/+$", "") + "/upload";
-        try (okhttp3.Response response = OkHttp.client(30000).newCall(new Request.Builder().url(remote).post(body.build()).build()).execute()) {
-            ResponseBody responseBody = response.body();
-            String text = responseBody == null ? "" : responseBody.string();
-            Status status = response.isSuccessful() ? Status.OK : Status.lookup(response.code());
-            return NanoHTTPD.newFixedLengthResponse(status == null ? Status.INTERNAL_ERROR : status, response.header("Content-Type", "text/plain; charset=utf-8"), text);
-        }
-    }
-
-    private Response remoteArchive(Map<String, String> params) throws IOException {
-        String target = params.get("target");
-        if (TextUtils.isEmpty(target)) return Nano.error(Status.BAD_REQUEST, "Missing target");
-        String remote = target.replaceAll("/+$", "") + "/manage/file/archive";
-        FormBody body = buildForwardBody(params);
-        okhttp3.Response response = OkHttp.client(60000).newCall(new Request.Builder().url(remote).post(body).build()).execute();
-        ResponseBody responseBody = response.body();
-        if (responseBody == null) return NanoHTTPD.newFixedLengthResponse(Status.INTERNAL_ERROR, "text/plain; charset=utf-8", "Empty response");
-        Status status = response.isSuccessful() ? Status.OK : Status.lookup(response.code());
-        InputStream input = new FilterInputStream(responseBody.byteStream()) {
-            @Override
-            public void close() throws IOException {
-                try {
-                    super.close();
-                } finally {
-                    response.close();
-                }
-            }
-        };
-        Response result = NanoHTTPD.newFixedLengthResponse(status == null ? Status.INTERNAL_ERROR : status, response.header("Content-Type", "application/zip"), input, responseBody.contentLength());
-        String disposition = response.header("Content-Disposition");
-        if (!TextUtils.isEmpty(disposition)) result.addHeader("Content-Disposition", disposition);
-        return result;
-    }
-
-    private String encodePath(String path) {
-        if (TextUtils.isEmpty(path)) return "";
-        StringBuilder builder = new StringBuilder();
-        String[] parts = path.split("/", -1);
-        for (int i = 0; i < parts.length; i++) {
-            if (i > 0) builder.append('/');
-            builder.append(URLEncoder.encode(parts[i], StandardCharsets.UTF_8).replace("+", "%20"));
-        }
-        return builder.toString();
-    }
-
-    private FormBody buildForwardBody(Map<String, String> params) {
-        FormBody.Builder body = new FormBody.Builder();
-        for (Map.Entry<String, String> entry : params.entrySet()) {
-            // target 是转发路由参数；token 是本机令牌，都不能发给对端设备
-            // （对端令牌不同，发过去既泄露本机令牌也过不了对端校验）。
-            if ("target".equals(entry.getKey()) || "token".equals(entry.getKey())) continue;
-            body.add(entry.getKey(), entry.getValue() == null ? "" : entry.getValue());
-        }
-        return body.build();
-    }
-
-    private Response syncPaths(Map<String, String> params) {
-        if (params.containsKey("paths")) SettingSource.current().put(SettingKeys.SYNC_PATHS, SyncFiles.getPathsText(SyncFiles.getPaths(params.get("paths"))));
-        JsonObject object = new JsonObject();
-        List<String> paths = SyncFiles.getPaths(SettingSource.current().getString(SettingKeys.SYNC_PATHS, "TV\nTVBox\nTVData"));
-        object.add("paths", array(paths));
-        object.addProperty("text", SyncFiles.getPathsText(paths));
-        return json(object);
     }
 
     private Response fileTree(Map<String, String> params) throws Exception {
@@ -454,31 +265,6 @@ public class Manage implements Process {
         };
     }
 
-    private Response syncTree(Map<String, String> params) throws Exception {
-        String path = SyncFiles.normalize(params.get("path"));
-        File root = Path.root().getCanonicalFile();
-        File dir = path.isEmpty() ? root : new File(root, path).getCanonicalFile();
-        if (!inside(root, dir) || !dir.isDirectory()) return Nano.error(Status.NOT_FOUND, "Directory not found");
-        JsonObject object = new JsonObject();
-        object.addProperty("path", path);
-        object.addProperty("parent", parentOf(root, dir));
-        JsonArray dirs = new JsonArray();
-        File[] files = dir.listFiles(file -> file.isDirectory() && !file.getName().startsWith("."));
-        if (files != null) Arrays.sort(files, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        int count = 0;
-        for (File file : files == null ? new File[0] : files) {
-            if (count++ >= TREE_LIMIT) break;
-            JsonObject item = new JsonObject();
-            item.addProperty("name", file.getName());
-            item.addProperty("path", relativeTo(root, file));
-            item.addProperty("children", hasVisibleDirs(file));
-            dirs.add(item);
-        }
-        object.add("dirs", dirs);
-        object.addProperty("truncated", files != null && files.length > TREE_LIMIT);
-        return json(object);
-    }
-
     private Response fileArchive(Map<String, String> params) throws IOException {
         String text = params.getOrDefault("paths", params.getOrDefault("path", ""));
         if (TextUtils.isEmpty(text)) return Nano.error(Status.BAD_REQUEST, "Missing paths");
@@ -517,142 +303,10 @@ public class Manage implements Process {
         response.addHeader("Content-Disposition", "attachment; filename=\"" + fallback + "\"; filename*=UTF-8''" + encoded);
     }
 
-    private Response detectSyncPaths() {
-        Set<String> detected = new LinkedHashSet<>(SyncFiles.getPaths(SettingSource.current().getString(SettingKeys.SYNC_PATHS, "TV\nTVBox\nTVData")));
-        for (int type = 0; type <= 2; type++) for (Config config : Config.getAll(type)) addConfiguredPath(detected, config.getUrl());
-        List<String> paths = detected.stream().toList();
-        SettingSource.current().put(SettingKeys.SYNC_PATHS, SyncFiles.getPathsText(paths));
-        JsonObject object = new JsonObject();
-        object.add("paths", array(paths));
-        object.addProperty("text", SyncFiles.getPathsText(paths));
-        return json(object);
-    }
-
-    private void addConfiguredPath(Set<String> paths, String value) {
-        String candidate = localCandidate(value);
-        if (TextUtils.isEmpty(candidate)) return;
-        File file = Path.local(candidate);
-        if (!file.exists()) return;
-        String path = relativeLocalPath(file.isDirectory() ? file : file.getParentFile());
-        if (!path.isEmpty() && !coveredBy(paths, path)) paths.add(path);
-    }
-
-    private String localCandidate(String value) {
-        if (TextUtils.isEmpty(value)) return "";
-        String text = value.trim();
-        int cut = text.indexOf('#');
-        if (cut >= 0) text = text.substring(0, cut);
-        cut = text.indexOf('?');
-        if (cut >= 0) text = text.substring(0, cut);
-        String lower = text.toLowerCase();
-        if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("proxy://") || lower.startsWith("assets://")) return "";
-        if (lower.startsWith("file:") || text.startsWith("/")) return text;
-        if (lower.contains("://")) return "";
-        return text.contains("/") || text.contains("\\") ? text : "";
-    }
-
     private String cleanRelativePath(String value) {
         String path = value == null ? "" : value.trim();
         while (path.startsWith("/")) path = path.substring(1);
         return path;
-    }
-
-    private String relativeLocalPath(File file) {
-        try {
-            if (file == null) return "";
-            File root = Path.root().getCanonicalFile();
-            File target = file.getCanonicalFile();
-            return inside(root, target) ? relativeTo(root, target) : "";
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private boolean coveredBy(Set<String> paths, String path) {
-        for (String existing : paths) if (covers(existing, path)) return true;
-        return false;
-    }
-
-    private boolean covers(String parent, String child) {
-        String p = SyncFiles.normalize(parent);
-        String c = SyncFiles.normalize(child);
-        return !p.isEmpty() && (p.equals(c) || c.startsWith(p + "/"));
-    }
-
-    private Response syncStart(Map<String, String> params) throws IOException {
-        String device = params.get("device");
-        if (TextUtils.isEmpty(device)) return Nano.error(Status.BAD_REQUEST, "Missing device");
-        String direction = params.getOrDefault("mode", "push");
-        boolean pull = "pull".equalsIgnoreCase(direction) || "2".equals(direction);
-        SyncOptions options = SyncOptions.objectFrom(params.get("options"));
-        if (params.containsKey("paths")) options.paths(params.get("paths"));
-        SyncFiles.Archive archive = null;
-        MpvConfigSync.Archive mpvArchive = null;
-        LoginStateSync.Archive loginArchive = null;
-        try {
-            if (!pull && SyncFiles.hasPaths(options)) archive = SyncFiles.createArchive(SyncFiles.getPaths(options), !options.isLoginState());
-            if (!pull && options.isMpvConfig()) mpvArchive = MpvConfigSync.createArchive();
-            if (!pull && options.isLoginState()) loginArchive = LoginStateSync.createArchive();
-            RequestBody body = buildSyncBody(pull, options, archive, mpvArchive, loginArchive);
-            String remote = device.replaceAll("/+$", "") + "/action?do=sync&mode=" + (pull ? "2" : "1") + "&type=backup";
-            SpiderDebug.log("sync", "manage start direction=%s device=%s options=%s archive=%s", pull ? "pull" : "push", device, options, archive == null ? "none" : archive.getFile().getAbsolutePath());
-            try (okhttp3.Response response = OkHttp.client(Constant.TIMEOUT_SYNC_TRANSFER).newCall(new Request.Builder().url(remote).post(body).build()).execute()) {
-                if (!response.isSuccessful()) {
-                    ResponseBody responseBody = response.body();
-                    String text = responseBody == null ? response.message() : responseBody.string();
-                    Status status = Status.lookup(response.code());
-                    return Nano.error(status == null ? Status.INTERNAL_ERROR : status, TextUtils.isEmpty(text) ? "Sync failed" : text);
-                }
-            }
-            JsonObject object = new JsonObject();
-            object.addProperty("ok", true);
-            object.addProperty("mode", pull ? "pull" : "push");
-            if (archive != null) {
-                object.addProperty("files", archive.getCount());
-                object.addProperty("rawSize", archive.getRawSize());
-                object.addProperty("zipSize", archive.getZipSize());
-            }
-            if (mpvArchive != null) {
-                object.addProperty("mpvFiles", mpvArchive.getCount());
-                object.addProperty("mpvRawSize", mpvArchive.getRawSize());
-                object.addProperty("mpvZipSize", mpvArchive.getZipSize());
-            }
-            if (loginArchive != null) {
-                object.addProperty("loginFiles", loginArchive.getCount());
-                object.addProperty("loginRawSize", loginArchive.getRawSize());
-                object.addProperty("loginZipSize", loginArchive.getZipSize());
-            }
-            return json(object);
-        } finally {
-            if (archive != null) archive.delete();
-            if (mpvArchive != null) mpvArchive.delete();
-            if (loginArchive != null) loginArchive.delete();
-        }
-    }
-
-    private RequestBody buildSyncBody(boolean pull, SyncOptions options, SyncFiles.Archive archive, MpvConfigSync.Archive mpvArchive, LoginStateSync.Archive loginArchive) {
-        if (pull) {
-            FormBody.Builder body = new FormBody.Builder();
-            body.add("options", options.toString());
-            body.add("force", "false");
-            body.add("device", Device.get().toString());
-            return body.build();
-        }
-        if (archive == null && mpvArchive == null && loginArchive == null) {
-            FormBody.Builder body = new FormBody.Builder();
-            body.add("options", options.toString());
-            body.add("force", "false");
-            body.add("backup", Backup.create(options).toString());
-            return body.build();
-        }
-        MultipartBody.Builder body = new MultipartBody.Builder().setType(MultipartBody.FORM);
-        body.addFormDataPart("options", options.toString());
-        body.addFormDataPart("force", "false");
-        body.addFormDataPart("backup", Backup.create(options).toString());
-        if (archive != null) body.addFormDataPart(SyncFiles.PART_NAME, archive.getFile().getName(), new ProgressRequestBody(archive.getFile(), ZIP, null));
-        if (mpvArchive != null) body.addFormDataPart(MpvConfigSync.PART_NAME, mpvArchive.getFile().getName(), new ProgressRequestBody(mpvArchive.getFile(), ZIP, null));
-        if (loginArchive != null) body.addFormDataPart(LoginStateSync.PART_NAME, loginArchive.getFile().getName(), new ProgressRequestBody(loginArchive.getFile(), ZIP, null));
-        return body.build();
     }
 
     private Response loginState() {

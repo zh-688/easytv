@@ -368,6 +368,8 @@ public class Setting {
 
     public static void putIncognito(boolean incognito) {
         SettingSource.current().put("incognito", incognito);
+        // 无痕开停观影同步 5 分钟空唤醒，关无痕恢复调度。
+        com.fongmi.android.tv.playback.PlaybackRemoteSyncer.onIncognitoChanged(incognito);
     }
 
     /** 接口响应磁盘缓存开关，默认开；只缓存服务端声明可缓存的 GET，播放/解析不走它。 */
