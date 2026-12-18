@@ -43,8 +43,6 @@ public class CacheAutoPlanAndTempFamilyTest {
         assertFalse(modules.contains(CacheModuleId.DIAGNOSTIC_LOGS));
         assertFalse(modules.contains(CacheModuleId.UNCLASSIFIED));
         assertFalse(modules.contains(CacheModuleId.EXO));
-        assertTrue(modules.contains(CacheModuleId.LYRICS));
-        assertTrue(modules.contains(CacheModuleId.KARAOKE));
         assertTrue(modules.contains(CacheModuleId.WEBHOME_EXT));
         assertTrue(modules.contains(CacheModuleId.EPG));
         assertTrue(modules.contains(CacheModuleId.TEMP_FILES));

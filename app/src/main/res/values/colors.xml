@@ -79,9 +79,6 @@
     <color name="focus_ring_on_primary_container">@color/webhtv_color_on_primary_container</color>
     <color name="focus_ring_on_secondary_container">@color/webhtv_color_on_secondary_container</color>
     <color name="focus_ring_on_error_container">@color/webhtv_color_on_error_container</color>
-    <color name="site_health_good">@color/webhtv_color_health_good</color>
-    <color name="site_health_warn">@color/webhtv_color_health_warn</color>
-    <color name="site_health_bad">@color/webhtv_color_health_bad</color>
 
     <color name="following_page_bg">@color/webhtv_color_surface</color>
     <color name="following_card_bg">@color/webhtv_color_surface_container_high</color>

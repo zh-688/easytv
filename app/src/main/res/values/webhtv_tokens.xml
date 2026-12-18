@@ -57,9 +57,6 @@
     <color name="webhtv_color_player_control_muted">#CCFFFFFF</color>
     <color name="webhtv_color_player_control_active">#FFD35C</color>
     <color name="webhtv_color_player_scrim">#7A000000</color>
-    <color name="webhtv_color_health_good">#146C2E</color>
-    <color name="webhtv_color_health_warn">#7A5900</color>
-    <color name="webhtv_color_health_bad">#B3261E</color>
     <color name="webhtv_color_overlay_light">#14FFFFFF</color>
     <color name="webhtv_color_overlay_dark">#52000000</color>
     <!--

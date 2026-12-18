@@ -82,7 +82,7 @@ public class CacheInventoryTest {
         Path root = Files.createTempDirectory(Path.of(System.getProperty("java.io.tmpdir")).toRealPath(), "cache-inventory-missing").resolve("missing");
 
         CacheMeasurement result = CacheInventory.measureRoots(
-                CacheModuleId.LYRICS, List.of(CacheRoot.tree(root.toFile())));
+                CacheModuleId.EPG, List.of(CacheRoot.tree(root.toFile())));
 
         assertEquals(0, result.bytes());
         assertEquals(0, result.fileCount());

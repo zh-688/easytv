@@ -68,7 +68,7 @@ public class CacheModuleRegistryTest {
         File cache = cacheDir("registry-nested");
         ArrayList<CacheModule> modules = new ArrayList<>();
         modules.add(module(CacheModuleId.EXO, new File(cache, "outer")));
-        modules.add(module(CacheModuleId.LYRICS, new File(cache, "outer/inner")));
+        modules.add(module(CacheModuleId.EPG, new File(cache, "outer/inner")));
 
         List<String> problems = CacheModuleRegistry.validate(cache, modules);
 
@@ -80,7 +80,7 @@ public class CacheModuleRegistryTest {
         File cache = cacheDir("registry-duplicate");
         ArrayList<CacheModule> modules = new ArrayList<>();
         modules.add(module(CacheModuleId.EXO, new File(cache, "shared")));
-        modules.add(module(CacheModuleId.LYRICS, new File(cache, "shared")));
+        modules.add(module(CacheModuleId.EPG, new File(cache, "shared")));
 
         List<String> problems = CacheModuleRegistry.validate(cache, modules);
 

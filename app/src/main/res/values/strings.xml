@@ -283,69 +283,6 @@
     <string name="remote_trust_config_edit">Edit</string>
     <string name="remote_trust_config_url_required">Enter config URL</string>
     <string name="setting_login_state">Remember login state</string>
-    <string name="setting_site_health_sort">Site health ranking</string>
-    <string name="setting_site_health_enable">Enable site health ranking</string>
-    <string name="setting_site_health_dialog_sort">Sort site dialog</string>
-    <string name="site_health_clear_done">Site health data cleared</string>
-    <string name="site_health_report_view">View report</string>
-    <string name="site_health_report_title">Playback chain health</string>
-    <string name="site_health_report_empty">No site health samples yet</string>
-    <string name="site_health_report_filter_empty">No matching site health samples</string>
-    <string name="site_health_filter_all">All</string>
-    <string name="site_health_filter_bad">Bad</string>
-    <string name="site_health_filter_warn">Degraded</string>
-    <string name="site_health_sort_failures">Failures</string>
-    <string name="site_health_sort_recent">Recent</string>
-    <string name="site_health_sort_rate">Success</string>
-    <string name="site_health_sort_samples">Samples</string>
-    <string name="site_health_report_summary">%1$d sites · %2$d samples · %3$d failures · %4$d degraded</string>
-    <string name="site_health_report_summary_reason">%1$d sites · %2$d samples · %3$d failures · %4$d degraded · Top %5$s x%6$d</string>
-    <string name="site_health_report_setting_summary">%1$d sites · %2$d samples</string>
-    <string name="site_health_report_row_meta">%1$d samples · %2$d failures</string>
-    <string name="site_health_report_ad_blocked">Playback %1$d / Ad blocks %2$d</string>
-    <string name="site_health_report_stage">%1$s · %2$s · %3$d/%4$d</string>
-    <string name="site_health_report_rate">%1$d%%</string>
-    <string name="site_health_report_no_data">No data</string>
-    <string name="site_health_report_empty_count">empty %1$d</string>
-    <string name="site_health_report_cost">%1$dms</string>
-    <string name="site_health_report_reason">Reason: %1$s x%2$d</string>
-    <string name="site_health_report_reason_tag">%1$s x%2$d</string>
-    <string name="site_health_report_recent_errors">Recent errors</string>
-    <string name="site_health_report_recent_error">%1$s: %2$s</string>
-    <string name="site_health_report_recent_error_time">%1$s · %2$s · %3$s</string>
-    <string name="site_health_clear_site">Clear this site</string>
-    <string name="site_health_clear_site_title">Clear site health?</string>
-    <string name="site_health_clear_site_message">Clear health samples for %1$s?</string>
-    <string name="site_health_clear_all">Clear all samples</string>
-    <string name="site_health_clear_all_title">Clear all site health samples?</string>
-    <string name="site_health_clear_all_message">This will delete all playback-chain health samples. This action cannot be undone.</string>
-    <string name="site_health_stage_home">Home</string>
-    <string name="site_health_stage_category">Category</string>
-    <string name="site_health_stage_search">Search</string>
-    <string name="site_health_stage_detail">Detail</string>
-    <string name="site_health_stage_parse">Parse</string>
-    <string name="site_health_stage_play">Play</string>
-    <string name="site_health_status_good">Healthy</string>
-    <string name="site_health_status_warn">Degraded</string>
-    <string name="site_health_status_bad">Bad</string>
-    <string name="site_health_status_unknown">Unknown</string>
-    <string name="site_health_reason_empty_result">No search results</string>
-    <string name="site_health_reason_timeout">Timeout</string>
-    <string name="site_health_reason_http_403">HTTP 403</string>
-    <string name="site_health_reason_http_404">HTTP 404</string>
-    <string name="site_health_reason_http_429">HTTP 429</string>
-    <string name="site_health_reason_http_5xx">HTTP 5xx</string>
-    <string name="site_health_reason_network">Network error</string>
-    <string name="site_health_reason_parse_failed">Parse failed</string>
-    <string name="site_health_reason_vip_required">VIP required</string>
-    <string name="site_health_reason_geo_blocked">Region blocked</string>
-    <string name="site_health_reason_drm_or_encrypted">DRM or encrypted</string>
-    <string name="site_health_reason_manifest_failed">Manifest failed</string>
-    <string name="site_health_reason_codec_unsupported">Codec unsupported</string>
-    <string name="site_health_reason_cors_blocked">CORS blocked</string>
-    <string name="site_health_reason_search_failed">Search failed</string>
-    <string name="site_health_reason_detail_failed">Detail failed</string>
-    <string name="site_health_reason_play_failed">Playback failed</string>
     <string name="setting_web_home_extension">WebHome extensions</string>
     <string name="setting_web_home_theme">Global WebHome theme</string>
     <string name="setting_web_home_theme_eclipse">Eclipse (built-in)</string>
@@ -370,69 +307,12 @@
     <string name="setting_csp_warmup_select_required">Select at least one site</string>
     <string name="setting_playback_artwork_wall">Playback stills</string>
     <string name="setting_viewing_record_sync">Viewing record sync</string>
-    <string name="viewing_record_sync_entry_summary">%1$s · Remote %2$d/%3$d · Webhook %4$d/%5$d</string>
-    <string name="viewing_record_sync_switches">Switches</string>
-    <string name="viewing_record_sync_master_desc">Controls remote sync and webhook reporting.</string>
-    <string name="viewing_record_sync_local_write">Allow local API changes</string>
-    <string name="viewing_record_sync_local_write_desc">Allow crawler HTTP API to write or delete local viewing progress. Reading current playback is still available when off.</string>
     <string name="playback_remote_sync">Remote sync</string>
-    <string name="playback_remote_sync_manage">Manage</string>
-    <string name="playback_remote_sync_edit">Edit remote sync</string>
-    <string name="playback_remote_sync_empty">No remote sync source yet</string>
-    <string name="playback_remote_sync_summary">Active %1$d · Total %2$d</string>
-    <string name="playback_remote_sync_name">Name</string>
-    <string name="playback_remote_sync_url">Remote API URL</string>
-    <string name="playback_remote_sync_token_optional">Server token, optional</string>
-    <string name="playback_remote_sync_interval">Interval min</string>
-    <string name="playback_remote_sync_max_items">Max items</string>
-    <string name="playback_remote_sync_startup">Sync on startup</string>
-    <string name="playback_remote_sync_now">Sync</string>
-    <string name="playback_remote_sync_saved">Remote sync saved</string>
-    <string name="playback_remote_sync_done">Processed %1$d · Deleted %2$d · Skipped %3$d · Failed %4$d</string>
-    <string name="playback_remote_sync_result">Fetched %1$d · Processed %2$d · Deleted %3$d · Skipped %4$d · Failed %5$d</string>
-    <string name="playback_remote_sync_last_at">Last %1$s</string>
-    <string name="playback_remote_sync_last_error">Error: %1$s</string>
-    <string name="playback_remote_sync_never">Never synced</string>
-    <string name="playback_remote_sync_delete_title">Delete remote sync</string>
-    <string name="playback_remote_sync_delete_message">Delete %1$s?</string>
-    <string name="playback_webhook_manage">Manage</string>
     <string name="playback_webhook">Webhook reporting</string>
-    <string name="playback_webhook_edit">Edit webhook</string>
-    <string name="playback_webhook_empty">No webhook endpoint yet</string>
-    <string name="playback_webhook_summary">Active %1$d · Total %2$d</string>
-    <string name="playback_webhook_name">Name</string>
-    <string name="playback_webhook_url">Endpoint URL</string>
-    <string name="playback_webhook_token_optional">Server token, optional</string>
-    <string name="playback_webhook_site_keys">Site keys, blank for all</string>
-    <string name="playback_webhook_preset">Field preset</string>
-    <string name="playback_webhook_preset_safe">Basic</string>
-    <string name="playback_webhook_preset_standard">Standard</string>
-    <string name="playback_webhook_preset_full">Complete</string>
-    <string name="playback_webhook_preset_anonymous">Anonymous</string>
-    <string name="playback_webhook_preset_custom">Custom</string>
-    <string name="playback_webhook_fields_summary">Fields: %1$s</string>
-    <string name="playback_webhook_select_fields">Select fields</string>
-    <string name="playback_webhook_interval">Progress interval</string>
-    <string name="playback_webhook_retries">Retries</string>
-    <string name="playback_webhook_advanced">Advanced</string>
-    <string name="playback_webhook_advanced_hide">Hide advanced</string>
     <string name="playback_webhook_back">Back</string>
     <string name="playback_webhook_save">Save</string>
     <string name="playback_webhook_active">Active</string>
     <string name="playback_webhook_incomplete">Incomplete</string>
-    <string name="playback_webhook_suspended">Suspended</string>
-    <string name="playback_webhook_token_set">Server token set</string>
-    <string name="playback_webhook_token_empty">No server token</string>
-    <string name="playback_webhook_all_sites">All sites</string>
-    <string name="playback_webhook_sites">Sites %1$s</string>
-    <string name="playback_webhook_row_meta">%1$s · %2$s · %3$s</string>
-    <string name="playback_webhook_last_error">Last error: %1$s</string>
-    <string name="playback_webhook_saved">Webhook saved</string>
-    <string name="playback_webhook_delete_title">Delete endpoint</string>
-    <string name="playback_webhook_delete_message">Delete %1$s?</string>
-    <string name="playback_webhook_url_invalid">Endpoint URL must start with http</string>
-    <string name="playback_webhook_privacy_title">Viewing record sync privacy notice</string>
-    <string name="playback_webhook_privacy_message">Webhook reporting sends your viewing record, including title, progress, and history deletion operations, to the server you configure.\n\nThe app does not collect or forward this data to other parties. You can disable or delete endpoints at any time. If a server token is set, it is sent in the X-WebHTV-Token header so your server can group and verify reports.</string>
     <string-array name="playback_webhook_field_descriptions">
         <item>Local vod configuration id. Not stable across devices.</item>
         <item>Stable vod configuration key, used to separate different interfaces.</item>
@@ -635,11 +515,6 @@
     <string name="setting_incognito">Incognito mode</string>
     <string name="setting_touch_optimization">Touch optimization</string>
     <string name="setting_drive_check">Drive link check</string>
-    <string name="setting_audio_source">Audio source config</string>
-    <string name="setting_novel_source">Novel source config</string>
-    <string name="setting_comic_source">Comic source config</string>
-    <string name="setting_local_reader">Local novel and comic reader</string>
-    <string name="setting_local_reader_summary">Multiple formats supported</string>
     <string name="setting_site_name">Site names and groups</string>
     <string name="setting_site_name_summary">%1$d customized</string>
     <string name="site_name_custom">Custom name</string>
@@ -649,7 +524,6 @@
     <string name="site_name_empty">No sites available</string>
     <string name="site_name_reset_title">Reset custom site names?</string>
     <string name="site_name_reset_message">All custom names and groups for the current interface will be removed.</string>
-    <string name="setting_short_drama_source">Short drama source config</string>
     <string name="setting_theme_mode">Theme mode</string>
     <string name="setting_theme_mode_system">Follow system</string>
     <string name="setting_theme_mode_light">Light</string>
@@ -820,8 +694,6 @@
     <string name="cache_module_mpv_hls">MPV HLS/ISO segments</string>
     <string name="cache_module_mpv_demuxer">MPV demuxer preload</string>
     <string name="cache_module_mpv_runtime">MPV shader/font cache</string>
-    <string name="cache_module_lyrics">Lyrics and source choices</string>
-    <string name="cache_module_karaoke">Karaoke tracks</string>
     <string name="cache_module_webhome_ext">WebHome extensions</string>
     <string name="cache_module_webhome_raw">WebHome HTTP cache</string>
     <string name="cache_module_epg">EPG programs</string>
@@ -878,9 +750,6 @@
     <string name="backup_permission_denied">Storage permission is required to back up or restore data</string>
 
     <!-- Device Sync -->
-    <string name="sync_progress">Syncing...</string>
-    <string name="sync_failed">Sync failed</string>
-    <string name="sync_receive_success">Sync data received</string>
     <string name="sync_paths_refresh">Refresh</string>
     <string name="login_state_message">Learn cookie and login-state file paths for one-key sync. %1$d paths are selected. Use Manage paths to review candidates and inspect file contents.</string>
     <string name="login_state_learning_message">Learning is active. Log in to the drive account, return here, then finish learning. %1$d paths are currently selected.</string>
@@ -952,7 +821,6 @@
     <string name="player_button_down">Down</string>
     <string name="play_episodes">Episodes</string>
     <string name="player_exo_4k_compat">Playback performance</string>
-    <string name="player_immersive_audio_mode">Immersive audio mode</string>
     <string name="player_performance">Playback performance</string>
     <string name="player_performance_auto">Auto</string>
     <string name="player_performance_lightweight">Light</string>
@@ -1064,7 +932,6 @@
     <string name="player_audio_passthrough">Audio passthrough</string>
     <string name="player_video_decode">Video software decode</string>
     <string name="player_aac_track">Prefer aac track</string>
-    <string name="player_audio_notification">Music/audiobook background notification</string>
     <string name="player_tunnel">Tunnel mode</string>
     <string name="player_buffer">Forward buffer target</string>
     <string name="player_buffer_bytes">Memory buffer limit</string>
@@ -1226,51 +1093,11 @@
     <string name="dialog_reset_app_data">All app data will be reset, and app will be shutdown.</string>
     <string name="reset_app_failed">Unable to reset app data. Please try again.</string>
 
-    <string name="dialog_audio_site_manage">Select audio sources</string>
-    <string name="dialog_audio_site_default">Default [音]/[听]</string>
-    <string name="dialog_audio_playback_style">Audio playback style</string>
-    <string name="dialog_audio_playback_style_immersive">Immersive audio (merged upstream)</string>
-    <string name="dialog_audio_playback_style_built_in">Standard audio (built-in)</string>
-    <string name="dialog_audio_enabled_label">Enabled rules</string>
-    <string name="dialog_audio_add_hint">Add a keyword or site…</string>
-    <string name="dialog_audio_add">Add</string>
-    <string name="dialog_novel_enabled_label">Enabled rules</string>
-    <string name="dialog_novel_add_hint">Add a keyword or site…</string>
-    <string name="dialog_novel_add">Add</string>
-    <string name="dialog_novel_site_manage">Select novel sources</string>
-    <string name="dialog_novel_site_default">Default [书]/[小说]</string>
-    <string name="dialog_comic_enabled_label">Enabled rules</string>
-    <string name="dialog_comic_add_hint">Add a keyword or site…</string>
-    <string name="dialog_comic_add">Add</string>
-    <string name="dialog_comic_site_manage">Select comic sources</string>
-    <string name="dialog_comic_site_default">Default [画]/[漫画]</string>
-    <string name="reader_chapter_failed">Failed to load chapter</string>
-    <string name="reader_opening">Opening %1$s</string>
-    <string name="reader_opening_default">Opening reader</string>
-    <string name="reader_tts_channel">Read aloud</string>
-    <string name="reader_tts_playing">Reading aloud</string>
-    <string name="reader_tts_paused">Read aloud paused</string>
-    <string name="reader_tts_error">Read aloud failed</string>
-    <string name="reader_tts_default_title">Novel</string>
-    <string name="reader_tts_progress">Paragraph %1$d / %2$d</string>
-    <string name="reader_tts_prev">Prev</string>
-    <string name="reader_tts_next">Next</string>
-    <string name="reader_tts_pause">Pause</string>
-    <string name="reader_tts_resume">Resume</string>
-    <string name="reader_tts_stop">Stop</string>
-    <string name="reader_tts_timer">%1$d min left</string>
-    <string name="reader_tts_timer_action">+30 min</string>
     <string name="cat_web_opening">Opening settings</string>
     <string name="cat_web_failed">Failed to load page: %1$s</string>
     <string name="cat_web_external">Opened in browser</string>
     <string name="cat_web_download">Downloading %1$s to Downloads</string>
     <string name="cat_web_download_failed">Download failed</string>
-    <string name="dialog_short_drama_site_manage">Select short drama sources</string>
-    <string name="dialog_short_drama_site_default">Default [短]/短剧</string>
-    <string name="dialog_short_drama_enabled_label">Enabled rules</string>
-    <string name="dialog_short_drama_disabled_label">Excluded</string>
-    <string name="dialog_short_drama_add_hint">Add a keyword or site…</string>
-    <string name="dialog_short_drama_add">Add</string>
 
     <string name="dialog_reset">Reset</string>
     <string name="setting_show">Show</string>
@@ -1394,18 +1221,6 @@
     <string name="update_proxy_invalid">Enter a valid HTTPS origin without credentials or a path.</string>
     <string name="update_settings_save">Save</string>
     <string name="update_settings_saved">Update settings saved</string>
-    <string name="apk_push_url_busy">Another APK link download is already active</string>
-    <string name="apk_push_url_schedule_failed">Unable to start the APK link download</string>
-    <string name="apk_push_url_install_ready">APK downloaded. Confirm installation.</string>
-    <string name="apk_push_url_download_failed">APK link download failed: %1$s</string>
-    <string name="apk_push_url_progress_title">Receiving APK</string>
-    <string name="apk_push_url_progress_hint">Downloading the APK sent over your LAN. Android will still ask you to confirm installation.</string>
-    <string name="apk_push_url_progress_known">Receiving %1$d%% · %2$s / %3$s</string>
-    <string name="apk_push_url_progress_unknown">Received %1$s</string>
-    <string name="apk_push_url_progress_detail_remaining">%1$s/s · %2$s left · %3$s elapsed</string>
-    <string name="apk_push_url_progress_detail">%1$s/s · %2$s elapsed</string>
-    <string name="apk_push_url_cancel">Cancel download</string>
-    <string name="apk_push_url_canceled">APK download canceled</string>
     <string name="update_download_identity">The update package identity or signature does not match this app.</string>
     <string name="update_download_source_unavailable">The selected update source is not available for this release.</string>
     <string name="update_missing_sha256">Update refused: the update manifest has no sha256 checksum, so the package cannot be verified. Please wait for a manifest with a checksum.</string>
@@ -1979,7 +1794,6 @@
     <string name="ad_site_rank">Sites</string>
     <string name="ad_rule_rank">Rules</string>
     <string name="ad_pipeline_rank">Pipelines</string>
-    <string name="site_health_report_ad_summary">Ad blocking: %1$d total · %2$s</string>
     <string name="ad_stats_reset">Reset stats</string>
     <string name="ad_stats_reset_confirm">Reset all statistics?</string>
     <string name="ad_stats_empty">No statistics yet</string>
@@ -2030,309 +1844,160 @@
     <string name="ad_rule_ai_disable_confirm">Temporarily disable this AI rule?\nYou can re-enable it at any time.</string>
     <string name="ad_rule_manual_disable_confirm">Temporarily disable this manual rule?\nYou can re-enable it at any time.</string>
 
-<string name="player_karaoke_status_free">Karaoke · Free sing</string>
 
-<string name="player_karaoke_status_free_score_grade">Karaoke · Fun %1$d · %2$s</string>
 
-<string name="player_karaoke_status_score">Karaoke · %1$d</string>
 
-<string name="player_karaoke_status_score_grade">Karaoke · %1$d · %2$s</string>
 
-<string name="player_karaoke_status_rhythm_score">Karaoke · Rhythm %1$d</string>
 
-<string name="player_karaoke_status_rhythm_score_grade">Karaoke · Rhythm %1$d · %2$s</string>
 
-<string name="player_karaoke_need_permission">Microphone permission required</string>
 
-<string name="player_karaoke_mic_unavailable">Microphone unavailable</string>
 
-<string name="player_karaoke_no_voice">Sing closer to the microphone</string>
 
-<string name="player_karaoke_pitch">Pitch %1$s</string>
 
-<string name="player_karaoke_pitch_score">Pitch %1$s · %2$s</string>
 
-<string name="player_karaoke_pitch_hit">Hit</string>
 
-<string name="player_karaoke_pitch_perfect">Perfect</string>
 
-<string name="player_karaoke_pitch_vibrato">Vibrato</string>
 
-<string name="player_karaoke_pitch_miss">Off %1$.1f st</string>
 
-<string name="player_karaoke_free_detail">Pitch %1$s · Participation %2$d%%</string>
 
-<string name="player_karaoke_rhythm_detail">Rhythm hit %1$d%%</string>
 
-<string name="player_karaoke_combo">Combo %1$d sec</string>
 
-<string name="player_karaoke_line_score">Line %1$d%%</string>
 
-<string name="player_karaoke_result_title">Karaoke result</string>
 
-<string name="player_karaoke_result_scoring">Pitch scoring</string>
 
-<string name="player_karaoke_result_rhythm">Rhythm scoring</string>
 
-<string name="player_karaoke_result_free">Free sing</string>
 
-<string name="player_karaoke_result_track">Track: %1$s</string>
 
-<string name="player_karaoke_result_no_track">No scoring track bound. This is a free-sing estimate.</string>
 
-<string name="player_karaoke_result_rhythm_note">Generated from lyric timing. Pitch is not judged.</string>
 
-<string name="player_karaoke_result_metric_hit">Hit rate</string>
 
-<string name="player_karaoke_result_metric_rhythm">Rhythm hit</string>
 
-<string name="player_karaoke_result_metric_participation">Participation</string>
 
-<string name="player_karaoke_result_score_value">%1$d · %2$s</string>
 
-<string name="player_karaoke_result_voice_coverage">Voice coverage</string>
 
-<string name="player_karaoke_result_bonus">Performance bonus</string>
 
-<string name="player_karaoke_result_perfect">Perfect hits</string>
 
-<string name="player_karaoke_result_vibrato">Vibrato bonus</string>
 
-<string name="player_karaoke_result_active_time">Active %1$d sec</string>
 
-<string name="player_karaoke_result_best_combo">Combo %1$d sec</string>
 
-<string name="player_karaoke_result_line_average">Line average</string>
 
-<string name="player_karaoke_result_line_summary">Lines %1$d · Best %2$d%%</string>
 
-<string name="player_karaoke_result_pitch_headline_high">Strong pitch control and steady delivery.</string>
 
-<string name="player_karaoke_result_pitch_headline_mid">Good take. Keep the pitch centered for a higher score.</string>
 
-<string name="player_karaoke_result_pitch_headline_low">Warm up the first notes and keep singing through each line.</string>
 
-<string name="player_karaoke_result_no_track_short">Free-sing estimate</string>
 
-<string name="player_karaoke_result_rhythm_note_short">Lyric rhythm scoring</string>
 
-<string name="player_karaoke_result_pitch_headline_high_short">Strong take</string>
 
-<string name="player_karaoke_result_pitch_headline_mid_short">Center the pitch</string>
 
-<string name="player_karaoke_result_pitch_headline_low_short">Start steady, sing through</string>
 
-<string name="player_karaoke_result_fun_note">Entertainment scoring includes pitch hits, perfect holds, combo, and vibrato bonuses.</string>
 
-<string name="player_lyrics_offset">Lyric offset</string>
 
-<string name="player_lyrics_rows">Lyric rows</string>
 
-<string name="player_lyrics_size">Lyric size</string>
 
-<string name="player_lyrics_source">Lyric source</string>
 
-<string name="player_karaoke_mode">Karaoke mode</string>
 
 <string name="player_audio_options">Playback options</string>
 
-<string name="player_karaoke_mode_enabled">Currently enabled</string>
 
-<string name="player_karaoke_mode_disabled">Currently disabled</string>
 
-<string name="player_karaoke_difficulty">Karaoke difficulty</string>
 
-<string name="player_karaoke_mic_delay">Mic delay</string>
 
-<string name="player_karaoke_track">Scoring track</string>
 
-<string name="player_karaoke_track_generate_pitch">Generate track</string>
 
-<string name="player_karaoke_track_search">Search online</string>
 
-<string name="player_karaoke_track_keyword">Scoring track keyword</string>
 
-<string name="player_karaoke_track_import_file">Import file</string>
 
-<string name="player_karaoke_track_import_url">Import URL</string>
 
-<string name="player_karaoke_track_sources">Track sources</string>
 
-<string name="player_karaoke_track_advanced">Advanced options</string>
 
-<string name="player_karaoke_track_back">Back</string>
 
-<string name="player_karaoke_track_sources_hint">One repo per line: owner/repo@branch or https://github.com/owner/repo/tree/branch</string>
 
-<string name="player_karaoke_track_sources_saved">Scoring track sources saved</string>
 
-<string name="player_karaoke_track_url_hint">UltraStar .txt URL, USDB ID, USDB detail URL, or append @Cookie=...</string>
 
-<string name="player_karaoke_track_clear">Clear binding</string>
 
-<string name="player_karaoke_track_searching">Searching scoring tracks...</string>
 
-<string name="player_karaoke_track_not_found">No scoring track found</string>
 
-<string name="player_karaoke_track_select">Select scoring track</string>
 
-<string name="player_karaoke_track_source_login"> · login</string>
 
-<string name="player_karaoke_track_result_item">%1$s\n%2$s - %3$s\n%4$s</string>
 
-<string name="player_karaoke_track_imported">Scoring track imported</string>
 
-<string name="player_karaoke_track_import_failed">Scoring track import failed</string>
 
-<string name="player_karaoke_track_generated">Lightweight rhythm track generated</string>
 
-<string name="player_karaoke_track_generating_pitch">Generating pitch scoring track...</string>
 
-<string name="player_karaoke_track_generating_pitch_message">Analyzing the current audio locally and generating a pitch scoring track. Keep the player open until it finishes.</string>
 
-<string name="player_karaoke_track_generating_pitch_progress">%1$d%% · %2$s · %3$s</string>
 
-<string name="player_karaoke_track_generation_stop">Stop</string>
 
-<string name="player_karaoke_track_generation_stopped">Scoring track generation stopped</string>
 
-<string name="player_karaoke_track_pitch_stage_prepare">Preparing</string>
 
-<string name="player_karaoke_track_pitch_stage_decode">Decoding audio</string>
 
-<string name="player_karaoke_track_pitch_stage_analyze">Analyzing pitch</string>
 
-<string name="player_karaoke_track_pitch_stage_write">Writing scoring track</string>
 
-<string name="player_karaoke_track_pitch_stage_finish">Finishing</string>
 
-<string name="player_karaoke_track_pitch_remaining_unknown">Remaining time estimating</string>
 
-<string name="player_karaoke_track_pitch_remaining_seconds">About %1$d s left</string>
 
-<string name="player_karaoke_track_pitch_remaining_minutes">About %1$d min %2$d s left</string>
 
-<string name="player_karaoke_track_generated_pitch">Pitch scoring track generated</string>
 
-<string name="player_karaoke_track_generated_pitch_message">Applied to the current song and karaoke mode is enabled.</string>
 
-<string name="player_karaoke_track_generate_pitch_failed">Failed to generate pitch scoring track</string>
 
-<string name="player_karaoke_track_generate_pitch_failed_message">No scoring track was generated: %1$s</string>
 
-<string name="player_karaoke_track_generate_pitch_unsupported_source">The current media source cannot be analyzed directly. Try another line or quality, or use online search/import.</string>
 
-<string name="player_karaoke_track_generate_failed">Failed to generate rhythm track</string>
 
-<string name="player_karaoke_track_generate_no_lyrics">No timed lyrics available</string>
 
-<string name="player_karaoke_track_cleared">Scoring track binding cleared</string>
 
-<string name="player_karaoke_track_none">No scoring track binding</string>
 
-<string name="player_desktop_lyrics">Desktop lyrics</string>
 
-<string name="player_desktop_lyrics_permission">Allow display over other apps to show desktop lyrics</string>
 
-<string name="player_lyrics_cache">Lyric cache</string>
 
-<string name="player_lyrics_cache_value">%1$d items</string>
 
-<string name="player_lyrics_cache_cleared">Lyric cache cleared</string>
 
-<string name="player_lyrics_search">Search lyrics</string>
 
-<string name="player_lyrics_reload">Search lyrics again</string>
 
-<string name="player_lyrics_keyword">Lyric keyword</string>
 
-<string name="player_lyrics_keyword_required">Enter a lyric keyword</string>
 
-<string name="player_lyrics_searching">Searching lyrics...</string>
 
-<string name="player_lyrics_not_found">No lyrics found</string>
 
-<string name="player_lyrics_loaded">Lyrics loaded: %1$s</string>
 
-<string name="player_lyrics_select">Select lyrics</string>
 
-<string name="player_lyrics_word">Word</string>
 
-<string name="player_lyrics_synced">Synced</string>
 
-<string name="player_lyrics_plain">Plain</string>
 
 <string name="player_audio_badge_audio">Audio</string>
 
-<string name="player_audio_badge_lyrics">Lyrics</string>
 
-<string name="player_audio_playlist">Playlist</string>
 
-<string name="player_audio_playlist_results">Search results</string>
 
-<string name="player_audio_playlist_search_hint">Search current source</string>
 
-<string name="player_audio_playlist_search_required">Enter a search keyword</string>
 
-<string name="player_audio_playlist_search_failed">Search failed</string>
 
-<string name="player_audio_playlist_no_results">No results found</string>
 
-<string name="player_audio_playlist_result_count">%1$d results found</string>
 
-<string name="player_audio_playlist_adding">Adding %1$s...</string>
 
-<string name="player_audio_playlist_add_failed">Add failed</string>
 
-<string name="player_audio_playlist_add_empty">No playable item found</string>
 
-<string name="player_audio_playlist_added">Added %1$d item(s)</string>
 
-<string name="player_audio_playlist_exists">Already in playlist</string>
 
-<string name="player_audio_playlist_empty">No songs in playlist</string>
 
-<string name="player_audio_playlist_removed">Removed %1$s</string>
 
-<string name="player_audio_playlist_keep_one">Keep at least one song in playlist</string>
 
-<string name="player_audio_playlist_switch">Switch</string>
 
-<string name="player_audio_playlist_create">New</string>
 
-<string name="player_audio_playlist_name_hint">Playlist name</string>
 
 <string name="player_audio_more">More</string>
 
-<string name="player_audio_background">Background</string>
 
-<string name="player_audio_background_decorated_on">Details on</string>
 
-<string name="player_audio_background_decorated_off">Details off</string>
 
-<string name="player_audio_background_light_effect_on">Light effect on</string>
 
-<string name="player_audio_background_light_effect_off">Light effect off</string>
 
-<string name="player_audio_background_decorated_turn_on">Show details</string>
 
-<string name="player_audio_background_decorated_turn_off">Hide details</string>
 
-<string name="player_audio_background_random_plain">New background</string>
 
-<string name="player_audio_background_random_decoration">New details</string>
 
-<string name="player_audio_background_random_plain_done">Plain background generated</string>
 
-<string name="player_audio_background_random_decoration_done">Background details generated</string>
 
-<string name="player_audio_background_random_mix_done">Background mix generated</string>
 
-<string name="player_lyrics_unknown">Unknown</string>
 
-<string name="player_lyrics_result_item">%1$s · %2$s · %3$d\n%4$s - %5$s</string>
 
-<string name="player_lyrics_rows_value">%1$d rows</string>
 
 <string-array name="select_lyrics_size">
         <item>Small</item>
@@ -2359,9 +2024,7 @@
         <item>Strict</item>
     </string-array>
 
-<string name="player_audio_badge_queue">Queue</string>
 
-<string name="player_audio_repeat">Repeat</string>
 
     <string name="web_theme_detail_loading">Loading details…</string>
     <string name="node_prepare">Preparing…</string>
@@ -2387,7 +2050,6 @@
     <string name="dialog_tmdb_test_image_failed">Image domain: failed (%1$s, %2$d ms)</string>
     <string name="dialog_tmdb_test_omdb_success">OMDb API: connected and returned valid data (%1$d ms)</string>
     <string name="dialog_tmdb_test_omdb_failed">OMDb API: failed (%1$s, %2$d ms)</string>
-    <string name="site_health_report_search_hint">Search by site name</string>
     <string name="nav_following">Following</string>
     <string name="home_following">Following</string>
     <string name="following">Follow</string>
@@ -2566,7 +2228,6 @@
     <string name="home_vod">Vod</string>
     <string name="home_recommend">Recommend</string>
     <string name="home">Home</string>
-    <string name="apk_push_progress">Pushing APK · %1$d%% · %2$s / %3$s</string>
     <string-array name="select_background">
         <item>Off</item>
         <item>On</item>
@@ -2617,18 +2278,6 @@
     <string name="setting_nav_items">Bottom bar</string>
     <string name="setting_nav_items_summary">%1$d shown</string>
     <string name="setting_page_transition_animation">Page transition animation</string>
-    <string name="audio_lyric_choose">Choose lyrics</string>
-    <string name="audio_lyric_searching">Searching for lyrics</string>
-    <string name="audio_lyric_none">No lyrics found</string>
-    <string name="audio_lyric_first_line">Already at the first line</string>
-    <string name="audio_lyric_last_line">Already at the last line</string>
-    <string name="audio_minimize">Minimize</string>
-    <string name="audio_comment">Comments</string>
-    <string name="audio_lyric_advance">Advance lyrics</string>
-    <string name="audio_lyric_delay">Delay lyrics</string>
-    <string name="audio_disc_lyric_toggle">Toggle disc / lyrics</string>
-    <string name="audio_cover_background">Cover background</string>
-    <string name="audio_playlist_locate">Locate current track</string>
     <string name="home_error_title">Failed to load content</string>
     <string name="home_error_description">The content source returned no data. Retry or switch sources.</string>
     <string name="search_no_result_title">No matching content</string>

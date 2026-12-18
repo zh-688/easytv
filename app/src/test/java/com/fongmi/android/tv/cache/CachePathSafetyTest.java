@@ -27,15 +27,15 @@ public class CachePathSafetyTest {
             Assume.assumeTrue("symbolic links unavailable", false);
         }
         try {
-            Files.createDirectories(real.resolve("data/lyrics"));
-            Files.writeString(real.resolve("data/lyrics/marker.bin"), "1234", StandardCharsets.UTF_8);
+            Files.createDirectories(real.resolve("data/epg"));
+            Files.writeString(real.resolve("data/epg/marker.bin"), "1234", StandardCharsets.UTF_8);
 
-            File aliased = alias.resolve("data/lyrics/marker.bin").toFile();
+            File aliased = alias.resolve("data/epg/marker.bin").toFile();
             assertTrue(aliased.isFile());
             assertFalse(CachePathSafety.isSymbolicLink(aliased));
 
             CacheMeasurement result = CacheInventory.measureRoots(
-                    CacheModuleId.LYRICS, List.of(CacheRoot.tree(alias.resolve("data/lyrics").toFile())));
+                    CacheModuleId.EPG, List.of(CacheRoot.tree(alias.resolve("data/epg").toFile())));
 
             assertEquals(4, result.bytes());
             assertEquals(1, result.fileCount());
@@ -70,7 +70,7 @@ public class CachePathSafetyTest {
             assertTrue(CachePathSafety.isSymbolicLink(link));
 
             CacheMeasurement result = CacheInventory.measureRoots(
-                    CacheModuleId.LYRICS, List.of(CacheRoot.tree(root.toFile())));
+                    CacheModuleId.EPG, List.of(CacheRoot.tree(root.toFile())));
 
             assertEquals(0, result.bytes());
             assertEquals(0, result.fileCount());

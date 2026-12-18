@@ -75,9 +75,6 @@
     <color name="webhtv_color_player_control_muted">#CCFFFFFF</color>
     <color name="webhtv_color_player_control_active">#FFD35C</color>
     <color name="webhtv_color_player_scrim">#8F000000</color>
-    <color name="webhtv_color_health_good">#8EDB9F</color>
-    <color name="webhtv_color_health_warn">#F2C66D</color>
-    <color name="webhtv_color_health_bad">#FFB4AB</color>
     <color name="webhtv_color_overlay_light">#14FFFFFF</color>
     <color name="webhtv_color_overlay_dark">#66000000</color>
     <!-- 条目遮罩底色与文字色。遮罩与日间表同值（@color/black_40 = #66000000）：它压的

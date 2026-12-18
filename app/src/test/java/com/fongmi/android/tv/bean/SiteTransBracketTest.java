@@ -86,7 +86,7 @@ public class SiteTransBracketTest {
     public void userRuleWrittenWithSimplifiedTagStillMatchesTranslatedName() {
         Trans.setTraditional(true);
         String name = site("荐片[采][广]").trans().getName().toLowerCase(java.util.Locale.ROOT);
-        // 与 AudioConfig / ShortDramaConfig / TmdbConfig 相同的子串匹配语义
+        // 与 ShortDramaConfig / TmdbConfig 相同的子串匹配语义
         assertTrue(name.contains("[广]"));
         assertFalse(name.contains("[廣]"));
     }
