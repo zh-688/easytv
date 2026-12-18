@@ -138,7 +138,7 @@ public final class UpdateSettingsDialog {
         params.width = (int) (DialogSafeArea.width(activity) * (ResUtil.isLand(activity) ? 0.62f : 0.92f));
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
-        params.dimAmount = 0.58f;
+        params.dimAmount = 0.20f;
         // Reserve the title, save button, margins and padding outside the scroll area.
         binding.contentScroll.setMaxHeight(Math.max(1,
                 (int) (DialogSafeArea.height(activity) * 0.90f) - ResUtil.dp2px(150)));

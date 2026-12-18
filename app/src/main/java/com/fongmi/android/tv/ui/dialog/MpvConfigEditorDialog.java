@@ -108,7 +108,7 @@ public class MpvConfigEditorDialog extends BaseAlertDialog {
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = (int) (DialogSafeArea.width(requireActivity(), window) * (land ? 0.72f : 0.96f));
         params.height = (int) (DialogSafeArea.height(requireActivity(), window) * (land ? 0.9f : 0.88f));
-        params.dimAmount = 0.58f;
+        params.dimAmount = 0.20f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);

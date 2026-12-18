@@ -1,6 +1,8 @@
 package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Activity;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.View;
@@ -13,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.fongmi.android.tv.device.DeviceModePolicy;
+import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.Util;
 
 /**
@@ -77,6 +80,36 @@ public final class DialogSystemBars {
         hostLightNavigationBars = controller.isAppearanceLightNavigationBars()
                 || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && (hostVisibility & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0);
+        // 主题模式兜底：宿主黑图标还可能只来自 Material3 DayNight 浅色主题的
+        // windowLightStatusBar 属性，PhoneWindow 建窗时应用，既不落在 decor
+        // 旧标志上、controller appearance 读数在部分机型（荣耀/Android 17
+        // 真机）也不反映，双来源都读不到就会把浅色宿主误判白图标、弹窗翻白
+        // （前两批中央接入+双通道都没生效就是栽在这里）。浅色模式下普通宿主
+        // 本来就是黑图标（BaseActivity.enableEdgeToEdge 同一判定），直接兜底
+        // 为黑；深色兜底为假不影响原判定。
+        // 例外：明确覆盖成白图标的宿主不能兜底——直播内嵌模式与 TMDB 内嵌
+        // 播放时宿主是白图标，它们都显式写了 controller appearance，上面
+        // 双来源读数可信，按类名排除即可（避免 import 循环）。全屏隐藏
+        // 路径在 apply 里单独走，不受兜底影响。
+        if (isLightTheme() && !hasWhiteIconOverride(activity)) {
+            hostLightStatusBars = true;
+            hostLightNavigationBars = true;
+        }
+    }
+
+    /** 与 BaseActivity.enableEdgeToEdge 同一判定：0 浅色 / 1 深色 / 其余跟随系统。 */
+    private static boolean isLightTheme() {
+        int themeMode = Setting.getThemeMode();
+        boolean night = themeMode == 1 || (themeMode != 0
+                && (Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES);
+        return !night;
+    }
+
+    /** 宿主自己明确把图标覆盖成白色（直播内嵌 / TMDB 内嵌播放），主题兜底不适用。 */
+    private static boolean hasWhiteIconOverride(Activity activity) {
+        String name = activity.getClass().getSimpleName();
+        return "LiveActivityPhone".equals(name) || "TmdbDetailActivity".equals(name);
     }
 
     /** 宿主打开弹窗前是否全屏（系统栏隐藏）。未记录时先补记。 */

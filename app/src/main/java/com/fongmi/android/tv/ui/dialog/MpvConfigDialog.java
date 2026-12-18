@@ -394,7 +394,7 @@ public class MpvConfigDialog extends BaseAlertDialog implements MpvConfigProfile
         float width = DeviceModePolicy.current().isTv() ? 0.68f : land ? 0.62f : 0.94f;
         params.width = Math.min((int) (DialogSafeArea.width(requireActivity(), window) * width), ResUtil.dp2px(760));
         params.height = (int) (DialogSafeArea.height(requireActivity(), window) * (land ? 0.88f : 0.82f));
-        params.dimAmount = 0.58f;
+        params.dimAmount = 0.20f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);

@@ -139,7 +139,7 @@ final class PlaybackPerformanceModal {
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = LightDialog.contentWidthPx(context);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        params.dimAmount = 0.6f;
+        params.dimAmount = 0.20f;
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);

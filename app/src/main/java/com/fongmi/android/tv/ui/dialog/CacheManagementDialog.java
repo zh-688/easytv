@@ -249,7 +249,7 @@ public class CacheManagementDialog extends DialogFragment {
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = width;
         params.height = height;
-        params.dimAmount = 0.6f;
+        params.dimAmount = 0.20f;
         window.setAttributes(params);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

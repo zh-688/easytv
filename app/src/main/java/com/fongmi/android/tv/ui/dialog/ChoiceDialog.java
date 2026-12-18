@@ -447,7 +447,7 @@ public final class ChoiceDialog extends DialogFragment {
             WindowManager.LayoutParams params = window.getAttributes();
             params.width = width;
             params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            params.dimAmount = 0.58f;
+            params.dimAmount = 0.20f;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.getDecorView().setPadding(0, 0, 0, 0);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
