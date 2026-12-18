@@ -304,6 +304,19 @@
           configChanges / launchMode / PiP / softInput 与各自的壳保持一致——否则旋转、
           画中画或横竖屏切换会在真身上走重建路径，而壳只活一帧。
         -->
+        <!-- 首页转发壳本体：两个 activity-alias 的 targetActivity 与多处
+             parentActivityName 都指向它，缺了这条声明安装直接
+             INSTALL_PARSE_FAILED_MANIFEST_MALFORMED（target activity not found）。
+             属性与真身保持一致，壳只活一帧就转发给 Phone/Tv 实现。 -->
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:name=".ui.activity.HomeActivity"
+            android:screenOrientation="fullUser"
+            android:theme="@style/Theme.Splash"
+            android:windowSoftInputMode="adjustPan"
+            />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="false"
