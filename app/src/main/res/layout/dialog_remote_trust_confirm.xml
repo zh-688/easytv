@@ -62,7 +62,7 @@
             android:layout_height="40dp"
             android:layout_marginStart="10dp"
             android:minHeight="40dp"
-            android:text="@string/dialog_confirm"
+            android:text="@string/dialog_action_overwrite"
             android:textColor="@color/dialog_primary_button_text"
             app:backgroundTint="@color/dialog_primary_button_bg"
             app:strokeWidth="@dimen/webhtv_focus_ring_width"

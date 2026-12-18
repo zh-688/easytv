@@ -37,7 +37,7 @@
         android:paddingEnd="8dp"
         android:singleLine="true"
         android:textColor="@android:color/white"
-        android:textSize="10sp"
+        android:textSize="11sp"
         android:textStyle="bold"
         android:visibility="gone"
         tools:text="[44.01GB]"

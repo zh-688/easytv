@@ -102,7 +102,7 @@ public class SettingPlaybackDefaultsTest {
         assertTrue(leanbackLayout.contains("@string/setting_reset_app"));
         assertTrue(mobileSource.contains("mBinding.resetApp.setOnClickListener(this::showResetAppDialog)"));
         assertTrue(leanbackSource.contains("mBinding.resetApp.setOnClickListener(this::showResetAppDialog)"));
-        String confirmedReset = ".setPositiveButton(R.string.dialog_positive, (dialog, which) -> resetApp())";
+        String confirmedReset = ".setDestructivePositiveButton(R.string.setting_reset, (dialog, which) -> resetApp())";
         assertTrue(mobileSource.contains(confirmedReset));
         assertTrue(leanbackSource.contains(confirmedReset));
         assertTrue(mobileSource.contains("if (!Util.resetApp()) Notify.show(R.string.reset_app_failed)"));

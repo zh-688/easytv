@@ -15,7 +15,6 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
@@ -60,13 +59,13 @@ public final class LabCommandEditDialog {
             }
         }
 
-        MaterialAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(activity, R.style.Theme_App_Lab_Dialog)
+        WebHtvAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(activity, R.style.Theme_App_Lab_Dialog)
                 .setTitle(editing ? "编辑命令" : "新建命令")
                 .setView(root)
                 .setNegativeButton("取消", null)
                 .setPositiveButton(editing ? "保存" : "添加", null);
         if (editing) {
-            builder.setNeutralButton("删除", (d, w) -> {
+            builder.setDestructiveNeutralButton("删除", (d, w) -> {
                 deleteCommand(activity, item, command);
                 if (onSaved != null) onSaved.run();
             });

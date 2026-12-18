@@ -39,7 +39,7 @@
             android:paddingStart="9dp"
             android:paddingEnd="9dp"
             android:textColor="@color/fixed_light_accent"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             tools:text="智能推荐" />
 
@@ -176,7 +176,7 @@
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
                         android:textColor="@color/webhtv_color_warning"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="TMDB 8.5" />
 
@@ -192,7 +192,7 @@
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
                         android:textColor="@color/fixed_light_success"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="豆瓣 9.3" />
 

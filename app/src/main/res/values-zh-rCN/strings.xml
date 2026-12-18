@@ -1639,6 +1639,10 @@
     <!-- Dialog -->
     <string name="dialog_edit">修改</string>
     <string name="dialog_positive">确定</string>
+    <string name="dialog_action_clean">清理</string>
+    <string name="dialog_action_disable">停用</string>
+    <string name="dialog_action_overwrite">覆盖</string>
+    <string name="dialog_action_rollback">回退</string>
     <string name="dialog_negative">取消</string>
     <string name="setting_reset_app">重置应用</string>
     <string name="dialog_reset_app">重置App?</string>

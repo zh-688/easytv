@@ -284,8 +284,9 @@ public class DialogForegroundTokenTest {
     /**
      * Rejects {@code Color.rgb(32, 33, 36)} and friends - the fourth way to pin a literal.
      *
-     * <p>This is not hypothetical: {@code MpvCustomButtonDialog} and
-     * {@code PlaybackPerformanceModal} pin exactly this way, and {@code Color.rgb(32, 33, 36)}
+     * <p>This is not hypothetical: {@code MpvCustomButtonDialog} pinned exactly this way
+     * (and {@code PlaybackPerformanceModal} used to, before its deep-plum/lavender recolour),
+     * and {@code Color.rgb(32, 33, 36)}
      * is literally the forbidden {@code #202124}. Only the constructors that take numeric
      * channel literals are rejected; the channel readers and {@code Color.valueOf} are
      * conversions of an existing colour, not a way to introduce one.

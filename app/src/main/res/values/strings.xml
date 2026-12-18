@@ -1645,6 +1645,10 @@
     <!-- Dialog -->
     <string name="dialog_edit">Edit</string>
     <string name="dialog_positive">OK</string>
+    <string name="dialog_action_clean">Clean</string>
+    <string name="dialog_action_disable">Disable</string>
+    <string name="dialog_action_overwrite">Overwrite</string>
+    <string name="dialog_action_rollback">Roll back</string>
     <string name="dialog_negative">Cancel</string>
     <string name="setting_reset_app">Reset app</string>
     <string name="dialog_reset_app">Reset app?</string>
