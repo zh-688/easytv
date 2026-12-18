@@ -144,6 +144,7 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
             if (DeviceModePolicy.current().isTv()) search.requestFocus();
             else Util.showKeyboard(input);
         });
+        LightDialog.applySystemBars(dialog);
         return dialog;
     }
 

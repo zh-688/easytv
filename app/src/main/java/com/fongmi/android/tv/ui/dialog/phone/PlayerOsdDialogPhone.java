@@ -61,6 +61,7 @@ public final class PlayerOsdDialogPhone extends DialogFragment {
         if (checked == null) checked = new boolean[0];
         initView();
         binding.close.setOnClickListener(view -> dismiss());
+        com.fongmi.android.tv.ui.dialog.LightDialog.applySystemBars(dialog);
         return dialog;
     }
 

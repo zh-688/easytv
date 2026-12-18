@@ -7804,6 +7804,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             behavior.setSkipCollapsed(true);
             behavior.setDraggable(draggable);
         });
+        com.fongmi.android.tv.ui.dialog.LightDialog.applySystemBars(dialog);
         dialog.show();
         applyAudioSheetWindowGlass(dialog);
     }
@@ -7851,6 +7852,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             behavior.setSkipCollapsed(true);
             behavior.setDraggable(false);
         });
+        com.fongmi.android.tv.ui.dialog.LightDialog.applySystemBars(dialog);
         dialog.show();
         applyAudioSheetWindowGlass(dialog);
     }

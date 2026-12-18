@@ -425,7 +425,7 @@ public final class ChoiceDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        if (playerStyle) systemBars.capture(getActivity());
+        systemBars.capture(getActivity());
         Dialog dialog = new Dialog(requireContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         boolean land = ResUtil.isLand(requireContext());
@@ -453,7 +453,7 @@ public final class ChoiceDialog extends DialogFragment {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setAttributes(params);
             window.setLayout(params.width, params.height);
-            if (playerStyle) systemBars.apply(window);
+            systemBars.apply(window);
         }
         return dialog;
     }
@@ -464,7 +464,7 @@ public final class ChoiceDialog extends DialogFragment {
         Dialog dialog = getDialog();
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
-        if (playerStyle) systemBars.applyPosted(window);
+        systemBars.applyPosted(window);
         // 高度与选中定位都在 show() 前配好（prefitListHeight），这里不再 post 改尺寸，
         // 否则打开动画中途二次 resize 会弹一下。只剩 TV 焦点需要上屏后落点。
         if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusInitialItem);
@@ -473,7 +473,9 @@ public final class ChoiceDialog extends DialogFragment {
     @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
         super.onDismiss(dialog);
-        if (playerStyle) systemBars.restore(getActivity());
+        // 只在打开前宿主全屏时恢复（防期间旋转回竖屏后状态栏不回来）；
+        // 宿主本可见时窗口没被改过，强行 showSystemUI 反而会把手势条顶出来。
+        if (systemBars.hostFullscreen(getActivity())) systemBars.restore(getActivity());
         if (dismissAction != null) dismissAction.run();
     }
 

@@ -129,6 +129,8 @@ public class WebHtvAlertDialogBuilder extends MaterialAlertDialogBuilder {
         // 主题绑定改深），与 LightDialog/ChoiceDialog 对不上；在这里统一换 shell。
         // BaseAlertDialog 之后还会调一次 applyShell，靠其幂等标记不叠加。
         if (useUnifiedShell()) com.fongmi.android.tv.ui.dialog.LightDialog.applyShell(dialog);
+        // 系统栏图标明暗照抄宿主，避免弹窗一开状态栏图标翻色闪变（见 LightDialog）。
+        com.fongmi.android.tv.ui.dialog.LightDialog.applySystemBars(dialog);
         // 全局深色面板（字幕搜索同款）：窗口底已由 dialog 主题给深色，
         // 内容里按浅色主题填的深色文字在 show 后统一深色化。
         if (dialog.getWindow() != null) {

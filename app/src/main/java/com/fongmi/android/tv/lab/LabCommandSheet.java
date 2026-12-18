@@ -143,6 +143,7 @@ public final class LabCommandSheet implements LabRunner.OutputListener {
             saveCached();
             if (callback != null) callback.onChanged();
         });
+        com.fongmi.android.tv.ui.dialog.LightDialog.applySystemBars(dialog);
         dialog.show();
         mStateHandler.post(mStateRunnable);
         loaded = true;

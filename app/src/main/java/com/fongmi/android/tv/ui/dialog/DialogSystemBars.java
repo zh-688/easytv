@@ -47,9 +47,13 @@ public final class DialogSystemBars {
         }
         Window host = activity.getWindow();
         WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(host.getDecorView());
+        boolean fullscreenFlag = (host.getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
+        // 嵌套弹窗时宿主 insets 报状态栏不可见（系统栏跟随上层弹窗窗口），但宿主
+        // 并未全屏：全仓隐藏系统栏都走 Util.hideSystemUI 并带 FLAG_FULLSCREEN，
+        // 标志不在就说明宿主本是可见的，不能误判成全屏把新弹窗的系统栏藏掉。
         hostBarsVisible = insets != null
-                ? insets.isVisible(WindowInsetsCompat.Type.statusBars())
-                : (host.getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) == 0;
+                ? insets.isVisible(WindowInsetsCompat.Type.statusBars()) || !fullscreenFlag
+                : !fullscreenFlag;
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(host, host.getDecorView());
         hostLightStatusBars = controller.isAppearanceLightStatusBars();
         hostLightNavigationBars = controller.isAppearanceLightNavigationBars();

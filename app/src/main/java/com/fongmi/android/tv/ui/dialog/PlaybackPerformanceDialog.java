@@ -77,6 +77,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         PlaybackPerformanceSetting.ensureInitialized();
         Dialog dialog = new Dialog(requireActivity(), R.style.Theme_WebHTV_Dialog);
         dialog.setContentView(createView(LayoutInflater.from(requireContext())));
+        LightDialog.applySystemBars(dialog);
         return dialog;
     }
 
@@ -216,6 +217,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             if (helpDialog == dialog) helpDialog = null;
         });
         helpDialog = dialog;
+        LightDialog.applySystemBars(dialog);
         dialog.show();
     }
 

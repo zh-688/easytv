@@ -1,7 +1,9 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -55,6 +57,32 @@ public final class LightDialog {
     public static void applyWindowAnimation(Dialog dialog) {
         if (dialog == null || dialog.getWindow() == null) return;
         dialog.getWindow().setWindowAnimations(R.style.Animation_WebHTV_Dialog);
+        applySystemBars(dialog);
+    }
+
+    /**
+     * 弹窗窗口的系统栏照抄宿主：底色透明、图标明暗与宿主一致，宿主全屏才隐藏。
+     *
+     * <p>弹窗窗口一上屏系统栏就跟随它，窗口主题默认白色图标：浅色模式宿主是黑
+     * 图标，弹窗一开图标翻白、关闭又翻回，就是肉眼看到的状态栏闪变。必须在
+     * {@code show()} 前调用（记录宿主状态 + 写弹窗窗口），与进出动画同一时机。
+     * 宿主窗口本身不被改动，关闭后系统栏自然回到宿主样子，无需恢复。</p>
+     */
+    public static void applySystemBars(Dialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        Activity activity = unwrapActivity(dialog.getContext());
+        if (activity == null) return;
+        DialogSystemBars systemBars = new DialogSystemBars();
+        systemBars.capture(activity);
+        systemBars.applyPosted(dialog.getWindow());
+    }
+
+    private static Activity unwrapActivity(Context context) {
+        while (context instanceof ContextWrapper wrapper) {
+            if (context instanceof Activity activity) return activity;
+            context = wrapper.getBaseContext();
+        }
+        return context instanceof Activity activity ? activity : null;
     }
 
     public static void apply(AlertDialog dialog) {

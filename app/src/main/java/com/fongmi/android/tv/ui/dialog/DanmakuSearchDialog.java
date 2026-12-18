@@ -165,6 +165,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
             if (autoSearch) keywordView.post(this::search);
             else Util.showKeyboard(keywordView);
         });
+        LightDialog.applySystemBars(dialog);
         return dialog;
     }
 

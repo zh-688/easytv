@@ -57,6 +57,7 @@ public final class ExitConfirmDialog extends DialogFragment {
         binding.backgroundPlay.setOnClickListener(view -> dispatch(false));
         binding.positive.setOnClickListener(view -> dispatch(true));
         dialog.setOnShowListener(view -> binding.positive.requestFocus());
+        LightDialog.applySystemBars(dialog);
         return dialog;
     }
 
