@@ -4,17 +4,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fongmi.android.tv.api.config.VodConfig;
-import com.fongmi.android.tv.bean.AudioConfig;
 import com.fongmi.android.tv.bean.History;
-import com.fongmi.android.tv.bean.ShortDramaConfig;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.TmdbConfig;
 import com.fongmi.android.tv.bean.TmdbItem;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.core.setting.SettingSource;
-import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.service.TmdbMatcher;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Path;
@@ -248,7 +244,7 @@ public class PersonalRecommendationService {
 
 
     public String tmdbFingerprint(@Nullable Vod currentVod) {
-        List<String> seeds = historySeeds(currentTitle(currentVod, null), Integer.MAX_VALUE, true);
+        List<String> seeds = historySeeds(currentTitle(currentVod, null), Integer.MAX_VALUE);
         return recommendationFingerprint(seeds);
     }
 
@@ -261,7 +257,7 @@ public class PersonalRecommendationService {
     public String historyFingerprint(@Nullable Vod currentVod, boolean tmdbTarget) {
         String currentTitle = currentTitle(currentVod, null);
         List<String> seeds = tmdbTarget
-                ? historySeeds(currentTitle, Integer.MAX_VALUE, true)
+                ? historySeeds(currentTitle, Integer.MAX_VALUE)
                 : doubanSeeds(currentTitle, Integer.MAX_VALUE);
         return recommendationFingerprint(seeds);
     }
@@ -302,7 +298,7 @@ public class PersonalRecommendationService {
     }
 
     private String tmdbCacheKey(@Nullable Vod currentVod, @Nullable TmdbItem currentItem) {
-        List<String> seeds = historySeeds(currentTitle(currentVod, currentItem), Integer.MAX_VALUE, true);
+        List<String> seeds = historySeeds(currentTitle(currentVod, currentItem), Integer.MAX_VALUE);
         return String.join("|",
                 Objects.toString(currentTitle(currentVod, currentItem), ""),
                 historySeedFingerprint(seeds),
@@ -341,7 +337,7 @@ public class PersonalRecommendationService {
         List<RecommendationFeedbackStore.Entry> feedback = feedbackEntries();
         String currentTitle = currentTitle(currentVod, currentItem);
         if (!isBlank(currentTitle)) blockedTitles.add(normalizeTitle(currentTitle));
-        List<String> historySeeds = historySeeds(currentTitle, Integer.MAX_VALUE, true);
+        List<String> historySeeds = historySeeds(currentTitle, Integer.MAX_VALUE);
         String fingerprint = recommendationFingerprint(historySeeds);
         if (Thread.currentThread().isInterrupted()) return RecommendationPage.empty(fingerprint);
 
@@ -690,7 +686,7 @@ public class PersonalRecommendationService {
     private List<String> doubanSeeds(String currentTitle, int maxSeeds) {
         List<String> seeds = new ArrayList<>();
         addSeed(seeds, currentTitle, maxSeeds);
-        for (String seed : historySeeds(currentTitle, maxSeeds, false)) addSeed(seeds, seed, maxSeeds);
+        for (String seed : historySeeds(currentTitle, maxSeeds)) addSeed(seeds, seed, maxSeeds);
         return seeds;
     }
 
@@ -713,12 +709,11 @@ public class PersonalRecommendationService {
         return recommendationFingerprint(seeds, RecommendationFeedbackStore.fingerprint());
     }
 
-    private List<String> historySeeds(String currentTitle, int maxSeeds, boolean tmdbTarget) {
+    private List<String> historySeeds(String currentTitle, int maxSeeds) {
         List<String> seeds = new ArrayList<>();
-        SourceClassifier classifier = sourceClassifier();
         Set<String> dislikedTitles = RecommendationFeedbackStore.blockedTitles();
         for (History history : safeHistory()) {
-            if (!shouldUseHistorySeed(history, tmdbTarget, classifier)) continue;
+            if (history == null) continue;
             if (history != null && dislikedTitles.contains(normalizeTitle(history.getVodName()))) continue;
             addSeed(seeds, history == null ? "" : history.getVodName(), maxSeeds);
             if (seeds.size() >= maxSeeds) break;
@@ -726,34 +721,6 @@ public class PersonalRecommendationService {
         String normalizedCurrent = normalizeTitle(currentTitle);
         seeds.removeIf(seed -> normalizeTitle(seed).equals(normalizedCurrent));
         return seeds;
-    }
-
-    private SourceClassifier sourceClassifier() {
-        AudioConfig audioConfig = AudioConfig.objectFrom(SettingSource.current().getString(SettingKeys.AUDIO_CONFIG, ""));
-        ShortDramaConfig shortDramaConfig = ShortDramaConfig.objectFrom(SettingSource.current().getString(SettingKeys.SHORT_DRAMA_CONFIG, ""));
-        return new SourceClassifier() {
-            @Override
-            public boolean isAudio(String siteKey, String siteName) {
-                return audioConfig.isSiteEnabled(siteKey, siteName);
-            }
-
-            @Override
-            public boolean isShortDrama(String siteKey, String siteName) {
-                return shortDramaConfig.isSiteEnabled(siteKey, siteName);
-            }
-        };
-    }
-
-    private boolean shouldUseHistorySeed(History history, boolean tmdbTarget, SourceClassifier classifier) {
-        if (history == null) return false;
-        SourceInfo source = sourceInfo(history);
-        return shouldUseHistorySeed(source.key, source.name, tmdbTarget, classifier);
-    }
-
-    static boolean shouldUseHistorySeed(String siteKey, String siteName, boolean tmdbTarget, SourceClassifier classifier) {
-        if (classifier == null) return true;
-        if (classifier.isAudio(siteKey, siteName)) return false;
-        return !tmdbTarget || !classifier.isShortDrama(siteKey, siteName);
     }
 
     private SourceInfo sourceInfo(History history) {
@@ -1369,12 +1336,6 @@ public class PersonalRecommendationService {
 
     private static boolean isBlank(String text) {
         return text == null || text.trim().isEmpty();
-    }
-
-    interface SourceClassifier {
-        boolean isAudio(String siteKey, String siteName);
-
-        boolean isShortDrama(String siteKey, String siteName);
     }
 
     private static final class SourceInfo {

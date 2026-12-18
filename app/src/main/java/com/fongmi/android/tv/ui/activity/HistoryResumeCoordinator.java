@@ -22,7 +22,6 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.api.TmdbSitePolicy;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.dialog.LightDialog;
-import com.fongmi.android.tv.ui.novel.NovelRouter;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
@@ -58,8 +57,6 @@ public final class HistoryResumeCoordinator {
         if (activity == null || history == null) return;
         REQUESTS.incrementAndGet();
         if (!Setting.isGlobalHistoryEnabled() || history.isCurrentSourceAvailable()) {
-            if (NovelRouter.openHistory(activity, history, VodConfig.getCid(),
-                    () -> VideoActivity.startFromHistory(activity, history))) return;
             VideoActivity.startFromHistory(activity, history);
             return;
         }
@@ -127,9 +124,6 @@ public final class HistoryResumeCoordinator {
                     Notify.show(R.string.history_source_episode_missing);
                     return;
                 }
-                if (NovelRouter.openHistory(activity, current, resolved.vod(), resolved.flag(), resolved.episode(), targetCid,
-                        () -> VideoActivity.startFromResolvedHistory(activity, current,
-                                resolved.vod(), resolved.flag(), resolved.episode()))) return;
                 VideoActivity.startFromResolvedHistory(activity, current, resolved.vod(), resolved.flag(), resolved.episode());
             });
         });
@@ -183,12 +177,6 @@ public final class HistoryResumeCoordinator {
                     else showSearchFallback(activity, current, targetCid, onLaunching);
                     return;
                 }
-                if (NovelRouter.openHistory(activity, current, resolved.vod(), resolved.flag(), resolved.episode(), targetCid,
-                        () -> {
-                            if (onLaunching != null) onLaunching.run();
-                            VideoActivity.startFromResolvedHistory(activity, current,
-                                    resolved.vod(), resolved.flag(), resolved.episode());
-                        })) return;
                 // 同 key/id 的 VideoActivity 是 singleTop，先结束原源页再启动正常当前源页。
                 if (onLaunching != null) onLaunching.run();
                 VideoActivity.startFromResolvedHistory(activity, current, resolved.vod(), resolved.flag(), resolved.episode());

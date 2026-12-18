@@ -93,7 +93,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
         mBinding.failureFallbackText.setText((failureFallback = ResUtil.getStringArray(R.array.select_player_failure_fallback))[PlayerSetting.getFailureFallback()]);
         mBinding.backgroundText.setText(getSwitch(PlayerSetting.isBackgroundOn()));
-        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
         mBinding.audioDecodeText.setText(getSwitch(PlayerSetting.isAudioPrefer()));
         mBinding.audioPassThroughText.setText(getSwitch(PlayerSetting.isAudioPassThrough()));
         mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
@@ -152,7 +151,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.caption.setOnClickListener(this::setCaption);
         mBinding.caption.setOnLongClickListener(this::onCaption);
         mBinding.background.setOnClickListener(this::onBackground);
-        mBinding.audioNotification.setOnClickListener(this::setAudioNotification);
         mBinding.audioDecode.setOnClickListener(this::setAudioDecode);
         mBinding.audioPassThrough.setOnClickListener(this::setAudioPassThrough);
         mBinding.videoDecode.setOnClickListener(this::setVideoDecode);
@@ -472,12 +470,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     private boolean onCaption(View view) {
         if (PlayerSetting.isCaption()) startActivity(new Intent(Settings.ACTION_CAPTIONING_SETTINGS));
         return PlayerSetting.isCaption();
-    }
-
-    // 音乐/有声书通知合并为一行：两个旧 key 同步开关（见 PlayerSetting.putAudioNotification）。
-    private void setAudioNotification(View view) {
-        PlayerSetting.putAudioNotification(!PlayerSetting.isAudioNotification());
-        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
     }
 
     private void setAudioDecode(View view) {

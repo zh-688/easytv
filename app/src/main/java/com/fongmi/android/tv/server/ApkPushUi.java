@@ -1,18 +1,13 @@
 package com.fongmi.android.tv.server;
 
-import androidx.fragment.app.FragmentActivity;
-
 /**
- * The progress dialog an APK push shows, as seen from the server side.
+ * UI ports the server side needs: building the in-app web page intent and
+ * starting a sniffing WebView. A network-facing processor should not choose
+ * concrete UI types ({@code CustomWebView}, {@code CatWebActivity}); the UI
+ * layer registers its implementations here.
  *
- * <p><b>Why this exists.</b> {@code server -> ui} had four edges, all of the same kind: a server
- * processor constructing a concrete UI type ({@code ApkPushProgressDialog}, {@code CustomWebView},
- * {@code CatWebActivity}). A network-facing processor should not choose
- * a dialog class; it should report progress and let the UI layer decide what to show. Two of the
- * four are single-call, so they get this port and the UI registers its implementation.
- *
- * <p>The port returns an opaque {@link Handle} rather than the dialog type, because the only things
- * the server does with it are set progress and dismiss.
+ * <p>Named for the APK-push progress dialog it originally hosted; that
+ * feature is deleted, the web/sniff ports remain.
  */
 public final class ApkPushUi {
 
@@ -57,36 +52,6 @@ public final class ApkPushUi {
         return value == null ? null : value.start(context, pattern, url, callback);
     }
 
-    /** A live progress surface. */
-    public interface Handle {
-        void setProgress(int progress, long bytes, long total, long speed, long elapsed);
-
-        void dismiss();
-    }
-
-    /** Opens the progress surface; returns null when the activity cannot host one. */
-    public interface Opener {
-        Handle open(FragmentActivity activity, Runnable onCancel);
-
-        void dismiss(FragmentActivity activity);
-    }
-
-    private static volatile Opener opener;
-
     private ApkPushUi() {
-    }
-
-    public static void install(Opener value) {
-        opener = value;
-    }
-
-    public static Handle open(FragmentActivity activity, Runnable onCancel) {
-        Opener value = opener;
-        return value == null ? null : value.open(activity, onCancel);
-    }
-
-    public static void dismiss(FragmentActivity activity) {
-        Opener value = opener;
-        if (value != null) value.dismiss(activity);
     }
 }

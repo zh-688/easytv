@@ -60,7 +60,6 @@ import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.DiscMenuDialog;
 import com.fongmi.android.tv.ui.dialog.VideoAspectModeDialog;
-import com.fongmi.android.tv.ui.novel.NovelRouter;
 import com.fongmi.android.tv.ui.custom.CustomSeekView;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.crawler.SpiderDebug;
@@ -602,13 +601,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
             if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "startPlayer skipped exiting=%s finishing=%s destroyed=%s key=%s", isPlaybackExiting(), isFinishing(), isDestroyed(), key);
             return;
         }
-        // 小说/漫画阅读器路由（播放内核前的最后一道拦截）
-        // novel:// / pics:// / manga:// 是「阅读内容协议」而非播放地址。
-        // 正常情况下 ContentDispatcher 已在更早的汇聚点分流；这里兜底处理漏网的解析结果。
-        if (NovelRouter.isReaderUrl(result)) {
-            if (NovelRouter.routeReaderEngine(this, result, key, getReaderVod())) return;
-            return;
-        }
         if (rejectUnsupportedDrm(key, result)) {
             return;
         } else if (result.getDrm() != null && !FrameworkMediaDrm.isCryptoSchemeSupported(result.getDrm().getUUID())) {
@@ -629,15 +621,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
             player().start(PlaySpec.from(result, key, metadata), timeout, shouldAutoPlay(), startPositionMs);
         }
         syncKeepScreenOn();
-    }
-
-    /**
-     * 阅读器路由所需的当前 Vod 上下文（章节列表/书名/海报）。
-     * 子类（VideoActivity / TmdbDetailActivity）覆写以返回正在播放的 Vod；
-     * 默认 null 时阅读器仍会显示当前章内容（内联 payload），只是无章节导航。
-     */
-    protected Vod getReaderVod() {
-        return null;
     }
 
     private boolean rejectUnsupportedDrm(String key, Result result) {

@@ -41,7 +41,6 @@ import com.fongmi.android.tv.model.SearchProgress;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.setting.SiteGroupOrderStore;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.ui.adapter.tv.CollectAdapterTv;
 import com.fongmi.android.tv.ui.adapter.tv.SearchAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
@@ -345,7 +344,6 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
             if (!group.isEmpty() && !site.inGroup(group)) continue;
             mSites.add(site);
         }
-        if (Setting.getSearchResultSort() != 1) SiteHealthStore.sortSites(mSites);
         mGroups = TextUtils.isEmpty(siteKey) && TextUtils.isEmpty(group) ? SiteGroupOrderStore.sort(Site.getGroups(mSites)) : new ArrayList<>();
     }
 
@@ -1126,7 +1124,6 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
         if (mGroupPopup != null) mGroupPopup.dismiss();
         mPendingItems.clear();
         mAllCollectItems.clear();
-        SiteHealthStore.flush();
         super.onDestroy();
     }
 }

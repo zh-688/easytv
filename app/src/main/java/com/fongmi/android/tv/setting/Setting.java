@@ -19,9 +19,7 @@ import androidx.core.content.ContextCompat;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
-import com.fongmi.android.tv.bean.AudioConfig;
 import com.fongmi.android.tv.bean.DanmakuMatchCache;
-import com.fongmi.android.tv.bean.ShortDramaConfig;
 import com.fongmi.android.tv.bean.TmdbConfig;
 import com.fongmi.android.tv.bean.TmdbMatchCache;
 import com.fongmi.android.tv.bean.TmdbSeasonMatchCache;
@@ -369,7 +367,6 @@ public class Setting {
     public static void putIncognito(boolean incognito) {
         SettingSource.current().put("incognito", incognito);
         // 无痕开停观影同步 5 分钟空唤醒，关无痕恢复调度。
-        com.fongmi.android.tv.playback.PlaybackRemoteSyncer.onIncognitoChanged(incognito);
     }
 
     /** 接口响应磁盘缓存开关，默认开；只缓存服务端声明可缓存的 GET，播放/解析不走它。 */
@@ -383,13 +380,7 @@ public class Setting {
     }
 
     /** NSD 设备发现广播（让其他设备在局域网发现本机做同步/推送），默认关省电。 */
-    public static boolean isNsdDiscovery() {
-        return SettingSource.current().getBoolean("nsd_discovery", false);
-    }
 
-    public static void putNsdDiscovery(boolean enabled) {
-        SettingSource.current().put("nsd_discovery", enabled);
-    }
 
     /**
      * 局域网管理访问：本地 HTTP 服务（Nano）是否听全部网卡。默认关 = 只绑 127.0.0.1，
@@ -552,21 +543,9 @@ public class Setting {
         Prefers.put("compact_episode_title", compact);
     }
 
-    public static boolean isSiteHealthSort() {
-        return Prefers.getBoolean("site_health_sort", false);
-    }
 
-    public static void putSiteHealthSort(boolean sort) {
-        Prefers.put("site_health_sort", sort);
-    }
 
-    public static boolean isSiteHealthDialogSort() {
-        return Prefers.getBoolean("site_health_dialog_sort");
-    }
 
-    public static void putSiteHealthDialogSort(boolean sort) {
-        Prefers.put("site_health_dialog_sort", sort);
-    }
 
     public static boolean isWebHomeExtension() {
         return Prefers.getBoolean("web_home_extension", true);
@@ -928,29 +907,11 @@ public class Setting {
         return new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + AppContext.current().context().getPackageName())).resolveActivity(AppContext.current().context().getPackageManager()) != null || new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).resolveActivity(AppContext.current().context().getPackageManager()) != null;
     }
 
-    public static String getAudioConfig() {
-        return Prefers.getString("audio_config");
-    }
 
-    public static void putAudioConfig(String value) {
-        Prefers.put("audio_config", value);
-    }
 
-    public static boolean isAudioSiteEnabled(String key, String name) {
-        return AudioConfig.objectFrom(getAudioConfig()).isSiteEnabled(key, name);
-    }
 
-    public static String getShortDramaConfig() {
-        return Prefers.getString("short_drama_config");
-    }
 
-    public static void putShortDramaConfig(String value) {
-        Prefers.put("short_drama_config", value);
-    }
 
-    public static boolean isShortDramaSiteEnabled(String key, String name) {
-        return ShortDramaConfig.objectFrom(getShortDramaConfig()).isSiteEnabled(key, name);
-    }
 
     public static String getTmdbConfig() {
         return Prefers.getString("tmdb_config");

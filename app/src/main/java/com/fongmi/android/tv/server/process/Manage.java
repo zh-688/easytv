@@ -169,7 +169,6 @@ public class Manage implements Process {
                     : AppDatabase.get().getConfigDao().findByInterfaceKey(interfaceKey, type);
             if (config == null) config = Config.create(type);
             config.interfaceKey(interfaceKey).url(url).name(name).save();
-            com.fongmi.android.tv.playback.PlaybackIdentityResolver.resolveSaved(config);
         }
         JsonObject object = new JsonObject();
         JsonArray items = new JsonArray();

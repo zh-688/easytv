@@ -7,7 +7,6 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.server.ManageService;
 import com.fongmi.android.tv.service.PlaybackService;
-import com.fongmi.android.tv.ui.audio.AudioMiniPlayer;
 import com.github.catvod.crawler.SpiderDebug;
 
 import java.util.List;
@@ -20,8 +19,6 @@ final class AppExitCoordinator {
     static void exit(HomeActivityTv activity) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         SpiderDebug.log("app-exit", "full exit requested playback=%s", PlaybackService.isRunning());
-        PlaybackService service = Server.get().getService();
-        AudioMiniPlayer.deactivateForFull(service);
         App.stopBackgroundServices();
         ManageService.stop(activity);
         PlaybackService.shutdown(activity);

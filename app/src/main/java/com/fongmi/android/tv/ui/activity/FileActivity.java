@@ -20,7 +20,6 @@ import com.fongmi.android.tv.ui.adapter.phone.FileAdapterPhone;
 import com.fongmi.android.tv.ui.adapter.tv.FileAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
-import com.fongmi.android.tv.ui.web.WebReaderActivity;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.utils.Path;
@@ -33,7 +32,7 @@ import java.util.List;
 /**
  * 本地文件浏览器。两侧差异：布局（TV 无 Toolbar/标题栏）、列表控件
  * （TV 是 {@link VerticalGridView}、触屏是 {@code RecyclerView}）、适配器
- * （{@link FileAdapterPhone} 额外做分页窗口更新与「阅读模式」）与返回语义。
+ * （{@link FileAdapterPhone} 额外做分页窗口更新）与返回语义。
  *
  * <p>Activity 是 Manifest 组件，单份 main 清单只声明一次 {@code .ui.activity.FileActivity}，
  * 所以形态差异只能落在运行期的 {@link #isTv()} 分支里。
@@ -50,7 +49,6 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
     private FileAdapterPhone mPhoneAdapter;
     private File dir;
     private boolean selectDir;
-    private boolean readMode;
 
     private boolean isRoot() {
         return Path.root().equals(dir);
@@ -85,7 +83,6 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
     @Override
     protected void initView(Bundle savedInstanceState) {
         selectDir = getIntent().getBooleanExtra("select_dir", false);
-        readMode = getIntent().getBooleanExtra("read_mode", false);
         if (!isTv()) setSupportActionBar(toolbarView);
         setEmptyContent();
         setRecyclerView();
@@ -161,26 +158,10 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
     @Override
     public void onItemClick(File file) {
         if (file.isDirectory()) update(file);
-        else if (!isTv() && readMode && isReadable(file)) startReader(file);
         else {
             setResult(RESULT_OK, new Intent().setData(Uri.fromFile(file)));
             finish();
         }
-    }
-
-    /** 只有触屏侧开了「阅读模式」；TV 侧永远走回传路径。 */
-    private boolean isReadable(File file) {
-        String n = file.getName().toLowerCase();
-        return n.endsWith(".txt") || n.endsWith(".html") || n.endsWith(".htm")
-                || n.endsWith(".epub") || n.endsWith(".zip") || n.endsWith(".pdf")
-                || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png")
-                || n.endsWith(".webp") || n.endsWith(".gif") || n.endsWith(".bmp");
-    }
-
-    private void startReader(File file) {
-        Intent intent = new Intent(this, WebReaderActivity.class);
-        intent.putExtra(WebReaderActivity.EXTRA_LOCAL_PATH, file.getAbsolutePath());
-        startActivity(intent);
     }
 
     @Override

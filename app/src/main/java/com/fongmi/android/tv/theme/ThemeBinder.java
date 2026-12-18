@@ -47,7 +47,7 @@ public final class ThemeBinder {
     private static final String IGNORE_TAG = "webhtv:ignore";
     private static final String[] EXEMPT_CLASS_MARKERS = {
             "surface", "texture", "video", "player", "danmaku", "subtitle",
-            "karaoke", "wall", "logo", "rating", "media",
+            "wall", "logo", "rating", "media",
     };
 
     /**

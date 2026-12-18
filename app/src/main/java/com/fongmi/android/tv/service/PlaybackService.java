@@ -38,10 +38,6 @@ import com.fongmi.android.tv.playback.PlaybackEventCollector;
 import com.fongmi.android.tv.player.PlaybackOwnershipKeys;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.engine.PlaySpec;
-import com.fongmi.android.tv.player.lyrics.DesktopLyricsWindow;
-import com.fongmi.android.tv.player.lyrics.LyricsLine;
-import com.fongmi.android.tv.player.lyrics.LyricsResult;
-import com.fongmi.android.tv.service.AudioHistory;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.setting.SettingSource;
@@ -85,27 +81,14 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     public static final String LOCAL_BIND_ACTION = BuildConfig.APPLICATION_ID.concat(".LOCAL_BIND");
 
     private static final SessionCommand COMMAND_REPEAT = new SessionCommand(ActionEvent.REPEAT, Bundle.EMPTY);
-    private static final long AUDIO_HISTORY_SYNC_INTERVAL = 5000L;
 
     private static volatile boolean running;
 
     private final List<PlayerCallback> playerCallbacks = new CopyOnWriteArrayList<>();
     private final IBinder binder = new LocalBinder();
-    private final Runnable audioHistoryTicker = new Runnable() {
-        @Override
-        public void run() {
-            syncAudioHistoryProgress(false);
-            scheduleAudioHistorySync();
-        }
-    };
-
     private NavigationCallback navigationCallback;
     private MediaLibrarySession session;
-private AudioHistory.Record audioHistoryRecord;
-    private DesktopLyricsWindow desktopLyrics;
     private Runnable onNewBinding;
-    private String savedAudioHistoryTrack;
-    private long lastAudioHistorySync;
     private boolean externalBound;
     private boolean keepAlive;
     private PlayerManager player;
@@ -235,7 +218,6 @@ private AudioHistory.Record audioHistoryRecord;
         running = true;
         com.fongmi.android.tv.cache.PlaybackGate.setRunning(true);
         player = new PlayerManager(this);
-        desktopLyrics = new DesktopLyricsWindow(this);
         PlaybackEventCollector.get().setPlayer(player);
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "service player ready cost=%dms", System.currentTimeMillis() - start);
         exoPlayer = player.getPlayer();
@@ -335,11 +317,8 @@ private AudioHistory.Record audioHistoryRecord;
         running = false;
         com.fongmi.android.tv.cache.PlaybackGate.setRunning(false);
         releaseOriginLease();
-        syncAudioHistoryProgress(true);
-        clearAudioHistoryRecord();
         player.prepareTerminalRelease();
         PlaybackEventCollector.get().onStop(player);
-        if (desktopLyrics != null) desktopLyrics.release();
         releaseSession();
         player.stop();
         player.release();
@@ -354,8 +333,6 @@ private AudioHistory.Record audioHistoryRecord;
     }
 
     private void stopAndClear() {
-        syncAudioHistoryProgress(true);
-        clearAudioHistoryRecord();
         PlaybackEventCollector.get().onStop(player);
         player.stop();
         player.clearMediaItems();
@@ -375,8 +352,6 @@ private AudioHistory.Record audioHistoryRecord;
         com.fongmi.android.tv.cache.PlaybackGate.setRunning(false);
         keepAlive = false;
         releaseOriginLease();
-        syncAudioHistoryProgress(true);
-        clearAudioHistoryRecord();
         player.prepareTerminalRelease();
         stopAndClear();
         removeForeground();
@@ -466,72 +441,12 @@ private AudioHistory.Record audioHistoryRecord;
         return keepAlive;
     }
 
-    public void setAudioHistoryRecord(@Nullable AudioHistory.Record record) {
-        if (record == null || !record.canUse()) {
-            clearAudioHistoryRecord();
-            return;
-        }
-        boolean changed = audioHistoryRecord == null || !TextUtils.equals(record.trackKey(), audioHistoryRecord.trackKey());
-        audioHistoryRecord = record;
-        if (changed) {
-            savedAudioHistoryTrack = null;
-            lastAudioHistorySync = 0;
-        }
-        updateAudioHistoryForReady();
-        scheduleAudioHistorySync();
-    }
-
-    public void clearAudioHistoryRecord() {
-        App.removeCallbacks(audioHistoryTicker);
-        audioHistoryRecord = null;
-        savedAudioHistoryTrack = null;
-        lastAudioHistorySync = 0;
-    }
-
-    public void syncAudioHistoryProgress(boolean force) {
-        if (!canSyncAudioHistory()) return;
-        updateAudioHistoryForReady();
-        long position = player.getPosition();
-        long duration = player.getDuration();
-        if (position <= 0 || duration <= 0) return;
-        long now = System.currentTimeMillis();
-        if (!force && now - lastAudioHistorySync < AUDIO_HISTORY_SYNC_INTERVAL) return;
-        lastAudioHistorySync = now;
-        AudioHistory.syncProgress(audioHistoryRecord, position, duration);
-    }
-
-    private boolean canSyncAudioHistory() {
-        return audioHistoryRecord != null && player != null && !player.isReleased() && TextUtils.equals(player.getKey(), audioHistoryRecord.playbackKey());
-    }
-
-    private void updateAudioHistoryForReady() {
-        if (!canSyncAudioHistory() || player.getPlaybackState() != Player.STATE_READY) return;
-        String track = audioHistoryRecord.trackKey();
-        if (TextUtils.equals(track, savedAudioHistoryTrack)) return;
-        savedAudioHistoryTrack = track;
-        AudioHistory.saveTrack(audioHistoryRecord, player.getPosition(), player.getDuration());
-    }
-
-    private void scheduleAudioHistorySync() {
-        App.removeCallbacks(audioHistoryTicker);
-        if (canSyncAudioHistory() && player.isPlaying()) App.post(audioHistoryTicker, AUDIO_HISTORY_SYNC_INTERVAL);
-    }
-
     public void setSessionActivity(PendingIntent pendingIntent) {
         if (session != null) session.setSessionActivity(pendingIntent);
     }
 
     public void setPlaybackForeground(boolean foreground) {
         if (player != null) player.setPlaybackForeground(foreground);
-        if (desktopLyrics != null) desktopLyrics.setForeground(foreground);
-    }
-
-    public void setDesktopLyricsAudioContent(boolean audioContent) {
-        if (desktopLyrics != null) desktopLyrics.setAudioContent(audioContent);
-    }
-
-    public void setDesktopLyricsSnapshot(LyricsResult result, List<LyricsLine> lines) {
-        if (desktopLyrics != null) desktopLyrics.setLyricsSnapshot(result, lines);
     }
 
     public void resetSessionActivity() {
@@ -731,19 +646,16 @@ private AudioHistory.Record audioHistoryRecord;
 
     @Override
     public void onPrepare() {
-        if (desktopLyrics != null) desktopLyrics.refresh(player);
         playerCallbacks.forEach(PlayerCallback::onPrepare);
     }
 
     @Override
     public void onTracksChanged() {
-        if (desktopLyrics != null) desktopLyrics.refresh(player);
         playerCallbacks.forEach(PlayerCallback::onTracksChanged);
     }
 
     @Override
     public void onTitlesChanged() {
-        if (desktopLyrics != null) desktopLyrics.refresh(player);
         playerCallbacks.forEach(PlayerCallback::onTitlesChanged);
     }
 
@@ -804,24 +716,17 @@ private AudioHistory.Record audioHistoryRecord;
         @Override
 public void onIsPlayingChanged(boolean isPlaying) {
             PlaybackEventCollector.get().onIsPlayingChanged(player, isPlaying);
-            if (desktopLyrics != null) desktopLyrics.update(player);
-            if (isPlaying) scheduleAudioHistorySync();
-            else syncAudioHistoryProgress(true);
         }
 
         @Override
         public void onPlaybackStateChanged(int state) {
             PlaybackEventCollector.get().onPlaybackStateChanged(player, state);
-            if (desktopLyrics != null) desktopLyrics.update(player);
             if (state == Player.STATE_READY) {
                 App.post(() -> releaseOriginIfMediaReplaced());
-                updateAudioHistoryForReady();
-                scheduleAudioHistorySync();
             }
             if (state == Player.STATE_ENDED) {
-                syncAudioHistoryProgress(true);
                 boolean ownerHandlesNavigation = hasNavigationCallback() && isNavigationOwner();
-                if (SpiderDebug.isEnabled()) SpiderDebug.log("audio-auto-next", "service ended owner=%s navigation=%s key=%s navigationKey=%s action=%s", isNavigationOwner(), hasNavigationCallback(), player.getKey(), navigationKey, ownerHandlesNavigation ? "defer-to-owner" : "browse-next");
+                if (SpiderDebug.isEnabled()) SpiderDebug.log("auto-next", "service ended owner=%s navigation=%s key=%s navigationKey=%s action=%s", isNavigationOwner(), hasNavigationCallback(), player.getKey(), navigationKey, ownerHandlesNavigation ? "defer-to-owner" : "browse-next");
                 if (!ownerHandlesNavigation) navigateItem(1);
             }
         }

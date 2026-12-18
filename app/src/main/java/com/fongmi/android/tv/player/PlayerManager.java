@@ -111,7 +111,6 @@ import com.fongmi.android.tv.server.proxy.ProxyPlaybackPolicy;
 import com.fongmi.android.tv.server.proxy.ProxyRuntimeConfig;
 import com.fongmi.android.tv.server.proxy.ProxyStreamRegistration;
 import com.fongmi.android.tv.setting.DanmakuSetting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.IjkPerformanceSetting;
 import com.fongmi.android.tv.setting.MpvPerformanceSetting;
@@ -296,7 +295,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private boolean initTrack;
     private boolean videoEffectsActive;
     private boolean videoEffectsDirty;
-    private boolean parseHealthRecorded;
     private boolean lutAppliedForItem;
     private boolean lutApplyInProgress;
     private boolean lutPipelineReadyForItem;
@@ -340,7 +338,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private int transientSourceRetry;
     private int prepareSeq;
     private int lutApplySeq;
-    private long parseHealthStartedAt;
     private boolean[] playerFallbackTried;
     private int lutWarmupRecoveredErrors;
     private int mpvOutputEvaluationSeq;
@@ -2154,8 +2151,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         lutApplyInProgress = false;
         lutPipelineReadyForItem = false;
         lutPipelinePrepareInProgress = false;
-        parseHealthRecorded = false;
-        parseHealthStartedAt = 0;
         pendingLutPreview = false;
         waitingLutBeforePlay = false;
         clearLutWarmupRecovery();
@@ -6401,8 +6396,6 @@ public void resetTrack(int type) {
         this.playWhenReady = playWhenReady;
         manualPlayerSwitchPending = false;
         localProxyRetry = 0;
-        parseHealthStartedAt = System.currentTimeMillis();
-        parseHealthRecorded = false;
         resetPlayerFallback();
         hardDecodeSwitchRetryArmed = false;
         softDecodeFallbackAttempted = false;
@@ -7513,7 +7506,6 @@ public void resetTrack(int type) {
         if (!TextUtils.isEmpty(from)) Notify.show(ResUtil.getString(R.string.parse_from, from));
         playbackTrace.mark(PlaybackTrace.Stage.PARSE_COMPLETE, "headers=" + (headers == null ? 0 : headers.size()));
         PlaybackTrace.log("player", playbackTrace.current(), "parseSuccess from=%s url=%s headers=%s", from, summarizeUrl(url), headers == null ? 0 : headers.size());
-        recordParseHealth(true, "");
         if (headers != null) headers.remove(HttpHeaders.RANGE);
         if (spec != null) spec.setHeaders(headers);
         if (spec != null) spec.setUrl(url);
@@ -7523,7 +7515,6 @@ public void resetTrack(int type) {
 
     @Override
     public void onParseError() {
-        recordParseHealth(false, ResUtil.getString(R.string.error_play_parse));
         if (pendingIjkRuntimeFallbackReparse) {
             ijkRuntimeProfileController.onSwitchStartFailed(
                     playbackAutoSession, System.currentTimeMillis());
@@ -7531,13 +7522,6 @@ public void resetTrack(int type) {
         }
         clearPendingSwitchRestore();
         callback.onError(ResUtil.getString(R.string.error_play_parse));
-    }
-
-    private void recordParseHealth(boolean success, String error) {
-        if (parseHealthRecorded || spec == null) return;
-        parseHealthRecorded = true;
-        long cost = parseHealthStartedAt <= 0 ? 0 : System.currentTimeMillis() - parseHealthStartedAt;
-        SiteHealthStore.recordParse(spec.getKey(), success, cost, error);
     }
 
     private String debugSpec() {

@@ -1,6 +1,5 @@
 package com.fongmi.android.tv.server;
 
-import com.fongmi.android.tv.bean.Device;
 import com.fongmi.android.tv.server.impl.Process;
 import com.fongmi.android.tv.server.process.Action;
 import com.fongmi.android.tv.server.process.Cache;
@@ -11,9 +10,6 @@ import com.fongmi.android.tv.server.process.M3u8;
 import com.fongmi.android.tv.server.process.Manage;
 import com.fongmi.android.tv.server.process.Media;
 import com.fongmi.android.tv.server.process.Parse;
-import com.fongmi.android.tv.server.process.PlaybackHistoryApi;
-import com.fongmi.android.tv.server.process.PlaybackProgressApi;
-import com.fongmi.android.tv.server.process.PlaybackRecordApi;
 import com.fongmi.android.tv.server.process.Proxy;
 import com.fongmi.android.tv.server.process.CatMessage;
 import com.fongmi.android.tv.server.process.SpiderApi;
@@ -62,9 +58,6 @@ public class Nano extends NanoHTTPD {
         process.add(new Manage());
         process.add(new Media());
         process.add(new Parse());
-        process.add(new PlaybackProgressApi());
-        process.add(new PlaybackHistoryApi());
-        process.add(new PlaybackRecordApi());
         process.add(new Proxy());
         process.add(new CatMessage());
         process.add(new SpiderApi());
@@ -101,9 +94,8 @@ public class Nano extends NanoHTTPD {
             return response;
         }
         Map<String, String> files = new HashMap<>();
-        if (session.getMethod() == Method.POST && shouldParseBody(url)) parse(session, files);
+        if (session.getMethod() == Method.POST) parse(session, files);
         if (shouldLogRequest(url)) SpiderDebug.log("server", "%s %s params=%s", session.getMethod(), redactUrlForLog(url), redactParamsForLog(session.getParms()));
-        if (url.startsWith("/device")) return ok(Device.get().toString());
         // 实验室模板从外部目录下载脚本；未放置离线包时退回内置版本，不覆盖用户脚本。
         if ("/file/WebHTV/EnvFiles/T4Proxy.js".equals(url)
                 && !com.github.catvod.utils.Path.local(url.substring(5)).isFile()) {
@@ -113,14 +105,6 @@ public class Nano extends NanoHTTPD {
         return getAssets(url.substring(1));
     }
 
-    private boolean shouldParseBody(String url) {
-        return !"/api/playback/progress".equals(url)
-                && !"/api/playback/progress/batch".equals(url)
-                && !"/api/playback/progress/delete".equals(url)
-                && !"/playback/progress".equals(url)
-                && !"/playback/progress/batch".equals(url)
-                && !"/playback/progress/delete".equals(url);
-    }
 
     private boolean shouldLogRequest(String url) {
         return !url.startsWith("/debug/");
@@ -150,7 +134,7 @@ public class Nano extends NanoHTTPD {
         return redacted.substring(0, LOG_VALUE_MAX) + "…(" + value.length() + " chars)";
     }
 
-    /** 参数表脱敏后的日志文本，形如 {do=sync, token=***}。 */
+    /** 参数表脱敏后的日志文本，形如 {do=danmaku, token=***}。 */
     public static String redactParamsForLog(Map<String, String> params) {
         if (params == null) return "null";
         StringBuilder builder = new StringBuilder("{");
