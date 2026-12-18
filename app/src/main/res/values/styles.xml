@@ -315,33 +315,11 @@
         <item name="tvFocusRing">@color/tv_player_focus_ring</item>
         <item name="tvCurrentRing">@color/tv_player_current_ring</item>
     </style>
-<style name="AudioActionIconButton">
-        <item name="android:layout_width">40dp</item>
-        <item name="android:layout_height">40dp</item>
-        <item name="android:background">@drawable/selector_audio_action_icon</item>
-        <item name="android:focusable">true</item>
-        <item name="android:padding">8dp</item>
-        <item name="android:scaleType">center</item>
-        <item name="android:tint">@color/webhtv_color_player_control</item>
-    </style>
-
-    <style name="ToolbarWhiteText" parent="">
+<style name="ToolbarWhiteText" parent="">
         <item name="actionMenuTextColor">@android:color/white</item>
         <item name="android:textColorPrimary">@color/white</item>
     </style>
 
-    <style name="AudioActionButton" parent="Video.ContextText">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">46dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:drawablePadding">3dp</item>
-        <item name="android:gravity">center</item>
-        <item name="android:paddingTop">3dp</item>
-        <item name="android:paddingBottom">3dp</item>
-        <item name="android:textColor">@color/webhtv_color_player_control_muted</item>
-        <item name="android:textSize">11sp</item>
-    </style>
     <!-- Toolbar overflow popup, matched to the dialog design system.
          dialog_dark_* colors are mode-aware (values / values-night), so the
          card is light lavender in light mode and deep plum in dark mode. -->
