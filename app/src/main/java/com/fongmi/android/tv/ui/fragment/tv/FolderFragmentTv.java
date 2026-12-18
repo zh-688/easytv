@@ -15,8 +15,10 @@ import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.Filter;
 import com.fongmi.android.tv.databinding.FragmentFolderBinding;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.fragment.CategoryFilterExtends;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 
 public class FolderFragmentTv extends BaseFragment {
@@ -24,6 +26,19 @@ public class FolderFragmentTv extends BaseFragment {
     public interface FilterHost {
 
         void closeFilter();
+    }
+
+    /**
+     * 宿主（VodActivity 的 PageAdapter / HomeActivityTv）持有已选筛选 extend：
+     * 本页被 ViewPager 销毁后滑回时 initView 向宿主索取，而不是只按 init 重建
+     * ——否则列表未筛选、筛选芯片却还高亮旧选项。宿主未实现时退回 init 默认。
+     */
+    public interface ExtendHost {
+
+        /** 已存 extend（校验后副本）；从未选过返回 null，调用方用 init 默认。 */
+        HashMap<String, String> getCategoryExtend(String siteKey, Class type);
+
+        void onCategoryExtendChanged(String siteKey, Class type, HashMap<String, String> extend);
     }
 
     public interface ScrollHeaderHost {
@@ -109,10 +124,29 @@ public class FolderFragmentTv extends BaseFragment {
         transaction.commit();
     }
 
+    /** 筛选定义数据源与筛选 UI 一致：Cache 有就用 Cache，没有退回 Class 自带。 */
+    public static List<Filter> filtersOf(Class type) {
+        List<Filter> filters = Cache.get(type);
+        return filters.isEmpty() ? type.getFilters() : filters;
+    }
+
+    private ExtendHost getExtendHost() {
+        return getActivity() instanceof ExtendHost host ? host : null;
+    }
+
     private HashMap<String, String> getExtend() {
-        HashMap<String, String> extend = new HashMap<>();
-        for (Filter filter : Cache.get(mType)) if (filter.getInit() != null) extend.put(filter.getKey(), filter.getInit());
+        ExtendHost host = getExtendHost();
+        HashMap<String, String> extend = host == null ? null : host.getCategoryExtend(getKey(), mType);
+        if (extend == null) extend = CategoryFilterExtends.initial(Cache.get(mType));
+        // 高亮与实际 extend 对齐：Cache 里的旧选中不清，子页 copy 出去会假高亮。
+        CategoryFilterExtends.syncSelected(filtersOf(mType), extend);
         return extend;
+    }
+
+    /** 子页筛选变化后回写宿主，销毁重建时按已选筛选恢复。 */
+    public void onExtendChanged(HashMap<String, String> extend) {
+        ExtendHost host = getExtendHost();
+        if (host != null && mType != null) host.onCategoryExtendChanged(getKey(), mType, extend);
     }
 
     public void openFolder(String typeId, HashMap<String, String> extend) {

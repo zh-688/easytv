@@ -514,6 +514,8 @@ private boolean runtimeSourceOnly;
         super.startPlayer(key, result, useParse, timeout, metadata, startPositionMs);
     }
     private History mHistory;
+    /** 上次周期全量保存时的历史身份指纹（不含进度）；指纹变了说明切集/换线路等，周期写入走全量。 */
+    private String mHistorySavedFingerprint;
     private OriginHistoryPlayback mOrigin;
     private boolean mOriginFallbackPending;
     private boolean fullscreen;
@@ -4317,13 +4319,9 @@ private boolean runtimeSourceOnly;
     private void onQuality() {
         Result result = mViewModel.getPlayer().getValue();
         if (result == null || !result.getUrl().isMulti()) return;
-        new WebHtvAlertDialogBuilder(this)
-                .setTitle(R.string.detail_quality)
-                .setSingleChoiceItems(getQualityItems(result), result.getUrl().getPosition(), (dialog, which) -> {
-                    dialog.dismiss();
-                    changeQuality(result, which);
-                })
-                .show();
+        // 压在视频上：与倍速/内核/缩放同一固定深色 player 面板，不随深浅模式变。
+        com.fongmi.android.tv.ui.dialog.ChoiceDialog.showSinglePlayer(this, R.string.detail_quality,
+                getQualityItems(result), result.getUrl().getPosition(), which -> changeQuality(result, which));
     }
 
     private void changeQuality(Result result, int position) {
@@ -6344,9 +6342,6 @@ private boolean runtimeSourceOnly;
 
     private void saveHistory(boolean exit) {
         if (isOriginSession()) { persistOriginProgress(exit); return; }
-        android.util.Log.d("VideoActivityTv", "saveHistory: exit=" + exit + " mHistory=" + (mHistory != null) +
-            " canSave=" + (mHistory != null ? mHistory.canSave() : "null") +
-            " incognito=" + SettingSource.current().getBoolean("incognito", false));
         if (mHistory == null || SettingSource.current().getBoolean("incognito", false)) return;
         if (service() != null && isOwner()) {
             if (!tmdbHistoryResumePending) {
@@ -6372,7 +6367,6 @@ private boolean runtimeSourceOnly;
         Task.execute(() -> {
             if (history.getDuration() > 0) history.merge().save();
             else history.save();
-            android.util.Log.d("VideoActivityTv", "saveHistory: saved! key=" + history.getKey());
             // 持久化集数位置缓存
             EpisodePositionCache.get().save();
             if (exit) RefreshEvent.history();
@@ -6384,6 +6378,37 @@ private boolean runtimeSourceOnly;
         if (mHistory == null || SettingSource.current().getBoolean("incognito", false)) return;
         History history = mHistory.copy();
         Task.execute(history::save);
+    }
+
+    /**
+     * 播放中周期写入（Clock 每秒 tick，canSync 节流到 5 秒）：只有进度在变时走
+     * 轻量三列 UPDATE；身份字段（集/线路/内核/倍速等）变了——含首次保存——走全量
+     * save（墓碑/季进度/trim/FollowingStore 投影都在全量里）。退出保存不经这里，
+     * 仍是 saveHistory(true) 全量。与手机端 VideoActivityPhone 同一套。
+     */
+    private void syncHistoryProgress() {
+        if (isOriginSession()) { persistOriginProgress(false); return; }
+        if (mHistory == null || SettingSource.current().getBoolean("incognito", false)) return;
+        mHistory.touchUpdateTime();
+        String fingerprint = historyFingerprint(mHistory);
+        History history = mHistory.copy();
+        if (fingerprint.equals(mHistorySavedFingerprint)) {
+            Task.execute(history::saveProgress);
+        } else {
+            mHistorySavedFingerprint = fingerprint;
+            Task.execute(history::save);
+        }
+    }
+
+    /** 历史身份指纹：除 position/duration/createTime 外全部落库字段，任一变化都值得一次全量保存。 */
+    private static String historyFingerprint(History h) {
+        return h.getCid() + "|" + h.getKey() + "|" + h.getVodName() + "|" + h.getVodPic() + "|" + h.getWallPic()
+                + "|" + h.getVodFlag() + "|" + h.getSourceBindingKey() + "|" + h.getVodRemarks() + "|" + h.getEpisodeUrl()
+                + "|" + h.isRevSort() + "|" + h.isRevPlay() + "|" + h.getOpening() + "|" + h.getEnding()
+                + "|" + h.getSpeed() + "|" + h.getSpeedOverride() + "|" + h.getScale() + "|" + h.getPlayer()
+                + "|" + h.getKernelByFlag() + "|" + h.getSubtitleSource() + "|" + h.getTypeName() + "|" + h.getArea()
+                + "|" + h.getActor() + "|" + h.getDirector() + "|" + h.getYear() + "|" + h.getTmdbId()
+                + "|" + h.getMediaType() + "|" + h.getLegacyKey() + "|" + h.getTmdbSeasonNumber() + "|" + h.getTmdbEpisodeNumber();
     }
 
     private void updateHistory(Episode item) {
@@ -6843,7 +6868,6 @@ private boolean runtimeSourceOnly;
 
     @Override
     protected void onPrepare() {
-        android.util.Log.d("VideoActivityTv", "onPrepare: setting Clock callback");
         setPlayerKernel();
         setDecode();
         setLut();
@@ -7098,12 +7122,11 @@ private boolean runtimeSourceOnly;
 
     @Override
     public void onTimeChanged(long time) {
-        android.util.Log.d("VideoActivityTv", "onTimeChanged: isOwner=" + isOwner() + " mHistory=" + (mHistory != null));
         if (!isOwner() || mHistory == null) return;
         long position, duration;
         mHistory.setCreateTime(time);
         if (hasDiscNavigationTimeline()) {
-            if (canSavePlaybackHistory(mHistory) && mHistory.canSync()) syncHistory();
+            if (canSavePlaybackHistory(mHistory) && mHistory.canSync()) syncHistoryProgress();
             return;
         }
         updatePlaybackHistoryPosition();
@@ -7112,9 +7135,8 @@ private boolean runtimeSourceOnly;
         if (mKaraoke != null) mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());
         position = mHistory.getPosition();
         duration = mHistory.getDuration();
-        android.util.Log.d("VideoActivityTv", "onTimeChanged: position=" + position + " duration=" + duration + " canSave=" + mHistory.canSave());
         PlaybackEventCollector.get().onProgress(mHistory, player());
-        if (mHistory.canSave() && mHistory.canSync()) syncHistory();
+        if (mHistory.canSave() && mHistory.canSync()) syncHistoryProgress();
         if (applyAutoIntroSkip()) return;
         if (mHistory.isEndingReached(position, duration)) {
             checkEnded(false);

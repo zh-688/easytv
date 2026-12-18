@@ -25,6 +25,7 @@ import com.fongmi.android.tv.databinding.ActivityVodBinding;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.ui.adapter.tv.TypeAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.fragment.CategoryFilterExtends;
 import com.fongmi.android.tv.ui.fragment.tv.FolderFragmentTv;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -32,9 +33,10 @@ import com.fongmi.android.tv.utils.ResUtil;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.util.HashMap;
 import java.util.Optional;
 
-public class VodActivity extends BaseActivity implements TypeAdapterTv.OnClickListener, FolderFragmentTv.FilterHost, FolderFragmentTv.CategoryEdgeHost {
+public class VodActivity extends BaseActivity implements TypeAdapterTv.OnClickListener, FolderFragmentTv.FilterHost, FolderFragmentTv.CategoryEdgeHost, FolderFragmentTv.ExtendHost {
 
     private ActivityVodBinding mBinding;
     private TypeAdapterTv mAdapter;
@@ -196,6 +198,24 @@ public class VodActivity extends BaseActivity implements TypeAdapterTv.OnClickLi
         mAdapter.notifyItemRangeChanged(mAdapter.indexOf(item), 1);
     }
 
+    private PageAdapter pageAdapter() {
+        return mBinding != null && mBinding.pager.getAdapter() instanceof PageAdapter pager ? pager : null;
+    }
+
+    @Override
+    public HashMap<String, String> getCategoryExtend(String siteKey, Class type) {
+        PageAdapter pager = pageAdapter();
+        // 只认本页站点的存档，Cache 被别站刷新时也不串站。
+        if (pager == null || !java.util.Objects.equals(siteKey, getKey())) return null;
+        return pager.filterExtends.get(siteKey, type.getTypeId(), FolderFragmentTv.filtersOf(type));
+    }
+
+    @Override
+    public void onCategoryExtendChanged(String siteKey, Class type, HashMap<String, String> extend) {
+        PageAdapter pager = pageAdapter();
+        if (pager != null && java.util.Objects.equals(siteKey, getKey())) pager.filterExtends.put(siteKey, type.getTypeId(), extend);
+    }
+
     @Override
     public void closeFilter() {
         if (isFilterVisible()) updateFilter();
@@ -281,6 +301,9 @@ public class VodActivity extends BaseActivity implements TypeAdapterTv.OnClickLi
     }
 
     class PageAdapter extends FragmentStatePagerAdapter {
+
+        /** 已选筛选 extend 存宿主 adapter：分类页销毁后滑回按已选恢复（方案 B）。 */
+        final CategoryFilterExtends filterExtends = new CategoryFilterExtends();
 
         public PageAdapter(@NonNull FragmentManager fm) {
             super(fm);

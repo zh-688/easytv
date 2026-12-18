@@ -73,6 +73,7 @@ import com.fongmi.android.tv.ui.dialog.tv.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.ExitConfirmDialog;
 import com.fongmi.android.tv.ui.dialog.HomeMenuDialog;
 import com.fongmi.android.tv.ui.dialog.tv.SiteDialogTv;
+import com.fongmi.android.tv.ui.fragment.CategoryFilterExtends;
 import com.fongmi.android.tv.ui.fragment.tv.FolderFragmentTv;
 import com.fongmi.android.tv.ui.presenter.FuncPresenter;
 import com.fongmi.android.tv.ui.presenter.HeaderPresenter;
@@ -103,10 +104,11 @@ import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
-public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Listener, CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapterTv.OnClickListener, HomeWebController.Listener, ConfigListener<Config>, HomeMenuDialog.Listener, FolderFragmentTv.FilterHost, FolderFragmentTv.ScrollHeaderHost, FolderFragmentTv.CategoryEdgeHost {
+public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Listener, CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapterTv.OnClickListener, HomeWebController.Listener, ConfigListener<Config>, HomeMenuDialog.Listener, FolderFragmentTv.FilterHost, FolderFragmentTv.ScrollHeaderHost, FolderFragmentTv.CategoryEdgeHost, FolderFragmentTv.ExtendHost {
 
     private static final String TV_NORMAL = "tv-normal";
     private static final String TV_TOOLBAR_HIDDEN = "tv-toolbar-hidden";
@@ -123,6 +125,8 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private SiteViewModel mViewModel;
     private TypeAdapterTv mTypeAdapter;
     private FolderFragmentTv mFolder;
+    /** 已选筛选 extend 存宿主：分类页被移除/重建后按已选恢复，与 VodActivity 的 PageAdapter 存档同一套（方案 B）。 */
+    private final CategoryFilterExtends mFilterExtends = new CategoryFilterExtends();
     private HomeWebController mWeb;
     private WebView mHomeWeb;
     private Result mResult;
@@ -501,6 +505,16 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mBinding.typeRecycler.requestFocus();
     }
 
+    @Override
+    public HashMap<String, String> getCategoryExtend(String siteKey, Class type) {
+        return mFilterExtends.get(siteKey, type.getTypeId(), FolderFragmentTv.filtersOf(type));
+    }
+
+    @Override
+    public void onCategoryExtendChanged(String siteKey, Class type, HashMap<String, String> extend) {
+        mFilterExtends.put(siteKey, type.getTypeId(), extend);
+    }
+
     private void syncCategorySite() {
         String key = getHome().getKey();
         if (TextUtils.equals(mCategorySiteKey, key)) return;
@@ -537,6 +551,8 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private void clearCategoryContent() {
+        // 换站：旧站点的已选筛选存档一并清掉，别串到新站同名分类。
+        mFilterExtends.clear();
         invalidatePendingFocusRequests();
         mBinding.typeRecycler.removeCallbacks(mTypeSwitch);
         // 换源时不需要额外作废上一站点在途的写入：清理本身是最后一次写入，单槽合并让
@@ -732,6 +748,8 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             mAdapter.remove("progress");
             if (!categoryResult) {
                 Cache.clear().put(result);
+                // 分类数据刷新：已存筛选 extend 按新分类修剪，失效项丢弃。
+                if (!result.getTypes().isEmpty()) mFilterExtends.prune(getHome().getKey(), result.getTypes(), FolderFragmentTv::filtersOf);
                 setTypes(mHomeResult = result);
             }
             mResult = result;

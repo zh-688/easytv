@@ -221,6 +221,9 @@ public class TypeFragmentPhone extends BaseFragment implements CustomScrollerPho
     public void setFilter(String key, Value value) {
         if (value.isSelected()) mExtends.put(key, value.getV());
         else mExtends.remove(key);
+        // 回写宿主 adapter 存的 extend：本页被 ViewPager 销毁后滑回按已选筛选恢复。
+        FolderFragmentPhone parent = getParent();
+        if (parent != null) parent.onExtendChanged(mExtends);
         onRefresh();
     }
 

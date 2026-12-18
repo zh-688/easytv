@@ -69,12 +69,14 @@ import com.fongmi.android.tv.web.WebHomeChromeStartup;
 import com.fongmi.android.tv.web.WebHomeViewport;
 import com.google.gson.JsonObject;
 
+import java.util.HashMap;
+
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 
-public class VodFragment extends BaseFragment implements ConfigListener<Config>, SiteListener<Site>, FilterListener<Value>, TypeAdapterPhone.OnClickListener, HomeWebController.Listener {
+public class VodFragment extends BaseFragment implements ConfigListener<Config>, SiteListener<Site>, FilterListener<Value>, TypeAdapterPhone.OnClickListener, HomeWebController.Listener, FolderFragmentPhone.ExtendHost {
 
     private final ActivityResultLauncher<String[]> apkLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onApkSelected);
 
@@ -205,6 +207,9 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
     private void setAdapter(Result result) {
         if (mWeb != null && mWeb.isVisible()) return;
+        // 分类数据刷新/换站：已存筛选 extend 按新分类修剪，失效项丢弃、别站条目清掉。
+        PageAdapter pager = pageAdapter();
+        if (pager != null && !result.getTypes().isEmpty()) pager.filterExtends.prune(getHome().getKey(), result.getTypes(), Class::getFilters);
         mAdapter.addAll(mResult = result);
         notifyPagerAdapter();
         mBinding.typeMore.setVisibility(View.GONE);
@@ -302,7 +307,28 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void onFilter(View view) {
-        if (mAdapter.getItemCount() > 0) FilterDialog.create().filter(mAdapter.get(mBinding.pager.getCurrentItem()).getFilters()).show(this);
+        if (mAdapter.getItemCount() == 0) return;
+        Class type = mAdapter.get(mBinding.pager.getCurrentItem());
+        // 弹窗高亮以宿主存的 extend 为准（无存档用 init），不信任 Class 上可能过期的选中标记。
+        HashMap<String, String> extend = getCategoryExtend(getHome().getKey(), type);
+        CategoryFilterExtends.syncSelected(type.getFilters(), extend == null ? CategoryFilterExtends.initial(type.getFilters()) : extend);
+        FilterDialog.create().filter(type.getFilters()).show(this);
+    }
+
+    private PageAdapter pageAdapter() {
+        return mBinding != null && mBinding.pager.getAdapter() instanceof PageAdapter pager ? pager : null;
+    }
+
+    @Override
+    public HashMap<String, String> getCategoryExtend(String siteKey, Class type) {
+        PageAdapter pager = pageAdapter();
+        return pager == null ? null : pager.filterExtends.get(siteKey, type.getTypeId(), type.getFilters());
+    }
+
+    @Override
+    public void onCategoryExtendChanged(String siteKey, Class type, HashMap<String, String> extend) {
+        PageAdapter pager = pageAdapter();
+        if (pager != null) pager.filterExtends.put(siteKey, type.getTypeId(), extend);
     }
 
     private boolean onMenuItemClick(MenuItem item) {
@@ -632,6 +658,15 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
     @Override
     public void setFilter(String key, Value value) {
+        // 先落宿主存档再委托子页（子页也会回写同一份）；子页已被销毁时存档不丢。
+        if (mAdapter.getItemCount() > 0) {
+            Class type = mAdapter.get(mBinding.pager.getCurrentItem());
+            HashMap<String, String> extend = getCategoryExtend(getHome().getKey(), type);
+            if (extend == null) extend = CategoryFilterExtends.initial(type.getFilters());
+            if (value.isSelected()) extend.put(key, value.getV());
+            else extend.remove(key);
+            onCategoryExtendChanged(getHome().getKey(), type, extend);
+        }
         getFragment().setFilter(key, value);
     }
 
@@ -823,6 +858,9 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
 
     class PageAdapter extends FragmentStatePagerAdapter {
+
+        /** 已选筛选 extend 存宿主 adapter：分类页销毁后滑回按已选恢复（方案 B）。换站 homeContent 换新 adapter，存档随之清零。 */
+        final CategoryFilterExtends filterExtends = new CategoryFilterExtends();
 
         public PageAdapter(@NonNull FragmentManager fm) {
             super(fm);

@@ -36,6 +36,7 @@ import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
 import com.fongmi.android.tv.ui.custom.CustomScrollerTv;
 import com.fongmi.android.tv.ui.custom.CustomSelector;
+import com.fongmi.android.tv.ui.fragment.CategoryFilterExtends;
 import com.fongmi.android.tv.ui.presenter.FilterPresenter;
 import com.fongmi.android.tv.ui.presenter.VodPresenter;
 import com.fongmi.android.tv.utils.Notify;
@@ -169,11 +170,9 @@ public class TypeFragmentTv extends BaseFragment implements CustomScrollerTv.Cal
     }
 
     private void setFilters() {
-        for (Filter filter : mFilters) {
-            if (mExtends.containsKey(filter.getKey())) {
-                filter.setSelected(mExtends.get(filter.getKey()));
-            }
-        }
+        // 排他同步：copy 带过来的旧高亮必须清掉，只亮 extend 当前值，
+        // 否则滑回重建后芯片高亮与列表实际筛选不一致。
+        CategoryFilterExtends.syncSelected(mFilters, mExtends);
     }
 
     private void setClick(ArrayObjectAdapter adapter, String key, Value item) {
@@ -181,7 +180,14 @@ public class TypeFragmentTv extends BaseFragment implements CustomScrollerTv.Cal
         adapter.notifyArrayItemRangeChanged(0, adapter.size());
         if (item.isSelected()) mExtends.put(key, item.getV());
         else mExtends.remove(key);
+        notifyExtendChanged();
         onRefresh();
+    }
+
+    /** 回写宿主 adapter 存的 extend：本页被 ViewPager 销毁后滑回按已选筛选恢复。 */
+    private void notifyExtendChanged() {
+        FolderFragmentTv parent = getParent();
+        if (parent != null) parent.onExtendChanged(mExtends);
     }
 
     private void getVideo() {
@@ -286,6 +292,8 @@ public class TypeFragmentTv extends BaseFragment implements CustomScrollerTv.Cal
             }
         }
         mExtends.clear();
+        // 重置结果（空 extend）也要回写宿主，否则滑回重建又叠加 init 默认。
+        if (changed) notifyExtendChanged();
         if (changed) {
             // Rebuilding the rows is what makes the chips render as unselected; skip it when
             // nothing was selected so a no-op long press does not scroll the panel back to row 0.

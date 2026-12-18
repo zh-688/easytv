@@ -27,9 +27,11 @@ public final class PlaybackRemoteSyncer {
     private static final Runnable PERIODIC = new Runnable() {
         @Override
         public void run() {
-            if (!started) return;
+            // 观影同步关闭时不空转唤醒：不执行、也不再排下一次，
+            // 重新开启由 onEnabledChanged 恢复调度。
+            if (!started || !ViewingRecordSyncStore.isEnabled()) return;
             Task.execute(() -> syncDue(false));
-            if (started) App.post(this, TimeUnit.MINUTES.toMillis(5));
+            if (started && ViewingRecordSyncStore.isEnabled()) App.post(this, TimeUnit.MINUTES.toMillis(5));
         }
     };
     private static volatile boolean started;
@@ -40,6 +42,8 @@ public final class PlaybackRemoteSyncer {
     public static void start() {
         if (started) return;
         started = true;
+        // 关闭状态下不调度周期唤醒；开启行为不变（3 秒后首轮 + 启动同步）。
+        if (!ViewingRecordSyncStore.isEnabled()) return;
         App.post(PERIODIC, TimeUnit.SECONDS.toMillis(3));
         Task.execute(() -> syncDue(true));
     }
@@ -47,6 +51,13 @@ public final class PlaybackRemoteSyncer {
     public static void stop() {
         started = false;
         App.removeCallbacks(PERIODIC);
+    }
+
+    /** 观影同步开关变化：关掉立刻取消已排的唤醒；打开恢复周期调度。 */
+    public static void onEnabledChanged(boolean enabled) {
+        App.removeCallbacks(PERIODIC);
+        if (!started || !enabled) return;
+        App.post(PERIODIC, TimeUnit.SECONDS.toMillis(3));
     }
 
     public static void syncDue(boolean startup) {

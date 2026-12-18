@@ -72,12 +72,25 @@ public class ImgUtil {
         }
     }
 
+    /**
+     * 整屏壁纸加载：与 {@link #preload} 用同一封顶尺寸。壁纸有遮罩，边长 1280
+     * 足够；预载与正式加载尺寸一致才能命中同一 Glide 缓存，避免起播窗口再按
+     * 整屏尺寸重复解码一遍。
+     */
     public static void load(Context context, String url, CustomTarget<Drawable> target) {
         try {
-            Glide.with(context).load(getUrl(url)).override(ResUtil.getScreenWidth(), ResUtil.getScreenHeight()).error(R.drawable.artwork).into(target);
+            Glide.with(context).load(getUrl(url)).override(wallWidth(), wallHeight()).error(R.drawable.artwork).into(target);
         } catch (Throwable e) {
             e.printStackTrace();
         }
+    }
+
+    private static int wallWidth() {
+        return Math.min(ResUtil.getScreenWidth(), 1280);
+    }
+
+    private static int wallHeight() {
+        return Math.min(ResUtil.getScreenHeight(), 1280);
     }
 
     public static void load(Context context, String url, int width, int height, CustomTarget<Drawable> target) {
@@ -102,10 +115,8 @@ public class ImgUtil {
     public static void preload(Context context, String url) {
         if (TextUtils.isEmpty(url)) return;
         try {
-            // 壁纸背景有遮罩，全屏原图预载与起播抢带宽/CPU；边长封顶 1280 足够。
-            int width = Math.min(ResUtil.getScreenWidth(), 1280);
-            int height = Math.min(ResUtil.getScreenHeight(), 1280);
-            Glide.with(context).load(getUrl(url)).override(width, height).preload();
+            // 与整屏壁纸加载同一封顶尺寸，预载结果直接命中缓存，不重复解码。
+            Glide.with(context).load(getUrl(url)).override(wallWidth(), wallHeight()).preload();
         } catch (Throwable e) {
             e.printStackTrace();
         }

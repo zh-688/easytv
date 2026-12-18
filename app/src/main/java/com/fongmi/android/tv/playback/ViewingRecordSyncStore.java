@@ -19,6 +19,8 @@ public final class ViewingRecordSyncStore {
 
     public static void setEnabled(boolean enabled) {
         Prefers.put(KEY_ENABLED, enabled);
+        // 关闭时停掉 5 分钟周期唤醒，开启时恢复调度（后台服务未启动时无副作用）。
+        PlaybackRemoteSyncer.onEnabledChanged(enabled);
     }
 
     public static boolean isLocalWriteEnabled() {

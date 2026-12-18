@@ -384,6 +384,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private Vod vod;
     private String sourceVodName;
     private History history;
+    /** 上次周期全量保存时的历史身份指纹（不含进度）；指纹变了说明切集/换线路等，周期写入走全量。 */
+    private String historySavedFingerprint;
     private OriginHistoryPlayback mOrigin;
     private TmdbBundle originBundle;
     private List<TmdbItem> originSearchItems = new ArrayList<>();
@@ -8087,13 +8089,9 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         int count = currentInlineResult.getUrl().getValues().size();
         String[] labels = new String[count];
         for (int i = 0; i < count; i++) labels[i] = inlineQualityName(i);
-        new WebHtvAlertDialogBuilder(this)
-                .setTitle(R.string.detail_quality)
-                .setSingleChoiceItems(labels, currentInlineResult.getUrl().getPosition(), (dialog, which) -> {
-                    dialog.dismiss();
-                    changeInlineQuality(which);
-                })
-                .show();
+        // 内联播放压在视频上：与内核等同一固定深色 player 面板，不随深浅模式变。
+        ChoiceDialog.showSinglePlayer(this, R.string.detail_quality, labels,
+                currentInlineResult.getUrl().getPosition(), this::changeInlineQuality);
     }
 
     private void changeInlineQuality(int position) {
@@ -10209,7 +10207,11 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         if (history == null || !history.isNearEnding()) return;
         SpiderDebug.log("tmdb-inline", "reset near-end history position=%d duration=%d key=%s", history.getPosition(), history.getDuration(), getHistoryKey());
         history.resetPlaybackPosition();
-        if (!SettingSource.current().getBoolean("incognito", false)) Task.execute(() -> history.save());
+        // 后台只写快照副本：history 是主线程共用对象，直接丢给 Task 会与切集/进度更新竞态。
+        if (!SettingSource.current().getBoolean("incognito", false)) {
+            History snapshot = history.copy();
+            Task.execute(snapshot::save);
+        }
     }
 
     private long getInlineStartPosition() {
@@ -10659,6 +10661,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         updateInlineHistoryProgress();
         if (history.canSave() && !SettingSource.current().getBoolean("incognito", false)) {
             history.merge().save();
+            historySavedFingerprint = historyFingerprint(history);
             // 持久化集数位置缓存
             Task.execute(() -> EpisodePositionCache.get().save());
             RefreshEvent.history();
@@ -10674,7 +10677,44 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     private void syncInlineHistory() {
         if (isOriginSession()) { persistOriginProgress(false); return; }
         updateInlineHistoryProgress();
-        if (history != null && !SettingSource.current().getBoolean("incognito", false)) Task.execute(() -> history.save());
+        if (history == null || SettingSource.current().getBoolean("incognito", false)) return;
+        // 后台只写快照副本：history 是主线程共用对象，直接丢给 Task 会与切集/进度更新竞态
+        // （save 还会回写 updateTime/enrich 字段）。touch 让 canSync 的 5 秒节流在本体上生效。
+        history.touchUpdateTime();
+        historySavedFingerprint = historyFingerprint(history);
+        History snapshot = history.copy();
+        Task.execute(snapshot::save);
+    }
+
+    /**
+     * 播放中周期写入（Clock 每秒 tick，canSync 节流到 5 秒）：只有进度在变时走
+     * 轻量三列 UPDATE；身份字段（集/线路/内核/倍速等）变了——含首次保存——走全量
+     * save（墓碑/季进度/trim/FollowingStore 投影都在全量里）。退出保存不经这里，
+     * 仍是 saveInlineHistory 全量。与手机端 VideoActivityPhone 同一套。
+     */
+    private void syncInlineHistoryProgress() {
+        if (isOriginSession()) { persistOriginProgress(false); return; }
+        if (history == null || SettingSource.current().getBoolean("incognito", false)) return;
+        history.touchUpdateTime();
+        String fingerprint = historyFingerprint(history);
+        History snapshot = history.copy();
+        if (fingerprint.equals(historySavedFingerprint)) {
+            Task.execute(snapshot::saveProgress);
+        } else {
+            historySavedFingerprint = fingerprint;
+            Task.execute(snapshot::save);
+        }
+    }
+
+    /** 历史身份指纹：除 position/duration/createTime 外全部落库字段，任一变化都值得一次全量保存。 */
+    private static String historyFingerprint(History h) {
+        return h.getCid() + "|" + h.getKey() + "|" + h.getVodName() + "|" + h.getVodPic() + "|" + h.getWallPic()
+                + "|" + h.getVodFlag() + "|" + h.getSourceBindingKey() + "|" + h.getVodRemarks() + "|" + h.getEpisodeUrl()
+                + "|" + h.isRevSort() + "|" + h.isRevPlay() + "|" + h.getOpening() + "|" + h.getEnding()
+                + "|" + h.getSpeed() + "|" + h.getSpeedOverride() + "|" + h.getScale() + "|" + h.getPlayer()
+                + "|" + h.getKernelByFlag() + "|" + h.getSubtitleSource() + "|" + h.getTypeName() + "|" + h.getArea()
+                + "|" + h.getActor() + "|" + h.getDirector() + "|" + h.getYear() + "|" + h.getTmdbId()
+                + "|" + h.getMediaType() + "|" + h.getLegacyKey() + "|" + h.getTmdbSeasonNumber() + "|" + h.getTmdbEpisodeNumber();
     }
 
     @Override
@@ -10879,7 +10919,7 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
             history.setCreateTime(time);
         }
         if (canUpdateProgress) PlaybackEventCollector.get().onProgress(history, player());
-        if (canUpdateProgress && history.canSave() && history.canSync()) syncInlineHistory();
+        if (canUpdateProgress && history.canSave() && history.canSync()) syncInlineHistoryProgress();
         if (canUpdateProgress && applyAutoIntroSkip()) return;
         if (canUpdateProgress && history.isEndingReached(position, duration)) checkInlineEnded(false);
         if (isInlineControlsVisible()) updateMobileInlineControlTime();

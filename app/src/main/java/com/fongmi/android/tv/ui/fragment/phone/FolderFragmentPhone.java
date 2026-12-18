@@ -11,16 +11,29 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Class;
-import com.fongmi.android.tv.bean.Filter;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Value;
 import com.fongmi.android.tv.databinding.FragmentFolderBinding;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.fragment.CategoryFilterExtends;
 
 import java.util.HashMap;
 import java.util.Optional;
 
 public class FolderFragmentPhone extends BaseFragment {
+
+    /**
+     * 宿主（VodFragment 的 PageAdapter）持有已选筛选 extend：本页被 ViewPager
+     * 销毁后滑回时 initView 向宿主索取，而不是只按 init 重建——否则列表未筛选、
+     * 筛选弹窗却还高亮旧选项。宿主未实现时退回 init 默认（单页 FolderActivity）。
+     */
+    public interface ExtendHost {
+
+        /** 已存 extend（校验后副本）；从未选过返回 null，调用方用 init 默认。 */
+        HashMap<String, String> getCategoryExtend(String siteKey, Class type);
+
+        void onCategoryExtendChanged(String siteKey, Class type, HashMap<String, String> extend);
+    }
 
     private Class mType;
 
@@ -88,10 +101,25 @@ public class FolderFragmentPhone extends BaseFragment {
         getChildFragmentManager().beginTransaction().replace(R.id.container, TypeFragmentPhone.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder(), getY(), getHistoryResumeCid(), getHistoryResumeKey(), getHistoryResumeTargetCid())).commit();
     }
 
+    private ExtendHost getExtendHost() {
+        if (getParentFragment() instanceof ExtendHost host) return host;
+        return getActivity() instanceof ExtendHost host ? host : null;
+    }
+
     private HashMap<String, String> getExtend() {
-        HashMap<String, String> extend = new HashMap<>();
-        for (Filter filter : mType.getFilters()) if (filter.getInit() != null) extend.put(filter.getKey(), filter.setSelected(filter.getInit()));
+        ExtendHost host = getExtendHost();
+        HashMap<String, String> extend = host == null ? null : host.getCategoryExtend(getKey(), mType);
+        if (extend == null) extend = CategoryFilterExtends.initial(mType.getFilters());
+        // 高亮与实际 extend 对齐：清掉旧选中（旧代码只 setSelected(init) 不清，
+        // 滑回后弹窗会同时高亮旧选项和 init）。
+        CategoryFilterExtends.syncSelected(mType.getFilters(), extend);
         return extend;
+    }
+
+    /** 子页筛选变化后回写宿主，销毁重建时按已选筛选恢复。 */
+    public void onExtendChanged(HashMap<String, String> extend) {
+        ExtendHost host = getExtendHost();
+        if (host != null && mType != null) host.onCategoryExtendChanged(getKey(), mType, extend);
     }
 
     public void openFolder(String typeId, HashMap<String, String> extend) {
