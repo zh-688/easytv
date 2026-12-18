@@ -44,7 +44,6 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.LiveConfig;
-import com.fongmi.android.tv.bean.CastVideo;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Epg;
@@ -85,7 +84,6 @@ import com.fongmi.android.tv.ui.custom.CustomKeyDown;
 import com.fongmi.android.tv.ui.custom.CustomSeekView;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.PlayerOsdController;
-import com.fongmi.android.tv.ui.dialog.CastDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackSpeedDialog;
 import com.fongmi.android.tv.ui.dialog.phone.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.InfoDialog;
@@ -115,7 +113,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown.Listener, TrackDialog.Listener, Biometric.Callback, PassListener, ConfigListener<Config>, LiveListener<Live>, GroupAdapterPhone.OnClickListener, ChannelAdapterPhone.OnClickListener, EpgDataAdapterPhone.OnClickListener, CastDialog.Listener, InfoDialog.Listener, LiveControlDialog.Listener, LiveEpgDialog.Listener {
+public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown.Listener, TrackDialog.Listener, Biometric.Callback, PassListener, ConfigListener<Config>, LiveListener<Live>, GroupAdapterPhone.OnClickListener, ChannelAdapterPhone.OnClickListener, EpgDataAdapterPhone.OnClickListener, InfoDialog.Listener, LiveControlDialog.Listener, LiveEpgDialog.Listener {
 
     private static final int LIVE_PIP_WIDTH = 16;
     private static final int LIVE_PIP_HEIGHT = 9;
@@ -336,7 +334,6 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
     @SuppressLint("ClickableViewAccessibility")
     protected void initEvent() {
         mBinding.control.back.setOnClickListener(view -> onBack());
-        mBinding.control.cast.setOnClickListener(view -> onCast());
         mBinding.control.info.setOnClickListener(view -> onInfo());
         mBinding.control.osdDiagnostics.setOnClickListener(view -> onPlayParams());
         mBinding.control.play.setOnClickListener(view -> checkPlay());
@@ -711,9 +708,6 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         finish();
     }
 
-    private void onCast() {
-        CastDialog.create().video(new CastVideo(mBinding.control.title.getText().toString(), player().getUrl(), androidx.media3.common.C.TIME_UNSET, player().getHeaders())).fm(false).show(this);
-    }
 
     private void onInfo() {
         InfoDialog.create().title(mBinding.control.title.getText()).headers(player().getHeaders()).url(player().getUrl()).show(this);
@@ -1096,7 +1090,6 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         boolean embedded = isEmbeddedLiveUi();
         if (!embedded && isVisible(mBinding.recycler)) hideUI(false);
         mBinding.control.info.setVisibility(player().isEmpty() ? View.GONE : View.VISIBLE);
-        mBinding.control.cast.setVisibility(View.GONE);
         mBinding.control.right.rotate.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.center.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.bottom.setVisibility(isLock() ? View.GONE : View.VISIBLE);
@@ -1535,11 +1528,6 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         hideInfo();
     }
 
-    @Override
-    public void onLiveCastPanel() {
-        onCast();
-        hideControl();
-    }
 
     @Override
     public void onLivePiPPanel() {
@@ -1996,10 +1984,6 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         mArtworkTarget = null;
     }
 
-    @Override
-    public void onCasted() {
-        player().stop();
-    }
 
     @Override
     public void onSpeedUp() {

@@ -11,8 +11,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
@@ -26,12 +24,10 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.bean.Device;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Value;
 import com.fongmi.android.tv.databinding.FragmentVodBinding;
-import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.event.StateEvent;
@@ -49,16 +45,9 @@ import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.adapter.phone.TypeAdapterPhone;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.ToolbarPillMenu;
-import com.fongmi.android.tv.ui.dialog.ApkPushDialog;
-import com.fongmi.android.tv.ui.dialog.ApkPushMethodDialog;
-import com.fongmi.android.tv.ui.dialog.ApkPushUrlDialog;
 import com.fongmi.android.tv.ui.dialog.FilterDialog;
 import com.fongmi.android.tv.ui.dialog.phone.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.LinkDialog;
-import com.fongmi.android.tv.ui.dialog.OneKeySyncDialog;
-import com.fongmi.android.tv.ui.dialog.PushPlayDialog;
-import com.fongmi.android.tv.ui.dialog.PushPlayUrlDialog;
-import com.fongmi.android.tv.ui.dialog.ReceiveDialog;
 import com.fongmi.android.tv.ui.dialog.phone.SiteDialogPhone;
 import com.fongmi.android.tv.ui.dialog.TypeDialog;
 import com.fongmi.android.tv.utils.Notify;
@@ -78,7 +67,6 @@ import org.greenrobot.eventbus.ThreadMode;
 
 public class VodFragment extends BaseFragment implements ConfigListener<Config>, SiteListener<Site>, FilterListener<Value>, TypeAdapterPhone.OnClickListener, HomeWebController.Listener, FolderFragmentPhone.ExtendHost {
 
-    private final ActivityResultLauncher<String[]> apkLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onApkSelected);
 
     private FragmentVodBinding mBinding;
     private SiteViewModel mViewModel;
@@ -87,7 +75,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     private Result mResult;
     private String mChromeMode = WebHomeChrome.NORMAL;
     private int mHomeWebTopMargin;
-    private Device pendingApkDevice;
     // 分类展开猫图标防闪：换站/刷新加载中保持图标上一状态，不先隐藏再重现；
     // 数据回来（setAdapter）或进空/错误态时才清掉，重新按新分类判定。
     private boolean mTypeMoreLoading;
@@ -376,9 +363,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
             ToolbarPillMenu.show(mBinding.toolbar, java.util.List.of(
                     new ToolbarPillMenu.Item(R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh),
                     new ToolbarPillMenu.Item(R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep),
-                    new ToolbarPillMenu.Item(R.id.sync, R.drawable.ic_popup_sync, R.string.setting_one_key_sync),
-                    new ToolbarPillMenu.Item(R.id.push_apk, R.drawable.ic_popup_apk, R.string.menu_push_apk),
-                    new ToolbarPillMenu.Item(R.id.push_play, R.drawable.ic_popup_push, R.string.menu_push_play),
                     new ToolbarPillMenu.Item(R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance)),
                     id -> onMenuAction(id));
         } else return onMenuAction(item.getItemId());
@@ -392,50 +376,15 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         } else if (id == R.id.keep) KeepActivity.start(requireActivity());
         else if (id == R.id.search) SearchActivity.start(requireActivity());
         else if (id == R.id.history) HistoryActivity.start(requireActivity());
-        else if (id == R.id.sync) OneKeySyncDialog.create().show(requireActivity());
-        else if (id == R.id.push_apk) ApkPushDialog.create().listener(this::onApkDeviceSelected).show(requireActivity());
-        else if (id == R.id.push_play) PushPlayDialog.create().listener(this::onPushPlayDeviceSelected).show(requireActivity());
         else if (id == R.id.enhance && homeActivity() != null) homeActivity().openEnhanceFromVod();
         else if (id == R.id.web_home_fullscreen) onWebHomeFullscreen();
         else return false;
         return true;
     }
 
-    private void onApkSelected(Uri uri) {
-        Device device = pendingApkDevice;
-        pendingApkDevice = null;
-        if (uri != null && device != null) ApkPushDialog.create(device, uri).show(requireActivity());
-    }
 
-    private void onApkDeviceSelected(Device device) {
-        App.post(() -> {
-            if (!isAdded()) return;
-            ApkPushMethodDialog.create(device).listener(new ApkPushMethodDialog.Listener() {
-                @Override
-                public void onLocal(Device device) {
-                    selectLocalApk(device);
-                }
 
-                @Override
-                public void onLink(Device device) {
-                    ApkPushUrlDialog.create(device).show(requireActivity());
-                }
-            }).show(requireActivity());
-        });
-    }
 
-    private void selectLocalApk(Device device) {
-        pendingApkDevice = device;
-        App.post(() -> {
-            if (isAdded()) apkLauncher.launch(new String[]{"application/vnd.android.package-archive", "application/octet-stream"});
-        });
-    }
-
-    private void onPushPlayDeviceSelected(Device device) {
-        App.post(() -> {
-            if (isAdded()) PushPlayUrlDialog.create(device).show(requireActivity());
-        });
-    }
 
     private void onWebHomeFullscreen() {
         if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) return;
@@ -677,10 +626,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         mBinding.state.setVisibility(View.GONE);
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    public void onCastEvent(CastEvent event) {
-        ReceiveDialog.create().event(event).show(this);
-    }
 
     @Override
     public void setConfig(Config config) {

@@ -32,7 +32,6 @@ import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.FocusRestorer;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.ui.dialog.ViewingReportRangeDialog;
 import com.fongmi.android.tv.utils.MobileWindow;
 import com.fongmi.android.tv.utils.Task;
@@ -253,9 +252,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     }
 
 
-    private void onSync() {
-        SyncDialog.create().history().show(this);
-    }
 
     private void onDelete() {
         if (hasDeleteMode()) {
@@ -330,7 +326,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) onBackInvoked();
         else if (item.getItemId() == R.id.delete) onDelete();
-        else if (item.getItemId() == R.id.sync) onSync();
         else if (item.getItemId() == R.id.report) onReport();
         return super.onOptionsItemSelected(item);
     }

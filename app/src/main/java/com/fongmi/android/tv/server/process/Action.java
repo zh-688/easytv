@@ -14,7 +14,6 @@ import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Keep;
 import com.fongmi.android.tv.bean.SyncOptions;
 import com.fongmi.android.tv.bean.Vod;
-import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.Callback;
@@ -77,10 +76,6 @@ public class Action implements Process {
             }
             case "push" -> {
                 onPush(params);
-                yield Nano.ok();
-            }
-            case "cast" -> {
-                onCast(params);
                 yield Nano.ok();
             }
             case "sync" -> onSync(params, files);
@@ -176,12 +171,6 @@ public class Action implements Process {
         App.post(() -> service.player().sendDanmaku(text));
     }
 
-    private void onCast(Map<String, String> params) {
-        Config config = Config.objectFrom(params.get("config"));
-        Device device = Device.objectFrom(params.get("device"));
-        History history = History.objectFrom(params.get("history"));
-        CastEvent.post(Config.find(config), device, history);
-    }
 
     private Response onSync(Map<String, String> params, Map<String, String> files) {
         try {

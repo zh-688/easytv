@@ -70,17 +70,6 @@
 # names via reflection, so R8 must not shrink or rename them in release builds.
 -keep class com.fongmi.chaquo.** { *; }
 
-# JUPnP — PLUGIN-06: narrowed from `-keep class org.jupnp.** { *; }`.
-# DLNA uses AndroidUpnpService/Registry/AVTransport/DIDLParser; JUPnP also
-# reflects into transport/binding implementations, so keep those packages.
--dontwarn org.jupnp.**
--keep class org.jupnp.android.** { *; }
--keep class org.jupnp.registry.** { *; }
--keep class org.jupnp.transport.** { *; }
--keep class org.jupnp.binding.** { *; }
--keep class org.jupnp.model.** { *; }
--keep class org.jupnp.protocol.** { *; }
--keep class org.jupnp.support.** { *; }
 -keep class javax.xml.** { *; }
 
 # Inline quick search is reflected from the shared TMDB detail activity into each
@@ -108,14 +97,6 @@
     public void dismissAllowingStateLoss();
 }
 
-# Mobile inline cast uses reflection from the shared TMDB detail activity.
--keepclassmembernames class com.fongmi.android.tv.ui.dialog.CastDialog {
-    public static com.fongmi.android.tv.ui.dialog.CastDialog create();
-    public com.fongmi.android.tv.ui.dialog.CastDialog history(com.fongmi.android.tv.bean.History);
-    public com.fongmi.android.tv.ui.dialog.CastDialog video(com.fongmi.android.tv.bean.CastVideo);
-    public com.fongmi.android.tv.ui.dialog.CastDialog fm(boolean);
-    public void show(androidx.fragment.app.FragmentActivity);
-}
 
 # Nano
 -keep class fi.iki.elonen.** { *; }

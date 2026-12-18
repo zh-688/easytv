@@ -255,7 +255,6 @@ dependencies {
     implementation libs.viewpager2
     implementation libs.webkit
     implementation libs.bundles.glide
-    implementation libs.bundles.jupnp
     implementation libs.customactivityoncrash
     implementation libs.eventbus
     implementation libs.flexbox

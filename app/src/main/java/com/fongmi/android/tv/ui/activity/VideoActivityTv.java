@@ -227,7 +227,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.palette.graphics.Palette;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import com.fongmi.android.tv.bean.CastVideo;
 import com.fongmi.android.tv.player.diagnostic.PanEndpointParser;
 import com.fongmi.android.tv.player.karaoke.KaraokeController;
 import com.fongmi.android.tv.player.karaoke.KaraokePitchTrackGenerator;
@@ -245,7 +244,6 @@ import com.fongmi.android.tv.setting.LyricsSetting;
 import com.fongmi.android.tv.ui.custom.FlagSelectionListener;
 import com.fongmi.android.tv.ui.custom.AudioPlayerBackgroundDrawable;
 import com.fongmi.android.tv.ui.custom.KaraokeResultView;
-import com.fongmi.android.tv.ui.dialog.CastDialog;
 import com.fongmi.android.tv.ui.dialog.tv.ControlDialogTv;
 import com.fongmi.android.tv.ui.dialog.PanNetworkDiagnosticDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerKernelDialog;
@@ -260,7 +258,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-public class VideoActivityTv extends PlaybackActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, ArrayAdapter.OnClickListener, FlagAdapterTv.OnClickListener, EpisodeAdapterTv.OnClickListener, QualityAdapter.OnClickListener, QuickAdapterTv.OnClickListener, ParseAdapterTv.OnClickListener, Clock.Callback, SubtitlePlaybackSession.Host, com.fongmi.android.tv.ui.host.TmdbDetailHost, ControlDialogTv.Listener, CastDialog.Listener, com.fongmi.android.tv.ui.novel.NovelReaderHost {
+public class VideoActivityTv extends PlaybackActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, ArrayAdapter.OnClickListener, FlagAdapterTv.OnClickListener, EpisodeAdapterTv.OnClickListener, QualityAdapter.OnClickListener, QuickAdapterTv.OnClickListener, ParseAdapterTv.OnClickListener, Clock.Callback, SubtitlePlaybackSession.Host, com.fongmi.android.tv.ui.host.TmdbDetailHost, ControlDialogTv.Listener, com.fongmi.android.tv.ui.novel.NovelReaderHost {
     /**
      * 用户拖拽 seek 时加载圈的最小可见时长。
      *
@@ -1914,7 +1912,6 @@ private boolean runtimeSourceOnly;
             return true;
         });
         if (mBinding.control.action.immersiveAudio != null) mBinding.control.action.immersiveAudio.setOnClickListener(view -> toggleImmersiveAudioMode());
-        if (mBinding.control.action.cast != null) mBinding.control.action.cast.setOnClickListener(view -> onCast());
         if (mBinding.control.action.timer != null) mBinding.control.action.timer.setOnClickListener(view -> onTimer());
         if (mBinding.audioPlay != null) mBinding.audioPlay.setOnClickListener(view -> checkPlay());
         if (mBinding.audioNext != null) mBinding.audioNext.setOnClickListener(view -> checkNext());
@@ -1923,7 +1920,6 @@ private boolean runtimeSourceOnly;
         if (mBinding.audioQueueAction != null) mBinding.audioQueueAction.setOnClickListener(view -> onAudioQueue());
         if (mBinding.audioLyricsAction != null) mBinding.audioLyricsAction.setOnClickListener(view -> onLyricsSearch());
         if (mBinding.audioKeepAction != null) mBinding.audioKeepAction.setOnClickListener(view -> onKeep());
-        if (mBinding.audioCastAction != null) mBinding.audioCastAction.setOnClickListener(view -> onCast());
         if (mBinding.audioSettingAction != null) mBinding.audioSettingAction.setOnClickListener(view -> onSetting());
         if (mBinding.audioKaraokeAction != null) mBinding.audioKaraokeAction.setOnClickListener(view -> onKaraokeMode());
         if (mBinding.audioBackgroundAction != null) mBinding.audioBackgroundAction.setOnClickListener(view -> randomizeAudioBackgroundMix(false));
@@ -2024,7 +2020,6 @@ private boolean runtimeSourceOnly;
         addActionButton(PlayerButtonSetting.ENDING, mBinding.control.action.ending);
         addActionButton(PlayerButtonSetting.DANMAKU, mBinding.control.action.danmaku);
         addActionButton(PlayerButtonSetting.TITLE, mBinding.control.action.title);
-        addActionButton(PlayerButtonSetting.CAST, mBinding.control.action.cast);
         addActionButton(PlayerButtonSetting.TIMER, mBinding.control.action.timer);
         addActionButton(PlayerButtonSetting.REPEAT, mBinding.control.action.repeat);
         PlayerButtonSetting.applyOrder(mBinding.control.action.container, mActionButtons);
@@ -2265,7 +2260,6 @@ private boolean runtimeSourceOnly;
 
     private void applyActionButtonVisibility() {
         updateCustomButtonVisibility();
-        PlayerButtonSetting.apply(mBinding.control.action.cast, PlayerButtonSetting.CAST, !isFullscreen());
         updateImmersiveAudioAction();
         updatePanDiagnosticAction();
         updateDiscMenuButton();
@@ -5216,14 +5210,6 @@ private boolean runtimeSourceOnly;
         ControlDialogTv.create().parent(mBinding).history(mHistory).parse(isUseParse()).player(player()).show(this);
     }
 
-    private void onCast() {
-        if (mHistory == null || TextUtils.isEmpty(mHistory.getVodId()) || service() == null || player().isEmpty() || TextUtils.isEmpty(player().getUrl())) {
-            Notify.show(R.string.cast_not_ready);
-            return;
-        }
-        CastVideo video = new CastVideo(Objects.toString(mBinding.widget.title.getText(), ""), player().getUrl(), player().getPosition(), player().getHeaders());
-        CastDialog.create().history(mHistory == null ? null : mHistory.getVodId(), mHistory == null ? null : mHistory.toString()).video(video).fm(true).show(this);
-    }
 
     private void onTimer() {
         TimerDialog.create().show(this);
@@ -9741,7 +9727,6 @@ private View[] audioStageFocusButtons() {
         return new View[]{
                 mBinding.audioRepeatAction, mBinding.audioPrev, mBinding.audioPlay, mBinding.audioNext, mBinding.audioQueueAction,
                 mBinding.audioLyricsAction, mBinding.audioKaraokeAction, mBinding.audioMoreAction,
-                mBinding.audioCastAction, mBinding.audioKeepAction, mBinding.audioSettingAction, mBinding.audioTrackAction, mBinding.audioSubtitleAction, mBinding.audioInfoAction,
                 mBinding.audioBackgroundAction
         };
     }
@@ -10454,7 +10439,6 @@ private void onAudioMore() {
         ArrayList<Runnable> actions = new ArrayList<>();
         addAudioMoreItem(items, actions, getString(R.string.keep), this::onKeep);
         addAudioMoreItem(items, actions, getString(R.string.home_setting), this::onSetting);
-        addAudioMoreItem(items, actions, getString(R.string.play_cast), this::onCast);
         addAudioMoreItem(items, actions, getString(R.string.play_timer), this::onTimer);
         addAudioMoreItem(items, actions, getString(R.string.player_audio_background), this::showAudioBackgroundPanel);
         if (service() != null && !player().isEmpty()) addAudioMoreItem(items, actions, getString(R.string.player_osd), this::onPlayParams);
@@ -12942,12 +12926,6 @@ private View findAudioStageFocusTarget(View focus, List<View> focusables, KeyEve
         return target;
     }
 
-public void onCasted() {
-        cancelKeySeek();
-        clearLyrics();
-        clearKaraokeState();
-        player().stop();
-    }
 
 public void onShare(CharSequence title) {
         PlayerHelper.share(this, player().getUrl(), player().getHeaders(), title);

@@ -44,7 +44,6 @@ public final class VodPlayerChrome {
     final View external;
     final View episodes;
     final View fullscreen;
-    final View cast;
     final View info;
     final View controls;
     final View codecCapability;
@@ -132,7 +131,6 @@ public final class VodPlayerChrome {
             View external,
             View episodes,
             View fullscreen,
-            View cast,
             View info,
             View controls,
             View codecCapability) {
@@ -170,7 +168,6 @@ public final class VodPlayerChrome {
                 external,
                 episodes,
                 fullscreen,
-                cast,
                 info,
                 controls,
                 codecCapability);
@@ -210,7 +207,6 @@ public final class VodPlayerChrome {
             View external,
             View episodes,
             View fullscreen,
-            View cast,
             View info,
             View controls,
             View codecCapability) {
@@ -247,7 +243,6 @@ public final class VodPlayerChrome {
         this.external = external;
         this.episodes = episodes;
         this.fullscreen = fullscreen;
-        this.cast = cast;
         this.info = info;
         this.controls = controls;
         this.codecCapability = codecCapability;
@@ -286,7 +281,6 @@ public final class VodPlayerChrome {
                 binding.playerExternal,
                 binding.playerEpisodes,
                 binding.playerFullscreenAction,
-                binding.playerCast,
                 binding.playerInfo,
                 binding.playerControls,
                 binding.playerCodecCapability);

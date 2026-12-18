@@ -1386,10 +1386,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
                 TmdbDetailActivity.this.toggleInlineFullscreen();
             }
 
-            @Override
-            public void cast() {
-                TmdbDetailActivity.this.onInlineCast();
-            }
 
             @Override
             public void showMediaInfo() {
@@ -1440,7 +1436,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         detailControlView(R.id.prev, View.class).setOnClickListener(view -> checkInlinePrev());
         detailControlView(R.id.next, View.class).setOnClickListener(view -> checkInlineNext());
         detailControlView(R.id.fullscreen, View.class).setOnClickListener(guarded(this::toggleInlineFullscreen));
-        detailControlView(R.id.cast, View.class).setOnClickListener(guarded(this::onInlineCast));
         detailControlView(R.id.info, View.class).setOnClickListener(guarded(this::onInlineInfo));
         detailControlView(R.id.keep, View.class).setOnClickListener(view -> onKeep());
         detailControlView(R.id.nightMode, View.class).setOnClickListener(guarded(this::toggleNightMode));
@@ -1693,7 +1688,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
     }
 
     private void setupInlineControlFocus() {
-        setupInlineControl(binding.playerCast);
         setupInlineControl(binding.playerInfo);
         setupInlineControl(binding.playerFullscreenAction);
         setupInlineControl(binding.playerPrev);
@@ -7558,10 +7552,8 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         InlineQuickFocus.setButtonEnabled(binding.playerExternal, hasPlayer);
         InlineQuickFocus.setButtonEnabled(binding.playerChapter, hasTitle);
         InlineQuickFocus.setButtonEnabled(binding.playerEpisodes, episodeCount > 0);
-        InlineQuickFocus.setButtonEnabled(binding.playerCast, hasPlayer && hasInlineCast() && PlayerButtonSetting.isVisible(PlayerButtonSetting.CAST));
         InlineQuickFocus.setButtonEnabled(binding.playerInfo, false); // 始终禁用信息按钮
         InlineQuickFocus.setButtonEnabled(binding.playerFullscreenAction, true);
-        binding.playerCast.setVisibility(hasInlineCast() && PlayerButtonSetting.isVisible(PlayerButtonSetting.CAST) ? View.VISIBLE : View.GONE);
         binding.playerInfo.setVisibility(View.GONE); // 始终隐藏信息按钮
         binding.playerActionRow.setVisibility(View.VISIBLE);
         binding.playerDanmakuToggle.setVisibility(View.GONE);
@@ -7758,7 +7750,6 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         detailControlView(R.id.prev, View.class).setVisibility(!locked && hasPlayer && episodeCount >= 2 ? View.VISIBLE : View.GONE);
         detailControlView(R.id.next, View.class).setVisibility(!locked && hasPlayer && episodeCount >= 2 ? View.VISIBLE : View.GONE);
         // 顶部投屏按钮只根据功能可用性显示，不受 PlayerButtonSetting 影响。
-        detailControlView(R.id.cast, View.class).setVisibility(!locked && hasInlineCast() ? View.VISIBLE : View.GONE);
         detailControlView(R.id.info, View.class).setVisibility(!locked && hasInlineInfo() ? View.VISIBLE : View.GONE);
         detailControlView(R.id.setting, View.class).setVisibility(!locked && hasPlayer ? View.VISIBLE : View.GONE);
         // 顶部弹幕按钮只根据功能可用性显示，不受 PlayerButtonSetting 影响。
@@ -7976,30 +7967,11 @@ public class TmdbDetailActivity extends PlaybackActivity implements TrackDialog.
         return getInlineOsdTitle();
     }
 
-    protected boolean hasInlineCast() {
-        // TV 设备不需要投屏功能（投屏是手机投给 TV 的，TV 本身就是播放设备）
-        return !DeviceModePolicy.current().isTv() && hasInlineMedia() && InlineQuickFocus.hasClass("com.fongmi.android.tv.ui.dialog.CastDialog") && InlineQuickFocus.hasClass("com.fongmi.android.tv.bean.CastVideo");
-    }
 
     protected boolean hasInlineInfo() {
         return hasInlineMedia();
     }
 
-    protected void onInlineCast() {
-        if (!hasInlineCast()) return;
-        try {
-            Class<?> videoClass = Class.forName("com.fongmi.android.tv.bean.CastVideo");
-            Object video = videoClass.getConstructor(String.class, String.class, long.class, Map.class).newInstance(inlineTitleText().toString(), player().getUrl(), player().getPosition(), player().getHeaders());
-            Class<?> dialogClass = Class.forName("com.fongmi.android.tv.ui.dialog.CastDialog");
-            Object dialog = dialogClass.getMethod("create").invoke(null);
-            if (history != null) dialogClass.getMethod("history", String.class, String.class).invoke(dialog, history.getVodId(), history.toString());
-            dialog = dialogClass.getMethod("video", videoClass).invoke(dialog, video);
-            dialog = dialogClass.getMethod("fm", boolean.class).invoke(dialog, true);
-            dialogClass.getMethod("show", androidx.fragment.app.FragmentActivity.class).invoke(dialog, this);
-        } catch (Throwable e) {
-            Notify.show(TextUtils.isEmpty(e.getMessage()) ? getString(R.string.error_play_url) : e.getMessage());
-        }
-    }
 
     protected void onInlineInfo() {
         if (!hasInlineInfo()) return;

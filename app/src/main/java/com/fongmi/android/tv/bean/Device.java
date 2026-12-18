@@ -16,7 +16,6 @@ import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.utils.Util;
 import com.google.gson.annotations.SerializedName;
 
-import org.jupnp.model.meta.RemoteDevice;
 
 import java.util.Comparator;
 import java.util.List;
@@ -107,27 +106,7 @@ public class Device implements Diffable<Device>, Comparable<Device> {
         return identityUuid == null ? "" : identityUuid;
     }
 
-    public static Device get() {
-        ensureIdentity();
-        Device device = new Device();
-        device.setTime(App.time());
-        device.setSerial(identitySerial);
-        device.setEth(identityEth);
-        device.setWlan(identityWlan);
-        device.setUuid(identityUuid);
-        device.setName(identityName);
-        device.setIp(localAddress());
-        device.setType(identityType);
-        return device;
-    }
 
-    public static Device get(RemoteDevice item) {
-        Device device = new Device();
-        device.setUuid(item.getIdentity().getUdn().getIdentifierString());
-        device.setName(item.getDetails().getFriendlyName());
-        device.setType(2);
-        return device;
-    }
 
     public static Device objectFrom(String str) {
         return App.gson().fromJson(str, Device.class);
@@ -216,16 +195,13 @@ public class Device implements Diffable<Device>, Comparable<Device> {
         return getType() == 1;
     }
 
-    public boolean isDLNA() {
-        return getType() == 2;
-    }
 
     public boolean isApp() {
         return isDlnaTv() || isMobile();
     }
 
     public String getHost() {
-        return isDLNA() ? getUuid() : UrlUtil.host(getIp());
+        return UrlUtil.host(getIp());
     }
 
     public Device save() {

@@ -5,7 +5,6 @@ import android.content.Context;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.server.Server;
-import com.fongmi.android.tv.service.DLNARendererService;
 import com.fongmi.android.tv.server.ManageService;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.audio.AudioMiniPlayer;
@@ -23,7 +22,6 @@ final class AppExitCoordinator {
         SpiderDebug.log("app-exit", "full exit requested playback=%s", PlaybackService.isRunning());
         PlaybackService service = Server.get().getService();
         AudioMiniPlayer.deactivateForFull(service);
-        DLNARendererService.stop(activity);
         App.stopBackgroundServices();
         ManageService.stop(activity);
         PlaybackService.shutdown(activity);

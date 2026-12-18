@@ -293,15 +293,6 @@
             android:exported="false"
             android:name=".receiver.ShortcutReceiver"
             />
-        <service
-            android:exported="false"
-            android:name=".service.DLNACastService"
-            />
-        <service
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback"
-            android:name=".service.DLNARendererService"
-            />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.AppBrandingActivity"
@@ -313,15 +304,6 @@
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             />
-        <!-- 投屏播放页只由本机 DLNA 服务按类名显式启动（DLNAAvTransportImpl），
-             全仓无外部发送方/深链依赖 .cast action，故 exported=false 且不挂
-             intent-filter，避免任意应用拉起投屏页。 -->
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:name=".ui.activity.CastActivity"
-            android:screenOrientation="sensorLandscape" />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.CollectActivity"
@@ -497,13 +479,6 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-
-        <!--
-            ADR-0081：CastActivity 曾在这里**重复注册两次**（本块与下方两块完全相同）。
-            清单合并本身不报错，但 lintVitalRelease 以 DuplicateActivity 判红，
-            完整 R8 发布构建因此从来没走通过。保留文件上方 322 行那一份（唯一的
-            权威注册），删掉这两个副本。
-        -->
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.KeepActivity"

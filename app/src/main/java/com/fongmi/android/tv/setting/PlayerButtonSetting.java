@@ -47,7 +47,6 @@ public class PlayerButtonSetting {
     public static final String EPISODES = "episodes";
     public static final String FULLSCREEN = "fullscreen";
     public static final String CHANGE = "change";
-    public static final String CAST = "cast";
     public static final String TIMER = "timer";
 
     private static final String ORDER = "player_button_order";
@@ -83,7 +82,6 @@ public class PlayerButtonSetting {
             new Item(EPISODES, R.string.play_episodes),
             new Item(FULLSCREEN, R.string.play_fullscreen),
             new Item(CHANGE, R.string.play_change),
-            new Item(CAST, R.string.play_cast),
             new Item(TIMER, R.string.play_timer));
 
     public static List<Item> getItems() {

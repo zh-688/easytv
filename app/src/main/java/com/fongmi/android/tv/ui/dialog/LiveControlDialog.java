@@ -103,7 +103,6 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
             listener().onLiveEpgPanel();
             dismiss();
         });
-        binding.cast.setOnClickListener(v -> listener().onLiveCastPanel());
         binding.pip.setOnClickListener(v -> {
             listener().onLivePiPPanel();
             dismiss();
@@ -265,7 +264,6 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
 
         void onLiveEpgPanel();
 
-        void onLiveCastPanel();
 
         void onLivePiPPanel();
 

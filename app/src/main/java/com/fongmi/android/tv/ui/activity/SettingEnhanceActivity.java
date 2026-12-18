@@ -15,7 +15,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.AudioConfig;
 import com.fongmi.android.tv.bean.ShortDramaConfig;
 import com.fongmi.android.tv.lab.LabActivity;
-import com.fongmi.android.tv.playback.ViewingRecordSyncStore;
 import com.fongmi.android.tv.plugin.PluginSourceConfig;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.Setting;
@@ -34,11 +33,9 @@ import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 import com.fongmi.android.tv.ui.dialog.DebugLogDialog;
 import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.ManagePageDialog;
-import com.fongmi.android.tv.ui.dialog.OneKeySyncDialog;
 import com.fongmi.android.tv.ui.dialog.ShellProxyDialog;
 import com.fongmi.android.tv.ui.dialog.SiteHealthDialog;
 import com.fongmi.android.tv.ui.dialog.SiteNameDialog;
-import com.fongmi.android.tv.ui.dialog.ViewingRecordSyncDialog;
 import com.fongmi.android.tv.ui.dialog.WebHomeExtensionDialog;
 import com.fongmi.android.tv.ui.dialog.WebHomeThemeDialog;
 import com.fongmi.android.tv.utils.LoginStateSync;
@@ -84,7 +81,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         mBinding.audioSource.setOnClickListener(this::setAudioSource);
         mBinding.shortDramaSource.setOnClickListener(this::setShortDramaSource);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
-        mBinding.nsdDiscovery.setOnClickListener(this::setNsdDiscovery);
         mBinding.serverLan.setOnClickListener(this::setServerLan);
         mBinding.siteHealthSort.setOnClickListener(view -> SiteHealthDialog.show(this, this::setText));
         mBinding.siteHealthSort.setOnLongClickListener(this::clearSiteHealth);
@@ -94,7 +90,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         mBinding.webHomeFullscreen.setOnClickListener(this::setWebHomeFullscreen);
         mBinding.cspWarmup.setOnClickListener(this::setCspWarmup);
         mBinding.playbackArtworkWall.setOnClickListener(this::setPlaybackArtworkWall);
-        mBinding.playbackWebhook.setOnClickListener(view -> ViewingRecordSyncDialog.show(this, this::setText));
         mBinding.managePage.setOnClickListener(view -> ManagePageDialog.show(this));
         mBinding.shellProxy.setOnClickListener(view -> ShellProxyDialog.show(this, this::setText));
         mBinding.shellProxy.setOnLongClickListener(v -> false);
@@ -105,7 +100,6 @@ public class SettingEnhanceActivity extends BaseActivity {
             else Notify.show(R.string.setting_custom_csp_permission_required);
         }));
         mBinding.loginState.setOnClickListener(view -> LoginStateLearnDialog.show(this, this::setText));
-        mBinding.oneKeySync.setOnClickListener(v -> OneKeySyncDialog.create().show(this));
         mBinding.pluginManager.setOnClickListener(view -> PluginManagerActivity.start(this));
     }
 
@@ -114,8 +108,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         View[] order = {
                 mBinding.customCsp,
                 mBinding.webHomeExtension,
-                mBinding.oneKeySync,
-                mBinding.playbackWebhook,
                 mBinding.loginState,
                 mBinding.shellProxy,
                 mBinding.shellProxyConfig,
@@ -131,7 +123,6 @@ public class SettingEnhanceActivity extends BaseActivity {
                 mBinding.shortDramaSource,
                 mBinding.siteHealthSort,
                 mBinding.debugLog,
-                mBinding.nsdDiscovery,
                 mBinding.pluginManager,
                 mBinding.lab
         };
@@ -146,7 +137,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         safeSet("audioSource", mBinding.audioSourceText, () -> getSwitch(!AudioConfig.objectFrom(Setting.getAudioConfig()).getDisplayRules().isEmpty()));
         safeSet("shortDramaSource", mBinding.shortDramaSourceText, () -> getSwitch(!ShortDramaConfig.objectFrom(Setting.getShortDramaConfig()).getDisplayRules().isEmpty()));
         safeSet("debugLog", mBinding.debugLogText, () -> getSwitch(Setting.isDebugLog()));
-        safeSet("nsdDiscovery", mBinding.nsdDiscoveryText, () -> getSwitch(Setting.isNsdDiscovery()));
         safeSet("serverLan", mBinding.serverLanText, () -> getSwitch(Setting.isServerLan()));
         safeSet("siteHealthSort", mBinding.siteHealthSortText, this::getSiteHealthText);
         safeSet("webHomeExtension", mBinding.webHomeExtensionText, () -> {
@@ -157,7 +147,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         safeSet("webHomeFullscreen", mBinding.webHomeFullscreenText, () -> getSwitch(SettingSource.current().getBoolean("web_home_fullscreen", true)));
         safeSet("cspWarmup", mBinding.cspWarmupText, this::getCspWarmupText);
         safeSet("playbackArtworkWall", mBinding.playbackArtworkWallText, () -> getSwitch(SettingSource.current().getBoolean("playback_artwork_wall", true)));
-        safeSet("playbackWebhook", mBinding.playbackWebhookText, () -> ViewingRecordSyncStore.summary(this));
         safeSet("managePage", mBinding.managePageText, () -> getString(R.string.manage_page_web));
         safeSet("pluginManager", mBinding.pluginManagerText, () -> getString(R.string.plugin_manager_entry_count, PluginSourceConfig.get().entries().size()));
         setShellProxyText();
@@ -268,17 +257,10 @@ public class SettingEnhanceActivity extends BaseActivity {
     private void setDebugLog(View view) {
         Setting.putDebugLog(!Setting.isDebugLog());
         setSummary(mBinding.debugLogText, getSwitch(Setting.isDebugLog()));
-        setSummary(mBinding.nsdDiscoveryText, getSwitch(Setting.isNsdDiscovery()));
         if (!Setting.isDebugLog()) return;
         DebugLogDialog.show(this);
     }
 
-    private void setNsdDiscovery(View view) {
-        Setting.putNsdDiscovery(!Setting.isNsdDiscovery());
-        setSummary(mBinding.nsdDiscoveryText, getSwitch(Setting.isNsdDiscovery()));
-        if (Setting.isNsdDiscovery()) com.fongmi.android.tv.utils.NsdDeviceDiscovery.register();
-        else com.fongmi.android.tv.utils.NsdDeviceDiscovery.unregister();
-    }
 
     private void setServerLan(View view) {
         Setting.putServerLan(!Setting.isServerLan());

@@ -44,7 +44,6 @@ import com.fongmi.android.tv.databinding.ActivityHomeTvBinding;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.ConfigSyncPolicy;
-import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.event.ServerEvent;
@@ -55,7 +54,6 @@ import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.api.source.Source;
 import com.fongmi.android.tv.server.Server;
-import com.fongmi.android.tv.service.DLNARendererService;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
 import com.fongmi.android.tv.setting.AppBranding;
@@ -159,9 +157,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private final Runnable mDelayedPermissionRequest = () -> {
         if (!isFinishing() && !isDestroyed()) PermissionUtil.requestFile(this, allGranted -> PermissionUtil.requestNotify(this));
     };
-    private final Runnable mDelayedDlnaStart = () -> {
-        if (!isFinishing() && !isDestroyed()) DLNARendererService.start(this);
-    };
 
     private Site getHome() {
         return VodConfig.get().getHome();
@@ -209,7 +204,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         SpiderDebug.log("startup", "home first frame cost=%sms", System.currentTimeMillis() - App.time());
         App.post(mDelayedInitConfig, 80);
         App.post(mDelayedPermissionRequest, 1800);
-        App.post(mDelayedDlnaStart, 2500);
     }
 
     private void runAfterFirstFrame(Runnable runnable) {
@@ -1183,28 +1177,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         }
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    public void onCastEvent(CastEvent event) {
-        if (VodConfig.get().getConfig().equals(event.config())) {
-            VideoActivity.cast(this, event.history().save(VodConfig.getCid()));
-        } else {
-            VodConfig.load(event.config(), getCallback(event));
-        }
-    }
 
-    private Callback getCallback(CastEvent event) {
-        return new Callback() {
-            @Override
-            public void success() {
-                onCastEvent(event);
-            }
-
-            @Override
-            public void error(String msg) {
-                Notify.show(msg);
-            }
-        };
-    }
 
     @Override
     public void onItemClick(Func item) {
@@ -1620,7 +1593,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private void cancelPendingStartupTasks() {
-        App.removeCallbacks(mDelayedInitConfig, mDelayedPermissionRequest, mDelayedDlnaStart);
+        App.removeCallbacks(mDelayedInitConfig, mDelayedPermissionRequest);
     }
 
     @Override
@@ -1631,7 +1604,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mBinding.typeRecycler.removeCallbacks(mTypeSwitch);
         cancelPendingStartupTasks();
         if (mWeb != null) mWeb.destroy();
-        DLNARendererService.stop(this);
         LiveConfig.get().clear();
         VodConfig.get().clear("leanback-home-destroy");
         if (AutoBackupPolicy.shouldRun(

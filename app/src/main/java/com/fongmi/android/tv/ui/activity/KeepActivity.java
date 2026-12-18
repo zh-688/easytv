@@ -32,7 +32,6 @@ import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.ui.helper.ActivityLauncher;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Task;
@@ -206,9 +205,6 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     }
 
 
-    private void onSync() {
-        SyncDialog.create().keep().show(this);
-    }
 
     private void onDelete() {
         if (hasDeleteMode()) {
@@ -300,7 +296,6 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) onBackInvoked();
         else if (item.getItemId() == R.id.delete) onDelete();
-        else if (item.getItemId() == R.id.sync) onSync();
         return super.onOptionsItemSelected(item);
     }
 

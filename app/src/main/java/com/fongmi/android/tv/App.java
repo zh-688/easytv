@@ -36,7 +36,6 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.utils.CrashReport;
 import com.fongmi.android.tv.utils.DanmakuSearchListFocusFixer;
-import com.fongmi.android.tv.utils.NsdDeviceDiscovery;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PreviousProcessCrashRecovery;
 import com.fongmi.android.tv.utils.PreviousProcessExitLogger;
@@ -417,7 +416,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         startMultiThreadProxy();
         PlaybackRemoteSyncer.start();
         cleanupRemoteTrustLegacy();
-        if (com.fongmi.android.tv.setting.Setting.isNsdDiscovery()) NsdDeviceDiscovery.register();
         com.fongmi.android.tv.lab.LabAutoStart.start(this);
         SpiderDebug.log("startup", "background services ready cost=%sms", System.currentTimeMillis() - time);
     }
@@ -463,7 +461,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         DanmakuSearchListFocusFixer.stop();
         MultiThreadProxy.stop();
         PlaybackRemoteSyncer.stop();
-        NsdDeviceDiscovery.unregister();
     }
 
     @Override
