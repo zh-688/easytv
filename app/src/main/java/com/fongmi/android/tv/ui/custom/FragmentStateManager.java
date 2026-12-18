@@ -29,7 +29,7 @@ public class FragmentStateManager {
     }
 
     /**
-     * @param animate 是否播设置子页转场（新页淡入 + 轻微上浮）。底栏切换全无
+     * @param animate 是否播设置子页转场（新页轻微缩放 + 淡入）。底栏切换全无
      *                动画（首页内点播↔设置、最近观看/收藏 tab 跳转都传 false
      *                瞬间切换）；设置子页、返回键等非底栏路径传 true。
      *
@@ -37,9 +37,10 @@ public class FragmentStateManager {
      *                fillAfter 的退出动画结束时序不可靠，旧页会半透明残留在
      *                新页上叠影（2026-12-18 真机）。改为事务无动画同步
      *                hide 旧页（commitNow 后旧页 View 立即 GONE），只对新页
-     *                View 做属性动画淡入上浮，结束/取消都强制复位
-     *                alpha/位移/缩放，保证任何时刻最多一页可见、结束新页
-     *                完全不透明。
+     *                View 做属性动画：0.97→1 轻微放大 + 淡入（180ms，无
+     *                位移；上浮版 Aurora 不喜欢，2026-12-18 换此款），
+     *                结束/取消都强制复位 alpha/位移/缩放，保证任何时刻
+     *                最多一页可见、结束新页完全不透明。
      */
     public boolean change(int position, boolean animate) {
         String tag = getTag(position);
@@ -69,11 +70,10 @@ public class FragmentStateManager {
         if (view != null) {
             view.setVisibility(View.VISIBLE);
             if (switching && animate) {
-                float rise = view.getHeight() > 0 ? view.getHeight() * 0.015f
-                        : 16f * view.getResources().getDisplayMetrics().density;
                 view.setAlpha(0f);
-                view.setTranslationY(rise);
-                view.animate().alpha(1f).translationY(0f).setDuration(200)
+                view.setScaleX(0.97f);
+                view.setScaleY(0.97f);
+                view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180)
                         .setInterpolator(new DecelerateInterpolator())
                         .withEndAction(() -> reset(view))
                         .start();
