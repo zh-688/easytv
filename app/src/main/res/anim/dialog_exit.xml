@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 动画时长三档：退场 150 / 常规 200 / 页面 220。本文件：退场档 150ms。 -->
-<!-- 设置弹窗统一退场：淡出 + 轻微缩小，与 dialog_enter 成对，见 Animation.WebHTV.Dialog -->
+<!-- 设置弹窗统一退场：纯淡出 130ms，与 dialog_enter 成对，见 Animation.WebHTV.Dialog。
+     与页面切换 120ms 纯淡同一动画语言。不要加 scale/translate：弹窗窗口带
+     FLAG_LAYOUT_IN_SCREEN 后 frame 包含状态栏区域，scale 的 50% pivot 是
+     frame 中心而非面板中心，缩小过程会附带平移，面板看起来弹动一下；
+     无压暗后背景全亮，弹动更显眼。 -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:anim/accelerate_interpolator"
     android:shareInterpolator="true">
     <alpha
         android:fromAlpha="1.0"
         android:toAlpha="0.0"
-        android:duration="150" />
-    <scale
-        android:fromXScale="1.0"
-        android:toXScale="0.96"
-        android:fromYScale="1.0"
-        android:toYScale="0.96"
-        android:pivotX="50%"
-        android:pivotY="50%"
-        android:duration="150" />
-    <translate
-        android:fromYDelta="0"
-        android:toYDelta="1.5%"
-        android:duration="150" />
+        android:duration="130" />
 </set>
