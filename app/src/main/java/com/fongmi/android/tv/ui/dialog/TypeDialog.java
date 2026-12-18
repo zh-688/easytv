@@ -11,6 +11,7 @@ import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.flexbox.FlexDirection;
 import com.google.android.flexbox.FlexWrap;
 import com.google.android.flexbox.FlexboxLayoutManager;
+import com.google.android.flexbox.JustifyContent;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -61,6 +62,8 @@ public class TypeDialog extends BaseAlertDialog implements TypeAdapterPhone.OnCl
         binding.recycler.setItemAnimator(null);
         FlexboxLayoutManager manager = new FlexboxLayoutManager(requireContext(), FlexDirection.ROW);
         manager.setFlexWrap(FlexWrap.WRAP);
+        // 面板定宽而每行芯片总宽不定，行居中使左右余量均分，否则余量全堆右侧偏左。
+        manager.setJustifyContent(JustifyContent.CENTER);
         binding.recycler.setLayoutManager(manager);
         binding.recycler.setAdapter(new TypeDialogAdapter(this, items));
     }

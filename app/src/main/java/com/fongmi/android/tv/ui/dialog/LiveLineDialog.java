@@ -19,6 +19,7 @@ import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.flexbox.FlexDirection;
 import com.google.android.flexbox.FlexWrap;
 import com.google.android.flexbox.FlexboxLayoutManager;
+import com.google.android.flexbox.JustifyContent;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -98,6 +99,7 @@ public class LiveLineDialog extends BaseBottomSheetDialog implements LiveLineAda
         binding.recycler.setItemAnimator(null);
         FlexboxLayoutManager manager = new FlexboxLayoutManager(requireContext(), FlexDirection.ROW);
         manager.setFlexWrap(FlexWrap.WRAP);
+        manager.setJustifyContent(JustifyContent.CENTER);
         binding.recycler.setLayoutManager(manager);
         binding.recycler.setAdapter(adapter = new LiveLineAdapter(this, channel));
         binding.recycler.post(() -> binding.recycler.scrollToPosition(Math.max(channel.getIndex(), 0)));
