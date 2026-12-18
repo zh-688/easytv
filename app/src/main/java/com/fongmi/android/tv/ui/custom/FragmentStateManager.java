@@ -1,12 +1,13 @@
 package com.fongmi.android.tv.ui.custom;
 
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
-import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 
 import java.util.function.IntFunction;
@@ -28,54 +29,75 @@ public class FragmentStateManager {
     }
 
     /**
-     * @param animate 是否播设置子页 fade-through 转场（淡入 + 轻微上浮 + 极小
-     *                缩放，进出对称）。底栏切换全无动画（首页内点播↔设置、
-     *                最近观看/收藏 tab 跳转都传 false 瞬间切换）；设置子页、
-     *                返回键等非底栏路径传 true。
+     * @param animate 是否播设置子页转场（新页淡入 + 轻微上浮）。底栏切换全无
+     *                动画（首页内点播↔设置、最近观看/收藏 tab 跳转都传 false
+     *                瞬间切换）；设置子页、返回键等非底栏路径传 true。
+     *
+     *                转场不用 FragmentTransaction 自定义动画：hide/show 配
+     *                fillAfter 的退出动画结束时序不可靠，旧页会半透明残留在
+     *                新页上叠影（2026-12-18 真机）。改为事务无动画同步
+     *                hide 旧页（commitNow 后旧页 View 立即 GONE），只对新页
+     *                View 做属性动画淡入上浮，结束/取消都强制复位
+     *                alpha/位移/缩放，保证任何时刻最多一页可见、结束新页
+     *                完全不透明。
      */
     public boolean change(int position, boolean animate) {
         String tag = getTag(position);
         Fragment expected = factory.apply(position);
         if (expected == null) return false;
         Fragment fragment = fm.findFragmentByTag(tag);
-        // 设置子页转场只播一层 fade-through（setting_page_enter/exit）：旧版
-        // TRANSIT_FRAGMENT_OPEN 的主题横滑再叠 animateIn 淡入上浮，两层打架
-        // 且横滑生硬。animate=false（底栏切换）四槽全 0 瞬间切换，连事务
-        // 转场一起关，否则 hide/show 照样播动画、tab 切换画面抽一下。
-        FragmentTransaction ft = begin(animate);
+        // 切页前先清掉所有页面的动画残留（属性动画 + 旧版 View 动画），
+        // 防止上一轮转场被打断后 alpha/位移停在半截。
+        for (Fragment f : fm.getFragments()) reset(f.getView());
+        FragmentTransaction ft = begin();
         if (fragment != null && fragment.getClass() != expected.getClass()) {
             ft.remove(fragment).commitNowAllowingStateLoss();
             fragment = null;
-            ft = begin(animate);
+            ft = begin();
         }
         if (fragment == null) {
             fragment = expected;
             ft.add(container.getId(), fragment, tag);
         }
         Fragment current = fm.getPrimaryNavigationFragment();
-        if (current != null && current != fragment) ft.hide(current);
         boolean switching = current != null && current != fragment;
+        if (switching) ft.hide(current);
         ft.show(fragment).setPrimaryNavigationFragment(fragment).setReorderingAllowed(true).commitNowAllowingStateLoss();
-        if (fragment.getView() != null && !(switching && animate)) {
-            // 无动画切换（或原地重选）清掉属性动画残留：旧版 animateIn 的
-            // alpha/位移若播到一半被窗口遮住暂停，回来续播半截画面会抽一下。
-            // fade-through 走 View 动画不写这些属性，复位不影响它。
-            fragment.getView().animate().cancel();
-            fragment.getView().setAlpha(1f);
-            fragment.getView().setTranslationX(0f);
-            fragment.getView().setTranslationY(0f);
-            fragment.getView().setScaleX(1f);
-            fragment.getView().setScaleY(1f);
+        // 事务无动画，hide 已同步生效；再兜底确保旧页 View 真正 GONE。
+        if (switching && current.getView() != null) current.getView().setVisibility(View.GONE);
+        View view = fragment.getView();
+        if (view != null) {
+            view.setVisibility(View.VISIBLE);
+            if (switching && animate) {
+                float rise = view.getHeight() > 0 ? view.getHeight() * 0.015f
+                        : 16f * view.getResources().getDisplayMetrics().density;
+                view.setAlpha(0f);
+                view.setTranslationY(rise);
+                view.animate().alpha(1f).translationY(0f).setDuration(200)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .withEndAction(() -> reset(view))
+                        .start();
+            } else {
+                reset(view);
+            }
         }
         return true;
     }
 
-    private FragmentTransaction begin(boolean animate) {
-        FragmentTransaction ft = fm.beginTransaction();
-        if (animate) ft.setCustomAnimations(R.anim.setting_page_enter, R.anim.setting_page_exit,
-                R.anim.setting_page_enter, R.anim.setting_page_exit);
-        else ft.setCustomAnimations(0, 0, 0, 0);
-        return ft;
+    private void reset(View view) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.clearAnimation();
+        view.setAlpha(1f);
+        view.setTranslationX(0f);
+        view.setTranslationY(0f);
+        view.setScaleX(1f);
+        view.setScaleY(1f);
+    }
+
+    private FragmentTransaction begin() {
+        // 四槽全 0：hide/show 不播事务动画，旧页同步隐藏，杜绝叠影残留。
+        return fm.beginTransaction().setCustomAnimations(0, 0, 0, 0);
     }
 
     private String getTag(int position) {
