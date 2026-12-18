@@ -21,7 +21,7 @@ import java.util.Set;
 final class CacheLegacyRules {
 
     /** Current table version. Bump together with any addition or removal of a rule. */
-    static final int TABLE_VERSION = 2;
+    static final int TABLE_VERSION = 3;
 
     /**
      * A declared legacy path.
@@ -43,10 +43,15 @@ final class CacheLegacyRules {
      *
      * <p>{@code subtitle_asset} was the subtitle asset cache directory removed when the subtitle
      * store was replaced. Older builds leave it behind, and no current code reads it.</p>
+     *
+     * <p>{@code lyrics} and {@code karaoke_tracks} held the lyrics cache and downloaded karaoke
+     * tracks of the removed music/karaoke features; older builds leave them behind.</p>
      */
     private static final List<Rule> RULES = List.of(
             new Rule(1, "restore-legacy", true, "legacy backup restore staging directory"),
-            new Rule(2, "subtitle_asset", true, "subtitle asset cache from the removed subtitle store")
+            new Rule(2, "subtitle_asset", true, "subtitle asset cache from the removed subtitle store"),
+            new Rule(3, "lyrics", true, "lyrics cache from the removed music feature"),
+            new Rule(3, "karaoke_tracks", true, "karaoke track cache from the removed karaoke feature")
     );
 
     private CacheLegacyRules() {

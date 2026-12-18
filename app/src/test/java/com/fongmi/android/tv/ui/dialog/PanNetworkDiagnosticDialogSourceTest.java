@@ -33,7 +33,7 @@ public class PanNetworkDiagnosticDialogSourceTest {
     @Test
     public void mobileDelayPopupChecksLifecycleBeforePostingDiagnostic() throws Exception {
         String source = read(sourcePath("main", "java", "com", "fongmi", "android", "tv", "ui", "dialog", "phone", "ControlDialogPhone.java"));
-        String method = methodBody(source, "private void onPanDiagnostic()", "private void setImmersiveAudio()");
+        String method = methodBody(source, "private void onPanDiagnostic()", "private void onTrack(View view)");
 
         assertTrue(method.contains("FragmentManager fragmentManager = activity.getSupportFragmentManager();"));
         assertTrue(method.contains("activity.isFinishing()"));

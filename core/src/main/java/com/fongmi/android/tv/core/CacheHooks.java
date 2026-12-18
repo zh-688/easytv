@@ -34,9 +34,6 @@ public final class CacheHooks {
         /** 应用更新包是否正在下载——下载中的文件不能当残留清掉。 */
         boolean isUpdating();
 
-        /** 局域网推送（ApkUrlPush）是否活跃——同上。 */
-        boolean isApkPushActive();
-
         /** 当前已加载的插件 key，它们的缓存必须保住。 */
         Set<String> activePluginKeys();
 
@@ -76,10 +73,6 @@ public final class CacheHooks {
         return value != null && value.isUpdating();
     }
 
-    public static boolean isApkPushActive() {
-        Impl value = impl;
-        return value != null && value.isApkPushActive();
-    }
 
     public static Set<String> activePluginKeys() {
         Impl value = impl;

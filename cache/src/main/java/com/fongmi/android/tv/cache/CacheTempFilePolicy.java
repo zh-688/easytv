@@ -8,9 +8,8 @@ final class CacheTempFilePolicy {
     private CacheTempFilePolicy() {
     }
 
-    static boolean isInUse(String name, boolean updaterDownloading, boolean apkUrlPushing) {
+    static boolean isInUse(String name, boolean updaterDownloading) {
         if (name == null || name.isEmpty()) return false;
-        if (updaterDownloading && name.equals("update.apk")) return true;
-        return apkUrlPushing && name.startsWith("pushed-url-");
+        return updaterDownloading && name.equals("update.apk");
     }
 }

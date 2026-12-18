@@ -53,8 +53,8 @@ public class DialogSafeAreaTest {
                 "ManagePageDialog", "MpvConfigDialog", "MpvConfigEditorDialog", "MpvCustomButtonDialog",
                 "MultiThreadProxyDialog", "PanNetworkDiagnosticDialog", "PlaybackPerformanceDialog",
                 "PlaybackPerformanceModal", "PlaybackRemoteSyncDialog", "PlaybackWebhookDialog",
-                "PlayerButtonConfigDialog", "ShellProxyDialog", "SiteHealthDialog",
-                "SiteHealthReportDialog", "UpdateSettingsDialog", "ViewingRecordSyncDialog",
+                "PlayerButtonConfigDialog", "ShellProxyDialog",
+                "UpdateSettingsDialog", "ViewingRecordSyncDialog",
                 "WebHomeExtensionDebugDialog", "WebHomeExtensionDialog",
         };
         for (String dialog : dialogs) {

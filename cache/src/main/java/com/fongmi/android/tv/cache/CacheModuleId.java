@@ -5,8 +5,6 @@ public enum CacheModuleId {
     MPV_HLS("playback.mpv_hls"),
     MPV_DEMUXER("playback.mpv_demuxer"),
     MPV_RUNTIME("playback.mpv_runtime"),
-    LYRICS("media.lyrics"),
-    KARAOKE("media.karaoke"),
     WEBHOME_EXT("network.webhome_ext"),
     WEBHOME_RAW("network.webhome_raw"),
     EPG("network.epg"),

@@ -110,10 +110,6 @@ public final class CacheCleanupManager {
         File cache = AppContext.current().context().getCacheDir();
         long retention = CachePolicyStore.getRetentionDays() * 24L * 60L * 60L * 1000L;
         long now = System.currentTimeMillis();
-        CacheRetentionManager.applyLimit(new File(cache, "lyrics"),
-                CachePolicyStore.getLimit(CacheModuleId.LYRICS), retention, () -> now, Set.of());
-        CacheRetentionManager.applyLimit(new File(cache, "karaoke_tracks"),
-                CachePolicyStore.getLimit(CacheModuleId.KARAOKE), retention, () -> now, Set.of());
         CacheRetentionManager.applyLimit(new File(cache, "webhome_ext"),
                 CachePolicyStore.getLimit(CacheModuleId.WEBHOME_EXT), retention, () -> now, Set.of());
         CacheRetentionManager.applyLimit(new File(cache, "epg"),
@@ -367,14 +363,6 @@ public final class CacheCleanupManager {
             case MPV_HLS -> outcome(CacheHooks.clearMpvHlsCache());
             case MPV_DEMUXER -> clearTree(new File(cache, "mpv-demuxer-cache"));
             case MPV_RUNTIME -> clearTrees(new File(cache, "mpv_lut_shaders"), new File(cache, "fontconfig"));
-            case LYRICS -> now
-                    ? outcome(clearOwner("lyrics"))
-                    : outcome(CacheRetentionManager.applyLimit(new File(cache, "lyrics"), limit,
-                    retention, System::currentTimeMillis, Set.of()));
-            case KARAOKE -> now
-                    ? outcome(clearOwner("karaoke"))
-                    : outcome(CacheRetentionManager.applyLimit(new File(cache, "karaoke_tracks"), limit,
-                    retention, System::currentTimeMillis, Set.of()));
             case WEBHOME_EXT -> {
                 CacheHooks.clearWebHomeExtensions();
                 yield new Outcome(true, List.of());

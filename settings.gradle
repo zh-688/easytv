@@ -35,6 +35,5 @@ include ':impl'
 include ':nodejs'
 include ':quickjs'
 include ':update'
-include ':tts'
 include ':cache'
 rootProject.name = "TV"

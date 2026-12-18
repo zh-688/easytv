@@ -17,8 +17,6 @@ public final class CachePolicyEngine {
             CacheModuleId.TEMP_FILES,
             CacheModuleId.LEGACY_FILES,
             CacheModuleId.GLIDE,
-            CacheModuleId.LYRICS,
-            CacheModuleId.KARAOKE,
             CacheModuleId.WEBHOME_EXT,
             CacheModuleId.WEBHOME_RAW
     );
@@ -102,7 +100,7 @@ public final class CachePolicyEngine {
 
     public static boolean allowsAutomatic(CacheModuleId id) {
         return id != null && switch (id) {
-            case LYRICS, KARAOKE, WEBHOME_EXT, EPG, TEMP_FILES, LEGACY_FILES -> true;
+            case WEBHOME_EXT, EPG, TEMP_FILES, LEGACY_FILES -> true;
             default -> false;
         };
     }
@@ -128,7 +126,7 @@ public final class CachePolicyEngine {
     public static CacheCleanupStatus directCleanupStatus(CacheModuleId id, boolean playing) {
         if (id == null) return CacheCleanupStatus.NOT_ALLOWED;
         return switch (id) {
-            case EXO, MPV_HLS, MPV_DEMUXER, MPV_RUNTIME, KARAOKE -> playing
+            case EXO, MPV_HLS, MPV_DEMUXER, MPV_RUNTIME -> playing
                     ? CacheCleanupStatus.DEFERRED : CacheCleanupStatus.COMPLETED;
             case PLUGIN_SCRIPTS -> CacheCleanupStatus.NOT_ALLOWED;
             // An owner-managed or unclassified module must never run through direct cleanup.
