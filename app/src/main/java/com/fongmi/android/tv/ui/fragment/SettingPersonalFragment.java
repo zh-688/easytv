@@ -26,6 +26,7 @@ import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.GroupRuleDialog;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.dialog.phone.RecommendationFeedbackDialogPhone;
 import com.fongmi.android.tv.utils.AppBackup;
 import com.fongmi.android.tv.utils.Notify;
@@ -74,6 +75,7 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.personalRecommendation.setOnClickListener(this::setPersonalRecommendation);
         mBinding.recommendationFeedback.setOnClickListener(this::manageRecommendationFeedback);
         mBinding.navItems.setOnClickListener(this::setNavItems);
+        mBinding.pageTransition.setOnClickListener(this::setPageTransition);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
         mBinding.episodeHistory.setOnClickListener(this::setEpisodeHistory);
@@ -108,6 +110,7 @@ public class SettingPersonalFragment extends BaseFragment {
                 ? getString(R.string.setting_recommendation_feedback_empty)
                 : getString(R.string.setting_recommendation_feedback_count, feedbackCount));
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
+        mBinding.pageTransitionText.setText(getSwitch(Setting.isPageTransitionAnimation()));
         mBinding.autoBackupText.setText(getAutoBackupText());
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
         mBinding.episodeHistoryText.setText(getSwitch(Setting.isEpisodeHistory()));
@@ -225,6 +228,13 @@ public class SettingPersonalFragment extends BaseFragment {
 
     private void setPlaybackOverlay(View view) {
         Setting.putPlaybackOverlayEnabled(!Setting.isPlaybackOverlayEnabled());
+        setText();
+    }
+
+    private void setPageTransition(View view) {
+        Setting.putPageTransitionAnimation(!Setting.isPageTransitionAnimation());
+        // 首页 OPEN 转场在 onCreate 预登记，开关变更后同步刷新，免得回首页仍按旧值
+        if (getActivity() != null) FloatingNav.applyTabOpenTransition(getActivity());
         setText();
     }
 

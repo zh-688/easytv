@@ -3164,6 +3164,7 @@
     <string name="nav_history">History</string>
     <string name="setting_nav_items">Bottom bar</string>
     <string name="setting_nav_items_summary">%1$d shown</string>
+    <string name="setting_page_transition_animation">Page transition animation</string>
     <string name="audio_lyric_choose">Choose lyrics</string>
     <string name="audio_lyric_searching">Searching for lyrics</string>
     <string name="audio_lyric_none">No lyrics found</string>

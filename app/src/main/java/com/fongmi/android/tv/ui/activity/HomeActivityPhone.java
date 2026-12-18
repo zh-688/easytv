@@ -100,6 +100,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     @Override
     protected void onNewIntent(Intent intent) {
+        // 开关可能在设置里刚改过，刷新 OPEN 登记与当前值一致
+        FloatingNav.applyTabOpenTransition(this);
         super.onNewIntent(intent);
         setIntent(intent);
         checkAction(intent);

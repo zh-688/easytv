@@ -39,7 +39,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * （新页淡入右移 + 旧页淡到 0.6），中间帧两页同时半透明、透出窗口后面的
  * 底色，同样闪一下（Aurora 2026-12-18 报告），现与底栏统一走本淡入，
  * 从这两页返回也一样。首页内点播↔设置不换窗口，仍瞬间切换；进详情/搜索
- * 等其它页面保持原转场。
+ * 等其它页面保持原转场。个性设置「页面切换动画」关掉时，上述跨窗口跳转
+ * 全部改为无动画瞬间切换（转场资源取 0），供 Aurora 对比有/无淡入的差异。
  */
 public final class FloatingNav {
 
@@ -58,8 +59,20 @@ public final class FloatingNav {
      */
     public static void startTab(Activity activity, Intent intent) {
         intent.putExtra(EXTRA_TAB, true);
+        // 动画关时压掉打开侧转场（目标页登记的 OPEN 同步取 0，见 applyTabOpenTransition）
+        if (!Setting.isPageTransitionAnimation()) intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         activity.startActivity(intent);
         applyPendingTabTransition(activity);
+    }
+
+    /** 进入侧转场资源：动画开为淡入，关为 0（无动画）。 */
+    private static int enterAnim() {
+        return Setting.isPageTransitionAnimation() ? R.anim.nav_fade_enter : 0;
+    }
+
+    /** 退出侧转场资源：动画开为不透明垫底，关为 0（无动画）。 */
+    private static int exitAnim() {
+        return Setting.isPageTransitionAnimation() ? R.anim.nav_fade_exit : 0;
     }
 
     /**
@@ -69,7 +82,7 @@ public final class FloatingNav {
      */
     public static void finishTab(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, enterAnim(), exitAnim());
         activity.finish();
         applyPendingTabTransition(activity);
     }
@@ -80,7 +93,7 @@ public final class FloatingNav {
      */
     public static void applyPendingTabTransition(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overridePendingTransition(R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+            activity.overridePendingTransition(enterAnim(), exitAnim());
     }
 
     /**
@@ -90,7 +103,7 @@ public final class FloatingNav {
      */
     public static void applyTabOpenTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, enterAnim(), exitAnim());
     }
 
     /**
@@ -102,7 +115,7 @@ public final class FloatingNav {
      */
     public static void applyTabCloseTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.nav_fade_enter, R.anim.nav_fade_exit);
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, enterAnim(), exitAnim());
     }
 
     /** 本页是否由底栏 tab 跳转打开（普通入口为 false）。 */

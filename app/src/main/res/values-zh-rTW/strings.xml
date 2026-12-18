@@ -3029,6 +3029,7 @@
     <string name="nav_history">最近觀看</string>
     <string name="setting_nav_items">底欄顯示</string>
     <string name="setting_nav_items_summary">顯示 %1$d 項</string>
+    <string name="setting_page_transition_animation">頁面切換動畫</string>
     <string name="audio_lyric_choose">選擇歌詞</string>
     <string name="audio_lyric_searching">正在搜尋歌詞</string>
     <string name="audio_lyric_none">沒有找到可選歌詞</string>

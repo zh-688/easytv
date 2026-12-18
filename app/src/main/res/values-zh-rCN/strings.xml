@@ -3122,6 +3122,7 @@
     <string name="nav_history">最近观看</string>
     <string name="setting_nav_items">底栏显示</string>
     <string name="setting_nav_items_summary">显示 %1$d 项</string>
+    <string name="setting_page_transition_animation">页面切换动画</string>
     <string name="audio_lyric_choose">选择歌词</string>
     <string name="audio_lyric_searching">正在搜索歌词</string>
     <string name="audio_lyric_none">没有找到可选歌词</string>

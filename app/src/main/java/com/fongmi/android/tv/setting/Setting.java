@@ -1308,6 +1308,16 @@ public class Setting {
         Prefers.put("nav_order", String.join(",", order));
     }
 
+    // 页面切换动画：底栏/工具栏跨窗口跳转的 180ms 淡入掩盖，默认开；
+    // 关掉则瞬间切换（Aurora 想亲自对比有/无动画的闪烁差异）
+    public static boolean isPageTransitionAnimation() {
+        return Prefers.getBoolean("page_transition_animation", true);
+    }
+
+    public static void putPageTransitionAnimation(boolean enabled) {
+        Prefers.put("page_transition_animation", enabled);
+    }
+
     public static int getGlobalHistoryMode() {
         // Read the raw value so a legacy Boolean can be migrated without
         // mistaking an Integer 0 for Boolean false during app startup.
