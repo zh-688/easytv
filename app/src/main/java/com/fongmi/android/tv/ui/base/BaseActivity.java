@@ -31,7 +31,6 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.Updater;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.server.process.ApkUrlPush;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.ui.custom.CustomWallView;
@@ -268,7 +267,6 @@ public abstract class BaseActivity extends AppCompatActivity {
         super.onResume();
         if (isTv()) {
             TouchOptimizationHelper.sync(getWindow().getDecorView());
-            ApkUrlPush.get().resume(this);
         }
         Updater.create().resume(this);
     }

@@ -8176,7 +8176,6 @@ private boolean runtimeSourceOnly;
         this.useParse = useParse;
     }
 
-    @Override
     private View getFocus1() {
         return mFocus1 == null || mFocus1.getVisibility() != View.VISIBLE ? mBinding.video : mFocus1;
     }
@@ -8964,8 +8963,6 @@ public void onDisplayChanged() {
         setPlayParamsState();
         mOsd.start();
     }
-
-@Override
 
 public void onShare(CharSequence title) {
         PlayerHelper.share(this, player().getUrl(), player().getHeaders(), title);

@@ -3702,7 +3702,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     @Override
-    @Override
     public boolean isDanmakuFullscreen() {
         return isFullscreen();
     }
@@ -5475,8 +5474,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private boolean isAudioOnlyStream() {
         PlayerManager manager = player();
         if (manager == null || manager.isEmpty()) return false;
-        if (!manager.getVideoTracks().isEmpty()) return false;
-        if (!manager.getAudioTracks().isEmpty()) return true;
+        if (manager.haveTrack(C.TRACK_TYPE_VIDEO)) return false;
+        if (manager.haveTrack(C.TRACK_TYPE_AUDIO)) return true;
         return AudioUtil.isAudioUrl(manager.getUrl());
     }
 

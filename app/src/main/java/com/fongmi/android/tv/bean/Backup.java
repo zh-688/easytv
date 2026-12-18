@@ -229,9 +229,7 @@ public class Backup {
     private static final Map<String, Set<String>> CREDENTIAL_JSON_FIELDS = Map.of(
             "tmdb_config", Set.of("apiKey", "apikey", "api_key", "tmdbApiKey", "key",
                     "accessToken", "token", "readAccessToken", "bearerToken",
-                    "omdbApiKey", "omdbKey", "imdbApiKey"),
-            Set.of("token"),
-            Set.of("token", "secret", "keyId"));
+                    "omdbApiKey", "omdbKey", "imdbApiKey"));
 
     /**
      * URL 类设置：只剥掉 userinfo（user:pass@），地址本身是普通设置。
@@ -397,10 +395,8 @@ public class Backup {
                 restoreTmdbSeasonProgress(cids);
             }
         });
-        // 事务提交后才失效播放身份缓存，回滚时旧映射仍然有效；
-        // resolveSaved 是异步读库的，也必须等提交后才能看到恢复的配置。
+        // 事务提交后才失效播放身份缓存，回滚时旧映射仍然有效。
         if (options.isConfig()) PlaybackConfigIdentity.invalidateAll();
-        for (Config item : restoredConfigs) com.fongmi.android.tv.playback.PlaybackIdentityResolver.resolveSaved(item);
         if (options.isFollow() && hasFollowingPayload()) FollowingBackupCodec.merge(following, followingSource);
         Map<String, ?> prefers = filter(getPrefers(), options);
         if (options.isMpvConfig()) clearMpvConfigPreferences();

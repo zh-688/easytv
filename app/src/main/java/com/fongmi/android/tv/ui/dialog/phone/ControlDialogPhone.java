@@ -143,7 +143,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
             }
 
             @Override
-            @Override
             public void onScale(int tag) {
                 activity.inlineControlDialogScale(tag);
             }
