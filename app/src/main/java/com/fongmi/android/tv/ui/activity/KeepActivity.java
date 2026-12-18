@@ -74,7 +74,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     private final AtomicInteger loadGeneration = new AtomicInteger();
 
     /**
-     * 普通入口（首页三点菜单、WebHome 等）：手机端与底栏统一走 180ms 纯淡入。
+     * 普通入口（首页三点菜单、WebHome 等）：手机端与底栏统一走 120ms 纯淡入。
      * 全局转场新页淡入右移 + 旧页淡到 0.6，中间帧两页同时半透明透出窗口底色、
      * 闪一下（Aurora 2026-12-18 报告）。TV 无悬浮底栏且主题本就无转场，保持直开。
      */

@@ -1304,7 +1304,7 @@ public class Setting {
         Prefers.put("nav_order", String.join(",", order));
     }
 
-    // 页面切换动画：底栏/工具栏跨窗口跳转的 180ms 淡入掩盖，默认开；
+    // 页面切换动画：底栏/工具栏跨窗口跳转的 120ms 淡入掩盖，默认开；
     // 关掉则瞬间切换（Aurora 想亲自对比有/无动画的闪烁差异）
     public static boolean isPageTransitionAnimation() {
         return Prefers.getBoolean("page_transition_animation", true);

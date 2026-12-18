@@ -58,7 +58,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
     private AlertDialog settingsDialog;
 
     /**
-     * 普通入口（设置→增强→实验室）：手机端与底栏统一走 180ms 纯淡入。
+     * 普通入口（设置→增强→实验室）：手机端与底栏统一走 120ms 纯淡入。
      * 此前这里走全局转场（淡入右移 + 旧页淡到 0.6），中间帧两页半透明透底；
      * 底栏默认 5 项已满、实验室补位进不去，她实际就是从设置进的，所以
      * 5d1222b 只改底栏后她反馈「和之前差不多」（Aurora 2026-12-18）。

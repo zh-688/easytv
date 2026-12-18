@@ -21,7 +21,7 @@ public class AppBrandingActivity extends BaseActivity {
     private int selectedIconMode;
 
     /**
-     * 个性设置里的独立整页：手机端与实验室/插件管理统一走 180ms 纯淡入，
+     * 个性设置里的独立整页：手机端与实验室/插件管理统一走 120ms 纯淡入，
      * 避免全局转场（淡入右移 + 旧页淡到 0.6）中间帧两页半透明透底闪一下，
      * 返回同路。TV 主题本就无转场，保持直开。
      */

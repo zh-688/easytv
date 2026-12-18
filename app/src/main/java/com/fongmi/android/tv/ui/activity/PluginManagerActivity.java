@@ -106,7 +106,7 @@ public class PluginManagerActivity extends BaseActivity {
     private boolean mReloadQueued;
 
     /**
-     * 入口在增强设置「实验室」正上方：手机端与实验室统一走 180ms 纯淡入。
+     * 入口在增强设置「实验室」正上方：手机端与实验室统一走 120ms 纯淡入。
      * 此前走全局转场（淡入右移 + 旧页淡到 0.6），中间帧两页半透明透底、
      * 闪一下（Aurora 2026-12-18 报告，与实验室修复前同病），返回同路。
      * TV 无悬浮底栏且主题本就无转场，保持直开。
