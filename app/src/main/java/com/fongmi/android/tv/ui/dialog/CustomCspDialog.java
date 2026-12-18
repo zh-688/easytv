@@ -118,6 +118,8 @@ public class CustomCspDialog extends BaseAlertDialog {
     private boolean sortMode;
     private boolean reverseOrder;
     private boolean saved;
+    private boolean filesChanged;
+    private String initialJson;
     private boolean jsonDirty = true;
     private boolean recognizing;
     private long lastAddTime;
@@ -263,6 +265,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         if (Util.isMobile()) attachSortTouchHelper();
         binding.modeGroup.check(R.id.uiMode);
         syncJsonFromForm(false);
+        initialJson = cachedJsonText;
         showTextMode(false);
         showList();
     }
@@ -600,6 +603,11 @@ public class CustomCspDialog extends BaseAlertDialog {
         registry.setEnabled(enabled);
         registry.setInsertIndex(getInsertIndex());
         registry.setItems(new ArrayList<>(adapter.getItems()));
+        // 没改动就直接关：不写文件、不重载配置，点播页不刷新。
+        if (!filesChanged && initialJson != null && initialJson.equals(registryJson())) {
+            saved = true;
+            return true;
+        }
         try {
             CustomCspSetting.save(registry);
             cleanupDeletedFiles(registry);
@@ -630,11 +638,15 @@ public class CustomCspDialog extends BaseAlertDialog {
         registry.setInsertIndex(getInsertIndex());
         registry.setItems(new ArrayList<>(adapter.getItems()));
         if (jsonDirty || cachedJsonText == null) {
-            cachedJsonText = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(registry.normalize());
+            cachedJsonText = registryJson();
             jsonDirty = false;
         }
         setText(binding.jsonText, cachedJsonText);
         return true;
+    }
+
+    private String registryJson() {
+        return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(registry.normalize());
     }
 
     private boolean syncFormFromJson(boolean validate) {
@@ -1064,6 +1076,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     private void saveCode(CustomCspSetting.Item item, String code) {
         try {
             CustomCspSetting.writePage(item.getId(), code);
+            filesChanged = true;
             item.setHomePage(CustomCspSetting.localUrl(item.getId(), "index.html"));
             markJsonDirty();
             if (editMode && editor != null && item == editingItem) editor.updateHomePage();
@@ -1090,6 +1103,7 @@ public class CustomCspDialog extends BaseAlertDialog {
                 return;
             }
             CustomCspSetting.copyPage(Path.local(path), pendingImport.getId());
+            filesChanged = true;
             pendingImport.setHomePage(CustomCspSetting.localUrl(pendingImport.getId(), "index.html"));
             markJsonDirty();
             boolean editingImport = editMode && editor != null && pendingImport == editingItem;
@@ -1111,6 +1125,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         List<String> urls = new ArrayList<>();
         for (String path : paths) {
             String url = CustomCspSetting.copyFile(Path.local(path), item.getId());
+            filesChanged = true;
             urls.add(url);
         }
         if (!urls.isEmpty() && pendingFileTarget != null) {
