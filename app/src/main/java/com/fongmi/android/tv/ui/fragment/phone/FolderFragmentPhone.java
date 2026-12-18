@@ -81,6 +81,10 @@ public class FolderFragmentPhone extends BaseFragment {
     @Override
     protected void initView() {
         mType = getType();
+        // 分类页被 ViewPager 销毁后滑回时，savedState 会恢复子 fragment 和
+        // 打开文件夹的 backstack，但这里每次都重置回根分类；先清掉恢复的
+        // backstack，否则 canBack() 为真、按返回会 pop 出已被 replace 掉的旧页。
+        getChildFragmentManager().popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
         getChildFragmentManager().beginTransaction().replace(R.id.container, TypeFragmentPhone.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder(), getY(), getHistoryResumeCid(), getHistoryResumeKey(), getHistoryResumeTargetCid())).commit();
     }
 

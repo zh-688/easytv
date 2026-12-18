@@ -842,6 +842,12 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
         @Override
         public void destroyItem(@NonNull ViewGroup container, int position, @NonNull Object object) {
+            // 恢复父类销毁：保存 fragment 状态后 remove，滑过的分类页不再全部驻留
+            // （ViewPager 默认只保留当前页 ±1）。代价是滑回远处分类要重新加载、
+            // 滚动位置丢失，这是已知的取舍，别再改回空实现。切换站点时
+            // homeContent() 换新 adapter，旧 adapter 的 fragment 也靠这里被清掉，
+            // 否则旧站点的 FolderFragment 会一直挂在 childFragmentManager 里。
+            super.destroyItem(container, position, object);
         }
     }
 }

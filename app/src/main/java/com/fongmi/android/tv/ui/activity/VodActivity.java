@@ -300,6 +300,10 @@ public class VodActivity extends BaseActivity implements TypeAdapterTv.OnClickLi
 
         @Override
         public void destroyItem(@NonNull ViewGroup container, int position, @NonNull Object object) {
+            // 恢复父类销毁：保存 fragment 状态后 remove，滑过的分类页不再全部驻留
+            // （ViewPager 默认只保留当前页 ±1）。代价是滑回远处分类要重新加载、
+            // 滚动位置/焦点丢失，这是已知的取舍，别再改回空实现。
+            super.destroyItem(container, position, object);
         }
     }
 }
