@@ -19,6 +19,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.databinding.ActivityHistoryPhoneBinding;
 import com.fongmi.android.tv.databinding.ActivityHistoryTvBinding;
+import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.setting.Setting;
@@ -76,11 +77,17 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     /** 异步查库代次：只接受最新一次结果，旧结果不覆盖删除/刷新后的列表。 */
     private final AtomicInteger loadGeneration = new AtomicInteger();
 
+    /**
+     * 普通入口（首页右上角时钟等）：手机端与底栏统一走 180ms 纯淡入。全局转场
+     * 新页淡入右移 + 旧页淡到 0.6，中间帧两页同时半透明透出窗口底色、闪一下
+     * （Aurora 2026-12-18 报告）。TV 无悬浮底栏且主题本就无转场，保持直开。
+     */
     public static void start(Activity activity) {
-        activity.startActivity(new Intent(activity, HistoryActivity.class));
+        if (DeviceModePolicy.current().isTv()) activity.startActivity(new Intent(activity, HistoryActivity.class));
+        else startTab(activity);
     }
 
-    /** 底栏 tab 式进入：无动画转场（普通入口走 start，保持原转场）。 */
+    /** tab 式淡入进入（底栏与手机端普通入口共用，见 {@link FloatingNav#startTab}）。 */
     public static void startTab(Activity activity) {
         FloatingNav.startTab(activity, new Intent(activity, HistoryActivity.class));
     }
@@ -120,12 +127,21 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
         } else {
             setSupportActionBar(toolbarView);
             if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
+            // 返回键退出同样走淡入掩盖（全局关闭转场两页半透明透底、闪一下）。
+            FloatingNav.applyTabCloseTransition(this);
             FloatingNav.setup(this, navigation, R.id.history);
             navReady = true;
         }
         setEmptyContent();
         setRecyclerView();
         getHistory();
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，finish 后覆盖为淡入/垫底（返回键同路）。
+        if (!isTv()) FloatingNav.applyPendingTabTransition(this);
     }
 
     @Override

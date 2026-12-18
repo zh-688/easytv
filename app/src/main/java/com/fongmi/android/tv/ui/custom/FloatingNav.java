@@ -35,8 +35,11 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * <p>tab 式跳转（影视/最近观看/收藏/直播/设置互跳）用纯淡入掩盖窗口重画：
  * 新页 180ms 淡入、旧页保持不透明垫底（nav_fade_enter/exit），无滑动无缩放，
  * 胶囊位置全程静止。无动画版整页表面重画一帧肉眼可见地闪，Aurora 要求加
- * 动画掩盖。普通入口（工具栏、空态按钮等）不带 {@link #EXTRA_TAB}，保持原
- * 转场；返回键退出同样保持原转场。首页内点播↔设置不换窗口，仍瞬间切换。
+ * 动画掩盖。最近观看/收藏的工具栏入口（右上角时钟、三点菜单）曾走全局转场
+ * （新页淡入右移 + 旧页淡到 0.6），中间帧两页同时半透明、透出窗口后面的
+ * 底色，同样闪一下（Aurora 2026-12-18 报告），现与底栏统一走本淡入，
+ * 从这两页返回也一样。首页内点播↔设置不换窗口，仍瞬间切换；进详情/搜索
+ * 等其它页面保持原转场。
  */
 public final class FloatingNav {
 
@@ -71,15 +74,19 @@ public final class FloatingNav {
         applyPendingTabTransition(activity);
     }
 
-    private static void applyPendingTabTransition(Activity activity) {
+    /**
+     * API 34 以下在 startActivity/finish 后覆盖转场为淡入/垫底（该方法 API 34
+     * 起已弃用，故只在旧系统走）。最近观看/收藏的 finish() 也调它，覆盖返回键。
+     */
+    public static void applyPendingTabTransition(Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
             activity.overridePendingTransition(R.anim.nav_fade_enter, R.anim.nav_fade_exit);
     }
 
     /**
      * 目标页在 onCreate 阶段调用（initView 亦在 onCreate 调用栈内）：API 34+ 登记
-     * 打开转场为淡入。只登记 OPEN 不登记 CLOSE，返回键退出仍走全局关闭转场；
-     * 普通入口不带 {@link #EXTRA_TAB} 时不调用，保持原转场。
+     * 打开转场为淡入。最近观看/收藏另在 initView 登记 CLOSE 淡入（见
+     * {@link #applyTabCloseTransition}），返回键退出同样不闪。
      */
     public static void applyTabOpenTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -87,9 +94,11 @@ public final class FloatingNav {
     }
 
     /**
-     * 回首页时本页被 CLEAR_TOP 由系统出栈、不走 {@link #finishTab}，关闭转场
-     * 在 startActivity 前预登记为淡入/垫底（API 34+；低版本靠 startTab 的
-     * overridePendingTransition 覆盖）。
+     * 登记关闭转场为淡入/垫底（API 34+；低版本靠 startTab/finish 的
+     * overridePendingTransition 覆盖）。两种调用时机：回首页时本页被 CLEAR_TOP
+     * 由系统出栈、不走 {@link #finishTab}，在 startActivity 前预登记；最近观看/
+     * 收藏在 initView 预登记，返回键退出走同一淡入，不再用全局关闭转场
+     * （当前页淡到 0 + 下层页 0.6 淡入，中间帧两页半透明透底、闪一下）。
      */
     public static void applyTabCloseTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
