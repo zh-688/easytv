@@ -72,21 +72,24 @@ public final class LightDialog {
         if (dialog == null || dialog.getWindow() == null) return;
         Activity activity = unwrapActivity(dialog.getContext());
         if (activity == null) return;
-        // 居中弹窗压暗统一降到 0.20（此前多处 0.58、Material 默认约 0.32）：
-        // 压暗太重时顶部状态栏后方被压成深色，部分机型（荣耀真机）会按
-        // 后方实际亮度自动把图标反色成白，appearance 标志压不住；整页压暗
-        // 一跳也加重「闪一下」的感觉。中央在这里设，覆盖 BaseAlertDialog
-        // 全部子类与直接 Builder 弹窗；各弹窗自己写死 dim 的地方也已同步
-        // 改到 0.20（它们在 applySystemBars 之后 setAttributes，不改会盖回）。
-        // 底部抽屉不走压暗档（自有 dim/无 dim），排除在外。
-        if (!(dialog instanceof com.google.android.material.bottomsheet.BottomSheetDialog)) {
+        // 居中弹窗压暗降到 0（证据链：0.58→0.20 压暗明显变轻、图标仍白，
+        // 见 DialogSystemBars 类注释）。顶部背景与宿主完全一致时，系统按
+        // 后方亮度自动反色也没有理由翻白；无压暗后打开弹窗整页不再一跳，
+        // 与底部抽屉无 dim 的既有风格统一，分离度靠面板不透明+描边+阴影。
+        // 中央在这里清，覆盖 BaseAlertDialog 全部子类与直接 Builder 弹窗；
+        // 各弹窗自己写死 dim 的地方也已同步清零（它们在 applySystemBars
+        // 之后 setAttributes，不改会盖回）。底部抽屉自有 dim/无 dim，排除。
+        boolean bottomSheet = dialog instanceof com.google.android.material.bottomsheet.BottomSheetDialog;
+        if (!bottomSheet) {
             Window window = dialog.getWindow();
             WindowManager.LayoutParams params = window.getAttributes();
-            params.dimAmount = 0.20f;
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            params.dimAmount = 0f;
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setAttributes(params);
         }
         DialogSystemBars systemBars = new DialogSystemBars();
+        // 居中弹窗窗口 frame 包含状态栏区域（底部抽屉不加，见 DialogSystemBars）。
+        systemBars.setLayoutInScreen(!bottomSheet);
         systemBars.capture(activity);
         systemBars.applyPosted(dialog.getWindow());
     }
@@ -527,10 +530,10 @@ public final class LightDialog {
         boolean land = ResUtil.isLand(context);
         params.width = Math.min(Math.round(ResUtil.getScreenWidth(context) * (land ? landFactor : portFactor)), ResUtil.dp2px(maxDp));
         params.height = heightPx > 0 ? heightPx : WindowManager.LayoutParams.WRAP_CONTENT;
-        params.dimAmount = 0.20f;
+        params.dimAmount = 0f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setAttributes(params);
         window.setLayout(params.width, params.height);
     }

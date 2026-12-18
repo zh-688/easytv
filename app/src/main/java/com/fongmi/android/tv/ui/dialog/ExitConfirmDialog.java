@@ -82,9 +82,9 @@ public final class ExitConfirmDialog extends DialogFragment {
         params.width = width;
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
-        params.dimAmount = 0.20f;
+        params.dimAmount = 0f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setAttributes(params);
         window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
     }

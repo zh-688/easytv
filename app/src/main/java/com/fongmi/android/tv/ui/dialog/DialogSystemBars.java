@@ -18,6 +18,8 @@ import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.Util;
 
+import java.lang.ref.WeakReference;
+
 /**
  * 播放器弹窗的系统栏快照/恢复。
  *
@@ -47,15 +49,37 @@ import com.fongmi.android.tv.utils.Util;
  * 写 controller appearance 与旧标志，并补齐 draws-system-bar-backgrounds
  * 等窗口标志，否则部分机型对没声明画系统栏底色的弹窗窗口直接忽略
  * appearance 设置。
+ *
+ * <p>证据链（荣耀真机三轮未生效后换路子）：中央接入、双来源读/双通道写、
+ * 主题兜底 + 压暗 0.58→0.20，压暗确实变轻（新包已装上）但图标仍白——
+ * 说明只写弹窗窗口的 appearance 系统不认或被盖。弹窗是宿主的 panel
+ * 子窗口，系统栏外观可能跟随宿主窗口而非弹窗窗口；且宿主 EdgeToEdge 的
+ * insets 监听在弹窗打开、宿主 insets 变化时可能把宿主 appearance 改掉。
+ * 所以 apply 时把同一套明暗也重申到宿主窗口；居中弹窗再加
+ * FLAG_LAYOUT_IN_SCREEN 让窗口 frame 包含状态栏区域，appearance 才
+ * 可能被采纳（开关由 LightDialog 路径开启，底部/侧栏/player 面板不加，
+ * 免得贴底面板的顶部 inset/高度被带偏）。压暗另在 LightDialog 降到 0，
+ * 顶部背景与宿主完全一致，系统按后方亮度自动反色也没有理由翻白。
  */
 public final class DialogSystemBars {
 
     private Boolean hostBarsVisible;
     private boolean hostLightStatusBars;
     private boolean hostLightNavigationBars;
+    // 宿主弱引用：apply 时把明暗重申到宿主窗口（见类注释证据链）。
+    private WeakReference<Activity> hostRef;
+    // 居中弹窗才开：窗口 frame 包含状态栏区域。底部/侧栏/player 面板
+    // 自有实例默认关，避免贴底面板的顶部 inset/高度计算被带偏。
+    private boolean layoutInScreen;
+
+    /** 居中弹窗路径开启（LightDialog.applySystemBars），其余面板不调。 */
+    public void setLayoutInScreen(boolean layoutInScreen) {
+        this.layoutInScreen = layoutInScreen;
+    }
 
     /** 打开弹窗前记录宿主系统栏是否可见。只记录第一次，后续调用不覆盖。 */
     public void capture(Activity activity) {
+        if (activity != null) hostRef = new WeakReference<>(activity);
         if (hostBarsVisible != null || activity == null || activity.getWindow() == null) return;
         if (DeviceModePolicy.current().isTv()) {
             hostBarsVisible = false;
@@ -136,25 +160,48 @@ public final class DialogSystemBars {
                 window.setStatusBarContrastEnforced(false);
                 window.setNavigationBarContrastEnforced(false);
             }
-            WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
-            controller.setAppearanceLightStatusBars(hostLightStatusBars);
-            controller.setAppearanceLightNavigationBars(hostLightNavigationBars);
-            // 双通道写（见类注释）：旧标志与 controller appearance 一起按
-            // 记录增删，只写一边在部分机型上不生效或被另一边盖回去。
-            View decor = window.getDecorView();
-            int visibility = decor.getSystemUiVisibility();
-            visibility = hostLightStatusBars
-                    ? visibility | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                    : visibility & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                visibility = hostLightNavigationBars
-                        ? visibility | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-                        : visibility & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
-            decor.setSystemUiVisibility(visibility);
+            // 居中弹窗窗口 frame 包含状态栏区域，appearance 才可能被系统
+            // 采纳（见类注释）；位置可能上移约半个状态栏高，可接受。
+            // 不加 FLAG_LAYOUT_NO_LIMITS，免得窗口探出屏幕边界。
+            if (layoutInScreen) window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+            writeAppearance(window);
+            reaffirmHostAppearance();
         } else {
+            // 全屏分支只藏弹窗自己的系统栏，不动宿主可见性、也不重申
+            // 明暗（宿主栏隐藏中，瞬时滑出时应保持全屏的白图标）。
             Util.hideSystemUI(window);
         }
+    }
+
+    /** 双通道写明暗（见类注释）：controller appearance 与旧标志一起按记录增删。 */
+    private void writeAppearance(Window window) {
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+        controller.setAppearanceLightStatusBars(hostLightStatusBars);
+        controller.setAppearanceLightNavigationBars(hostLightNavigationBars);
+        View decor = window.getDecorView();
+        int visibility = decor.getSystemUiVisibility();
+        visibility = hostLightStatusBars
+                ? visibility | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                : visibility & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            visibility = hostLightNavigationBars
+                    ? visibility | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                    : visibility & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        decor.setSystemUiVisibility(visibility);
+    }
+
+    /**
+     * 把同一套明暗重申到宿主窗口：弹窗是 panel 子窗口，系统栏外观可能
+     * 跟随宿主；宿主 EdgeToEdge 的 insets 监听也可能在弹窗打开时改掉
+     * 宿主 appearance。只重申明暗标志，不对宿主 show/hide 系统栏、
+     * 不动宿主底色与窗口标志；宿主已 finishing/destroyed 时跳过。
+     */
+    private void reaffirmHostAppearance() {
+        Activity host = hostRef == null ? null : hostRef.get();
+        if (host == null || host.isFinishing() || host.isDestroyed()) return;
+        if (host.getWindow() == null) return;
+        writeAppearance(host.getWindow());
     }
 
     /**

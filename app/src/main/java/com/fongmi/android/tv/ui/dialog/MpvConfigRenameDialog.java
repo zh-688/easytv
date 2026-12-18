@@ -102,10 +102,10 @@ public class MpvConfigRenameDialog extends BaseAlertDialog {
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * 0.9f), ResUtil.dp2px(480));
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        params.dimAmount = 0.20f;
+        params.dimAmount = 0f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         window.setAttributes(params);
         window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);

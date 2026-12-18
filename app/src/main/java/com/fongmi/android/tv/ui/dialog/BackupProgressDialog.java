@@ -74,8 +74,8 @@ public final class BackupProgressDialog extends DialogFragment {
             WindowManager.LayoutParams params = window.getAttributes();
             params.width = Math.min(ResUtil.getScreenWidth() - dp(40), dp(480));
             params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            params.dimAmount = 0.20f;
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            params.dimAmount = 0f;
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setAttributes(params);
         }
         return dialog;

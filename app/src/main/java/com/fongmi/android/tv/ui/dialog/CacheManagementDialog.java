@@ -249,9 +249,9 @@ public class CacheManagementDialog extends DialogFragment {
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = width;
         params.height = height;
-        params.dimAmount = 0.20f;
+        params.dimAmount = 0f;
         window.setAttributes(params);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.setLayout(width, height);
         // Custom Dialog: the window IS the panel, so it must paint its own themed surface.

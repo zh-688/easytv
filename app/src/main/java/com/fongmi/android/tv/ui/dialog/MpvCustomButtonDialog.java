@@ -268,10 +268,10 @@ public class MpvCustomButtonDialog extends DialogFragment {
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = Math.min((int) (DialogSafeArea.width(requireActivity(), window) * (DeviceModePolicy.current().isTv() ? 0.68f : 0.94f)), ResUtil.dp2px(760));
         params.height = (int) (DialogSafeArea.height(requireActivity(), window) * (DeviceModePolicy.current().isTv() ? 0.88f : 0.9f));
-        params.dimAmount = 0.20f;
+        params.dimAmount = 0f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setAttributes(params);
         window.setLayout(params.width, params.height);
     }
@@ -443,10 +443,10 @@ public class MpvCustomButtonDialog extends DialogFragment {
             WindowManager.LayoutParams params = window.getAttributes();
             params.width = Math.min((int) (DialogSafeArea.width(requireActivity(), window) * (DeviceModePolicy.current().isTv() ? 0.68f : 0.94f)), ResUtil.dp2px(760));
             params.height = (int) (DialogSafeArea.height(requireActivity(), window) * (DeviceModePolicy.current().isTv() ? 0.9f : 0.92f));
-            params.dimAmount = 0.20f;
+            params.dimAmount = 0f;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.getDecorView().setPadding(0, 0, 0, 0);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setAttributes(params);
             window.setLayout(params.width, params.height);
         }

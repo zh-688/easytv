@@ -269,10 +269,10 @@ public final class AboutDialog {
         params.width = LightDialog.contentWidthPx(activity);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
-        params.dimAmount = 0.20f;
+        params.dimAmount = 0f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setAttributes(params);
 
         int availableHeight = activity.findViewById(android.R.id.content).getHeight();

@@ -156,8 +156,8 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = width;
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        params.dimAmount = 0.20f;
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        params.dimAmount = 0f;
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.setAttributes(params);
         window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);

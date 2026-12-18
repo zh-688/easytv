@@ -77,10 +77,10 @@ public final class PlayerOsdDialogPhone extends DialogFragment {
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = (int) (screenWidth * (land ? 0.56f : 0.92f));
         params.height = (int) (screenHeight * (land ? 0.9f : 0.66f));
-        params.dimAmount = 0.20f;
+        params.dimAmount = 0f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setAttributes(params);
         window.setLayout(params.width, params.height);
     }
