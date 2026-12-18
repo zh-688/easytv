@@ -482,11 +482,6 @@
                         android:orientation="horizontal"
                         android:visibility="gone">
 
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/audioCastAction"
-                            style="@style/VideoActionButton"
-                            android:layout_marginEnd="4dp"
-                            android:text="@string/play_cast" />
 
                         <com.google.android.material.textview.MaterialTextView
                             android:id="@+id/audioKeepAction"

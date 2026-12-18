@@ -106,7 +106,6 @@ public class VodPlayerUiController {
         chrome.external.setOnLongClickListener(view -> host.showPlayerChoice());
         chrome.episodes.setOnClickListener(view -> host.showEpisodes());
         chrome.fullscreen.setOnClickListener(view -> host.toggleFullscreen());
-        chrome.cast.setOnClickListener(view -> host.cast());
         chrome.info.setOnClickListener(view -> host.showMediaInfo());
         chrome.controls.setOnTouchListener(host::onControlsTouch);
     }

@@ -87,7 +87,6 @@
     <string name="play_scale">原始</string>
     <string name="play_lut">LUT</string>
     <string name="play_config">配置</string>
-    <string name="play_cast">投屏</string>
     <string name="play_change">換源</string>
     <string name="play_short_display">短顯</string>
     <string name="play_search">搜尋</string>
@@ -246,7 +245,6 @@
     <string name="repo_github">GitHub 倉庫</string>
     <string name="repo_cnb">CNB 倉庫</string>
     <string name="setting_debug_log">調試日誌</string>
-    <string name="setting_nsd_discovery">區域網路設備發現</string>
     <string name="setting_server_lan">區域網路管理存取</string>
     <string name="server_lan_disabled_hint">區域網路存取未開啟：上面的區域網路地址現在連不上。其他設備要存取，請先在增強設定中開啟「區域網路管理存取」；本機地址不受影響。</string>
     <string name="setting_manage_page">管理頁面</string>
@@ -868,7 +866,6 @@
     <!-- Device Sync -->
     <string name="device_select">選擇設備</string>
     <string name="device_offline">設備已離線</string>
-    <string name="cast_not_ready">播放資訊尚未就緒，請稍後重試</string>
     <string name="sync_success">同步完成</string>
     <string name="sync_progress">正在同步...</string>
     <string name="sync_failed">同步失敗</string>
@@ -2807,12 +2804,9 @@
     <string name="nav_vod">點播</string>
     <string name="nav_setting">設定</string>
     <string name="nav_live">直播</string>
-    <string name="menu_sync">同步</string>
     <string name="menu_site">站點</string>
     <string name="menu_search">搜尋</string>
     <string name="menu_reset">重設</string>
-    <string name="menu_push_play">推送播放</string>
-    <string name="menu_push_apk">推送apk</string>
     <string name="menu_more">更多</string>
     <string name="menu_delete">刪除</string>
     <string name="live_source_select">選擇直播源</string>

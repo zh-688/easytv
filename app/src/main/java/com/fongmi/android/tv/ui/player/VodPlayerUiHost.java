@@ -128,8 +128,6 @@ public interface VodPlayerUiHost {
     default void toggleFullscreen() {
     }
 
-    default void cast() {
-    }
 
     default void showMediaInfo() {
     }

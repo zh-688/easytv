@@ -68,10 +68,6 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/cast"
-                    style="@style/ControlSheetButton"
-                    android:text="@string/play_cast" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/pip"

@@ -1283,14 +1283,6 @@
                 android:paddingTop="10dp"
                 android:paddingEnd="14dp">
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/playerCast"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:scaleType="center"
-                    android:src="@drawable/ic_control_cast"
-                    android:contentDescription="@string/play_cast" />
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/playerInfo"
