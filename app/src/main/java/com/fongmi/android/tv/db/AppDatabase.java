@@ -83,7 +83,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public static void autoBackup() {
         if (!beginAutoBackup()) return;
         try {
-            backup(new com.fongmi.android.tv.impl.Callback(), null, true);
+            backup(new com.fongmi.android.tv.impl.Callback(), null, true, false);
         } catch (RuntimeException e) {
             finishAutoBackup();
             throw e;
@@ -95,16 +95,12 @@ public abstract class AppDatabase extends RoomDatabase {
     }
 
     public static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress) {
-        backup(callback, progress, false);
+        backup(callback, progress, false, false);
     }
 
     /** includeCredentials 只来自手动备份的勾选（默认不勾）；自动备份永远不含凭据。 */
     public static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean includeCredentials) {
         backup(callback, progress, false, includeCredentials);
-    }
-
-    private static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean automatic) {
-        backup(callback, progress, automatic, false);
     }
 
     private static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean automatic, boolean includeCredentials) {
