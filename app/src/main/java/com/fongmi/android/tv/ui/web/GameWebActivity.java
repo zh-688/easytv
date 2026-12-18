@@ -26,7 +26,6 @@ import java.util.Map;
 /**
  * 实验室：小游戏内置 WebView 容器。
  *
- * 与 WebReaderActivity（加载本地 reader.html 模板渲染 novel:// 数据）不同，
  * 本页直接 loadUrl 远程游戏地址（H5 / 模拟器站），全屏沉浸运行。
  * 卡片 vod_id 内嵌 JSON 的 url / header（含自定义 UA）在此消费。
  */

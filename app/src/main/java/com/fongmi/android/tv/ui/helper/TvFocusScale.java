@@ -25,8 +25,7 @@ import com.fongmi.android.tv.theme.ThemeController;
  *   <li><b>两个档位</b>：常规宿主取主题 token 的倍率，密集宿主取本类显式声明的紧凑倍率。</li>
  * </ul>
  *
- * <p>明确不在收敛范围内的（它们不是焦点缩放，别顺手改）：{@code AudioMiniPlayer} 的
- * {@code 1.03f/90ms} 是拖拽反馈、{@code 0.94f→1f/180ms} 是出现动画；
+ * <p>明确不在收敛范围内的（它们不是焦点缩放，别顺手改）：
  * {@code PlayerGesture} 的缩放是画面手势；{@code TmdbCardFocusHelper} /
  * {@code TmdbEpisodeAdapter} 的 {@code setScaleX(1f)} 是刻意不缩放——那批卡片用
  * 焦点环 + 抬升表达焦点，是另一套已统一的机制。

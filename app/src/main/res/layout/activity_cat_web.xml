@@ -2,8 +2,8 @@
 <!--
     猫源设置中心的内嵌容器。
 
-    与 activity_web_reader 的差别：那个加载本地模板、内容由 Java 注入；这个直接渲染猫源
-    自己的远程页面，所以顶部保留一条地址栏 —— 页面来自本机 bundle，但用户得看得见自己在哪。
+    直接渲染猫源自己的远程页面，所以顶部保留一条地址栏 —— 页面来自本机 bundle，
+    但用户得看得见自己在哪。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"

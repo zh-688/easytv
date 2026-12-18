@@ -81,7 +81,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
         mBinding.rememberBrightnessText.setText(getSwitch(PlayerSetting.isRememberBrightness()));
         mBinding.failureFallbackText.setText((failureFallback = ResUtil.getStringArray(R.array.select_player_failure_fallback))[PlayerSetting.getFailureFallback()]);
-        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
         mBinding.caption.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
         mBinding.osdText.setText(getOsdText(osd = ResUtil.getStringArray(R.array.select_player_osd)));
         setPlaybackStatsText();
@@ -126,7 +125,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.caption.setOnClickListener(this::setCaption);
         mBinding.caption.setOnLongClickListener(this::onCaption);
         mBinding.background.setOnClickListener(this::onBackground);
-        mBinding.audioNotification.setOnClickListener(this::setAudioNotification);
     }
 
     private void onUa(View view) {
@@ -296,12 +294,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
             mBinding.backgroundText.setText(background[which]);
             PlayerSetting.putBackground(which);
         });
-    }
-
-    // 音乐/有声书通知合并为一行：两个旧 key 同步开关（见 PlayerSetting.putAudioNotification）。
-    private void setAudioNotification(View view) {
-        PlayerSetting.putAudioNotification(!PlayerSetting.isAudioNotification());
-        mBinding.audioNotificationText.setText(getSwitch(PlayerSetting.isAudioNotification()));
     }
 
     @Override

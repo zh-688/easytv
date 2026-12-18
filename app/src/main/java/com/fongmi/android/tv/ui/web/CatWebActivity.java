@@ -36,8 +36,7 @@ import java.io.File;
  * （CatPawOpen 的 {@code /website}）。原生宿主 CatVodApp 用 flutter_inappwebview 内嵌渲染，
  * 这里是等价实现——之前落到 {@code ACTION_VIEW} 跳外部浏览器，离开了 App。
  *
- * <p>与 {@link WebReaderActivity} 的关键差别：那个加载本地模板并挂 {@code AndroidReader}
- * JS 桥，因此必须阻断远程导航；这里正相反，要渲染远程页面，<b>所以绝不注册任何 JS 桥</b>——
+ * <p>这里要渲染远程页面，<b>所以绝不注册任何 JS 桥</b>——
  * addJavascriptInterface 是 WebView 级别的，一旦挂上就等于把 Java 方法交给页面脚本。
  */
 public class CatWebActivity extends AppCompatActivity {
@@ -298,7 +297,7 @@ public class CatWebActivity extends AppCompatActivity {
      * 兼容旧 API 的返回处理；新 API 走 {@code OnBackPressedDispatcher}。
      *
      * <p>不拦 {@code onKeyDown}：dispatcher 本来就会收到返回键，在 key-down 再调一次会让
-     * 按住返回键的重复事件连续触发回退。参照 {@code WebReaderActivity} 的做法。
+     * 按住返回键的重复事件连续触发回退。
      */
     @Override
     public void onBackPressed() {

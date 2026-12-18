@@ -13,10 +13,6 @@ import androidx.annotation.Nullable;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.bean.AudioConfig;
-import com.fongmi.android.tv.bean.ComicSourceConfig;
-import com.fongmi.android.tv.bean.NovelSourceConfig;
-import com.fongmi.android.tv.bean.ShortDramaConfig;
 import com.fongmi.android.tv.lab.LabActivity;
 import com.fongmi.android.tv.plugin.PluginSourceConfig;
 import com.fongmi.android.tv.core.setting.SettingSource;
@@ -25,23 +21,17 @@ import com.fongmi.android.tv.core.setting.SettingValues;
 import com.fongmi.android.tv.databinding.FragmentSettingEnhanceBinding;
 import com.fongmi.android.tv.setting.CustomCspSetting;
 import com.fongmi.android.tv.setting.ProxySetting;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.setting.SiteNameStore;
 import com.fongmi.android.tv.ui.activity.FileActivity;
 import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.PluginManagerActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
-import com.fongmi.android.tv.ui.dialog.AudioSourceDialog;
-import com.fongmi.android.tv.ui.dialog.ComicSourceDialog;
-import com.fongmi.android.tv.ui.dialog.NovelSourceDialog;
-import com.fongmi.android.tv.ui.dialog.ShortDramaSourceDialog;
 import com.fongmi.android.tv.ui.dialog.CspWarmupDialog;
 import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 import com.fongmi.android.tv.ui.dialog.DebugLogDialog;
 import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.ManagePageDialog;
 import com.fongmi.android.tv.ui.dialog.ShellProxyDialog;
-import com.fongmi.android.tv.ui.dialog.SiteHealthDialog;
 import com.fongmi.android.tv.ui.dialog.SiteNameDialog;
 import com.fongmi.android.tv.ui.dialog.WebHomeExtensionDialog;
 import com.fongmi.android.tv.ui.dialog.WebHomeThemeDialog;
@@ -94,15 +84,8 @@ public class SettingEnhanceFragment extends BaseFragment {
         mBinding.lab.setOnClickListener(view -> LabActivity.start(requireContext()));
         mBinding.driveCheck.setOnClickListener(this::setDriveCheck);
         mBinding.siteName.setOnClickListener(this::setSiteName);
-        mBinding.localReader.setOnClickListener(this::setLocalReader);
-        mBinding.novelSource.setOnClickListener(this::setNovelSource);
-        mBinding.comicSource.setOnClickListener(this::setComicSource);
-        mBinding.audioSource.setOnClickListener(this::setAudioSource);
-        mBinding.shortDramaSource.setOnClickListener(this::setShortDramaSource);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
         mBinding.serverLan.setOnClickListener(this::setServerLan);
-        mBinding.siteHealthSort.setOnClickListener(view -> SiteHealthDialog.show(this, this::setText));
-        mBinding.siteHealthSort.setOnLongClickListener(this::clearSiteHealth);
         mBinding.webHomeExtension.setOnClickListener(view -> WebHomeExtensionDialog.show(this, this::setText));
         mBinding.webHomeExtension.setOnLongClickListener(this::clearWebHomeExtension);
         mBinding.webHomeTheme.setOnClickListener(view -> WebHomeThemeDialog.show(requireActivity(), this::setText));
@@ -138,12 +121,6 @@ public class SettingEnhanceFragment extends BaseFragment {
                 mBinding.playbackArtworkWall,
                 mBinding.driveCheck,
                 mBinding.siteName,
-                mBinding.localReader,
-                mBinding.novelSource,
-                mBinding.comicSource,
-                mBinding.audioSource,
-                mBinding.shortDramaSource,
-                mBinding.siteHealthSort,
                 mBinding.debugLog,
                 mBinding.pluginManager,
                 mBinding.lab
@@ -156,13 +133,8 @@ public class SettingEnhanceFragment extends BaseFragment {
         if (!canSetText()) return;
         safeSet("driveCheck", mBinding.driveCheckText, () -> getSwitch(Setting.isDriveCheck()));
         safeSet("siteName", mBinding.siteNameText, () -> getString(R.string.setting_site_name_summary, SiteNameStore.count()));
-        safeSet("novelSource", mBinding.novelSourceText, () -> getSwitch(!NovelSourceConfig.get().getDisplayRules().isEmpty()));
-        safeSet("comicSource", mBinding.comicSourceText, () -> getSwitch(!ComicSourceConfig.get().getDisplayRules().isEmpty()));
-        safeSet("audioSource", mBinding.audioSourceText, () -> getSwitch(!AudioConfig.objectFrom(Setting.getAudioConfig()).getDisplayRules().isEmpty()));
-        safeSet("shortDramaSource", mBinding.shortDramaSourceText, () -> getSwitch(!ShortDramaConfig.objectFrom(Setting.getShortDramaConfig()).getDisplayRules().isEmpty()));
         safeSet("debugLog", mBinding.debugLogText, () -> getSwitch(Setting.isDebugLog()));
         safeSet("serverLan", mBinding.serverLanText, () -> getSwitch(Setting.isServerLan()));
-        safeSet("siteHealthSort", mBinding.siteHealthSortText, this::getSiteHealthText);
         safeSet("webHomeExtension", mBinding.webHomeExtensionText, () -> {
             WebHomeExtensionRegistry.Snapshot webHomeExtension = WebHomeExtensionRegistry.get().snapshot();
             return getSwitch(Setting.isWebHomeExtension()) + " · " + webHomeExtension.readyCount + "/" + webHomeExtension.installedCount;
@@ -293,34 +265,11 @@ public class SettingEnhanceFragment extends BaseFragment {
         SiteNameDialog.create(requireActivity()).onChanged(this::setText).show();
     }
 
-    private void setLocalReader(View view) {
-        Intent intent = new Intent(requireContext(), FileActivity.class);
-        intent.putExtra("read_mode", true);
-        startActivity(intent);
-    }
 
-    private void setAudioSource(View view) {
-        AudioSourceDialog.create(requireActivity()).onDismiss(this::setText).show();
-    }
 
-    private void setNovelSource(View view) {
-        NovelSourceDialog.create(requireActivity()).onDismiss(this::setText).show();
-    }
 
-    private void setComicSource(View view) {
-        ComicSourceDialog.create(requireActivity()).onDismiss(this::setText).show();
-    }
 
-    private void setShortDramaSource(View view) {
-        ShortDramaSourceDialog.create(requireActivity()).onDismiss(this::setText).show();
-    }
 
-    private String getSiteHealthText() {
-        SiteHealthStore.Summary summary = SiteHealthStore.summary();
-        String state = getSwitch(Setting.isSiteHealthSort());
-        if (summary.siteCount <= 0) return state;
-        return state + " · " + getString(R.string.site_health_report_setting_summary, summary.siteCount, summary.sampleCount);
-    }
 
     private void setPlaybackArtworkWall(View view) {
         Setting.putPlaybackArtworkWall(!SettingSource.current().getBoolean("playback_artwork_wall", true));
@@ -350,11 +299,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         return getString(mode == SettingValues.CSP_WARMUP_DEFAULT ? R.string.setting_csp_warmup_default : R.string.setting_disable);
     }
 
-    private boolean clearSiteHealth(View view) {
-        SiteHealthStore.clear();
-        Notify.show(R.string.site_health_clear_done);
-        return true;
-    }
 
     private boolean clearWebHomeExtension(View view) {
         WebHomeExtensionRegistry.get().clear();

@@ -45,7 +45,6 @@ import com.fongmi.android.tv.model.SearchProgress;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.setting.SiteGroupOrderStore;
-import com.fongmi.android.tv.setting.SiteHealthStore;
 import com.fongmi.android.tv.ui.activity.HistoryResumeCoordinator;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.ui.adapter.phone.CollectAdapterPhone;
@@ -252,8 +251,6 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
             if (!TextUtils.isEmpty(group) && !site.inGroup(group)) continue;
             mSites.add(site);
         }
-        // 固定模式严格按配置顺序,跳过健康度排序
-        if (Setting.getSearchResultSort() != 1) SiteHealthStore.sortSites(mSites);
         mSiteOrder.clear();
         for (int i = 0; i < mSites.size(); i++) mSiteOrder.put(mSites.get(i).getKey(), i);
         mGroups = isSiteSearch() || isGroupSearch() ? new ArrayList<>() : SiteGroupOrderStore.sort(Site.getGroups(mSites));
@@ -808,7 +805,6 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
         mViewModel.stopSearch();
         mPaging.clear();
         if (groupPopup != null) groupPopup.dismiss();
-        SiteHealthStore.flush();
         mAllCollectItems.clear();
         mVisibleItems.clear();
         requireActivity().removeMenuProvider(this);
