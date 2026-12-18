@@ -272,7 +272,6 @@ public final class LabRunner {
     }
 
     public static void applyEnv(Map<String, String> env, Context context, LabModels.Item item) {
-        LabEnv.ensure7z(context);
         LabEnv.ensureProot(context);
         File packageDir = LabEnv.packageRoot(context, item);
         Set<String> pathSet = new LinkedHashSet<>();

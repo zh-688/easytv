@@ -14,7 +14,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bumptech.glide.Glide;
-import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityLabDetailBinding;
 import com.fongmi.android.tv.setting.Setting;
@@ -25,7 +24,6 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.io.File;
 import java.util.List;
 import java.util.Map;
 
@@ -276,44 +274,7 @@ public class LabDetailActivity extends AppCompatActivity implements LabCommandAd
             showPackageSettings();
             return true;
         }
-        if (menuItem.getItemId() == R.id.export) {
-            exportPackage();
-            return true;
-        }
         return super.onOptionsItemSelected(menuItem);
-    }
-
-    private void exportPackage() {
-        if (!LabEnv.installed(this, item)) {
-            Notify.showShort(R.string.lab_package_not_installed);
-            return;
-        }
-        TextView progress = new TextView(this);
-        progress.setTextColor(Color.WHITE);
-        progress.setTextSize(14);
-        progress.setPadding(48, 32, 48, 32);
-        androidx.appcompat.app.AlertDialog dialog = new WebHtvAlertDialogBuilder(this, R.style.Theme_App_Lab_Dialog)
-                .setTitle("打包导出")
-                .setView(progress)
-                .setCancelable(false)
-                .setPositiveButton("关闭", null)
-                .create();
-        dialog.show();
-        LabActions.hideCloseButton(dialog);
-        new Thread(() -> {
-            try {
-                File file = LabEnv.exportPackage(this, item, LabCustomCommands.list(item.name));
-                App.post(() -> {
-                    dialog.dismiss();
-                    Notify.show("已导出到: " + file.getAbsolutePath());
-                });
-            } catch (Exception e) {
-                App.post(() -> {
-                    progress.setText("导出失败：\n" + e.getMessage());
-                    LabActions.showCloseButton(dialog);
-                });
-            }
-        }).start();
     }
 
     private void showPackageSettings() {

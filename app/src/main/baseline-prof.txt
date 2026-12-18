@@ -3563,10 +3563,6 @@ HPLokio/SegmentPool;->take()Lokio/Segment;
 HPLokio/Timeout;->hasDeadline()Z
 HPLokio/Timeout;->throwIfReached()V
 HPLokio/Timeout;->timeoutNanos()J
-HPLorg/apache/commons/compress/archivers/ArchiveInputStream;->getNextEntry()Lorg/apache/commons/compress/archivers/ArchiveEntry;
-HPLorg/apache/commons/compress/archivers/EntryStreamOffsets;->getDataOffset()J
-HPLorg/apache/commons/compress/archivers/EntryStreamOffsets;->isStreamContiguous()Z
-HPLorg/apache/commons/compress/utils/InputStreamStatistics;->getUncompressedCount()J
 HPLorg/chromium/support_lib_boundary/FeatureFlagHolderBoundaryInterface;->getSupportedFeatures()[Ljava/lang/String;
 HPLorg/chromium/support_lib_boundary/WebViewClientBoundaryInterface;->onPageCommitVisible(Landroid/webkit/WebView;Ljava/lang/String;)V
 HPLorg/chromium/support_lib_boundary/WebViewClientBoundaryInterface;->onReceivedError(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;Ljava/lang/reflect/InvocationHandler;)V
@@ -12960,7 +12956,6 @@ Lcom/fongmi/android/tv/R$mipmap;
 Lcom/fongmi/android/tv/R$string;
 Lcom/fongmi/android/tv/R$style;
 Lcom/fongmi/android/tv/receiver/ShortcutReceiver;
-Lcom/fongmi/android/tv/remote/RemoteAgent;
 Lcom/fongmi/android/tv/server/proxy/MultiThreadProxy;
 Lcom/fongmi/android/tv/server/proxy/ProxyPortController$Snapshot;
 Lcom/fongmi/android/tv/server/proxy/ProxyRuntimeConfig;
@@ -26435,17 +26430,6 @@ PLcom/fongmi/android/tv/Product;->getDeviceType()I
 PLcom/fongmi/android/tv/Product;->getSpec(Landroid/content/Context;IILcom/fongmi/android/tv/bean/Style;)[I
 PLcom/fongmi/android/tv/Product;->getSpec(Landroid/content/Context;Lcom/fongmi/android/tv/bean/Style;)[I
 PLcom/fongmi/android/tv/receiver/ActionReceiver;->getPendingIntent(Landroid/content/Context;Ljava/lang/String;)Landroid/app/PendingIntent;
-PLcom/fongmi/android/tv/remote/RemoteAgent;-><init>()V
-PLcom/fongmi/android/tv/remote/RemoteAgent;->get()Lcom/fongmi/android/tv/remote/RemoteAgent;
-PLcom/fongmi/android/tv/remote/RemoteAgent;->start()V
-PLcom/fongmi/android/tv/remote/RemoteAgent;->start(Z)V
-PLcom/fongmi/android/tv/remote/RemoteAgentService;->stop(Landroid/content/Context;)V
-PLcom/fongmi/android/tv/remote/RemoteModels$RemoteStoreFile;-><init>()V
-PLcom/fongmi/android/tv/remote/RemoteStore;->ensure(Lcom/fongmi/android/tv/remote/RemoteModels$RemoteStoreFile;)Lcom/fongmi/android/tv/remote/RemoteModels$RemoteStoreFile;
-PLcom/fongmi/android/tv/remote/RemoteStore;->file()Ljava/io/File;
-PLcom/fongmi/android/tv/remote/RemoteStore;->get()Lcom/fongmi/android/tv/remote/RemoteModels$RemoteStoreFile;
-PLcom/fongmi/android/tv/remote/RemoteStore;->parse(Ljava/lang/String;)Lcom/fongmi/android/tv/remote/RemoteModels$RemoteStoreFile;
-PLcom/fongmi/android/tv/remote/RemoteStore;->reloadFromFile()V
 PLcom/fongmi/android/tv/server/Nano;-><init>(I)V
 PLcom/fongmi/android/tv/server/Nano;->addProcess()V
 PLcom/fongmi/android/tv/server/process/Action;-><init>()V
@@ -26463,7 +26447,6 @@ PLcom/fongmi/android/tv/server/process/PlaybackHistoryApi;-><init>()V
 PLcom/fongmi/android/tv/server/process/PlaybackProgressApi;-><init>()V
 PLcom/fongmi/android/tv/server/process/PlaybackRecordApi;-><init>()V
 PLcom/fongmi/android/tv/server/process/Proxy;-><init>()V
-PLcom/fongmi/android/tv/server/process/RemoteTrustSetup;-><init>()V
 PLcom/fongmi/android/tv/server/process/SpiderApi;-><init>()V
 PLcom/fongmi/android/tv/server/process/VodApi;-><init>()V
 PLcom/fongmi/android/tv/server/process/VodApi;-><init>(Lcom/fongmi/android/tv/api/config/VodConfig;)V

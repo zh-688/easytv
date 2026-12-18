@@ -7,17 +7,7 @@ import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
-import com.fongmi.android.tv.core.AppContext;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
-import org.apache.commons.compress.archivers.sevenz.SevenZFile;
-import org.apache.commons.compress.archivers.sevenz.SevenZOutputFile;
-import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
-import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
-import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
-import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
@@ -31,9 +21,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +30,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipFile;
 
 public final class LabEnv {
@@ -61,28 +50,6 @@ public final class LabEnv {
         File dir = new File(baseRoot(context), "bin");
         if (!dir.exists()) dir.mkdirs();
         return dir;
-    }
-
-    public static File ensure7z(Context context) {
-        try {
-            File bin = sharedBin(context);
-            File marker = new File(bin, "7zz.version");
-            String expected = appVersionCode(context) + ":" + arch();
-            String current = marker.exists() ? readSmall(marker) : "";
-            if (!expected.equals(current)) {
-                copyAsset(context, "lab/7zz", new File(bin, "7zz"));
-                copyAsset(context, "lab/libc++_shared.so", new File(bin, "libc++_shared.so"));
-                writeSmall(marker, expected);
-            }
-            File sevenZz = new File(bin, "7zz");
-            sevenZz.setExecutable(true, false);
-            new File(bin, "libc++_shared.so").setExecutable(true, false);
-            File sevenZ = new File(bin, "7z");
-            if (!sevenZ.exists()) link(sevenZz, sevenZ);
-            return sevenZz;
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     /** proot 运行时目录名，见 assets/lab/proot/。 */
@@ -768,22 +735,14 @@ public final class LabEnv {
         String name = archive.getName().toLowerCase(Locale.ROOT);
         if (name.endsWith(".zip")) {
             extractZip(archive, root, total, cb);
-        } else if (name.endsWith(".7z")) {
-            extract7z(archive, root, total, cb);
         } else if (name.endsWith(".tar.gz") || name.endsWith(".tgz")) {
-            try (InputStream in = new GzipCompressorInputStream(new FileInputStream(archive))) {
+            try (InputStream in = new GZIPInputStream(new FileInputStream(archive))) {
                 extractTar(in, root, total, cb);
             }
         } else if (name.endsWith(".gz")) {
             extractGzip(archive, root, singleName, total, cb);
-        } else if (name.endsWith(".tar.xz") || name.endsWith(".deb")) {
-            if (name.endsWith(".deb")) {
-                extractDeb(archive, root, total, cb);
-            } else {
-                try (InputStream in = new XZCompressorInputStream(new FileInputStream(archive))) {
-                    extractTar(in, root, total, cb);
-                }
-            }
+        } else if (name.endsWith(".deb")) {
+            extractDeb(archive, root, total, cb);
         } else {
             throw new IOException("不支持的压缩格式: " + archive.getName());
         }
@@ -803,22 +762,8 @@ public final class LabEnv {
             extractZip(archive, root, total, cb);
             return true;
         }
-        if (offset >= 6 && (magic[0] & 0xFF) == 0x37 && (magic[1] & 0xFF) == 0x7A
-                && (magic[2] & 0xFF) == 0xBC && (magic[3] & 0xFF) == 0xAF
-                && (magic[4] & 0xFF) == 0x27 && (magic[5] & 0xFF) == 0x1C) {
-            extract7z(archive, root, total, cb);
-            return true;
-        }
         if (offset >= 2 && (magic[0] & 0xFF) == 0x1F && (magic[1] & 0xFF) == 0x8B) {
             extractGzip(archive, root, singleName, total, cb);
-            return true;
-        }
-        if (offset >= 6 && (magic[0] & 0xFF) == 0xFD && (magic[1] & 0xFF) == 0x37
-                && (magic[2] & 0xFF) == 0x7A && (magic[3] & 0xFF) == 0x58
-                && (magic[4] & 0xFF) == 0x5A && (magic[5] & 0xFF) == 0x00) {
-            try (InputStream in = new XZCompressorInputStream(new FileInputStream(archive))) {
-                extractTar(in, root, total, cb);
-            }
             return true;
         }
         if (offset >= 8 && "!<arch>\n".equals(new String(magic, 0, 8, StandardCharsets.US_ASCII))) {
@@ -834,7 +779,7 @@ public final class LabEnv {
      */
     private static void extractGzip(File archive, File root, String singleName, long total, ExtractProgress cb) throws IOException {
         if (gzipHasTar(archive)) {
-            try (InputStream in = new GzipCompressorInputStream(new FileInputStream(archive))) {
+            try (InputStream in = new GZIPInputStream(new FileInputStream(archive))) {
                 extractTar(in, root, total, cb);
             }
             return;
@@ -843,7 +788,7 @@ public final class LabEnv {
         File target = new File(root, "bin/" + name);
         if (target.getParentFile() != null) target.getParentFile().mkdirs();
         Progress p = new Progress(total, cb);
-        try (InputStream in = new GzipCompressorInputStream(new FileInputStream(archive)); FileOutputStream out = new FileOutputStream(target)) {
+        try (InputStream in = new GZIPInputStream(new FileInputStream(archive)); FileOutputStream out = new FileOutputStream(target)) {
             copyProg(in, out, p);
         }
         if (cb != null) cb.onExtract(total > 0 ? total : p.done, total > 0 ? total : p.done);
@@ -851,7 +796,7 @@ public final class LabEnv {
 
     /** tar 头在偏移 257 处有 "ustar" 标记，据此判断 gzip 内层是否为 tar 归档。 */
     private static boolean gzipHasTar(File archive) {
-        try (InputStream in = new GzipCompressorInputStream(new FileInputStream(archive))) {
+        try (InputStream in = new GZIPInputStream(new FileInputStream(archive))) {
             byte[] header = new byte[265];
             int offset = 0;
             while (offset < header.length) {
@@ -884,12 +829,13 @@ public final class LabEnv {
                 String sizeText = new String(header, 48, 10, StandardCharsets.US_ASCII).trim();
                 long size = Long.parseLong(sizeText);
                 if (name.endsWith("/")) name = name.substring(0, name.length() - 1);
-                if ("data.tar.xz".equals(name) || "data.tar.gz".equals(name)) {
+                if ("data.tar.xz".equals(name)) {
+                    throw new IOException("不支持 xz 压缩的 deb 包");
+                }
+                if ("data.tar.gz".equals(name)) {
                     byte[] data = new byte[(int) size];
                     readFully(in, data);
-                    try (InputStream decomp = "data.tar.xz".equals(name)
-                            ? new XZCompressorInputStream(new ByteArrayInputStream(data))
-                            : new GzipCompressorInputStream(new ByteArrayInputStream(data))) {
+                    try (InputStream decomp = new GZIPInputStream(new ByteArrayInputStream(data))) {
                         extractTar(decomp, root, total, cb);
                     }
                     return;
@@ -944,145 +890,230 @@ public final class LabEnv {
         if (cb != null) cb.onExtract(total, total);
     }
 
-    private static void extract7z(File archive, File root, long total, ExtractProgress cb) throws IOException {
-        // 没有进度回调、或量不出总字节（多流包连 measure7z 都会失败返回 0）时进度本来就用不上，
-        // 先走随包的 7zz：它支持 BCJ2 等多流 coder，能避免 commons-compress 白解一遍再失败。
-        boolean nativeTried = cb == null || total <= 0;
-        if (nativeTried && extract7zNative(archive, root, total, cb)) return;
-        // 其余情况先用 commons-compress：进度能按字节精确上报（上层要 formatSize 显示已解压字节）。
-        Exception compatFailure;
-        try {
-            extract7zCompat(archive, root, total, cb);
-            return;
-        } catch (Exception e) {
-            compatFailure = e;
-        }
-        // 多流 coder 的 7z 包 commons-compress 会抛 "Multi input/output stream coders are not yet
-        // supported"，这时才回落到 7zz：进度降级为百分比，量不出总字节时干脆不确定进度，
-        // 但总比整包解压直接失败好。两条路径都不通时抛出原始失败原因。
-        // nativeTried 为 true 说明 7zz 已经失败过一次，同样的调用重试一次只会白解一遍。
-        if (!nativeTried && extract7zNative(archive, root, total, cb)) return;
-        if (compatFailure instanceof IOException) throw (IOException) compatFailure;
-        throw new IOException("7z 解压失败: " + archive.getName(), compatFailure);
-    }
-
-    private static void extract7zCompat(File archive, File root, long total, ExtractProgress cb) throws IOException {
-        Progress p = new Progress(total, cb);
-        try (SevenZFile sevenZ = new SevenZFile(archive)) {
-            SevenZArchiveEntry entry;
-            while ((entry = sevenZ.getNextEntry()) != null) {
-                File target = safeTarget(root, entry.getName());
-                if (entry.isDirectory()) {
-                    target.mkdirs();
-                    continue;
-                }
-                target.getParentFile().mkdirs();
-                try (FileOutputStream out = new FileOutputStream(target)) {
-                    byte[] buf = new byte[16384];
-                    int len;
-                    long since = 0;
-                    while ((len = sevenZ.read(buf)) != -1) {
-                        out.write(buf, 0, len);
-                        p.done += len; since += len;
-                        if (since >= 262144) { since = 0; if (cb != null) cb.onExtract(p.done, total); }
-                    }
-                }
-                if (cb != null) cb.onExtract(p.done, total);
-            }
-        }
-        if (cb != null) cb.onExtract(total, total);
-    }
-
-    /**
-     * 走随包的 7zz 原生解压。多流 coder（BCJ2 等）的 7z 包 commons-compress 直接解不了，
-     * 会抛 "Multi input/output stream coders are not yet supported"，只能交给 7zz。
-     * 进度取自 7zz 的 -bsp1 百分比输出；读不到百分比就不回调，UI 退化为不确定进度。
-     */
-    private static boolean extract7zNative(File archive, File root, long total, ExtractProgress cb) throws IOException {
-        try {
-            if (Build.VERSION.SDK_INT < 24) return false;
-            File sevenZz = ensure7z(AppContext.current().context());
-            if (sevenZz == null || !sevenZz.exists() || !sevenZz.canExecute()) return false;
-            if (!root.exists()) root.mkdirs();
-            ProcessBuilder pb = new ProcessBuilder(
-                    sevenZz.getAbsolutePath(),
-                    "x", "-y", "-bsp1", "-bso0",
-                    "-o" + root.getAbsolutePath(),
-                    archive.getAbsolutePath());
-            pb.redirectErrorStream(true);
-            Map<String, String> env = pb.environment();
-            String libDir = sevenZz.getParentFile().getAbsolutePath();
-            String oldLd = env.get("LD_LIBRARY_PATH");
-            env.put("LD_LIBRARY_PATH", TextUtils.isEmpty(oldLd) ? libDir : libDir + ":" + oldLd);
-            Process process = pb.start();
-            // ExtractProgress 的契约是字节：done=已解压字节，total=解压后总字节（<=0 表示未知），
-            // 上层用 formatSize() 直接渲染两个值。measure7z 对多流包同样会失败返回 0，
-            // 这时没有可信的总字节，就干脆不上报百分比，让 UI 停在不确定进度，
-            // 绝不把百分比当字节数伪造给上层。
-            PercentScanner scanner = new PercentScanner();
-            // 先发一次起点回调：总量未知时让 UI 切到不确定进度，已知时把进度条归零，
-            // 避免停留在上一阶段（下载）留下的百分比上。
-            if (cb != null) cb.onExtract(0, total > 0 ? total : 0);
-            try (InputStream in = process.getInputStream()) {
-                byte[] buf = new byte[4096];
-                int len;
-                while ((len = in.read(buf)) != -1) {
-                    // cb 为空或总量未知时也要继续排空 stdout，否则 7zz 会因管道写满而卡住。
-                    if (cb == null || total <= 0) continue;
-                    int percent = scanner.accept(buf, len);
-                    if (percent >= 0) cb.onExtract(nativeBytes(percent, total), total);
-                }
-            }
-            int code = process.waitFor();
-            File[] files = root.listFiles();
-            boolean ok = code == 0 && files != null && files.length > 0;
-            if (ok && cb != null && total > 0) cb.onExtract(total, total);
-            return ok;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /**
-     * 把 7zz 的百分比折算成"已解压字节"。7zz 报的是**当前文件**的进度，同一包里的下一个文件
-     * 会回到 0%，所以它只能用来驱动进度条、不能当成整包进度：这里封顶 99%，把 100% 留给
-     * 解压真正结束时补发，避免"进度条满了但还在解压"。
-     */
-    static long nativeBytes(int percent, long total) {
-        if (total <= 0) return 0;
-        return total * Math.min(percent, 99) / 100;
-    }
-
     private static void extractTar(InputStream in, File root, long total, ExtractProgress cb) throws IOException {
         Progress p = new Progress(total, cb);
-        try (TarArchiveInputStream tar = new TarArchiveInputStream(in)) {
-            TarArchiveEntry entry;
-            while ((entry = tar.getNextTarEntry()) != null) {
-                File target = safeTarget(root, entry.getName());
-                if (entry.isDirectory()) {
-                    target.mkdirs();
-                    continue;
-                }
-                if (target.getParentFile() != null) target.getParentFile().mkdirs();
-                // 发行版 rootfs 里 /bin /lib /sbin 都是指向 usr/* 的符号链接，
-                // 当成普通空文件写下去会让动态加载器和所有命令都找不到，rootfs 直接不可用。
-                if (entry.isSymbolicLink()) {
-                    makeSymlink(target, entry.getLinkName());
-                    continue;
-                }
-                if (entry.isLink()) {
-                    makeHardlink(root, target, entry.getLinkName());
-                    continue;
-                }
-                try (FileOutputStream out = new FileOutputStream(target)) {
-                    copyProg(tar, out, p);
-                }
-                boolean executable = (entry.getMode() & 0111) != 0;
-                if (executable) target.setExecutable(true, false);
-                if (cb != null) cb.onExtract(p.done, total);
+        TarReader tar = new TarReader(in);
+        TarReader.Entry entry;
+        while ((entry = tar.next()) != null) {
+            File target = safeTarget(root, entry.name);
+            if (entry.isDirectory()) {
+                target.mkdirs();
+                continue;
             }
+            if (target.getParentFile() != null) target.getParentFile().mkdirs();
+            // 发行版 rootfs 里 /bin /lib /sbin 都是指向 usr/* 的符号链接，
+            // 当成普通空文件写下去会让动态加载器和所有命令都找不到，rootfs 直接不可用。
+            if (entry.isSymbolicLink()) {
+                makeSymlink(target, entry.linkName);
+                continue;
+            }
+            if (entry.isLink()) {
+                makeHardlink(root, target, entry.linkName);
+                continue;
+            }
+            if (!entry.isRegular()) continue;
+            try (FileOutputStream out = new FileOutputStream(target)) {
+                copyProg(tar, out, p);
+            }
+            if ((entry.mode & 0111) != 0) target.setExecutable(true, false);
+            if (cb != null) cb.onExtract(p.done, total);
         }
         if (cb != null) cb.onExtract(total, total);
+    }
+
+    /**
+     * 最小 tar 读取器（ustar + GNU 长名/长链接 + pax path/linkpath/size），
+     * 顶替 commons-compress 的 TarArchiveInputStream：Lab 只需要顺序读条目、
+     * 区分目录/普通文件/符号链接/硬链接并拿到 mode，不需要随机访问。
+     * read() 只读当前条目的数据，next() 自动跳过未读完的条目与 512 对齐填充。
+     */
+    private static final class TarReader extends InputStream {
+
+        static final class Entry {
+            String name;
+            String linkName;
+            long size;
+            int mode;
+            char type;
+
+            boolean isDirectory() {
+                return type == '5' || name.endsWith("/");
+            }
+
+            boolean isSymbolicLink() {
+                return type == '2';
+            }
+
+            boolean isLink() {
+                return type == '1';
+            }
+
+            boolean isRegular() {
+                return type == 0 || type == '0' || type == '7';
+            }
+        }
+
+        private final InputStream in;
+        private long remaining;
+        private long padding;
+
+        TarReader(InputStream in) {
+            this.in = in;
+        }
+
+        Entry next() throws IOException {
+            skipFully(remaining + padding);
+            remaining = 0;
+            padding = 0;
+            String longName = null;
+            String longLink = null;
+            java.util.Map<String, String> pax = null;
+            while (true) {
+                byte[] header = new byte[512];
+                if (!readFully(header)) return null;
+                if (isZero(header)) return null;
+                Entry entry = new Entry();
+                entry.name = text(header, 0, 100);
+                entry.mode = (int) number(header, 100, 8);
+                entry.size = number(header, 124, 12);
+                entry.type = (char) header[156];
+                entry.linkName = text(header, 157, 100);
+                String prefix = text(header, 345, 155);
+                if (!prefix.isEmpty()) entry.name = prefix + "/" + entry.name;
+                remaining = entry.size;
+                padding = (512 - (entry.size % 512)) % 512;
+                if (entry.type == 'L' || entry.type == 'K') {
+                    String value = readEntryText();
+                    if (entry.type == 'L') longName = value;
+                    else longLink = value;
+                    continue;
+                }
+                if (entry.type == 'x' || entry.type == 'g') {
+                    if (entry.type == 'x') pax = parsePax(readEntryText());
+                    else skipEntry();
+                    continue;
+                }
+                if (longName != null) entry.name = longName;
+                if (longLink != null) entry.linkName = longLink;
+                if (pax != null) {
+                    if (pax.containsKey("path")) entry.name = pax.get("path");
+                    if (pax.containsKey("linkpath")) entry.linkName = pax.get("linkpath");
+                    if (pax.containsKey("size")) {
+                        // pax size 覆盖头里的 size（大文件）；数据长度以它为准
+                        long size = Long.parseLong(pax.get("size"));
+                        remaining = size;
+                        padding = (512 - (size % 512)) % 512;
+                        entry.size = size;
+                    }
+                }
+                return entry;
+            }
+        }
+
+        private String readEntryText() throws IOException {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int len;
+            while ((len = read(buf)) != -1) out.write(buf, 0, len);
+            skipFully(padding);
+            padding = 0;
+            String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            int nul = text.indexOf('\0');
+            return nul >= 0 ? text.substring(0, nul) : text;
+        }
+
+        private void skipEntry() throws IOException {
+            skipFully(remaining + padding);
+            remaining = 0;
+            padding = 0;
+        }
+
+        private java.util.Map<String, String> parsePax(String text) {
+            java.util.Map<String, String> map = new HashMap<>();
+            int pos = 0;
+            while (pos < text.length()) {
+                int space = text.indexOf(' ', pos);
+                if (space < 0) break;
+                int length;
+                try {
+                    length = Integer.parseInt(text.substring(pos, space));
+                } catch (NumberFormatException e) {
+                    break;
+                }
+                if (length <= 0 || pos + length > text.length()) break;
+                String record = text.substring(space + 1, pos + length).trim();
+                int eq = record.indexOf('=');
+                if (eq > 0) map.put(record.substring(0, eq), record.substring(eq + 1));
+                pos += length;
+            }
+            return map;
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (remaining <= 0) return -1;
+            int value = in.read();
+            if (value >= 0) remaining--;
+            return value;
+        }
+
+        @Override
+        public int read(byte[] buf, int off, int len) throws IOException {
+            if (remaining <= 0) return -1;
+            int read = in.read(buf, off, (int) Math.min(len, remaining));
+            if (read > 0) remaining -= read;
+            return read;
+        }
+
+        private boolean readFully(byte[] buf) throws IOException {
+            int offset = 0;
+            while (offset < buf.length) {
+                int len = in.read(buf, offset, buf.length - offset);
+                if (len < 0) return offset > 0 && isZero(buf);
+                offset += len;
+            }
+            return true;
+        }
+
+        private void skipFully(long size) throws IOException {
+            long left = size;
+            while (left > 0) {
+                long skipped = in.skip(left);
+                if (skipped <= 0) {
+                    if (in.read() == -1) return;
+                    left--;
+                } else {
+                    left -= skipped;
+                }
+            }
+        }
+
+        private static boolean isZero(byte[] buf) {
+            for (byte b : buf) if (b != 0) return false;
+            return true;
+        }
+
+        private static String text(byte[] buf, int off, int len) {
+            int end = off;
+            while (end < off + len && buf[end] != 0) end++;
+            return new String(buf, off, end - off, StandardCharsets.UTF_8).trim();
+        }
+
+        /** tar 数值字段：八进制 ASCII，或 GNU base-256（首字节高位置 1）。 */
+        private static long number(byte[] buf, int off, int len) {
+            if ((buf[off] & 0x80) != 0) {
+                long value = buf[off] & 0x7F;
+                for (int i = off + 1; i < off + len; i++) value = (value << 8) | (buf[i] & 0xFFL);
+                return value;
+            }
+            long value = 0;
+            for (int i = off; i < off + len; i++) {
+                byte b = buf[i];
+                if (b >= '0' && b <= '7') value = value * 8 + (b - '0');
+                else if (value > 0) break;
+            }
+            return value;
+        }
     }
 
     /** 按归档里声明的原样建符号链接（相对/绝对都保留），失败再退回 ln -s。 */
@@ -1143,49 +1174,6 @@ public final class LabEnv {
         }
     }
 
-    /**
-     * 从 7zz 的 -bsp1 进度流里挑出百分比。7zz 用 "\r  37% ..." 原地刷新一行，
-     * 所以只认行首（行首空白/退格之后）的 1~3 位 "NN%"，文件名里出现的数字一律不认。
-     * 跨 read 边界保留状态。7zz 是按"当前文件"报百分比的，下一个文件会从 0% 重来，
-     * 所以这里只保证不倒退（进度条不抖），真正的完成 100% 由解压结束时统一补发。
-     */
-    static final class PercentScanner {
-        private int last = -1;
-        private int digits = 0;
-        private int value = 0;
-        private boolean lineStart = true;
-
-        /** 喂一段字节，返回本次识别到的最大百分比（-1 表示没有新进度）。 */
-        int accept(byte[] buf, int len) {
-            int percent = -1;
-            for (int i = 0; i < len; i++) {
-                int c = buf[i] & 0xFF;
-                // 7zz 用 \r 或一串退格把光标拉回行首再重画进度，两者都当作"回到行首"。
-                if (c == '\r' || c == '\n' || c == '\b') {
-                    lineStart = true;
-                    digits = 0;
-                    value = 0;
-                    continue;
-                }
-                if (c >= '0' && c <= '9') {
-                    if (!lineStart) continue;
-                    if (digits < 4) value = value * 10 + (c - '0');
-                    digits++;
-                    continue;
-                }
-                if (c == '%' && lineStart && digits >= 1 && digits <= 3 && value > last && value <= 100) {
-                    last = value;
-                    percent = value;
-                }
-                // 空格/制表符是 7zz 进度行的前导填充，不改变"仍在行首"的状态。
-                lineStart = lineStart && (c == ' ' || c == '\t');
-                digits = 0;
-                value = 0;
-            }
-            return percent;
-        }
-    }
-
     /** 带进度累加的拷贝：每写入约 256KB 回调一次，结束再补一次 100% */
     private static void copyProg(InputStream in, OutputStream out, Progress p) throws IOException {
         byte[] buf = new byte[16384];
@@ -1210,14 +1198,8 @@ public final class LabEnv {
         try {
             String lower = archive.getName().toLowerCase(Locale.ROOT);
             if (lower.endsWith(".zip")) return measureZip(archive);
-            if (lower.endsWith(".7z")) return measure7z(archive);
             if (lower.endsWith(".tar.gz") || lower.endsWith(".tgz")) {
-                try (InputStream in = new GzipCompressorInputStream(new FileInputStream(archive))) {
-                    return measureTarStream(in);
-                }
-            }
-            if (lower.endsWith(".tar.xz")) {
-                try (InputStream in = new XZCompressorInputStream(new FileInputStream(archive))) {
+                try (InputStream in = new GZIPInputStream(new FileInputStream(archive))) {
                     return measureTarStream(in);
                 }
             }
@@ -1238,24 +1220,12 @@ public final class LabEnv {
         return total;
     }
 
-    private static long measure7z(File archive) throws IOException {
-        long total = 0;
-        try (SevenZFile sevenZ = new SevenZFile(archive)) {
-            SevenZArchiveEntry e;
-            while ((e = sevenZ.getNextEntry()) != null) {
-                if (!e.isDirectory()) total += e.getSize();
-            }
-        }
-        return total;
-    }
-
     private static long measureTarStream(InputStream in) throws IOException {
         long total = 0;
-        try (TarArchiveInputStream tar = new TarArchiveInputStream(in)) {
-            TarArchiveEntry e;
-            while ((e = tar.getNextTarEntry()) != null) {
-                if (!e.isDirectory()) total += e.getSize();
-            }
+        TarReader tar = new TarReader(in);
+        TarReader.Entry e;
+        while ((e = tar.next()) != null) {
+            if (!e.isDirectory()) total += e.size;
         }
         return total;
     }
@@ -1489,133 +1459,4 @@ public final class LabEnv {
         }
     }
 
-    public static File exportPackage(Context context, LabModels.Item item, List<LabCustomCommands.CustomCommand> customs) throws Exception {
-        File exportDir = new File(LabConfig.get().getRoot(), "export");
-        exportDir.mkdirs();
-        File out = new File(exportDir, item.name + "_" + arch() + ".lab.7z");
-        if (out.exists()) out.delete();
-        SevenZOutputFile sevenZ = new SevenZOutputFile(out);
-        Gson gson = new Gson();
-        java.util.Map<String, Object> manifest = new java.util.LinkedHashMap<>();
-        manifest.put("name", item.name);
-        manifest.put("version", item.version == null ? "" : item.version);
-        manifest.put("arch", arch());
-        manifest.put("time", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()));
-        write7zText(sevenZ, "manifest.json", gson.toJson(manifest));
-        write7zText(sevenZ, "package.json", gson.toJson(item));
-        write7zText(sevenZ, "commands.json", gson.toJson(customs == null ? new ArrayList<>() : customs));
-        File pkg = packageRoot(context, item);
-        if (pkg.exists()) addTree(sevenZ, pkg, "binary/");
-        sevenZ.close();
-        return out;
-    }
-
-    private static void write7zText(SevenZOutputFile sevenZ, String name, String text) throws IOException {
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        SevenZArchiveEntry entry = new SevenZArchiveEntry();
-        entry.setName(name);
-        entry.setSize(bytes.length);
-        sevenZ.putArchiveEntry(entry);
-        sevenZ.write(bytes);
-        sevenZ.closeArchiveEntry();
-    }
-
-    private static void addTree(SevenZOutputFile sevenZ, File dir, String prefix) throws IOException {
-        File[] files = dir.listFiles();
-        if (files == null) return;
-        for (File file : files) {
-            String name = prefix + file.getName();
-            if (file.isDirectory()) {
-                SevenZArchiveEntry entry = new SevenZArchiveEntry();
-                entry.setName(name + "/");
-                entry.setDirectory(true);
-                sevenZ.putArchiveEntry(entry);
-                sevenZ.closeArchiveEntry();
-                addTree(sevenZ, file, name + "/");
-            } else {
-                SevenZArchiveEntry entry = new SevenZArchiveEntry();
-                entry.setName(name);
-                entry.setSize(file.length());
-                sevenZ.putArchiveEntry(entry);
-                try (FileInputStream in = new FileInputStream(file)) {
-                    byte[] buf = new byte[16384];
-                    int len;
-                    while ((len = in.read(buf)) != -1) sevenZ.write(buf, 0, len);
-                }
-                sevenZ.closeArchiveEntry();
-            }
-        }
-    }
-
-    public static boolean importPackage(Context context, File archive) throws Exception {
-        String manifestJson = null;
-        String packageJson = null;
-        String commandsJson = null;
-        SevenZFile sevenZ = new SevenZFile(archive);
-        SevenZArchiveEntry entry;
-        while ((entry = sevenZ.getNextEntry()) != null) {
-            String name = entry.getName();
-            if ("manifest.json".equals(name)) manifestJson = read7zText(sevenZ, entry);
-            else if ("package.json".equals(name)) packageJson = read7zText(sevenZ, entry);
-            else if ("commands.json".equals(name)) commandsJson = read7zText(sevenZ, entry);
-        }
-        sevenZ.close();
-        if (packageJson == null) throw new IOException("无效的离线包: 缺少 package.json");
-        LabModels.Item item = new Gson().fromJson(packageJson, LabModels.Item.class);
-        if (item == null || item.name == null || item.name.isEmpty() || item.name.contains("/") || item.name.contains("..")) {
-            throw new IOException("无效的离线包: 包名非法");
-        }
-        File pkg = packageRoot(context, item);
-        deleteQuietly(pkg);
-        pkg.mkdirs();
-        SevenZFile z2 = new SevenZFile(archive);
-        String rootPath = pkg.getCanonicalPath();
-        while ((entry = z2.getNextEntry()) != null) {
-            String name = entry.getName();
-            if (!name.startsWith("binary/")) continue;
-            String rel = name.substring(7);
-            if (rel.isEmpty()) continue;
-            File target = new File(pkg, rel);
-            String targetPath = target.getCanonicalPath();
-            if (!targetPath.startsWith(rootPath + File.separator) && !targetPath.equals(rootPath)) {
-                throw new IOException("路径越界: " + name);
-            }
-            if (entry.isDirectory()) {
-                target.mkdirs();
-            } else {
-                target.getParentFile().mkdirs();
-                try (FileOutputStream out = new FileOutputStream(target)) {
-                    byte[] buf = new byte[16384];
-                    int len;
-                    while ((len = z2.read(buf)) != -1) out.write(buf, 0, len);
-                }
-            }
-        }
-        z2.close();
-        chmod(pkg);
-        symlinkShared(context, item, pkg);
-        LabConfig.get().saveImported(packageJson);
-        if (commandsJson != null && !commandsJson.isEmpty()) {
-            try {
-                List<LabCustomCommands.CustomCommand> list = new Gson().fromJson(commandsJson, new TypeToken<List<LabCustomCommands.CustomCommand>>() {
-                }.getType());
-                if (list != null) LabCustomCommands.save(item.name, list);
-            } catch (Exception ignored) {
-            }
-        }
-        return true;
-    }
-
-    private static String read7zText(SevenZFile sevenZ, SevenZArchiveEntry entry) throws IOException {
-        long size = entry.getSize();
-        if (size < 0 || size > 10485760) throw new IOException("entry 大小异常或超过 10MB 限制: " + entry.getName());
-        byte[] buf = new byte[(int) size];
-        int off = 0;
-        while (off < buf.length) {
-            int len = sevenZ.read(buf, off, buf.length - off);
-            if (len < 0) break;
-            off += len;
-        }
-        return new String(buf, 0, off, StandardCharsets.UTF_8);
-    }
 }

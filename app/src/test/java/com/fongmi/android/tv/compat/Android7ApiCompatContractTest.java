@@ -31,19 +31,6 @@ public class Android7ApiCompatContractTest {
     private static final Pattern DECLARATION = Pattern.compile("\\b(StringBuilder|StringBuffer)\\s+([A-Za-z_$][\\w$]*)\\b");
 
     @Test
-    public void autofillCallsGoThroughTheApiIsolatedCompatLayer() throws Exception {
-        for (String file : new String[]{"RemoteTrustDialog.java"}) {
-            String source = stripComments(read("app/src/main/java/com/fongmi/android/tv/ui/dialog/" + file));
-            assertTrue(file + " must import androidx.core.view.ViewCompat",
-                    source.contains("import androidx.core.view.ViewCompat;"));
-            assertEquals(file + " must route the API 26 call through the compat layer exactly once",
-                    1, occurrences(source, ".setImportantForAutofill("));
-            assertTrue(file + " must call ViewCompat.setImportantForAutofill (no-op below API 26)",
-                    source.contains("ViewCompat.setImportantForAutofill("));
-        }
-    }
-
-    @Test
     public void noProductionSourceAppendsMatcherOutputIntoAStringBuilder() throws Exception {
         List<String> violations = new ArrayList<>();
         int inspected = 0;

@@ -14,7 +14,6 @@ import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.view.ContextThemeWrapper;
@@ -28,7 +27,6 @@ import com.fongmi.android.tv.databinding.ActivityLabBinding;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
-import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.Util;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -43,7 +41,6 @@ import java.util.function.IntConsumer;
 
 public class LabActivity extends AppCompatActivity implements LabPackageAdapter.Listener, LabGroupAdapter.Listener {
 
-    private static final int REQUEST_IMPORT = 1001;
     private static final int REQUEST_LOCAL_CONFIG = 1002;
     private static final String GROUP_ALL = "all";
     private static final int[] SOURCE_MODES = {LabConfig.SOURCE_LOCAL, LabConfig.SOURCE_URL};
@@ -229,19 +226,6 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
                 .show();
     }
 
-    private void pickImport() {
-        PermissionUtil.requestFile(this, granted -> {
-            if (!granted) {
-                Notify.show(R.string.setting_custom_csp_permission_required);
-                return;
-            }
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            startActivityForResult(intent, REQUEST_IMPORT);
-        });
-    }
-
     private void showImportDialog() {
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -255,34 +239,18 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
         edit.setTextColor(getColor(R.color.lab_text_primary));
         edit.setHintTextColor(getColor(R.color.lab_text_secondary));
         container.addView(edit);
-        TextView select = new TextView(this);
-        select.setText(R.string.lab_import_select_file);
-        select.setTextColor(getColor(R.color.webhtv_color_primary));
-        select.setPadding(0, pad, 0, 0);
-        select.setClickable(true);
-        select.setFocusable(true);
-        select.setBackgroundResource(R.drawable.selector_lab_link);
-        // 链接的几何上方就是粘贴框，但实测在对话框里按 UP 到不了（焦点搜索没把它算进来），
-        // 显式连线后遥控器才能同时到达粘贴框与链接；粘贴框的 DOWN 由 LabPasteEditText 放行。
-        edit.setId(View.generateViewId());
-        select.setNextFocusUpId(edit.getId());
-        container.addView(select);
         AlertDialog dialog = new WebHtvAlertDialogBuilder(this, R.style.Theme_App_Lab_DayNight_Dialog)
                 .setTitle(R.string.lab_import_title)
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.lab_import, null)
                 .create();
-        select.setOnClickListener(v -> {
-            dialog.dismiss();
-            pickImport();
-        });
         dialog.setOnShowListener(d -> {
             // 弹窗默认把焦点交给第一个可聚焦控件（多行粘贴框）。实测遥控 DOWN / UP / RIGHT 在
             // 可编辑文本里都不移动焦点（被当成光标键吃掉），只有 TAB 能跳到链接和按钮，
             // 而电视遥控器没有 TAB —— 用户打开「导入包」后什么都按不动。
             // 把初始焦点锚到真正可执行的动作上，方向键从这里就能到取消/导入。
-            select.requestFocus();
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String text = edit.getText() == null ? "" : edit.getText().toString().trim();
                 String json = decodeImport(text);
@@ -314,9 +282,7 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_IMPORT && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            importArchive(data.getData());
-        } else if (requestCode == REQUEST_LOCAL_CONFIG && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (requestCode == REQUEST_LOCAL_CONFIG && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             try {
                 getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -340,28 +306,6 @@ public class LabActivity extends AppCompatActivity implements LabPackageAdapter.
             Notify.show("已选择本地配置");
             reload();
         }
-    }
-
-    private void importArchive(Uri uri) {
-        Notify.showShort(R.string.lab_importing);
-        new Thread(() -> {
-            try {
-                File cache = new File(getCacheDir(), "import_" + System.currentTimeMillis() + ".lab.7z");
-                try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(cache)) {
-                    byte[] buf = new byte[16384];
-                    int len;
-                    while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
-                }
-                boolean ok = LabEnv.importPackage(this, cache);
-                cache.delete();
-                App.post(() -> {
-                    Notify.show(ok ? R.string.lab_import_success : R.string.lab_import_error_short);
-                    reload();
-                });
-            } catch (Exception e) {
-                App.post(() -> Notify.show("导入失败: " + e.getMessage()));
-            }
-        }).start();
     }
 
     private void showSettings() {

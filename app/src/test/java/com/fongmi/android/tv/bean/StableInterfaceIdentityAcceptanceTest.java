@@ -25,16 +25,11 @@ public class StableInterfaceIdentityAcceptanceTest {
     }
 
     @Test
-    public void failoverAndRemoteUpdatesStayInsideOneInterface() throws Exception {
+    public void failoverUpdatesStayInsideOneInterface() throws Exception {
         String vod = read("app/src/main/java/com/fongmi/android/tv/api/config/VodConfig.java");
-        String remote = read("app/src/main/java/com/fongmi/android/tv/remote/RemoteConfigOps.java");
 
         assertTrue(vod.contains("List<String> addresses = config.getUrls();"));
         assertTrue(vod.contains("round.origin.url(loaded.getUrl()).update();"));
-        assertTrue(remote.contains("findByInterfaceKey(interfaceKey, type)"));
-        assertTrue(remote.contains("mergeUrls(urls(payload)).url(url)"));
-        assertTrue(remote.contains("if (config == null) config = Config.create(type);"));
-        assertFalse(remote.contains("if (config == null) config = Config.find(url, type);"));
     }
 
     @Test

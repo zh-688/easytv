@@ -53,7 +53,7 @@ public class DialogSafeAreaTest {
                 "ManagePageDialog", "MpvConfigDialog", "MpvConfigEditorDialog", "MpvCustomButtonDialog",
                 "MultiThreadProxyDialog", "PanNetworkDiagnosticDialog", "PlaybackPerformanceDialog",
                 "PlaybackPerformanceModal", "PlaybackRemoteSyncDialog", "PlaybackWebhookDialog",
-                "PlayerButtonConfigDialog", "RemoteTrustDialog", "ShellProxyDialog", "SiteHealthDialog",
+                "PlayerButtonConfigDialog", "ShellProxyDialog", "SiteHealthDialog",
                 "SiteHealthReportDialog", "UpdateSettingsDialog", "ViewingRecordSyncDialog",
                 "WebHomeExtensionDebugDialog", "WebHomeExtensionDialog",
         };

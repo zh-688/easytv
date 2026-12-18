@@ -28,8 +28,7 @@ public class ServerTokenTest {
                 "/upload", "/newFolder", "/delFolder", "/delFile",
                 "/debug", "/debug/logs", "/debug/logs.txt", "/debug/stream",
                 "/debug/enable", "/debug/disable", "/debug/clear",
-                "/debug/diag/status", "/debug/diag/export",
-                "/remote/trust/setup"}) {
+                "/debug/diag/status", "/debug/diag/export",}) {
             assertTrue(url + " 必须校验令牌", ServerToken.requiresToken(url));
         }
     }

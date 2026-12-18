@@ -256,11 +256,9 @@ dependencies {
     implementation libs.webkit
     implementation libs.bundles.glide
     implementation libs.bundles.jupnp
-    implementation libs.commons.compress
     implementation libs.customactivityoncrash
     implementation libs.eventbus
     implementation libs.flexbox
-    implementation libs.tukaani.xz
     implementation libs.material
     implementation libs.nanohttpd
     implementation libs.permissionx

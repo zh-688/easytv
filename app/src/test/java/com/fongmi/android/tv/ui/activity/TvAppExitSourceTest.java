@@ -59,17 +59,6 @@ public class TvAppExitSourceTest {
     }
 
     @Test
-    public void stoppedRemoteAgentRejectsQueuedPollsAndLateWebSocketCallbacks() throws Exception {
-        String remote = read("main", "java", "com", "fongmi", "android", "tv", "remote", "RemoteAgent.java");
-
-        assertTrue(remote.contains("private volatile boolean active;"));
-        assertTrue(remote.contains("if (!active || busy) return;"));
-        assertTrue(remote.contains("if (!session.onWebSocketOpen(webSocket)) return;"));
-        assertTrue(remote.contains("session.onWebSocketClosed(webSocket);"));
-        assertTrue(remote.contains("session.onWebSocketFailure(webSocket, t, response);"));
-    }
-
-    @Test
     public void fullExitStopsAppPulseAndPreservesARecreatedPlaybackService() throws Exception {
         String app = read("main", "java", "com", "fongmi", "android", "tv", "App.java");
         String fixer = read("main", "java", "com", "fongmi", "android", "tv", "utils", "DanmakuSearchListFocusFixer.java");
@@ -104,7 +93,6 @@ public class TvAppExitSourceTest {
         assertTrue(home.contains("App.resumeBackgroundServices()"));
         assertTrue(app.contains("removeCallbacks(get().backgroundServicesStarter)"));
         assertTrue(app.contains("PlaybackRemoteSyncer.stop()"));
-        assertTrue(app.contains("RemoteAgent.get().stop()"));
         assertTrue(app.contains("NsdDeviceDiscovery.unregister()"));
     }
 
