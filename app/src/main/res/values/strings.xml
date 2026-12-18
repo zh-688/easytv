@@ -2277,6 +2277,10 @@
     <string name="nav_history">History</string>
     <string name="setting_nav_items">Bottom bar</string>
     <string name="setting_nav_items_summary">%1$d shown</string>
+    <string name="setting_toolbar_items">Home top-right</string>
+    <string name="setting_toolbar_items_summary">%1$d of 3 shown</string>
+    <string name="setting_toolbar_items_hint">Pick up to 3 icons; the more menu always stays</string>
+    <string name="setting_toolbar_items_max">At most 3 icons — uncheck one first</string>
     <string name="setting_page_transition_animation">Page transition animation</string>
     <string name="home_error_title">Failed to load content</string>
     <string name="home_error_description">The content source returned no data. Retry or switch sources.</string>

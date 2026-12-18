@@ -11,4 +11,6 @@
     <item name="lab" type="id" />
     <item name="history" type="id" />
     <item name="keep" type="id" />
+    <item name="toolbar_custom_csp" type="id" />
+    <item name="toolbar_danmaku" type="id" />
 </resources>

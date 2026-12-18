@@ -75,6 +75,7 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.personalRecommendation.setOnClickListener(this::setPersonalRecommendation);
         mBinding.recommendationFeedback.setOnClickListener(this::manageRecommendationFeedback);
         mBinding.navItems.setOnClickListener(this::setNavItems);
+        mBinding.toolbarItems.setOnClickListener(this::setToolbarItems);
         mBinding.pageTransition.setOnClickListener(this::setPageTransition);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
@@ -110,6 +111,7 @@ public class SettingPersonalFragment extends BaseFragment {
                 ? getString(R.string.setting_recommendation_feedback_empty)
                 : getString(R.string.setting_recommendation_feedback_count, feedbackCount));
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
+        mBinding.toolbarItemsText.setText(getString(R.string.setting_toolbar_items_summary, Setting.getToolbarItems().size()));
         mBinding.pageTransitionText.setText(getSwitch(Setting.isPageTransitionAnimation()));
         mBinding.autoBackupText.setText(getAutoBackupText());
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
@@ -143,6 +145,11 @@ public class SettingPersonalFragment extends BaseFragment {
     private void setNavItems(View view) {
         // 勾选显隐 + 上移/下移排序，影视/设置保底不可隐藏；改动即时生效
         com.fongmi.android.tv.ui.dialog.NavItemsDialog.show(requireContext(), this::setText);
+    }
+
+    private void setToolbarItems(View view) {
+        // 勾选显隐 + 上移/下移排序，最多 3 个，三点菜单恒保留；改动即时生效
+        com.fongmi.android.tv.ui.dialog.ToolbarItemsDialog.show(requireContext(), this::setText);
     }
 
     private void setFollowing(View view) {

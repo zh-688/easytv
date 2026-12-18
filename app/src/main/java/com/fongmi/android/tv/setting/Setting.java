@@ -1267,6 +1267,48 @@ public class Setting {
         Prefers.put("nav_order", String.join(",", order));
     }
 
+    // 首页右上角图标（手机端 VodFragment 工具栏）：可选池全集，三点菜单恒保留不计上限，
+    // 勾选最多 3 个。顺序与勾选分开存：home_toolbar_order 是全集排序，
+    // home_toolbar_items 是已勾选（按顺序），未设置过时默认搜索+最近观看（升级保持现状），
+    // 存空串表示一个都不显示。
+    public static final String[] TOOLBAR_KEYS = {"search", "history", "keep", "custom_csp", "danmaku", "refresh", "enhance"};
+    public static final int TOOLBAR_MAX = 3;
+
+    public static java.util.List<String> getToolbarOrder() {
+        java.util.List<String> order = new java.util.ArrayList<>();
+        String raw = Prefers.getString("home_toolbar_order");
+        if (raw != null) for (String key : raw.split(",")) {
+            key = key.trim();
+            for (String known : TOOLBAR_KEYS) if (known.equals(key) && !order.contains(key)) order.add(key);
+        }
+        for (String known : TOOLBAR_KEYS) if (!order.contains(known)) order.add(known);
+        return order;
+    }
+
+    public static void putToolbarOrder(java.util.List<String> order) {
+        Prefers.put("home_toolbar_order", String.join(",", order));
+    }
+
+    public static java.util.List<String> getToolbarItems() {
+        java.util.List<String> items = new java.util.ArrayList<>();
+        String raw = Prefers.getString("home_toolbar_items", null);
+        if (raw == null) {
+            items.add("search");
+            items.add("history");
+            return items;
+        }
+        for (String key : raw.split(",")) {
+            key = key.trim();
+            for (String known : TOOLBAR_KEYS)
+                if (known.equals(key) && !items.contains(key) && items.size() < TOOLBAR_MAX) items.add(key);
+        }
+        return items;
+    }
+
+    public static void putToolbarItems(java.util.List<String> items) {
+        Prefers.put("home_toolbar_items", String.join(",", items));
+    }
+
     // 页面切换动画：底栏/工具栏跨窗口跳转的 120ms 淡入掩盖，默认开；
     // 关掉则瞬间切换（Aurora 想亲自对比有/无动画的闪烁差异）
     public static boolean isPageTransitionAnimation() {

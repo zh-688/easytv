@@ -1,6 +1,8 @@
 package com.fongmi.android.tv.ui.fragment;
 
 import com.fongmi.android.tv.ui.fragment.phone.FolderFragmentPhone;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -14,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentStatePagerAdapter;
+import androidx.core.view.MenuItemCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewpager.widget.PagerAdapter;
@@ -41,16 +44,20 @@ import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
+import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.ui.activity.PushActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.adapter.phone.TypeAdapterPhone;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.ToolbarPillMenu;
+import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 import com.fongmi.android.tv.ui.dialog.FilterDialog;
 import com.fongmi.android.tv.ui.dialog.phone.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.LinkDialog;
 import com.fongmi.android.tv.ui.dialog.phone.SiteDialogPhone;
 import com.fongmi.android.tv.ui.dialog.TypeDialog;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.web.HomeWebController;
 import com.fongmi.android.tv.web.WebHomeChrome;
@@ -58,7 +65,9 @@ import com.fongmi.android.tv.web.WebHomeChromeStartup;
 import com.fongmi.android.tv.web.WebHomeViewport;
 import com.google.gson.JsonObject;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -377,6 +386,8 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         else if (id == R.id.search) SearchActivity.start(requireActivity());
         else if (id == R.id.history) HistoryActivity.start(requireActivity());
         else if (id == R.id.enhance && homeActivity() != null) homeActivity().openEnhanceFromVod();
+        else if (id == R.id.toolbar_custom_csp) openCustomCsp();
+        else if (id == R.id.toolbar_danmaku) PushActivity.start(requireActivity(), 3);
         else if (id == R.id.web_home_fullscreen) onWebHomeFullscreen();
         else return false;
         return true;
@@ -394,10 +405,70 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         setChrome(payload);
     }
 
+    /**
+     * 右上角图标按个性设置「首页右上角」勾选/排序渲染（最多 3 个，默认搜索+最近观看，
+     * 与旧版一致）；WebHome 全屏钮（条件显示）与三点菜单恒在最后，三点不计入上限，
+     * 菜单里刷新/收藏/增强保留不去重。菜单没变就不重建（同底栏），防图标闪动与
+     * 搜索长按监听丢失；重建后重新挂搜索长按（长按只搜当前站）。
+     */
     private void updateToolbarMenu() {
+        if (mBinding == null) return;
+        boolean fullscreen = SettingSource.current().getBoolean("web_home_fullscreen", true) && mWeb != null && mWeb.isVisible();
+        List<String> items = Setting.getToolbarItems();
+        List<Integer> ids = new ArrayList<>();
+        for (String key : items) ids.add(toolbarItemId(key));
+        if (fullscreen) ids.add(R.id.web_home_fullscreen);
+        ids.add(R.id.more_actions);
         Menu menu = mBinding.toolbar.getMenu();
-        MenuItem fullscreen = menu.findItem(R.id.web_home_fullscreen);
-        if (fullscreen != null) fullscreen.setVisible(SettingSource.current().getBoolean("web_home_fullscreen", true) && mWeb != null && mWeb.isVisible());
+        boolean same = menu.size() == ids.size();
+        for (int i = 0; same && i < ids.size(); i++) same = menu.getItem(i).getItemId() == ids.get(i);
+        if (same) return;
+        menu.clear();
+        int order = 0;
+        for (String key : items) addToolbarItem(menu, order++, key);
+        if (fullscreen) addToolbarItem(menu, order++, R.id.web_home_fullscreen, R.drawable.ic_control_fullscreen, R.string.play_fullscreen);
+        addToolbarItem(menu, order, R.id.more_actions, R.drawable.ic_action_more_vert, R.string.control_other);
+        mBinding.toolbar.post(this::setSearchLongClick);
+    }
+
+    private int toolbarItemId(String key) {
+        return switch (key) {
+            case "history" -> R.id.history;
+            case "keep" -> R.id.keep;
+            case "custom_csp" -> R.id.toolbar_custom_csp;
+            case "danmaku" -> R.id.toolbar_danmaku;
+            case "refresh" -> R.id.refresh;
+            case "enhance" -> R.id.enhance;
+            default -> R.id.search;
+        };
+    }
+
+    private void addToolbarItem(Menu menu, int order, String key) {
+        switch (key) {
+            case "history" -> addToolbarItem(menu, order, R.id.history, R.drawable.ic_popup_history, R.string.app_history);
+            case "keep" -> addToolbarItem(menu, order, R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep);
+            case "custom_csp" -> addToolbarItem(menu, order, R.id.toolbar_custom_csp, R.drawable.ic_action_terminal, R.string.setting_custom_csp);
+            case "danmaku" -> addToolbarItem(menu, order, R.id.toolbar_danmaku, R.drawable.ic_popup_push, R.string.home_cast);
+            case "refresh" -> addToolbarItem(menu, order, R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh);
+            case "enhance" -> addToolbarItem(menu, order, R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance);
+            default -> addToolbarItem(menu, order, R.id.search, R.drawable.ic_action_search, R.string.menu_search);
+        }
+    }
+
+    private void addToolbarItem(Menu menu, int order, int id, int icon, int title) {
+        MenuItem item = menu.add(0, id, order, title);
+        item.setIcon(icon);
+        MenuItemCompat.setShowAsAction(item, MenuItem.SHOW_AS_ACTION_ALWAYS);
+        MenuItemCompat.setIconTintList(item, ColorStateList.valueOf(Color.WHITE));
+    }
+
+    /** 自定义站点脚本：与增强设置里同一入口（先要文件权限，再开原弹窗）。 */
+    private void openCustomCsp() {
+        PermissionUtil.requestFile(this, granted -> {
+            if (!isAdded() || getActivity() == null) return;
+            if (granted) CustomCspDialog.show(this, this::updateToolbarMenu);
+            else Notify.show(R.string.setting_custom_csp_permission_required);
+        });
     }
 
     private void setSearchLongClick() {
@@ -697,6 +768,14 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     public void onResume() {
         super.onResume();
         if (mWeb != null) mWeb.onResume();
+        updateToolbarMenu();
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        // 从设置（个性设置改右上角图标）切回首页时同步工具栏
+        if (!hidden) updateToolbarMenu();
     }
 
     @Override

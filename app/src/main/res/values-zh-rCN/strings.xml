@@ -2235,6 +2235,10 @@
     <string name="nav_history">最近观看</string>
     <string name="setting_nav_items">底栏显示</string>
     <string name="setting_nav_items_summary">显示 %1$d 项</string>
+    <string name="setting_toolbar_items">首页右上角</string>
+    <string name="setting_toolbar_items_summary">已选 %1$d/3</string>
+    <string name="setting_toolbar_items_hint">最多选 3 个图标，三点菜单始终保留</string>
+    <string name="setting_toolbar_items_max">最多显示 3 个，先取消一个</string>
     <string name="setting_page_transition_animation">页面切换动画</string>
     <string name="home_error_title">内容加载失败</string>
     <string name="home_error_description">内容源没有返回数据，可重试或切换内容源。</string>
