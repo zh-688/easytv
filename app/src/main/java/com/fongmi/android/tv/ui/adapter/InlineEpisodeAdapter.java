@@ -20,12 +20,14 @@ import java.util.Map;
 
 public class InlineEpisodeAdapter extends RecyclerView.Adapter<InlineEpisodeAdapter.ViewHolder> {
 
-    private static final int COLOR_NORMAL = 0x99263442;
-    private static final int COLOR_ACTIVE = 0xCC2AA46B;
-    private static final int COLOR_FOCUS = 0xFF2196F3;
-    private static final int COLOR_FOCUS_BG = 0xFFEAF2F8;
-    private static final int COLOR_TEXT = 0xFFEAF2F8;
-    private static final int COLOR_FOCUS_TEXT = 0xFF0B5CAD;
+    // 紫映深梅紫色板（与 LightDialog 行色一致）：深色行 #352E47 / 选中 #4A3D66 /
+    // 描边 #C9B4FF；浅色行 #EFE8FA / 选中 #C9B4E8 / 字 #2E1B57；聚焦两模式
+    // 都是强调紫 #6D4FC2 + 白字。原蓝/绿整套已退役。
+    private static final int COLOR_NORMAL = 0x99352E47;
+    private static final int COLOR_ACTIVE = 0xFF4A3D66;
+    private static final int COLOR_FOCUS = 0xFF6D4FC2;
+    private static final int COLOR_TEXT = 0xFFEFE8FA;
+    private static final int COLOR_ACTIVE_STROKE = 0xFFC9B4FF;
 
     public interface Listener {
         void onItemClick(Episode item);
@@ -74,6 +76,7 @@ public class InlineEpisodeAdapter extends RecyclerView.Adapter<InlineEpisodeAdap
         button.setEllipsize(TextUtils.TruncateAt.MARQUEE);
         button.setMarqueeRepeatLimit(-1);
         button.setAllCaps(false);
+        button.setCornerRadius(ResUtil.dp2px(14));
         button.setTextSize(16f);
         button.setPadding(ResUtil.dp2px(10), 0, ResUtil.dp2px(10), 0);
         RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(42));
@@ -96,17 +99,19 @@ public class InlineEpisodeAdapter extends RecyclerView.Adapter<InlineEpisodeAdap
 
     private void applyState(MaterialButton button, boolean active, boolean focused) {
         button.setSelected(active || focused);
-        int normalText = light ? 0xFF1E2A36 : COLOR_TEXT;
-        int activeText = light ? 0xFF0F1D2A : 0xFFFFFFFF;
-        int focusText = COLOR_FOCUS_TEXT;
-        int normalBg = light ? 0xFFF1F5F9 : COLOR_NORMAL;
-        int activeBg = light ? 0xFFDCF5E6 : COLOR_ACTIVE;
-        int focusBg = light ? 0xFFD8E7FF : COLOR_FOCUS_BG;
-        int normalStroke = light ? 0x33556778 : 0x44FFFFFF;
-        int activeStroke = light ? 0xFF1D8F5A : 0xFF2AA46B;
-        button.setTextColor(active ? activeText : focused ? focusText : normalText);
-        button.setBackgroundTintList(ColorStateList.valueOf(active ? activeBg : focused ? focusBg : normalBg));
-        button.setStrokeColor(ColorStateList.valueOf(active ? activeStroke : focused ? COLOR_FOCUS : normalStroke));
+        int normalText = light ? 0xFF2E1B57 : COLOR_TEXT;
+        int activeText = light ? 0xFF2E1B57 : 0xFFFFFFFF;
+        int normalBg = light ? 0xFFEFE8FA : COLOR_NORMAL;
+        int activeBg = light ? 0xFFC9B4E8 : COLOR_ACTIVE;
+        int normalStroke = light ? 0x66A98FD1 : 0x665A4A7D;
+        int activeStroke = light ? COLOR_FOCUS : COLOR_ACTIVE_STROKE;
+        // 聚焦优先于当前集：强调紫底 + 白字（两模式可读）；当前集且聚焦时
+        // 描边换白，与单纯聚焦的淡紫/深梅描边区分，当前态不被焦点吞掉。
+        button.setTextColor(focused ? 0xFFFFFFFF : active ? activeText : normalText);
+        button.setBackgroundTintList(ColorStateList.valueOf(focused ? COLOR_FOCUS : active ? activeBg : normalBg));
+        button.setStrokeColor(ColorStateList.valueOf(focused
+                ? active ? 0xFFFFFFFF : light ? 0xFF2E1B57 : COLOR_ACTIVE_STROKE
+                : active ? activeStroke : normalStroke));
         // 焦点/当前态环宽必须走唯一 token（此前写死 2dp）。
         button.setStrokeWidth(active || focused
                 ? button.getContext().getResources().getDimensionPixelSize(com.fongmi.android.tv.R.dimen.webhtv_focus_ring_width)

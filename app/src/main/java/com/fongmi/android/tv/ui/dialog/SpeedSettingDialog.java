@@ -2,7 +2,6 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -36,12 +35,16 @@ public final class SpeedSettingDialog {
         slider.setLabelFormatter(value -> format(value));
         slider.setFocusable(true);
         slider.setFocusableInTouchMode(true);
-        ColorStateList active = ColorStateList.valueOf(Color.parseColor("#1A73E8"));
-        ColorStateList inactive = ColorStateList.valueOf(Color.parseColor("#D0D5DD"));
+        // 深梅紫强调色（随壁纸/深浅模式的 dialogAccentColor），原蓝退役；
+        // 未激活轨道用选中行色，深浅面板上都看得见。
+        int accent = LightDialog.dialogAccentColor(activity);
+        ColorStateList active = ColorStateList.valueOf(accent);
+        ColorStateList inactive = ColorStateList.valueOf(LightDialog.rowSelected(activity));
         slider.setTrackActiveTintList(active);
         slider.setTrackInactiveTintList(inactive);
         slider.setThumbTintList(active);
-        slider.setHaloTintList(ColorStateList.valueOf(Color.parseColor("#1F1A73E8")));
+        slider.setHaloTintList(ColorStateList.valueOf(
+                com.fongmi.android.tv.theme.ThemeEditorUi.withAlpha(accent, 0.18f)));
         slider.setValue(snap(currentValue, minValue, maxValue, stepSize));
 
         FrameLayout container = new FrameLayout(activity);

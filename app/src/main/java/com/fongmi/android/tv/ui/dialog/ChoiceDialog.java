@@ -69,6 +69,10 @@ public final class ChoiceDialog extends DialogFragment {
     // 与 neutralAction（不关闭、只换按钮文字，如 LUT 强度）二选一。
     private Runnable neutralDismissAction;
     private OnToggle toggleAction;
+    // 多选头部批量动作（如广告规则导入的低风险/全选/反选/全部忽略）与中性按钮确认式多选。
+    private CharSequence[] headerActions;
+    private OnHeaderAction headerAction;
+    private OnApply neutralApply;
     private Runnable positiveAction;
     private OnChoice positiveChoice;
     private Runnable negativeAction;
@@ -93,6 +97,14 @@ public final class ChoiceDialog extends DialogFragment {
     /** 多选即时生效回调：每点一行立刻回调，不等正按钮确认。 */
     public interface OnToggle {
         void onToggle(int which, boolean checked);
+    }
+
+    /**
+     * 头部批量动作回调：返回新的勾选数组则原地刷新药丸行，返回 {@code null}
+     * 则关闭弹窗（如「全部忽略」已在回调里落盘）。
+     */
+    public interface OnHeaderAction {
+        boolean[] onHeaderAction(int which, boolean[] checked);
     }
 
     public interface OnTmdbSeasonChoice {
@@ -281,6 +293,30 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     /**
+     * 确认式多选 + 头部批量动作 + 双确认按钮：广告规则导入用它，替代裸
+     * setMultiChoiceItems + 自定义标题工具栏（系统行与统一药丸行不一致）。
+     * 正/中性按钮都带最终勾选数组回调（如「导入并启用」/「仅导入」），负按钮只关闭。
+     */
+    public static ChoiceDialog showMultiWithHeaderActions(FragmentManager manager, CharSequence title, CharSequence[] items, boolean[] checked,
+                                          CharSequence[] headerActions, OnHeaderAction headerAction,
+                                          String positive, OnApply apply, String neutral, OnApply neutralApply, String negative) {
+        ChoiceDialog dialog = new ChoiceDialog();
+        dialog.title = title;
+        dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
+        dialog.checked = checked == null ? new boolean[dialog.items.length] : Arrays.copyOf(checked, dialog.items.length);
+        dialog.multi = true;
+        dialog.headerActions = headerActions == null ? null : Arrays.copyOf(headerActions, headerActions.length);
+        dialog.headerAction = headerAction;
+        dialog.positive = positive;
+        dialog.apply = apply;
+        dialog.neutral = neutral;
+        dialog.neutralApply = neutralApply;
+        dialog.negative = negative;
+        dialog.show(manager, ChoiceDialog.class.getSimpleName());
+        return dialog;
+    }
+
+    /**
      * 单选 + 确认：点行只改选中态，点正按钮才回调 {@code positiveChoice}（带选中下标）；
      * 点负按钮回调 {@code negativeAction}；无论哪种关闭方式最后都回调 {@code dismissAction}
      * （调用方用自己的 resolved 标记区分「取消」与「已确认」）。接口故障转移确认用它，
@@ -310,12 +346,19 @@ public final class ChoiceDialog extends DialogFragment {
      */
     public static ChoiceDialog showActions(FragmentManager manager, CharSequence title, CharSequence message,
                                            CharSequence[] items, String negative, OnChoice choice) {
+        return showActions(manager, title, message, items, negative, null, choice);
+    }
+
+    /** 操作列表 + 负按钮动作：负按钮关闭后执行 {@code negativeAction}（如返回上一级列表）。 */
+    public static ChoiceDialog showActions(FragmentManager manager, CharSequence title, CharSequence message,
+                                           CharSequence[] items, String negative, Runnable negativeAction, OnChoice choice) {
         ChoiceDialog dialog = new ChoiceDialog();
         dialog.title = title;
         dialog.message = message;
         dialog.items = items == null ? new CharSequence[0] : Arrays.copyOf(items, items.length);
         dialog.selected = -1;
         dialog.negative = negative;
+        dialog.negativeAction = negativeAction;
         dialog.choice = choice;
         dialog.show(manager, ChoiceDialog.class.getSimpleName());
         return dialog;
@@ -424,7 +467,7 @@ public final class ChoiceDialog extends DialogFragment {
         if (playerStyle) systemBars.applyPosted(window);
         // 高度与选中定位都在 show() 前配好（prefitListHeight），这里不再 post 改尺寸，
         // 否则打开动画中途二次 resize 会弹一下。只剩 TV 焦点需要上屏后落点。
-        if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusSelectedItem);
+        if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusInitialItem);
     }
 
     @Override
@@ -432,6 +475,31 @@ public final class ChoiceDialog extends DialogFragment {
         super.onDismiss(dialog);
         if (playerStyle) systemBars.restore(getActivity());
         if (dismissAction != null) dismissAction.run();
+    }
+
+    private void focusInitialItem() {
+        // 带头部批量动作时首焦落在第一个头部按钮（与原广告导入工具栏一致），
+        // 否则落在选中行。
+        if (headerActions != null && headerActions.length > 0 && focusHeaderAction()) return;
+        focusSelectedItem();
+    }
+
+    private boolean focusHeaderAction() {
+        View root = viewRoot();
+        View headerView = root == null ? null : root.findViewWithTag("choice_header");
+        if (!(headerView instanceof ViewGroup header)) return false;
+        for (int i = 0; i < header.getChildCount(); i++) {
+            View row = header.getChildAt(i);
+            if (row instanceof ViewGroup group) {
+                for (int j = 0; j < group.getChildCount(); j++) {
+                    View child = group.getChildAt(j);
+                    if (child.isEnabled() && child.isFocusable() && child.requestFocus()) return true;
+                }
+            } else if (row.isEnabled() && row.isFocusable() && row.requestFocus()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void focusSelectedItem() {
@@ -483,9 +551,17 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     private int desiredListHeight() {
-        return playerStyle
-                ? Math.min(dp(252), Math.max(dp(42), items.length * dp(42)))
-                : Math.min(dp(360), Math.max(dp(56), items.length * dp(54)));
+        if (playerStyle) return Math.min(dp(252), Math.max(dp(42), items.length * dp(42)));
+        // 多行标签（广告候选 5 行、分组规则 2 行）按行数估高，否则列表封顶
+        // 会把整行压扁；长行自动换行超出估算时靠滚动，封顶仍是 360dp。
+        int total = 0;
+        for (CharSequence item : items) {
+            int lines = 1;
+            if (item != null) for (int i = 0; i < item.length(); i++) if (item.charAt(i) == '\n') lines++;
+            total += lines <= 1 ? dp(54) : Math.max(dp(54), lines * dp(19) + dp(28));
+            if (total >= dp(360)) break;
+        }
+        return Math.min(dp(360), Math.max(dp(56), total));
     }
 
     static int calculateDialogChromeHeight(int rootHeight, int targetHeight) {
@@ -510,7 +586,9 @@ public final class ChoiceDialog extends DialogFragment {
             View child = list.getChildAt(index);
             if (child.isEnabled() && child.isFocusable() && requestItemFocus(list, child)) return true;
         }
-        return direction > 0 ? focusFirstAction(root) : true;
+        if (direction > 0) return focusFirstAction(root);
+        // 首行再按上：回到头部批量动作（没有头部时保持原地，不把焦点丢出弹窗）。
+        return headerActions != null && headerActions.length > 0 ? focusHeaderAction() : true;
     }
 
     private boolean requestItemFocus(ViewGroup list, View child) {
@@ -586,6 +664,7 @@ public final class ChoiceDialog extends DialogFragment {
         root.addView(titleView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         if (message != null) addMessage(root);
+        if (headerActions != null && headerActions.length > 0) addHeaderActions(root);
         if (items != null && items.length > 0) addItems(root);
         if (positive != null || negative != null) addActions(root);
         return root;
@@ -601,6 +680,96 @@ public final class ChoiceDialog extends DialogFragment {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(12);
         root.addView(messageView, params);
+    }
+
+    /**
+     * 头部批量动作：统一药丸按钮（14dp 圆角、行色底、紫描边），聚焦态与列表行
+     * 一致——强调色底 + 白字，深浅两模式都可读。四个动作时首个独占一行
+     * （广告导入「只选低风险」+ 全选/反选/全部忽略，与原工具栏排版一致）。
+     */
+    private void addHeaderActions(LinearLayout root) {
+        LinearLayout header = new LinearLayout(requireContext());
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setTag("choice_header");
+        int index = 0;
+        if (headerActions.length == 4) {
+            header.addView(headerRow(new int[]{0}), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            index = 1;
+        }
+        while (index < headerActions.length) {
+            int count = Math.min(3, headerActions.length - index);
+            int[] rowIndexes = new int[count];
+            for (int i = 0; i < count; i++) rowIndexes[i] = index + i;
+            LinearLayout row = headerRow(rowIndexes);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (header.getChildCount() > 0) params.topMargin = dp(8);
+            header.addView(row, params);
+            index += count;
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(16);
+        root.addView(header, params);
+    }
+
+    private LinearLayout headerRow(int[] indexes) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < indexes.length; i++) {
+            MaterialButton button = headerButton(indexes[i]);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(40), 1);
+            if (i > 0) params.leftMargin = dp(8);
+            row.addView(button, params);
+        }
+        return row;
+    }
+
+    private MaterialButton headerButton(int which) {
+        MaterialButton button = new MaterialButton(requireContext());
+        button.setAllCaps(false);
+        button.setText(headerActions[which]);
+        button.setTextSize(13);
+        button.setSingleLine(true);
+        button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setGravity(Gravity.CENTER);
+        button.setMinHeight(dp(40));
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setCornerRadius(dp(14));
+        button.setStrokeWidth(dp(1));
+        button.setStrokeColor(ColorStateList.valueOf(LightDialog.outline(requireContext())));
+        int[][] states = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}};
+        int accent = LightDialog.dialogAccentColor(requireContext());
+        button.setBackgroundTintList(new ColorStateList(states,
+                new int[]{accent, accent, LightDialog.row(requireContext())}));
+        button.setTextColor(new ColorStateList(states,
+                new int[]{Color.WHITE, Color.WHITE, LightDialog.text(requireContext())}));
+        button.setFocusable(true);
+        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setOnClickListener(view -> onHeaderAction(which));
+        button.setOnKeyListener((view, keyCode, event) -> {
+            if (!DeviceModePolicy.current().isTv() || event == null || event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                focusSelectedItem();
+                return true;
+            }
+            return keyCode == KeyEvent.KEYCODE_DPAD_UP;
+        });
+        return button;
+    }
+
+    private void onHeaderAction(int which) {
+        if (headerAction == null) return;
+        boolean[] next = headerAction.onHeaderAction(which, Arrays.copyOf(checked, checked.length));
+        if (next == null) {
+            dismiss();
+            return;
+        }
+        checked = Arrays.copyOf(next, items.length);
+        View root = viewRoot();
+        refreshItems(root == null ? null : root.findViewWithTag("choice_list"));
     }
 
     private void addItems(LinearLayout root) {
@@ -635,9 +804,17 @@ public final class ChoiceDialog extends DialogFragment {
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setStrokeWidth(dp(1));
-        button.setCornerRadius(dp(playerStyle ? 12 : 14));
+        // 行药丸统一 14dp（含 player 变体，与倍速/内核/缩放/质量同一套行）。
+        button.setCornerRadius(dp(14));
+        boolean multiline = items[position] != null && items[position].toString().contains("\n");
         if (playerStyle) {
             button.setTextSize(14);
+            button.setPadding(dp(14), 0, dp(14), 0);
+        } else if (multiline) {
+            // 多行标签（广告候选/分组规则）缩小字号并留上下内边距，整行撑高不截断。
+            button.setTextSize(13);
+            button.setPadding(dp(14), dp(10), dp(14), dp(10));
+        } else {
             button.setPadding(dp(14), 0, dp(14), 0);
         }
         setItemEnabled(button, position);
@@ -654,14 +831,18 @@ public final class ChoiceDialog extends DialogFragment {
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return focusAdjacentItem(position, -1);
             return false;
         });
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(playerStyle ? 36 : 46));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                multiline && !playerStyle ? ViewGroup.LayoutParams.WRAP_CONTENT : dp(playerStyle ? 36 : 46));
         params.bottomMargin = dp(playerStyle ? 6 : 8);
         button.setLayoutParams(params);
         return button;
     }
 
     private CharSequence itemText(int position) {
-        return items[position];
+        // 勾选/选中用 ✓/○ 前缀明示：聚焦态底色会盖过选中底色，只靠底色
+        // 分不清「聚焦且已选」与「聚焦未选」，深浅两模式都靠字形兜底。
+        if (multi) return (itemSelected(position) ? "✓  " : "○  ") + items[position];
+        return position == selected ? "✓  " + items[position] : items[position];
     }
 
     private boolean itemSelected(int position) {
@@ -703,7 +884,9 @@ public final class ChoiceDialog extends DialogFragment {
         }
         boolean on = itemSelected(position);
         boolean focused = button.isFocused();
-        int text = LightDialog.text(requireContext());
+        // 聚焦行强调色底：浅色模式深梅字压上去只有约 2.52:1（TV 焦点字看不清），
+        // 改白字；深色模式本来就是白字，不受影响。
+        int text = focused ? Color.WHITE : LightDialog.text(requireContext());
         int bg = focused ? LightDialog.dialogAccentColor(requireContext()) : on ? LightDialog.rowSelected(requireContext()) : LightDialog.row(requireContext());
         int stroke = focused || on ? LightDialog.text(requireContext()) : LightDialog.outline(requireContext());
         button.setTextColor(ColorStateList.valueOf(text));
@@ -755,6 +938,12 @@ public final class ChoiceDialog extends DialogFragment {
         boolean compact = actionCount() >= 3;
         int index = 0;
         if (neutral != null) actions.addView(actionButton(neutral, false, view -> {
+            if (neutralApply != null) {
+                // 确认式多选的中性确认（如广告导入「仅导入」）：带勾选数组回调后关闭。
+                neutralApply.onApply(Arrays.copyOf(checked, checked.length));
+                dismiss();
+                return;
+            }
             if (neutralDismissAction != null) {
                 // 先关再执行：动作通常要打开下一个弹窗，同 tag 的两个 ChoiceDialog 不能叠。
                 dismiss();

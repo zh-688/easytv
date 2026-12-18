@@ -41,8 +41,10 @@ public class AdRuleManageDialogLayoutTest {
         assertFalse("statistics rows must remain readable on the light panel",
                 statsItem.contains("android:textColor=\"@color/white\"")
                         || statsItem.contains("android:textColor=\"@color/white_50\""));
-        assertTrue("candidate picker must use the full light dialog theme",
-                source.contains("new WebHtvAlertDialogBuilder(requireActivity(), R.style.Theme_WebHTV_Dialog)\n                .setTitle(R.string.ad_rule_import_title)"));
+        assertTrue("candidate picker must use unified ChoiceDialog pill rows, not bare Material multi-choice rows",
+                source.contains("ChoiceDialog.showMultiWithHeaderActions(requireActivity().getSupportFragmentManager(),")
+                        && source.contains("getString(R.string.ad_rule_import_title)")
+                        && !source.contains("setMultiChoiceItems"));
         assertTrue("rule manager buttons must bridge DPAD focus into the first rule row",
                 source.contains("binding.stats.setOnKeyListener")
                         && source.contains("binding.importCandidates.getVisibility() == View.VISIBLE")
@@ -163,8 +165,8 @@ public class AdRuleManageDialogLayoutTest {
         String layout = read(projectRoot().resolve("app/src/main/res/layout/dialog_ad_rule_manage_tv.xml"));
         String store = read(projectRoot().resolve("app/src/main/java/com/fongmi/android/tv/api/config/ImportedAdRuleCandidateStore.java"));
 
-        assertTrue(source.contains("importSelectedCandidates(candidates, selected, true)")
-                && source.contains("importSelectedCandidates(candidates, selected, false)")
+        assertTrue(source.contains("importSelectedCandidates(candidates, selectedResult, true)")
+                && source.contains("importSelectedCandidates(candidates, selectedResult, false)")
                 && source.contains("R.string.ad_rule_select_all")
                 && source.contains("R.string.ad_rule_invert_selection"));
         assertTrue(layout.contains("android:id=\"@+id/importBulkActions\"")

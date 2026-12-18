@@ -2,7 +2,6 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Dialog;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,7 +35,8 @@ public final class SliderNumberDialog {
 
         MaterialTextView valueView = new MaterialTextView(activity);
         valueView.setText(formatValue(current, valueSuffix));
-        valueView.setTextColor(Color.parseColor("#202124"));
+        // 随深浅模式：原固定深灰字在深色面板上不可读。
+        valueView.setTextColor(LightDialog.text(activity));
         valueView.setTextSize(28);
         valueView.setGravity(Gravity.CENTER);
 
@@ -49,12 +49,16 @@ public final class SliderNumberDialog {
         slider.setValue(current);
         slider.setFocusable(true);
         slider.setFocusableInTouchMode(true);
-        ColorStateList active = ColorStateList.valueOf(Color.parseColor("#3D5AFE"));
-        ColorStateList inactive = ColorStateList.valueOf(Color.parseColor("#D0D5DD"));
+        // 深梅紫强调色（随壁纸/深浅模式的 dialogAccentColor），原蓝退役；
+        // 未激活轨道用选中行色，深浅面板上都看得见。
+        int accent = LightDialog.dialogAccentColor(activity);
+        ColorStateList active = ColorStateList.valueOf(accent);
+        ColorStateList inactive = ColorStateList.valueOf(LightDialog.rowSelected(activity));
         slider.setTrackActiveTintList(active);
         slider.setTrackInactiveTintList(inactive);
         slider.setThumbTintList(active);
-        slider.setHaloTintList(active);
+        slider.setHaloTintList(ColorStateList.valueOf(
+                com.fongmi.android.tv.theme.ThemeEditorUi.withAlpha(accent, 0.18f)));
 
         LinearLayout container = new LinearLayout(activity);
         container.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -65,7 +69,7 @@ public final class SliderNumberDialog {
         if (hintRes != 0) {
             MaterialTextView hintView = new MaterialTextView(activity);
             hintView.setText(hintRes);
-            hintView.setTextColor(Color.parseColor("#5F6368"));
+            hintView.setTextColor(LightDialog.textSecondary(activity));
             hintView.setTextSize(14);
             hintView.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

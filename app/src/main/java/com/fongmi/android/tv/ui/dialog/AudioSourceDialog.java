@@ -111,12 +111,9 @@ public class AudioSourceDialog {
             checked[i] = SiteRuleMatcher.matchesRule(enabledRules, site);
         }
 
-        new WebHtvAlertDialogBuilder(activity)
-                .setTitle(R.string.dialog_audio_site_manage)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton(R.string.dialog_positive, (d, w) -> applySiteManage(sites, enabledRules, checked))
-                .setNegativeButton(R.string.dialog_negative, null)
-                .show();
+        // 裸多选系统行换统一药丸行（ChoiceDialog 多选，确定才应用、取消不改）。
+        ChoiceDialog.showMulti(activity, R.string.dialog_audio_site_manage, labels, checked,
+                result -> applySiteManage(sites, enabledRules, result));
     }
 
     private void applySiteManage(List<Site> sites, List<String> enabledRules, boolean[] checked) {

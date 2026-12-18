@@ -233,7 +233,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         orderView.setText(adapter.reverseOrder ? R.string.setting_order_reverse : R.string.setting_order_normal);
         orderView.setBackground(new android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf(Color.parseColor("#40FFFFFF")),
-                buttonBackground("#FF3A7AFE", "#4DFFFFFF", 7), null));
+                buttonBackground("#FF6D4FC2", "#4DFFFFFF", 14), null));
         orderView.setVisibility(GONE);
         orderView.setOnClickListener(view -> {
             adapter.setReverseOrder(!adapter.reverseOrder);
@@ -286,7 +286,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         edit.setTextSize(DeviceModePolicy.current().isTv() ? 16 : 14);
         edit.setHint(R.string.search_keyword);
         edit.setPadding(dp(14), 0, dp(14), 0);
-        edit.setBackground(round(Color.parseColor("#263A3C41"), 9, Color.parseColor("#33FFFFFF")));
+        edit.setBackground(round(Color.parseColor("#26352E47"), 14, Color.parseColor("#33FFFFFF")));
         return edit;
     }
 
@@ -299,7 +299,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         view.setGravity(Gravity.CENTER);
         view.setClickable(true);
         view.setFocusable(true);
-        view.setBackground(buttonBackground("#FF1A73E8", "#CC1A73E8", 7));
+        view.setBackground(buttonBackground("#FF6D4FC2", "#CC6D4FC2", 14));
         return view;
     }
 
@@ -612,19 +612,20 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
     }
 
     private Drawable sourceBackground() {
+        // 固定深色面板上的深梅紫选中态（原蓝色选中态退役），行药丸 14dp。
         GradientDrawable selected = new GradientDrawable();
-        selected.setColor(Color.parseColor("#FF1A73E8"));
-        selected.setCornerRadius(dp(7));
-        selected.setStroke(dp(1), Color.parseColor("#806FA8FF"));
+        selected.setColor(Color.parseColor("#FF6D4FC2"));
+        selected.setCornerRadius(dp(14));
+        selected.setStroke(dp(1), Color.parseColor("#80C9B4FF"));
 
         GradientDrawable focused = new GradientDrawable();
-        focused.setColor(Color.parseColor("#663A7AFE"));
-        focused.setCornerRadius(dp(7));
+        focused.setColor(Color.parseColor("#666D4FC2"));
+        focused.setCornerRadius(dp(14));
         focused.setStroke(dp(2), Color.WHITE);
 
         GradientDrawable normal = new GradientDrawable();
         normal.setColor(Color.parseColor("#2EFFFFFF"));
-        normal.setCornerRadius(dp(7));
+        normal.setCornerRadius(dp(14));
         normal.setStroke(dp(1), Color.parseColor("#24FFFFFF"));
 
         return new android.graphics.drawable.StateListDrawable() {{
@@ -880,8 +881,8 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         }
 
         private static Drawable rowBackground(Context context, boolean selected) {
-            GradientDrawable selectedDrawable = row(Color.parseColor("#2E1A73E8"), Color.parseColor("#801A73E8"), context);
-            GradientDrawable focusedDrawable = row(Color.parseColor("#333A7AFE"), Color.WHITE, context);
+            GradientDrawable selectedDrawable = row(Color.parseColor("#336D4FC2"), Color.parseColor("#B3C9B4FF"), context);
+            GradientDrawable focusedDrawable = row(Color.parseColor("#4D6D4FC2"), Color.WHITE, context);
             GradientDrawable normalDrawable = row(Color.parseColor("#18FFFFFF"), Color.parseColor("#24FFFFFF"), context);
             return new android.graphics.drawable.StateListDrawable() {{
                 addState(new int[]{android.R.attr.state_focused}, focusedDrawable);
@@ -891,8 +892,8 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         }
 
         private static Drawable headerBackground(Context context, boolean expanded) {
-            GradientDrawable expandedDrawable = row(Color.parseColor("#3326282C"), Color.parseColor("#806FA8FF"), context);
-            GradientDrawable focusedDrawable = row(Color.parseColor("#333A7AFE"), Color.WHITE, context);
+            GradientDrawable expandedDrawable = row(Color.parseColor("#334A3D66"), Color.parseColor("#80C9B4FF"), context);
+            GradientDrawable focusedDrawable = row(Color.parseColor("#4D6D4FC2"), Color.WHITE, context);
             GradientDrawable normalDrawable = row(Color.parseColor("#2EFFFFFF"), Color.parseColor("#40FFFFFF"), context);
             return new android.graphics.drawable.StateListDrawable() {{
                 addState(new int[]{android.R.attr.state_focused}, focusedDrawable);
@@ -903,7 +904,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         private static GradientDrawable row(int color, int stroke, Context context) {
             GradientDrawable drawable = new GradientDrawable();
             drawable.setColor(color);
-            drawable.setCornerRadius(dp(context, 7));
+            drawable.setCornerRadius(dp(context, 14));
             drawable.setStroke(dp(context, stroke == Color.WHITE ? 2 : 1), stroke);
             return drawable;
         }

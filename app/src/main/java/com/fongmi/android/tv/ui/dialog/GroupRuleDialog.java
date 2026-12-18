@@ -115,13 +115,12 @@ public final class GroupRuleDialog {
             labels.add(activity.getString(R.string.group_rule_interface_item, displayName(rule), rule.getRegex()));
             actions.add(() -> showDetail(rule));
         }
-        AlertDialog dialog = builder()
-                .setTitle(R.string.group_rule_manage)
-                .setItems(labels.toArray(new CharSequence[0]), (d, which) -> actions.get(which).run())
-                .setNegativeButton(R.string.dialog_negative, (d, which) -> show())
-                .create();
-        dialog.show();
-        LightDialog.apply(dialog);
+        // 裸操作列表换统一药丸行；取消仍返回上一级多选列表。
+        ChoiceDialog.showActions(activity.getSupportFragmentManager(),
+                activity.getString(R.string.group_rule_manage), null,
+                labels.toArray(new CharSequence[0]),
+                activity.getString(R.string.dialog_negative), this::show,
+                which -> actions.get(which).run());
     }
 
     private void showDetail(GroupRule rule) {

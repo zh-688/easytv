@@ -577,13 +577,9 @@ public class TmdbSourceDialog {
             checked[i] = !exactDisabled && (forcedEnabled || (matchedByRule && !matchedByExcludeKeyword));
         }
 
-        AlertDialog manageDialog = builder()
-                .setTitle(R.string.dialog_tmdb_site_manage)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton(R.string.dialog_positive, (d, w) -> applySiteManage(sites, enabledRules, disabledSites, allowedSites, checked, enableAll))
-                .setNegativeButton(R.string.dialog_negative, null)
-                .show();
-        LightDialog.apply(manageDialog);
+        // 裸多选系统行换统一药丸行（ChoiceDialog 多选，确定才应用、取消不改）。
+        ChoiceDialog.showMulti(activity, R.string.dialog_tmdb_site_manage, labels, checked,
+                result -> applySiteManage(sites, enabledRules, disabledSites, allowedSites, result, enableAll));
     }
 
     private void applySiteManage(List<Site> sites, List<String> enabledRules, List<String> disabledSites, List<String> allowedSites, boolean[] checked, boolean enableAll) {

@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class MobileAdRuleManageDialogTest {
@@ -59,10 +60,13 @@ public class MobileAdRuleManageDialogTest {
         assertTrue(dialog.contains("R.string.ad_rule_select_low_risk")
                 && dialog.contains("R.string.ad_rule_select_all")
                 && dialog.contains("R.string.ad_rule_invert_selection"));
-        assertTrue(dialog.contains("importSelectedCandidates(candidates, selected, true)")
-                && dialog.contains("importSelectedCandidates(candidates, selected, false)"));
-        assertTrue(dialog.contains("ImportedAdRuleCandidateStore.ignoreCandidates(ids)")
-                && dialog.contains(".setNegativeButton(android.R.string.cancel, null)"));
+        assertTrue(dialog.contains("importSelectedCandidates(candidates, selectedResult, true)")
+                && dialog.contains("importSelectedCandidates(candidates, selectedResult, false)"));
+        assertTrue("candidate import uses unified ChoiceDialog pill rows",
+                dialog.contains("ChoiceDialog.showMultiWithHeaderActions(requireActivity().getSupportFragmentManager(),")
+                        && dialog.contains("getString(android.R.string.cancel)"));
+        assertFalse("bare Material multi-choice rows must not return", dialog.contains("setMultiChoiceItems"));
+        assertTrue(dialog.contains("ImportedAdRuleCandidateStore.ignoreCandidates(ids)"));
         assertTrue(layout.contains("android:id=\"@+id/importBulkActions\"")
                 && layout.contains("android:id=\"@+id/enableImported\"")
                 && layout.contains("android:id=\"@+id/disableImported\""));

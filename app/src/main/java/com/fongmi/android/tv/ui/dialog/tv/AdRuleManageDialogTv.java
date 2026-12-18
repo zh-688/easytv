@@ -4,9 +4,9 @@ package com.fongmi.android.tv.ui.dialog.tv;
 
 
 import com.fongmi.android.tv.ui.dialog.BaseAlertDialog;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.tv.AdBlockStatsDialogTv;
 import com.fongmi.android.tv.ui.dialog.tv.AdRuleEditDialogTv;
-import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Color;
@@ -17,8 +17,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -42,7 +40,6 @@ import com.fongmi.android.tv.ui.adapter.AdRuleAdapterTv;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -248,32 +245,30 @@ public class AdRuleManageDialogTv extends BaseAlertDialog implements AdRuleAdapt
                 .toArray(String[]::new);
         boolean[] selected = new boolean[candidates.size()];
         for (int i = 0; i < selected.length; i++) selected[i] = ImportedAdRuleCandidate.RISK_LOW.equals(candidates.get(i).getRiskLevel());
-        final AlertDialog[] dialogRef = new AlertDialog[1];
-        View toolbar = createCandidateToolbar(
-                () -> updateCandidateSelection(dialogRef[0], candidates, selected, 0),
-                () -> updateCandidateSelection(dialogRef[0], candidates, selected, 1),
-                () -> updateCandidateSelection(dialogRef[0], candidates, selected, 2),
-                () -> ignoreCandidates(dialogRef[0], candidates));
-        MaterialAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(requireActivity(), R.style.Theme_WebHTV_Dialog)
-                .setTitle(R.string.ad_rule_import_title)
-                .setCustomTitle(toolbar)
-                .setMultiChoiceItems(labels, selected, (dialog, which, checked) -> selected[which] = checked)
-                .setPositiveButton(R.string.ad_rule_import_enable_action, (dialog, which) -> importSelectedCandidates(candidates, selected, true))
-                .setNeutralButton(R.string.ad_rule_import_action, (dialog, which) -> importSelectedCandidates(candidates, selected, false))
-                .setNegativeButton(android.R.string.cancel, null);
-        dialogRef[0] = builder.create();
-        View finalToolbar = toolbar;
-        dialogRef[0].setOnShowListener(dialog -> {
-            if (finalToolbar instanceof LinearLayout root && root.getChildCount() > 1) requestFocus(root.getChildAt(1));
-        });
-        dialogRef[0].show();
+        // 外壳原已统一、残留的是 Material 裸多选行：换 ChoiceDialog 药丸行，
+        // 头部批量动作与导入并启用/仅导入/取消语义不变。
+        ChoiceDialog.showMultiWithHeaderActions(requireActivity().getSupportFragmentManager(),
+                getString(R.string.ad_rule_import_title), labels, selected,
+                new CharSequence[]{getString(R.string.ad_rule_select_low_risk), getString(R.string.ad_rule_select_all),
+                        getString(R.string.ad_rule_invert_selection), getString(R.string.ad_rule_ignore_all)},
+                (which, current) -> {
+                    if (which == 3) {
+                        ignoreCandidates(candidates);
+                        return null;
+                    }
+                    return candidateSelection(candidates, current, which);
+                },
+                getString(R.string.ad_rule_import_enable_action),
+                selectedResult -> importSelectedCandidates(candidates, selectedResult, true),
+                getString(R.string.ad_rule_import_action),
+                selectedResult -> importSelectedCandidates(candidates, selectedResult, false),
+                getString(android.R.string.cancel));
     }
 
-    private void ignoreCandidates(Dialog dialog, List<ImportedAdRuleCandidate> candidates) {
+    private void ignoreCandidates(List<ImportedAdRuleCandidate> candidates) {
         List<String> ids = new ArrayList<>();
         for (ImportedAdRuleCandidate candidate : candidates) ids.add(candidate.getId());
         ImportedAdRuleCandidateStore.ignoreCandidates(ids);
-        if (dialog != null) dialog.dismiss();
         loadData();
     }
 
@@ -284,59 +279,14 @@ public class AdRuleManageDialogTv extends BaseAlertDialog implements AdRuleAdapt
         onRuleEdited();
     }
 
-    private View createCandidateToolbar(Runnable selectLowRisk, Runnable selectAll, Runnable invert, Runnable ignoreAll) {
-        LinearLayout root = new LinearLayout(requireContext());
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(ResUtil.dp2px(24), ResUtil.dp2px(8), ResUtil.dp2px(24), 0);
-        TextView title = new TextView(requireContext());
-        title.setText(R.string.ad_rule_import_title);
-        title.setTextSize(20);
-        root.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        MaterialButton lowRisk = candidateActionButton(R.string.ad_rule_select_low_risk);
-        lowRisk.setOnClickListener(v -> selectLowRisk.run());
-        MaterialButton all = candidateActionButton(R.string.ad_rule_select_all);
-        all.setOnClickListener(v -> selectAll.run());
-        MaterialButton invertButton = candidateActionButton(R.string.ad_rule_invert_selection);
-        invertButton.setOnClickListener(v -> invert.run());
-        MaterialButton ignore = candidateActionButton(R.string.ad_rule_ignore_all);
-        ignore.setOnClickListener(v -> ignoreAll.run());
-        root.addView(lowRisk, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout row = new LinearLayout(requireContext());
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, -2, 1f);
-        first.setMargins(0, ResUtil.dp2px(4), ResUtil.dp2px(2), 0);
-        row.addView(all, first);
-        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(0, -2, 1f);
-        middle.setMargins(ResUtil.dp2px(2), ResUtil.dp2px(4), ResUtil.dp2px(2), 0);
-        row.addView(invertButton, middle);
-        LinearLayout.LayoutParams last = new LinearLayout.LayoutParams(0, -2, 1f);
-        last.setMargins(ResUtil.dp2px(2), ResUtil.dp2px(4), 0, 0);
-        row.addView(ignore, last);
-        root.addView(row);
-        return root;
-    }
-
-    private MaterialButton candidateActionButton(int textRes) {
-        MaterialButton button = new MaterialButton(requireContext());
-        button.setText(textRes);
-        button.setAllCaps(false);
-        button.setTextSize(12);
-        button.setMinHeight(ResUtil.dp2px(40));
-        return button;
-    }
-
-    private void updateCandidateSelection(Dialog dialog, List<ImportedAdRuleCandidate> candidates,
-                                          boolean[] selected, int mode) {
-        if (mode == 0) {
-            for (int i = 0; i < selected.length; i++) selected[i] = ImportedAdRuleCandidate.RISK_LOW.equals(candidates.get(i).getRiskLevel());
-        } else if (mode == 1) {
-            for (int i = 0; i < selected.length; i++) selected[i] = true;
-        } else {
-            for (int i = 0; i < selected.length; i++) selected[i] = !selected[i];
+    private boolean[] candidateSelection(List<ImportedAdRuleCandidate> candidates, boolean[] current, int mode) {
+        boolean[] selected = new boolean[candidates.size()];
+        for (int i = 0; i < selected.length; i++) {
+            if (mode == 0) selected[i] = ImportedAdRuleCandidate.RISK_LOW.equals(candidates.get(i).getRiskLevel());
+            else if (mode == 1) selected[i] = true;
+            else selected[i] = i >= current.length || !current[i];
         }
-        if (dialog instanceof AlertDialog alert && alert.getListView() != null) {
-            for (int i = 0; i < selected.length; i++) alert.getListView().setItemChecked(i, selected[i]);
-        }
+        return selected;
     }
 
     private void onRuleEdited() {

@@ -3893,13 +3893,9 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     private void onQuality() {
         Result result = mViewModel.getPlayer().getValue();
         if (result == null || !result.getUrl().isMulti()) return;
-        new WebHtvAlertDialogBuilder(this)
-                .setTitle(R.string.detail_quality)
-                .setSingleChoiceItems(getQualityItems(result), result.getUrl().getPosition(), (dialog, which) -> {
-                    dialog.dismiss();
-                    changeQuality(result, which);
-                })
-                .show();
+        // 压在视频上：与倍速/内核/缩放同一固定深色 player 面板，不随深浅模式变。
+        com.fongmi.android.tv.ui.dialog.ChoiceDialog.showSinglePlayer(this, R.string.detail_quality,
+                getQualityItems(result), result.getUrl().getPosition(), which -> changeQuality(result, which));
     }
 
     private void changeQuality(Result result, int position) {
