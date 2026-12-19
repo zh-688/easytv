@@ -318,7 +318,7 @@ public class ExoUtil {
         builder.setRequestMetadata(buildRequestMetadata(spec));
         builder.setMediaMetadata(spec.getMetadata());
         builder.setAdblock(shouldEnableAdblock(SettingSource.current().getBoolean(SettingKeys.ADBLOCK, true), HlsRuleConfig.isLegacyFallbackEnabled(), ExoHlsAdblockDataSource.isManifestUrl(spec.getUrl())));
-        builder.setMimeType(spec.getFormat());
+        builder.setMimeType(normalizeMimeType(spec.getFormat()));
         builder.setImageDurationMs(15000);
         builder.setMediaId(mediaId == null || mediaId.isEmpty() ? spec.getKey() : mediaId);
         // fork 的 HlsMediaSource 把 allowChunklessPreparation 绑死 mediaItem.decode==1，
@@ -326,6 +326,16 @@ public class ExoUtil {
         // 软解也走 chunkless 准备；真实解码模式由渲染器工厂决定，不受此字段影响。
         builder.setDecode(1);
         return builder.build();
+    }
+
+    /** 源声明的 format 常是 "hls" 这类短名，不是 MIME；不归一化时 Media3
+     *  认不出类型、无 .m3u8 后缀的代理地址会先走 Progressive 再重试。 */
+    static String normalizeMimeType(String format) {
+        if (format == null) return null;
+        String value = format.trim().toLowerCase(java.util.Locale.ROOT);
+        if (value.equals("hls") || value.equals("m3u8")) return MimeTypes.APPLICATION_M3U8;
+        if (value.equals("dash") || value.equals("mpd")) return MimeTypes.APPLICATION_MPD;
+        return format;
     }
 
     public static String getMimeType(int errorCode) {

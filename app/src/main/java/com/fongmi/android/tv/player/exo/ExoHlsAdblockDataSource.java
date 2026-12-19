@@ -124,6 +124,18 @@ final class ExoHlsAdblockDataSource implements DataSource {
             // 形如 /xxx.m3u8?ts=<base64 的 .ts>）。探明不是播放列表就流式透传，
             // 只缓冲探头几字节；整段 readAll 会让首分片下完才出帧。
             byte[] head = readHead();
+            // Content-Type 已明示 HLS 但正文缺 #EXTM3U 头（部分代理/源站清单
+            // 直接以 #EXT-X- 开头）：补头按清单处理，否则透传给 Hls 解析器
+            // 必报 MANIFEST_MALFORMED。分片伪装清单的类型不是 HLS，不受影响。
+            if (!looksLikePlaylist(head)
+                    && Boolean.TRUE.equals(hlsContentType(upstream.getResponseHeaders()))
+                    && looksLikePlaylistBody(head)) {
+                byte[] magic = "#EXTM3U\n".getBytes(StandardCharsets.UTF_8);
+                byte[] repaired = new byte[magic.length + head.length];
+                System.arraycopy(magic, 0, repaired, 0, magic.length);
+                System.arraycopy(head, 0, repaired, magic.length, head.length);
+                head = repaired;
+            }
             if (!looksLikePlaylist(head)) {
                 // 伪装清单的分片/探头非清单：分类纠正为分片，探头字节计入分片字节。
                 manifestRequest = false;
@@ -131,7 +143,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
                 prefix = head;
                 prefixLength = head.length;
                 prefixPosition = 0;
-                if (SpiderDebug.isEnabled()) SpiderDebug.log(TAG, "not-a-playlist stream url=%s", dataSpec.uri);
+                if (SpiderDebug.isEnabled()) SpiderDebug.log(TAG, "not-a-playlist stream head=%s url=%s", headPreview(head), dataSpec.uri);
                 return upstreamLength;
             }
             manifestRequest = true;
@@ -303,6 +315,29 @@ final class ExoHlsAdblockDataSource implements DataSource {
                 && body[index] == '#' && body[index + 1] == 'E' && body[index + 2] == 'X'
                 && body[index + 3] == 'T' && body[index + 4] == 'M' && body[index + 5] == '3'
                 && body[index + 6] == 'U';
+    }
+
+    /** 探头首字节预览（仅调试日志，定位清单头异常）。 */
+    private static String headPreview(byte[] head) {
+        if (head == null || head.length == 0) return "empty";
+        int count = Math.min(head.length, 16);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            int b = head[i] & 0xFF;
+            out.append(b >= 32 && b < 127 ? (char) b : '.');
+        }
+        return out.toString();
+    }
+
+    /** 正文以 #EXT- 标签开头（缺 #EXTM3U 头的清单）。 */
+    static boolean looksLikePlaylistBody(byte[] body) {
+        if (body == null) return false;
+        int index = 0;
+        if (body.length >= 3 && (body[0] & 0xFF) == 0xEF && (body[1] & 0xFF) == 0xBB && (body[2] & 0xFF) == 0xBF) index = 3;
+        while (index < body.length && (body[index] == ' ' || body[index] == '\r' || body[index] == '\n' || body[index] == '\t')) index++;
+        return index + 5 <= body.length
+                && body[index] == '#' && body[index + 1] == 'E' && body[index + 2] == 'X'
+                && body[index + 3] == 'T' && body[index + 4] == '-';
     }
 
     @Nullable
