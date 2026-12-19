@@ -1,0 +1,43 @@
+name: Apply compile residue cleanup
+# 大清理后编译残留收尾（2026-12-19）：删除 11 个无引用孤儿文件
+# （观影同步残留簇 6 + 小说阅读页 1 + 相关测试 4），它们引用已删类导致编译失败。
+# 顺序：上传到 .github/workflows/ 后手动运行一次 → pull 代码 → 日常命令编译。
+# 重复运行无副作用（幂等）。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete compile-residue orphan files
+        run: |
+          set -euo pipefail
+          files=(
+            "app/src/main/java/com/fongmi/android/tv/playback/PlaybackDeleteTombstoneStore.java"
+            "app/src/main/java/com/fongmi/android/tv/playback/PlaybackFieldPolicy.java"
+            "app/src/main/java/com/fongmi/android/tv/playback/PlaybackProgressDeleteInput.java"
+            "app/src/main/java/com/fongmi/android/tv/playback/PlaybackProgressInput.java"
+            "app/src/main/java/com/fongmi/android/tv/playback/PlaybackProgressWriter.java"
+            "app/src/main/java/com/fongmi/android/tv/playback/PlaybackRecord.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/web/WebReaderActivity.java"
+            "app/src/test/java/com/fongmi/android/tv/playback/PlaybackEpisodeIdTest.java"
+            "app/src/test/java/com/fongmi/android/tv/playback/PlaybackSpeedSyncTest.java"
+            "app/src/test/java/com/fongmi/android/tv/playback/PlaybackRemoteSyncPayloadTest.java"
+            "app/src/test/java/com/fongmi/android/tv/bean/DeviceIdentityCacheTest.java"
+          )
+          for f in "${files[@]}"; do
+            case "$f" in
+              /*|*..*|*" "*|"") echo "bad path: $f"; exit 1 ;;
+            esac
+          done
+          printf "%s\n" "${files[@]}" | sort -u | while IFS= read -r f; do
+            if [ -f "$f" ]; then echo "delete: $f"; git rm -q --ignore-unmatch -- "$f";
+            else echo "already gone: $f"; fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; else git diff --cached --stat | tail -5; git commit -m "Remove compile-residue orphan files"; git push; echo done; fi
