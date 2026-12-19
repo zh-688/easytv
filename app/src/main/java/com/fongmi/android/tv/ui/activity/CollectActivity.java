@@ -44,7 +44,7 @@ import com.fongmi.android.tv.ui.adapter.tv.SearchAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.CustomScrollerTv;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
-import com.fongmi.android.tv.ui.helpetify;
+import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.SearchPageState;
 import com.fongmi.android.tv.utils.SearchResultFilter;

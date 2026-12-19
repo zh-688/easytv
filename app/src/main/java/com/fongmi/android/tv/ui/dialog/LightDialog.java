@@ -32,6 +32,7 @@ import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.theme.ThemeEditorUi;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 
 public final class LightDialog {
