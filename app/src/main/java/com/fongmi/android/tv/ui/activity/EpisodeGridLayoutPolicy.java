@@ -6,7 +6,7 @@ final class EpisodeGridLayoutPolicy {
     }
 
     static int getMaxSpan(boolean landscapeLayout, boolean pad) {
-        return landscapeLayout || pad ? 6 : 4;
+        return landscapeLayout || pad ? 6 : 5;
     }
 
     /**

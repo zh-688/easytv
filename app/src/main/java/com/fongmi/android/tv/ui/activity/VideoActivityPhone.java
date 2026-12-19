@@ -2422,7 +2422,7 @@ private int mNavigationRightInset;
         int maxLen = 0;
         for (Episode item : items) maxLen = Math.max(maxLen, EpisodeAdapterPhone.getNativeDisplayTitle(item).length());
         if (maxLen >= 12) return PlayerSetting.getEpisodeColumn();
-        int ideal = maxLen >= 10 ? 130 : maxLen >= 7 ? 104 : 80;
+        int ideal = maxLen >= 10 ? 130 : maxLen >= 7 ? 104 : 68;
         int width = EpisodeGridLayoutPolicy.getAvailableWidth(
                 mBinding.episode.getWidth(),
                 ResUtil.getScreenWidth(this),

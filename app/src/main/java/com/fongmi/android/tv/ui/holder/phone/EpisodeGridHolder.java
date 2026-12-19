@@ -109,7 +109,7 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         }
         if (stacked) binding.text.setPadding(horizontalPadding, ResUtil.dp2px(28), horizontalPadding, 0);
         else binding.text.setPadding(visible ? ResUtil.dp2px(96) : horizontalPadding, 0, horizontalPadding, 0);
-        binding.text.setMinHeight(stacked ? ResUtil.dp2px(76) : nativeGridExpanded ? ResUtil.dp2px(64) : 0);
+        binding.text.setMinHeight(stacked ? ResUtil.dp2px(76) : nativeGridExpanded ? ResUtil.dp2px(44) : 0);
     }
 
     /**
@@ -140,8 +140,7 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
         ViewGroup.LayoutParams rootParams = binding.getRoot().getLayoutParams();
         if (rootParams instanceof ViewGroup.MarginLayoutParams marginParams) {
             int margin = 0;
-            if (marginParams.leftMargin != margin || marginParams.topMargin != margin
-                    || marginParams.rightMargin != margin || marginParams.bottomMargin != margin) {
+            if (marginParams.leftMargin != margin || marginParams.topMargin != margin || marginParams.rightMargin != margin || marginParams.bottomMargin != margin) {
                 marginParams.setMargins(margin, margin, margin, margin);
                 binding.getRoot().setLayoutParams(marginParams);
             }
