@@ -29,8 +29,6 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.event.StateEvent;
 import com.fongmi.android.tv.impl.Callback;
-import com.fongmi.android.tv.lab.LabActivity;
-import com.fongmi.android.tv.lab.LabConfig;
 import com.fongmi.android.tv.api.source.Source;
 import com.fongmi.android.tv.receiver.ShortcutReceiver;
 import com.fongmi.android.tv.server.Server;
@@ -280,7 +278,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     private void setNavigation() {
         // 底栏最多 5 项，动态重建：影视/设置保底，其余按设置勾选与各自开关，
-        // 超出时优先保留最近观看/收藏/直播，实验室靠后。
+        // 超出时优先保留最近观看/收藏/直播。
         List<Integer> ids = new ArrayList<>();
         for (String key : Setting.getNavOrder()) {
             switch (key) {
@@ -291,7 +289,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
                 case "setting" -> ids.add(R.id.setting);
             }
         }
-        if (LabConfig.get().getNavEntry() && ids.size() < 5) ids.add(R.id.lab);
         android.view.Menu menu = mBinding.navigation.getMenu();
         // 菜单没变就不重建：onResume 每次 menu.clear()+重加会让单项视图与
         // 选中 indicator 全部重建再重新定位选中项，从最近观看/收藏跳回首页时
@@ -308,7 +305,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
                 else if (id == R.id.keep) menu.add(0, id, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
                 else if (id == R.id.live) menu.add(0, id, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
                 else if (id == R.id.setting) menu.add(0, id, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
-                else if (id == R.id.lab) menu.add(0, id, order++, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
             }
             mBinding.navigation.setOnItemSelectedListener(this);
         }
@@ -390,10 +386,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         returnVodFromEnhance = false;
         setNavigationVisible(true);
         if (item.getItemId() == R.id.setting) return changeFragment(1, consumePendingNavAnimate());
-        if (item.getItemId() == R.id.lab) {
-            LabActivity.startTab(this);
-            return false;
-        }
         if (item.getItemId() == R.id.vod) return changeFragment(0, consumePendingNavAnimate());
         if (item.getItemId() == R.id.live) return openLive();
         if (item.getItemId() == R.id.history) {

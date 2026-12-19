@@ -12,8 +12,6 @@ import android.widget.TextView;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.lab.LabActivity;
-import com.fongmi.android.tv.plugin.PluginSourceConfig;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
@@ -21,7 +19,6 @@ import com.fongmi.android.tv.databinding.ActivitySettingEnhanceBinding;
 import com.fongmi.android.tv.setting.CustomCspSetting;
 import com.fongmi.android.tv.setting.ProxySetting;
 import com.fongmi.android.tv.setting.SiteNameStore;
-import com.fongmi.android.tv.ui.activity.PluginManagerActivity;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.CspWarmupDialog;
 import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
@@ -66,7 +63,6 @@ public class SettingEnhanceActivity extends BaseActivity {
     protected void initEvent() {
         mBinding.githubRepo.setOnClickListener(view -> openRepo(URL_GITHUB));
         mBinding.cnbRepo.setOnClickListener(view -> openRepo(URL_CNB));
-        mBinding.lab.setOnClickListener(view -> LabActivity.start(this));
         mBinding.driveCheck.setOnClickListener(this::setDriveCheck);
         mBinding.siteName.setOnClickListener(this::setSiteName);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
@@ -82,7 +78,6 @@ public class SettingEnhanceActivity extends BaseActivity {
             else Notify.show(R.string.setting_custom_csp_permission_required);
         }));
         mBinding.loginState.setOnClickListener(view -> LoginStateLearnDialog.show(this, this::setText));
-        mBinding.pluginManager.setOnClickListener(view -> PluginManagerActivity.start(this));
     }
 
     private void reorderItems() {
@@ -97,9 +92,7 @@ public class SettingEnhanceActivity extends BaseActivity {
                 mBinding.cspWarmup,
                 mBinding.driveCheck,
                 mBinding.siteName,
-                mBinding.debugLog,
-                mBinding.pluginManager,
-                mBinding.lab
+                mBinding.debugLog
         };
         for (View view : order) parent.removeView(view);
         for (View view : order) parent.addView(view);
@@ -113,7 +106,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         safeSet("serverLan", mBinding.serverLanText, () -> getSwitch(Setting.isServerLan()));
         safeSet("cspWarmup", mBinding.cspWarmupText, this::getCspWarmupText);
         safeSet("managePage", mBinding.managePageText, () -> getString(R.string.manage_page_web));
-        safeSet("pluginManager", mBinding.pluginManagerText, () -> getString(R.string.plugin_manager_entry_count, PluginSourceConfig.get().entries().size()));
         setShellProxyText();
         setCustomCspText();
         safeSet("loginState", mBinding.loginStateText, () -> {

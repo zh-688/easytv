@@ -24,9 +24,6 @@ import com.fongmi.android.tv.player.PlaybackMemoryMonitor;
 import com.fongmi.android.tv.player.PlaybackSystemConditionMonitor;
 import com.fongmi.android.tv.player.exo.MediaSourceFactory;
 import com.fongmi.android.tv.playstate.PlaybackRecoveryMonitor;
-import com.fongmi.android.tv.plugin.PluginBootstrap;
-import com.fongmi.android.tv.plugin.PluginController;
-import com.fongmi.android.tv.plugin.PluginHostEvents;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.ProxySetting;
@@ -199,7 +196,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
             @Override public void clearGlideDiskCache() {
                 com.bumptech.glide.Glide.get(App.this).clearDiskCache();
             }
-            @Override public void clearPluginAuditLog() { com.fongmi.android.tv.plugin.PluginAuditLog.get().clear(); }
             @Override public void publishCacheChanged() { com.fongmi.android.tv.event.RefreshEvent.cache(); }
         });
         com.fongmi.android.tv.core.UiNavigationHooks.install(new com.fongmi.android.tv.core.UiNavigationHooks.Impl() {
@@ -357,8 +353,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 首次起播不再串行等它；没建好时起播走委托缓存直连上游、不阻塞。
         // 非 EXO 内核不预建，进播放页时 PlaybackActivity 还会再触发一次。
         if (PlayerSetting.getActivePlayer() == PlayerSetting.EXO) Task.execute(MediaSourceFactory::prewarmCache);
-        // 插件装载会读盘并初始化脚本引擎（阻塞），必须离开主线程；失败也已在本层吞掉。
-        Task.execute(PluginBootstrap::installAndReloadQuietly);
         post(() -> CacheScheduler.get().start(), 30_000L);
     }
 
@@ -400,7 +394,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         SpiderDebug.log("startup", "background services start cost=%sms", System.currentTimeMillis() - time);
         Server.get().start();
         cleanupRemoteTrustLegacy();
-        com.fongmi.android.tv.lab.LabAutoStart.start(this);
         SpiderDebug.log("startup", "background services ready cost=%sms", System.currentTimeMillis() - time);
     }
 
@@ -529,25 +522,19 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override
     public void onActivityResumed(@NonNull Activity activity) {
         if (activity != activity()) this.activity = activity;
-        PluginHostEvents.appForeground();
-        PluginController.safeOnResumed(activity);
     }
 
     @Override
     public void onActivityPaused(@NonNull Activity activity) {
         if (activity == activity()) this.activity = null;
-        PluginHostEvents.appBackground();
     }
 
     @Override
     public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
-        PluginHostEvents.activityCreated(activity);
     }
 
     @Override
     public void onActivityDestroyed(@NonNull Activity activity) {
-        PluginHostEvents.activityDestroyed(activity);
-        PluginController.safeOnDestroyed(activity);
     }
 
     @Override

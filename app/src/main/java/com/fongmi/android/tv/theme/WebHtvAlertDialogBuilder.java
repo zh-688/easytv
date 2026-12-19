@@ -109,12 +109,10 @@ public class WebHtvAlertDialogBuilder extends MaterialAlertDialogBuilder {
         }
     }
 
-    // Lab 自带固定深色/日夜双表底板，NoInset 变体靠零 inset 保证自算高度不被裁，
-    // 两者都不换统一 shell；其余（含无主题的直接确认弹窗）统一 24dp+1dp 紫描边。
+    // NoInset 变体靠零 inset 保证自算高度不被裁，不换统一 shell；
+    // 其余（含无主题的直接确认弹窗）统一 24dp+1dp 紫描边。
     private boolean useUnifiedShell() {
-        return themeResId != R.style.Theme_App_Lab_Dialog
-                && themeResId != R.style.Theme_App_Lab_DayNight_Dialog
-                && themeResId != R.style.ThemeOverlay_WebHTV_Dialog_NoInset
+        return themeResId != R.style.ThemeOverlay_WebHTV_Dialog_NoInset
                 && themeResId != R.style.ThemeOverlay_WebHTV_LightDialog_NoInset;
     }
 
