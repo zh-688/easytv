@@ -77,7 +77,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     private final AtomicInteger loadGeneration = new AtomicInteger();
 
     /**
-     * 普通入口（首页右上角时钟等）：手机端与底栏统一走 120ms 纯淡入。全局转场
+     * 普通入口（顶部快捷入口的最近观看等）：手机端与底栏统一走 120ms 纯淡入。全局转场
      * 新页淡入右移 + 旧页淡到 0.6，中间帧两页同时半透明透出窗口底色、闪一下
      * （Aurora 2026-12-18 报告）。TV 无悬浮底栏且主题本就无转场，保持直开。
      */

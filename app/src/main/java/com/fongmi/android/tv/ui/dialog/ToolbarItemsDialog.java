@@ -18,10 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 首页右上角图标：勾选显隐 + 上移/下移排序，与底栏显示（{@link NavItemsDialog}）
+ * 顶部快捷入口：勾选显隐 + 上移/下移排序，与底栏显示（{@link NavItemsDialog}）
  * 同一套交互，改动即时持久化，回首页 onHiddenChanged/onResume 重建工具栏即生效。
- * 最多勾选 {@link Setting#TOOLBAR_MAX} 个，超限提示并回退勾选；
- * 三点菜单恒保留作兜底入口，不计入上限。已选到右上角的项在三点菜单里保留不去重。
+ * 最多勾选 {@link Setting#TOOLBAR_MAX} 个显示为顶部图标，超限提示并回退勾选；
+ * 未勾选的全部收进三点菜单，三点恒保留且不计入上限，7 项不重复不遗漏。
  */
 public final class ToolbarItemsDialog {
 
@@ -76,7 +76,7 @@ public final class ToolbarItemsDialog {
                 } else {
                     items.remove(key);
                 }
-                // 已选按当前排序落盘，右上角从左到右与本列表一致
+                // 已选按当前排序落盘，顶部图标从左到右与本列表一致
                 List<String> sorted = new ArrayList<>();
                 for (String k : order) if (items.contains(k)) sorted.add(k);
                 Setting.putToolbarItems(sorted);

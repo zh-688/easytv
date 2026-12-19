@@ -1267,7 +1267,7 @@ public class Setting {
         Prefers.put("nav_order", String.join(",", order));
     }
 
-    // 首页右上角图标（手机端 VodFragment 工具栏）：可选池全集，三点菜单恒保留不计上限，
+    // 顶部快捷入口（手机端 VodFragment 工具栏）：可选池全集，未勾选的进三点菜单，三点恒保留不计上限，
     // 勾选最多 3 个。顺序与勾选分开存：home_toolbar_order 是全集排序，
     // home_toolbar_items 是已勾选（按顺序），未设置过时默认搜索+最近观看（升级保持现状），
     // 存空串表示一个都不显示。

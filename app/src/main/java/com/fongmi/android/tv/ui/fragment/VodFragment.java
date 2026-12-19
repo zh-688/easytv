@@ -369,11 +369,13 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
     private boolean onMenuItemClick(MenuItem item) {
         if (item.getItemId() == R.id.more_actions) {
-            ToolbarPillMenu.show(mBinding.toolbar, java.util.List.of(
-                    new ToolbarPillMenu.Item(R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh),
-                    new ToolbarPillMenu.Item(R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep),
-                    new ToolbarPillMenu.Item(R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance)),
-                    id -> onMenuAction(id));
+            // 三点菜单由同一份功能池派生：池中未勾选为顶部图标的全部进菜单，
+            // 按功能池顺序；7 项不重复不遗漏（旧版写死刷新/收藏/增强，弹幕等会被丢掉）。
+            List<String> selected = Setting.getToolbarItems();
+            List<ToolbarPillMenu.Item> menuItems = new ArrayList<>();
+            for (String key : Setting.getToolbarOrder())
+                if (!selected.contains(key)) menuItems.add(toolbarMenuItem(key));
+            ToolbarPillMenu.show(mBinding.toolbar, menuItems, id -> onMenuAction(id));
         } else return onMenuAction(item.getItemId());
         return true;
     }
@@ -406,9 +408,9 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     /**
-     * 右上角图标按个性设置「首页右上角」勾选/排序渲染（最多 3 个，默认搜索+最近观看，
+     * 顶部图标按个性设置「顶部快捷入口」勾选/排序渲染（最多 3 个，默认搜索+最近观看，
      * 与旧版一致）；WebHome 全屏钮（条件显示）与三点菜单恒在最后，三点不计入上限，
-     * 菜单里刷新/收藏/增强保留不去重。菜单没变就不重建（同底栏），防图标闪动与
+     * 未勾选的功能全部收进三点菜单。菜单没变就不重建（同底栏），防图标闪动与
      * 搜索长按监听丢失；重建后重新挂搜索长按（长按只搜当前站）。
      */
     private void updateToolbarMenu() {
@@ -443,16 +445,22 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         };
     }
 
+    /** 功能池 key → 动作 id/图标/文案的唯一映射，顶部图标与三点菜单共用，保证两边一致。 */
+    private ToolbarPillMenu.Item toolbarMenuItem(String key) {
+        return switch (key) {
+            case "history" -> new ToolbarPillMenu.Item(R.id.history, R.drawable.ic_popup_history, R.string.app_history);
+            case "keep" -> new ToolbarPillMenu.Item(R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep);
+            case "custom_csp" -> new ToolbarPillMenu.Item(R.id.toolbar_custom_csp, R.drawable.ic_action_terminal, R.string.setting_custom_csp);
+            case "danmaku" -> new ToolbarPillMenu.Item(R.id.toolbar_danmaku, R.drawable.ic_control_danmaku_on, R.string.home_cast);
+            case "refresh" -> new ToolbarPillMenu.Item(R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh);
+            case "enhance" -> new ToolbarPillMenu.Item(R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance);
+            default -> new ToolbarPillMenu.Item(R.id.search, R.drawable.ic_action_search, R.string.menu_search);
+        };
+    }
+
     private void addToolbarItem(Menu menu, int order, String key) {
-        switch (key) {
-            case "history" -> addToolbarItem(menu, order, R.id.history, R.drawable.ic_popup_history, R.string.app_history);
-            case "keep" -> addToolbarItem(menu, order, R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep);
-            case "custom_csp" -> addToolbarItem(menu, order, R.id.toolbar_custom_csp, R.drawable.ic_action_terminal, R.string.setting_custom_csp);
-            case "danmaku" -> addToolbarItem(menu, order, R.id.toolbar_danmaku, R.drawable.ic_control_danmaku_on, R.string.home_cast);
-            case "refresh" -> addToolbarItem(menu, order, R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh);
-            case "enhance" -> addToolbarItem(menu, order, R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance);
-            default -> addToolbarItem(menu, order, R.id.search, R.drawable.ic_action_search, R.string.menu_search);
-        }
+        ToolbarPillMenu.Item item = toolbarMenuItem(key);
+        addToolbarItem(menu, order, item.id(), item.iconRes(), item.titleRes());
     }
 
     private void addToolbarItem(Menu menu, int order, int id, int icon, int title) {
