@@ -15,6 +15,7 @@ import com.fongmi.android.tv.utils.HlsAdblockPipeline;
 import com.fongmi.android.tv.utils.HlsManifestCleaner;
 import com.fongmi.android.tv.api.config.HlsRuleConfig;
 import com.fongmi.android.tv.setting.SettingKeys;
+import com.fongmi.android.tv.trace.StartupTiming;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.utils.Notify;
 import com.github.catvod.crawler.SpiderDebug;
@@ -44,6 +45,8 @@ final class ExoHlsAdblockDataSource implements DataSource {
 
     @Override
     public long open(DataSpec dataSpec) throws IOException {
+        boolean manifestUrl = isManifestUrl(dataSpec.uri.toString());
+        StartupTiming.mark(manifestUrl ? StartupTiming.Stage.MANIFEST : StartupTiming.Stage.SEGMENT);
         long upstreamLength = upstream.open(dataSpec);
         if (!isManifestRequest(dataSpec.uri.toString(), upstream.getResponseHeaders())) return upstreamLength;
         // 去广告关（或无规则且 legacy 兜底也关）时管线结果必然是原样清单：直接流式透传，

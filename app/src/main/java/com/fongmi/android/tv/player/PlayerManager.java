@@ -147,6 +147,7 @@ import java.util.function.LongSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import com.fongmi.android.tv.trace.PlaybackTrace;
+import com.fongmi.android.tv.trace.StartupTiming;
 import com.fongmi.android.tv.playstate.PlayerHelper;
 
 /**
@@ -799,7 +800,8 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     }
 
     public String getStartupSummary() {
-        return playbackTrace.startupSummary();
+        String timing = StartupTiming.summary();
+        return timing.isEmpty() ? playbackTrace.startupSummary() : timing;
     }
 
     public String getSlowestStartupStage() {
@@ -8568,6 +8570,7 @@ public void resetTrack(int type) {
         if (completion == PlaybackStartupPolicy.Completion.FIRST_FRAME) {
             if (playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)) return;
             playbackTrace.mark(PlaybackTrace.Stage.FIRST_FRAME, "source=mpv-vo-submitted player=" + playerType);
+            StartupTiming.mark(StartupTiming.Stage.FIRST_FRAME);
             onIjkRuntimeFirstFrame(SystemClock.elapsedRealtime());
         } else if (completion == PlaybackStartupPolicy.Completion.AUDIO_PLAYABLE) {
             playbackTrace.mark(PlaybackTrace.Stage.AUDIO_PLAYABLE, "source=ready player=" + playerType);
@@ -8588,6 +8591,7 @@ public void resetTrack(int type) {
         if (!playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)) {
             playbackTrace.mark(PlaybackTrace.Stage.FIRST_FRAME,
                     "source=mpv-vo-submitted-direct player=" + playerType);
+            StartupTiming.mark(StartupTiming.Stage.FIRST_FRAME);
             onIjkRuntimeFirstFrame(SystemClock.elapsedRealtime());
         }
         PlaybackTrace.log("mpv-output", playbackTrace.current(),
@@ -9016,6 +9020,7 @@ public void resetTrack(int type) {
             if (isExo()) App.removeCallbacks(runnable);
             playbackTrace.mark(PlaybackTrace.Stage.FIRST_FRAME,
                     "source=" + (isMpv() ? "mpv-vo-submitted" : "media3") + " player=" + playerType);
+            StartupTiming.mark(StartupTiming.Stage.FIRST_FRAME);
             if (isMpv()) {
                 mpvAutoOutputFrameReady = true;
                 callback.onPlayerOutputReady();

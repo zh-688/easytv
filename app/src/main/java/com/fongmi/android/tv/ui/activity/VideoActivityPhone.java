@@ -78,6 +78,7 @@ import com.fongmi.android.tv.bean.Keep;
 import com.fongmi.android.tv.bean.Parse;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.trace.StartupTiming;
 import com.fongmi.android.tv.bean.Sub;
 import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.bean.TmdbEpisode;
@@ -1564,6 +1565,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        StartupTiming.begin("detail-enter");
         initializeRuntimeDetailMode();
         mTmdbDetailTimeout = this::showTmdbDetailFallback;
         super.initView(savedInstanceState);
@@ -2376,6 +2378,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         // 变回「先整页转一次、再在播放器窗口里转一次」的两层加载。
         if (!shouldRevealShellWhileLoading()) mBinding.progressLayout.showProgress();
         prefetchDirectTmdbDetail();
+        StartupTiming.mark(StartupTiming.Stage.DETAIL_REQ);
         mViewModel.detailContent(getKey(), getId(), refresh);
     }
 
@@ -2411,6 +2414,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void setDetail(Result result) {
+        StartupTiming.mark(StartupTiming.Stage.DETAIL_RESP);
         long cost = System.currentTimeMillis() - detailStartTime;
         SpiderDebug.log("video-flow", "detail finish cost=%dms empty=%s msg=%s", cost, result.getList().isEmpty(), result.getMsg());
         mBinding.swipeLayout.setRefreshing(false);
@@ -2766,6 +2770,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void getPlayer(Flag flag, Episode episode) {
+        StartupTiming.mark(StartupTiming.Stage.PLAYER_REQ);
         invalidateAutoDanmaku();
         mPendingPlayerResult = null;
         publishPluginEpisodeContext(episode);
@@ -2917,6 +2922,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             mPendingPlayerResult = result;
             return;
         }
+        StartupTiming.mark(StartupTiming.Stage.PARSE_DONE);
         SpiderDebug.log("video-flow", "player finish cost=%dms useParse=%s multi=%s msg=%s", System.currentTimeMillis() - playerStartTime, result.shouldUseParse(), result.getUrl().isMulti(), result.getMsg());
         if (result == mAppliedPlayerResult && !player().isEmpty()) return;
         mAppliedPlayerResult = result;
