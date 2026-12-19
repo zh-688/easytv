@@ -327,7 +327,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
         if (DeviceModePolicy.current().isTv()) AutoSize.checkAndInit(this);
         Setting.applyLanguage();
         ThemeController.applyNightModeToApp();
-        AppBranding.applyLauncherIcon(this);
+        // Launcher-alias sync is two PackageManager IPCs; defer it past first frame.
+        post(() -> AppBranding.applyLauncherIcon(this), 1500L);
         DebugLogStore.restoreEnabled();
         if (DebugLogStore.isEnabled()) {
             PlaybackRecoveryMonitor.logPreviousResult(this);

@@ -47,19 +47,13 @@ public class SettingSubtitleActivity extends BaseActivity {
         setSubtitleSourceText();
     }
 
-    /** Registry first construction starts CPython; never block the main thread for a count. */
+    /** Registry first construction starts CPython; only a click may start it. */
     private void setSubtitleSourceText() {
         if (SubtitleProviderRegistry.isInitialized()) {
             mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText());
             return;
         }
-        mBinding.subtitleAssrtTokenText.setText(R.string.subtitle_source_loading);
-        Task.executor().execute(() -> {
-            String text = getSubtitleSourceText();
-            runOnUiThread(() -> {
-                if (mBinding != null && !isFinishing() && !isDestroyed()) mBinding.subtitleAssrtTokenText.setText(text);
-            });
-        });
+        mBinding.subtitleAssrtTokenText.setText(R.string.subtitle_source_tap_to_load);
     }
 
     @Override

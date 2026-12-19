@@ -38,7 +38,6 @@ public class SettingPersonalFragment extends BaseFragment {
 
     private FragmentSettingPersonalBinding mBinding;
     private String[] searchUi;
-    private String[] searchColumn;
     private String[] siteColumn;
     private String[] globalHistoryMode;
     private String[] interfaceFailoverMode;
@@ -87,7 +86,6 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.interfaceFailover.setOnClickListener(this::setInterfaceFailover);
         mBinding.groupRule.setOnClickListener(this::setGroupRule);
         mBinding.searchUi.setOnClickListener(this::setSearchUi);
-        mBinding.searchColumn.setOnClickListener(this::setSearchColumn);
         mBinding.siteColumn.setOnClickListener(this::setSiteColumn);
         mBinding.searchResultSort.setOnClickListener(this::setSearchResultSort);
         mBinding.resetApp.setOnClickListener(this::showResetAppDialog);
@@ -106,20 +104,11 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.interfaceFailoverText.setText((interfaceFailoverMode = getResources().getStringArray(R.array.select_interface_failover_mode))[Setting.getInterfaceFailoverMode()]);
         mBinding.groupRuleText.setText(getString(R.string.setting_group_rule_summary, GroupRuleConfig.enabledCount(), GroupRuleConfig.totalCount()));
         mBinding.searchUiText.setText((searchUi = getResources().getStringArray(R.array.select_search_ui))[Setting.getSearchUi()]);
-        mBinding.searchColumnText.setText(getSearchColumnText());
         mBinding.siteColumnText.setText((siteColumn = getResources().getStringArray(R.array.select_site_column))[Setting.getSiteColumn() - 1]);
         mBinding.searchResultSortText.setText((searchResultSort = getResources().getStringArray(R.array.select_search_result_sort))[Setting.getSearchResultSort()]);
         mBinding.appBrandingText.setText(AppBranding.getSummary(requireContext()));
     }
 
-    private String getSearchColumnText() {
-        searchColumn = getResources().getStringArray(R.array.select_search_column);
-        int column = Setting.getSearchColumn();
-        if (column >= 0 && column < searchColumn.length) {
-            return searchColumn[column];
-        }
-        return searchColumn[0];
-    }
 
     private void setSearchThread(View view) {
         SliderNumberDialog.show(requireActivity(), R.string.setting_search_thread, Setting.getSearchThread(), 1, 30, value -> {
@@ -224,14 +213,6 @@ public class SettingPersonalFragment extends BaseFragment {
         setText();
     }
 
-    private void setSearchColumn(View view) {
-        int current = Setting.getSearchColumn();
-        int selected = current >= 0 && current < searchColumn.length ? current : 0;
-        ChoiceDialog.showSingle(this, R.string.setting_search_column, searchColumn, selected, which -> {
-            Setting.putSearchColumn(which);
-            setText();
-        });
-    }
 
     private void setSiteColumn(View view) {
         Setting.putSiteColumn(Setting.getSiteColumn() == 1 ? 2 : 1);

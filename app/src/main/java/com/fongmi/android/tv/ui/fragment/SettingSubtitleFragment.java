@@ -48,19 +48,13 @@ public class SettingSubtitleFragment extends BaseFragment {
         setSubtitleSourceText();
     }
 
-    /** Registry first construction starts CPython; never block the main thread for a count. */
+    /** Registry first construction starts CPython; only a click may start it. */
     private void setSubtitleSourceText() {
         if (SubtitleProviderRegistry.isInitialized()) {
             mBinding.subtitleAssrtTokenText.setText(getSubtitleSourceText());
             return;
         }
-        mBinding.subtitleAssrtTokenText.setText(R.string.subtitle_source_loading);
-        Task.executor().execute(() -> {
-            int count = SubtitleProviderRegistry.get().providerNames().size();
-            if (mBinding != null) mBinding.getRoot().post(() -> {
-                if (mBinding != null && isAdded()) mBinding.subtitleAssrtTokenText.setText(getString(R.string.player_subtitle_source_count, count));
-            });
-        });
+        mBinding.subtitleAssrtTokenText.setText(R.string.subtitle_source_tap_to_load);
     }
 
     @Override

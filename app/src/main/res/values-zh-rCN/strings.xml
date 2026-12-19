@@ -527,7 +527,7 @@
     <string name="setting_long_press_clear">长按清除</string>
     <string name="setting_long_press_history">长按刷新看历史</string>
     <string name="setting_long_press_system_caption">长按打开系统设置</string>
-    <string name="player_subtitle_style_entry">字幕大小与位置</string>
+    <string name="player_subtitle_style_entry">系统字幕设置</string>
     <string name="player_subtitle_style_summary">播放时在字幕面板调整</string>
     <string name="setting_cache">缓存</string>
     <string name="cache_management_title">缓存管理</string>
@@ -687,7 +687,6 @@
     <string name="player_button_up">上移</string>
     <string name="player_button_down">下移</string>
     <string name="play_episodes">选集</string>
-    <string name="player_exo_4k_compat">播放性能</string>
     <string name="player_performance">播放性能</string>
     <string name="player_performance_auto">自动预设</string>
     <string name="player_performance_lightweight">轻量预设</string>
@@ -874,6 +873,7 @@
     <string name="player_subtitle_source">字幕源</string>
     <string name="player_subtitle_source_count">已加载 %1$d 个</string>
     <string name="subtitle_source_loading">加载中…</string>
+    <string name="subtitle_source_tap_to_load">点击加载</string>
     <string name="player_subtitle_source_empty">暂无可用字幕源</string>
     <string name="subtitle_auto_match_hit">已自动匹配字幕：%1$s</string>
     <string name="subtitle_auto_match_hit_not_applied">已找到字幕但未应用：%1$s</string>

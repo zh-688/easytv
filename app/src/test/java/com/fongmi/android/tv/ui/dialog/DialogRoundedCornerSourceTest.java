@@ -14,7 +14,6 @@ public class DialogRoundedCornerSourceTest {
     public void outerDialogsUseTheUnifiedTwentyFourDpRadius() throws Exception {
         String[] drawables = {
                 "src/main/res/drawable/shape_shell_proxy_dialog.xml",
-                "src/main/res/drawable/shape_one_key_sync_dialog.xml",
                 "src/main/res/drawable/shape_config_history_dialog.xml",
                 "src/main/res/drawable/shape_site_dialog.xml",
                 "src/main/res/drawable/shape_exit_confirm_dialog.xml"

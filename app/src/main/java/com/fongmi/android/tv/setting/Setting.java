@@ -321,13 +321,6 @@ public class Setting {
         Prefers.put("reset", reset);
     }
 
-    public static int getSyncMode() {
-        return Prefers.getInt("sync_mode");
-    }
-
-    public static void putSyncMode(int mode) {
-        Prefers.put("sync_mode", mode);
-    }
 
     public static String getSyncPaths() {
         return Prefers.getString("sync_paths", "TV\nTVBox\nTVData");
@@ -499,7 +492,7 @@ public class Setting {
     }
 
     public static boolean isDriveCheck() {
-        return Prefers.getBoolean("drive_check", true);
+        return Prefers.getBoolean("drive_check", false);
     }
 
     public static void putDriveCheck(boolean driveCheck) {

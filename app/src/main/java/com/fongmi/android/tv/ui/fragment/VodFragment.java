@@ -133,19 +133,22 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         mBinding.type.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol) updateTypeMoreVisible();
         });
-        mBinding.typeMore.setOnClickListener(this::onTypeMore);
         mBinding.filter.setOnClickListener(this::onFilter);
         mBinding.filter.setOnLongClickListener(this::onLink);
         mBinding.filter.setContentDescription(getString(R.string.hint_long_press_link));
         mBinding.toolbar.setOnMenuItemClickListener(this::onMenuItemClick);
         mBinding.toolbar.post(this::setSearchLongClick);
+        int appBarMaxPadding = ResUtil.dp2px(12);
+        int typePaddingStart = mBinding.type.getPaddingStart();
+        int typePaddingEnd = mBinding.type.getPaddingEnd();
+        int typePaddingBottom = mBinding.type.getPaddingBottom();
         mBinding.appBar.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             int range = appBarLayout.getTotalScrollRange();
             if (range <= 0) return;
             float factor = Math.abs(verticalOffset * 1f / range);
-            int padding = (int) (ResUtil.dp2px(12) * factor);
+            int padding = (int) (appBarMaxPadding * factor);
             if (mBinding.type.getPaddingTop() == padding) return;
-            mBinding.type.setPadding(mBinding.type.getPaddingStart(), padding, mBinding.type.getPaddingEnd(), mBinding.type.getPaddingBottom());
+            mBinding.type.setPadding(typePaddingStart, padding, typePaddingEnd, typePaddingBottom);
         });
         mBinding.pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override

@@ -192,12 +192,16 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
         if (binding == null || binding.image == null) return;
         int wall = Setting.getWall();
         int type = Setting.getWallType();
-        Drawable cache = cache();
+        // Built-in walls never read the cache file; only custom walls pay
+        // the cache decode for their placeholder.
         if (isBuiltInColor(wall, type)) binding.image.setImageDrawable(new ColorDrawable(Setting.getBuiltInWallColor(wall)));
         else if (isBuiltInDesign(wall, type)) loadDesign(wall);
         else if (isGreen(wall, type)) binding.image.setImageResource(R.drawable.wallpaper_1);
-        else if (cache != null) binding.image.setImageDrawable(cache);
-        else binding.image.setImageDrawable(new ColorDrawable(DEFAULT_WALL_COLOR));
+        else {
+            Drawable cache = cache();
+            if (cache != null) binding.image.setImageDrawable(cache);
+            else binding.image.setImageDrawable(new ColorDrawable(DEFAULT_WALL_COLOR));
+        }
     }
 
     public static int getDesignResId(int wall) {

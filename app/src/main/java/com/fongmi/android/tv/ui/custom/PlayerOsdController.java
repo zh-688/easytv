@@ -261,7 +261,13 @@ public class PlayerOsdController {
         }
         setTextSize(miniSp);
         PlayerManager player = source.getPlayer();
-        updateSpeed(player);
+        // Speed sampling advances the meter baseline; only pay it when a
+        // visible surface actually shows the reading (traffic corner or the
+        // diagnostics panel). Controls-visible and all-off renders skip it.
+        boolean speedShown = !controlsVisible && PlayerSetting.isOsdEnabled()
+                && (PlayerSetting.isOsdTraffic()
+                || (PlayerSetting.isOsdDiagnostics() && diagnosticsVisible));
+        if (speedShown) updateSpeed(player);
 
         // 控制栏显示时的处理：
         // - leanback: suppressed=false，强制显示 OSD 的标题/分辨率/时间（因为控制栏没有自己的 title/size）
@@ -351,6 +357,12 @@ public class PlayerOsdController {
         return visible;
     }
 
+    private static void setTextIfChanged(android.widget.TextView view, CharSequence text) {
+        CharSequence current = view.getText();
+        if (current == null ? text == null : current.equals(text)) return;
+        view.setText(text);
+    }
+
     private void setTopLeft(PlayerManager player) {
         boolean showTitle = PlayerSetting.isOsdTitle();
         boolean showResolution = PlayerSetting.isOsdResolution();
@@ -360,7 +372,7 @@ public class PlayerOsdController {
         }
         String title = showTitle ? source.getTitle() : "";
         String size = showResolution && player != null ? player.getSizeText() : "";
-        topLeft.setText(join("\n", title, size));
+        setTextIfChanged(topLeft, join("\n", title, size));
         topLeft.setVisibility(TextUtils.isEmpty(topLeft.getText()) ? View.GONE : View.VISIBLE);
     }
 
@@ -368,18 +380,18 @@ public class PlayerOsdController {
         // 控制栏显示时，强制显示标题和分辨率
         String title = source.getTitle();
         String size = player != null ? player.getSizeText() : "";
-        topLeft.setText(join("\n", title, size));
+        setTextIfChanged(topLeft, join("\n", title, size));
         topLeft.setVisibility(TextUtils.isEmpty(topLeft.getText()) ? View.GONE : View.VISIBLE);
     }
 
     private void setTopRight() {
         topRight.setVisibility(PlayerSetting.isOsdTime() ? View.VISIBLE : View.GONE);
-        if (PlayerSetting.isOsdTime()) topRight.setText(timeFormat.format(new Date()));
+        if (PlayerSetting.isOsdTime()) setTextIfChanged(topRight, timeFormat.format(new Date()));
     }
 
     private void setTopRightForControls() {
         // 控制栏显示时，强制显示时间，无论用户设置
-        topRight.setText(timeFormat.format(new Date()));
+        setTextIfChanged(topRight, timeFormat.format(new Date()));
         topRight.setVisibility(View.VISIBLE);
     }
 
@@ -394,14 +406,14 @@ public class PlayerOsdController {
             bottomLeft.setVisibility(View.GONE);
             return;
         }
-        bottomLeft.setText(Util.timeMs(position) + " / " + Util.timeMs(duration));
+        setTextIfChanged(bottomLeft, Util.timeMs(position) + " / " + Util.timeMs(duration));
         bottomLeft.setVisibility(View.VISIBLE);
     }
 
     private void setBottomRight() {
         bottomRight.setVisibility(PlayerSetting.isOsdTraffic() ? View.VISIBLE : View.GONE);
         if (!PlayerSetting.isOsdTraffic()) return;
-        bottomRight.setText(lastSpeedText);
+        setTextIfChanged(bottomRight, lastSpeedText);
         bottomRight.setVisibility(TextUtils.isEmpty(lastSpeedText) ? View.GONE : View.VISIBLE);
     }
 
@@ -417,8 +429,8 @@ public class PlayerOsdController {
         updateDiagnosticsWidth();
         diagnostics.setTextSize(TypedValue.COMPLEX_UNIT_SP, getDiagnosticsSp());
         diagnosticsExtra.setTextSize(TypedValue.COMPLEX_UNIT_SP, getDiagnosticsSp());
-        diagnostics.setText(land ? text.main() : text.all());
-        diagnosticsExtra.setText(text.extra());
+        setTextIfChanged(diagnostics, land ? text.main() : text.all());
+        setTextIfChanged(diagnosticsExtra, text.extra());
         diagnosticsExtra.setVisibility(land && !TextUtils.isEmpty(text.extra()) ? View.VISIBLE : View.GONE);
         diagnosticsPanel.setVisibility(TextUtils.isEmpty(text.all()) ? View.GONE : View.VISIBLE);
     }

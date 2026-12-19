@@ -27,7 +27,6 @@ import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.LiveListener;
 import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.subtitle.provider.SubtitleProviderRegistry;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.AboutDialog;
 import com.fongmi.android.tv.ui.dialog.AppearanceDialog;
@@ -86,13 +85,9 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         mBinding.vod.requestFocus();
         mBinding.vodUrl.setText(VodConfig.getDesc());
         mBinding.liveUrl.setText(LiveConfig.getDesc());
-        setWallText();
         mBinding.versionText.setText(AppVersion.fullName());
         setCacheText();
         setOtherText();
-        // 字幕注册表首次构造要启动 CPython 并加载内置脚本，趁设置页空闲在后台预热，
-        // 免得首次点进字幕设置时主线程顿一下。
-        mBinding.getRoot().postDelayed(SubtitleProviderRegistry::prewarmAsync, 400);
     }
 
     private void setOtherText() {
@@ -130,7 +125,6 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         mBinding.vod.setOnClickListener(this::onVod);
         mBinding.doh.setOnClickListener(this::setDoh);
         mBinding.live.setOnClickListener(this::onLive);
-        mBinding.wall.setOnClickListener(this::onWall);
         mBinding.cache.setOnClickListener(this::onCacheClear);
         // The plain click restores the pre-split one-key clear; the panel moved to the long press,
         // which the row now hints at inline ("long-press to manage") while staying single-line.
@@ -151,9 +145,6 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         mBinding.httpCache.setOnClickListener(this::setHttpCache);
         mBinding.vodHistory.setOnClickListener(this::onVodHistory);
         mBinding.liveHistory.setOnClickListener(this::onLiveHistory);
-        mBinding.wallDefault.setOnClickListener(this::setWallDefault);
-        mBinding.wallRefresh.setOnClickListener(this::setWallRefresh);
-        mBinding.wallRefresh.setOnLongClickListener(this::onWallHistory);
     }
 
     @Override
@@ -226,9 +217,6 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         HistoryDialog.create().live().manage().show(this);
     }
 
-    private void onWall(View view) {
-        HistoryDialog.create().wall().manage().show(this);
-    }
 
     private void onVodHome(View view) {
         SiteDialogTv.create().action().show(this);
@@ -278,22 +266,8 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         AboutDialog.show(this, () -> Updater.create().force().start(this));
     }
 
-    private void setWallDefault(View view) {
-        Setting.putWall(Setting.nextDefaultWall());
-        Setting.putWallType(0);
-        setWallText();
-        ConfigEvent.wall();
-    }
 
-    private void setWallRefresh(View view) {
-        Setting.putWall(0);
-        WallConfig.get().load(getCallback());
-    }
 
-    private boolean onWallHistory(View view) {
-        HistoryDialog.create().wall().show(this);
-        return true;
-    }
 
     private void setIncognito(View view) {
         Setting.putIncognito(!SettingSource.current().getBoolean("incognito", false));
@@ -419,14 +393,10 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onConfigEvent(ConfigEvent event) {
-        if (event.type() == ConfigEvent.Type.WALL) {
-            setWallText();
-            return;
-        }
+        if (event.type() == ConfigEvent.Type.WALL) return;
         if (event.type() != ConfigEvent.Type.COMMON) return;
         mBinding.vodUrl.setText(VodConfig.getDesc());
         mBinding.liveUrl.setText(LiveConfig.getDesc());
-        setWallText();
     }
 
     /**
@@ -442,8 +412,5 @@ public class SettingActivity extends BaseActivity implements ConfigListener<Conf
         setCacheText();
     }
 
-    private void setWallText() {
-        mBinding.wallUrl.setText(Setting.getWallDesc(WallConfig.getDesc()));
-    }
 
 }

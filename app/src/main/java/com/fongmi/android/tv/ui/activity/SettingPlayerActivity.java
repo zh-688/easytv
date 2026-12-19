@@ -10,7 +10,6 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivitySettingPlayerBinding;
-import com.fongmi.android.tv.impl.BufferListener;
 import com.fongmi.android.tv.impl.SpeedListener;
 import com.fongmi.android.tv.impl.UaListener;
 import com.fongmi.android.tv.medialut.LutSetting;
@@ -20,10 +19,8 @@ import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.LiveSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
-import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
-import com.fongmi.android.tv.ui.dialog.tv.BufferDialog;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.LutDialog;
 import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
@@ -36,22 +33,18 @@ import com.fongmi.android.tv.ui.dialog.PlayerKernelDialog;
 import com.fongmi.android.tv.ui.dialog.tv.SpeedDialog;
 import com.fongmi.android.tv.ui.dialog.tv.UaDialogTv;
 import com.fongmi.android.tv.ui.dialog.VideoAspectModeDialog;
-import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 
 import java.text.DecimalFormat;
 
 
-public class SettingPlayerActivity extends BaseActivity implements UaListener, BufferListener, SpeedListener {
+public class SettingPlayerActivity extends BaseActivity implements UaListener, SpeedListener {
 
     private ActivitySettingPlayerBinding mBinding;
     private DecimalFormat format;
-    private String[] backBuffer;
-    private String[] bufferBytes;
     private String[] caption;
     private String[] failureFallback;
     private String[] kernel;
-    private String[] playCache;
     private String[] render;
     private String[] scale;
     private String[] badgePosition;
@@ -83,11 +76,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         setPlayerButtonsText();
         mBinding.playSpeedText.setText(String.format(java.util.Locale.US, "%.2f", PlayerSetting.getDefaultSpeed()));
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
-        mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
-        mBinding.bufferBytesText.setText((bufferBytes = ResUtil.getStringArray(R.array.select_buffer_bytes))[PlayerSetting.getBufferBytesOption()]);
-        mBinding.backBufferText.setText((backBuffer = ResUtil.getStringArray(R.array.select_back_buffer))[PlayerSetting.getBackBufferOption()]);
-        mBinding.playCacheText.setText((playCache = ResUtil.getStringArray(R.array.select_play_cache))[PlayerSetting.getPlayCacheOption()]);
-        setPreloadText();
         mBinding.autoPlayText.setText(getSwitch(PlayerSetting.isAutoPlay()));
         mBinding.kernelPrewarmText.setText(getSwitch(PlayerSetting.isKernelPrewarm()));
         mBinding.autoChangeText.setText(getSwitch(PlayerSetting.isAutoChange()));
@@ -129,16 +117,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.playerButtons.setOnClickListener(view -> PlayerButtonConfigDialog.show(this, this::setPlayerButtonsText));
         mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);
         mBinding.speed.setOnClickListener(this::onSpeed);
-        mBinding.buffer.setOnClickListener(this::onBuffer);
-        mBinding.bufferBytes.setOnClickListener(this::setBufferBytes);
-        mBinding.backBuffer.setOnClickListener(this::setBackBuffer);
-        mBinding.playCache.setOnClickListener(this::setPlayCache);
-        mBinding.preload.setOnClickListener(this::setPreload);
-        mBinding.preloadThread.setOnClickListener(this::setPreloadThread);
-        mBinding.preloadSize.setOnClickListener(this::setPreloadSize);
-        mBinding.preloadTime.setOnClickListener(this::setPreloadTime);
-        mBinding.preloadAhead.setOnClickListener(this::setPreloadAhead);
-        mBinding.preloadPause.setOnClickListener(this::setPreloadPause);
         mBinding.autoPlay.setOnClickListener(this::setAutoPlay);
         mBinding.kernelPrewarm.setOnClickListener(this::setKernelPrewarm);
         mBinding.autoChange.setOnClickListener(this::setAutoChange);
@@ -272,117 +250,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         PlayerSetting.putSpeed(speed);
     }
 
-    private void onBuffer(View view) {
-        BufferDialog.show(this);
-    }
-
-    @Override
-    public void setBuffer(int times) {
-        mBinding.bufferText.setText(String.valueOf(times));
-        PlayerSetting.putBuffer(times);
-        PlaybackPerformanceSetting.markCustom();
-        setPerformanceText();
-    }
-
-    private void setBufferBytes(View view) {
-        int index = (PlayerSetting.getBufferBytesOption() + 1) % bufferBytes.length;
-        mBinding.bufferBytesText.setText(bufferBytes[index]);
-        PlayerSetting.putBufferBytesOption(index);
-        PlaybackPerformanceSetting.markCustom();
-        setPerformanceText();
-    }
-
-    private void setBackBuffer(View view) {
-        int index = (PlayerSetting.getBackBufferOption() + 1) % backBuffer.length;
-        mBinding.backBufferText.setText(backBuffer[index]);
-        PlayerSetting.putBackBufferOption(index);
-        PlaybackPerformanceSetting.markCustom();
-        setPerformanceText();
-    }
-
-    private void setPlayCache(View view) {
-        int index = (PlayerSetting.getPlayCacheOption() + 1) % playCache.length;
-        mBinding.playCacheText.setText(playCache[index]);
-        PlayerSetting.putPlayCacheOption(index);
-        PlaybackPerformanceSetting.markCustom();
-        setPerformanceText();
-    }
-
-    private void setPreload(View view) {
-        PreloadSetting.putPreload(!PreloadSetting.isPreload());
-        PlaybackPerformanceSetting.markCustom();
-        setPreloadText();
-        setPerformanceText();
-    }
-
-    private void setPreloadThread(View view) {
-        int value = PreloadSetting.getPreloadThreads() + 1;
-        if (value > PreloadSetting.MAX_THREADS) value = PreloadSetting.MIN_THREADS;
-        PreloadSetting.putPreloadThreads(value);
-        PlaybackPerformanceSetting.markCustom();
-        setPreloadText();
-        setPerformanceText();
-    }
-
-    private void setPreloadSize(View view) {
-        PreloadSetting.putPreloadSizeMb(PreloadSetting.getNextPreloadSizeMb());
-        PlaybackPerformanceSetting.markCustom();
-        setPreloadText();
-        setPerformanceText();
-    }
-
-    private void setPreloadTime(View view) {
-        int value = PreloadSetting.getPreloadTimeSeconds() + PreloadSetting.STEP_TIME_SECONDS;
-        if (value > PreloadSetting.MAX_TIME_SECONDS) value = PreloadSetting.MIN_TIME_SECONDS;
-        PreloadSetting.putPreloadTimeSeconds(value);
-        PlaybackPerformanceSetting.markCustom();
-        setPreloadText();
-        setPerformanceText();
-    }
-
-    private void setPreloadAhead(View view) {
-        PreloadSetting.putPreloadAheadSeconds(PreloadSetting.getNextPreloadAheadSeconds());
-        PlaybackPerformanceSetting.markCustom();
-        setPreloadText();
-        setPerformanceText();
-    }
-
-    private void setPreloadPause(View view) {
-        PreloadSetting.putPausePreloadPolicy(PreloadSetting.getNextPausePreloadPolicy());
-        PlaybackPerformanceSetting.markCustom();
-        setPreloadText();
-        setPerformanceText();
-    }
-
-    private void setPreloadText() {
-        boolean preload = PreloadSetting.isPreload();
-        mBinding.preloadText.setText(getSwitch(preload));
-        mBinding.preloadThread.setVisibility(preload ? View.VISIBLE : View.GONE);
-        mBinding.preloadSize.setVisibility(preload ? View.VISIBLE : View.GONE);
-        mBinding.preloadTime.setVisibility(preload ? View.VISIBLE : View.GONE);
-        mBinding.preloadAhead.setVisibility(preload ? View.VISIBLE : View.GONE);
-        mBinding.preloadPause.setVisibility(preload ? View.VISIBLE : View.GONE);
-        mBinding.preloadThreadText.setText(getString(R.string.player_preload_threads_value, PreloadSetting.getPreloadThreads()));
-        mBinding.preloadSizeText.setText(FileUtil.byteCountToDisplaySize(PreloadSetting.getPreloadSizeBytes()));
-        mBinding.preloadTimeText.setText(getString(R.string.player_preload_time_value, PreloadSetting.getPreloadTimeSeconds()));
-        mBinding.preloadAheadText.setText(getPreloadAheadText());
-        mBinding.preloadPauseText.setText(getPreloadPauseText());
-    }
-
-    private String getPreloadAheadText() {
-        int seconds = PreloadSetting.getPreloadAheadSeconds();
-        return seconds == PreloadSetting.WHOLE_MEDIA_AHEAD_SECONDS
-                ? getString(R.string.player_preload_ahead_whole)
-                : getString(R.string.player_preload_ahead_value, seconds / 60);
-    }
-
-    private String getPreloadPauseText() {
-        return getString(switch (PreloadSetting.getPausePreloadPolicy()) {
-            case PreloadSetting.PAUSE_PRELOAD_ALWAYS -> R.string.player_preload_pause_always;
-            default -> R.string.player_preload_pause_wifi;
-        });
-    }
-
     private void setAutoPlay(View view) {
         PlayerSetting.putAutoPlay(!PlayerSetting.isAutoPlay());
         mBinding.autoPlayText.setText(getSwitch(PlayerSetting.isAutoPlay()));
@@ -433,17 +300,12 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
     }
 
     private void refreshPerformanceSettings() {
-        mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
-        mBinding.bufferBytesText.setText(bufferBytes[PlayerSetting.getBufferBytesOption()]);
-        mBinding.backBufferText.setText(backBuffer[PlayerSetting.getBackBufferOption()]);
-        mBinding.playCacheText.setText(playCache[PlayerSetting.getPlayCacheOption()]);
         mBinding.renderText.setText(render[PlayerSetting.getRender()]);
         mBinding.tunnelText.setText(getSwitch(PlayerSetting.isTunnel()));
         mBinding.aacText.setText(getSwitch(PlayerSetting.isPreferAAC()));
         mBinding.audioDecodeText.setText(getSwitch(PlayerSetting.isAudioPrefer()));
         mBinding.audioPassThroughText.setText(getSwitch(PlayerSetting.isAudioPassThrough()));
         mBinding.videoDecodeText.setText(getSwitch(PlayerSetting.isVideoPrefer()));
-        setPreloadText();
         setPerformanceText();
         hidePerformanceRows();
     }
@@ -454,16 +316,6 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
 
     private void hidePerformanceRows() {
         mBinding.render.setVisibility(View.GONE);
-        mBinding.buffer.setVisibility(View.GONE);
-        mBinding.bufferBytes.setVisibility(View.GONE);
-        mBinding.backBuffer.setVisibility(View.GONE);
-        mBinding.playCache.setVisibility(View.GONE);
-        mBinding.preload.setVisibility(View.GONE);
-        mBinding.preloadThread.setVisibility(View.GONE);
-        mBinding.preloadSize.setVisibility(View.GONE);
-        mBinding.preloadTime.setVisibility(View.GONE);
-        mBinding.preloadAhead.setVisibility(View.GONE);
-        mBinding.preloadPause.setVisibility(View.GONE);
         mBinding.tunnel.setVisibility(View.GONE);
         mBinding.audioDecode.setVisibility(View.GONE);
         mBinding.audioPassThrough.setVisibility(View.GONE);

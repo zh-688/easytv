@@ -531,7 +531,7 @@
     <string name="setting_long_press_clear">Long-press to clear</string>
     <string name="setting_long_press_history">Long-press refresh for history</string>
     <string name="setting_long_press_system_caption">Long-press for system settings</string>
-    <string name="player_subtitle_style_entry">Subtitle size &amp; position</string>
+    <string name="player_subtitle_style_entry">System caption settings</string>
     <string name="player_subtitle_style_summary">Adjust in the subtitle panel while playing</string>
     <string name="setting_cache">Cache</string>
     <string name="cache_management_title">Cache management</string>
@@ -691,7 +691,6 @@
     <string name="player_button_up">Up</string>
     <string name="player_button_down">Down</string>
     <string name="play_episodes">Episodes</string>
-    <string name="player_exo_4k_compat">Playback performance</string>
     <string name="player_performance">Playback performance</string>
     <string name="player_performance_auto">Auto preset</string>
     <string name="player_performance_lightweight">Light preset</string>
@@ -878,6 +877,7 @@
     <string name="player_subtitle_source">Subtitle sources</string>
     <string name="player_subtitle_source_count">%1$d loaded</string>
     <string name="subtitle_source_loading">Loading…</string>
+    <string name="subtitle_source_tap_to_load">Tap to load</string>
     <string name="player_subtitle_source_empty">No subtitle sources available</string>
     <string name="subtitle_auto_match_hit">Subtitle matched: %1$s</string>
     <string name="subtitle_auto_match_hit_not_applied">Subtitle found but not applied: %1$s</string>
