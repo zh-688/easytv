@@ -133,11 +133,6 @@
     <color name="glass_card">#665E4A8A</color>
     <color name="glass_card_stroke">#2EFFFFFF</color>
     <color name="glass_title_band">#405E4A8A</color>
-    <!-- 最近观看/收藏的窗口底色 = 默认壁纸「梦幻紫霞」占位色（Setting 梦幻紫霞
-         0xFF7560CA，壁纸恒深色、与明暗模式无关）。主题默认 windowBackground 是
-         近白的 colorSurface，新窗口首帧（starting window）会先画一帧近白再画
-         壁纸内容，tab 跳转时闪一下；底色与壁纸同色后首帧即紫、不闪。 -->
-    <color name="tab_window_bg">#7560CA</color>
     <!-- 原 materialdesigncolors 库提供的 Material 经典色板值（布局/主题在用）。
          库已移除，只内联实际引用的这 7 个，取值与原库一致。 -->
     <color name="amber_300">#FFD54F</color>

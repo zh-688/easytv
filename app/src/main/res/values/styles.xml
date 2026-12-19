@@ -39,16 +39,16 @@
     </style>
 
     <style name="Theme.App" parent="Theme.Base">
-        <!-- 首帧窗口底色对齐壁纸紫：收藏/最近观看跳回首页时，首页窗口先露
-             windowBackground 一帧，colorSurface 浅薰衣草与壁纸反差大就是闪一下。 -->
-        <item name="android:windowBackground">@color/tab_window_bg</item>
+        <!-- 首帧窗口底色用深梅渐变：收藏/最近观看跳回首页时，首页窗口先露
+             windowBackground 一帧，纯色亮紫与壁纸反差大就是闪一下蓝紫。 -->
+        <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
 
-    <!-- 最近观看/收藏（底栏 tab 页）：窗口底色对齐壁纸紫，避免新窗口首帧
-         近白底闪一下（见 colors.xml tab_window_bg）。其余与 Theme.App 一致，
+    <!-- 最近观看/收藏（底栏 tab 页）：窗口底色用深梅渐变，避免新窗口首帧
+         纯色亮紫闪一下。其余与 Theme.App 一致，
          工具栏入口/返回动画不受影响。 -->
     <style name="Theme.App.TabPage" parent="Theme.App">
-        <item name="android:windowBackground">@color/tab_window_bg</item>
+        <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
 
     <!-- 详情页（VideoActivity 壳 / VideoActivityPhone / VideoActivity）专用：
@@ -64,7 +64,7 @@
 
     <style name="Theme.Crash" parent="Theme.Base">
         <item name="android:windowDisablePreview">true</item>
-        <item name="android:windowBackground">@color/tab_window_bg</item>
+        <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
 
     <style name="Vod">
