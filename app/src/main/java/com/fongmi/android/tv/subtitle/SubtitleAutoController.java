@@ -34,8 +34,9 @@ public final class SubtitleAutoController {
     }
 
     public void onPlaybackStarted(SubtitleRequest request) {
-        // 延后到起播窗口之后，避免自动匹配与首分片同瞬间抢连接/RTT。
-        schedule(request, 2_500L);
+        // 延后到首帧之后，避免自动匹配与首分片同窗口抢连接/RTT
+        // （实测轨道段 3.5–5.3 秒，固定延时仍落在窗口内）。
+        schedule(request, 500L, System.currentTimeMillis() + 15_000L);
     }
 
     public void onEpisodeChanged(SubtitleRequest request) {
@@ -55,6 +56,10 @@ public final class SubtitleAutoController {
     }
 
     private void schedule(SubtitleRequest request, long delayMs) {
+        schedule(request, delayMs, 0L);
+    }
+
+    private void schedule(SubtitleRequest request, long delayMs, long firstFrameDeadlineMs) {
         if (request == null || request.getPlaybackKey().isEmpty()) return;
         if (!SettingSource.current().getBoolean(SettingKeys.SUBTITLE_AUTO_MATCH_ENABLED, false)) return;
         String playbackKey = request.getPlaybackKey();
@@ -63,6 +68,11 @@ public final class SubtitleAutoController {
         int generation = generations.merge(playbackKey, 1, Integer::sum);
         ScheduledFuture<?> future = Task.scheduler().schedule(() -> {
             if (generation != generations.getOrDefault(playbackKey, 0)) return;
+            if (firstFrameDeadlineMs > 0 && !com.fongmi.android.tv.trace.StartupTiming.hasFirstFrame()
+                    && System.currentTimeMillis() < firstFrameDeadlineMs) {
+                schedule(request, 500L, firstFrameDeadlineMs);
+                return;
+            }
             matchService.autoMatch(request, (currentRequest, result) -> {
                 if (generation != generations.getOrDefault(playbackKey, 0)) return;
                 callback.onSubtitleResult(currentRequest, result);

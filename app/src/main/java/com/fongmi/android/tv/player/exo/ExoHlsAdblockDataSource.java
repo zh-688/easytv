@@ -38,6 +38,9 @@ final class ExoHlsAdblockDataSource implements DataSource {
     private byte[] prefix;
     private int prefixLength;
     private int prefixPosition;
+    // 本次 open 的请求分类（响应头判定）：计时标记与分片字节只认非清单请求，
+    // 避免无后缀清单被标成首分片、清单字节被标成首数据。
+    private boolean manifestRequest;
 
     ExoHlsAdblockDataSource(DataSource upstream) {
         this.upstream = upstream;
@@ -50,10 +53,10 @@ final class ExoHlsAdblockDataSource implements DataSource {
 
     @Override
     public long open(DataSpec dataSpec) throws IOException {
-        boolean manifestUrl = isManifestUrl(dataSpec.uri.toString());
-        StartupTiming.mark(manifestUrl ? StartupTiming.Stage.MANIFEST : StartupTiming.Stage.SEGMENT);
         long upstreamLength = upstream.open(dataSpec);
-        if (!isManifestRequest(dataSpec.uri.toString(), upstream.getResponseHeaders())) return upstreamLength;
+        manifestRequest = isManifestRequest(dataSpec.uri.toString(), upstream.getResponseHeaders());
+        StartupTiming.mark(manifestRequest ? StartupTiming.Stage.MANIFEST : StartupTiming.Stage.SEGMENT);
+        if (!manifestRequest) return upstreamLength;
         // 去广告关（或无规则且 legacy 兜底也关）时管线结果必然是原样清单：直接流式透传，
         // 不整表缓冲 + 解码/重编码，起播少等一次全量读取。manifest 保持 null，read 走上游。
         List<HlsManifestCleaner.Rule> rules = List.of();
@@ -69,6 +72,9 @@ final class ExoHlsAdblockDataSource implements DataSource {
             // 只缓冲探头几字节；整段 readAll 会让首分片下完才出帧。
             byte[] head = readHead();
             if (!looksLikePlaylist(head)) {
+                // 伪装清单的分片：分类纠正为分片，探头字节计入分片字节。
+                manifestRequest = false;
+                StartupTiming.mark(StartupTiming.Stage.SEGMENT);
                 prefix = head;
                 prefixLength = head.length;
                 prefixPosition = 0;
@@ -101,12 +107,12 @@ final class ExoHlsAdblockDataSource implements DataSource {
             System.arraycopy(prefix, prefixPosition, buffer, offset, count);
             prefixPosition += count;
             if (prefixPosition >= prefixLength) prefix = null;
-            if (count > 0) StartupTiming.mark(StartupTiming.Stage.SEGMENT_DATA);
+            StartupTiming.addSegmentBytes(count);
             return count;
         }
         if (manifest == null) {
             int count = upstream.read(buffer, offset, length);
-            if (count > 0) StartupTiming.mark(StartupTiming.Stage.SEGMENT_DATA);
+            if (!manifestRequest) StartupTiming.addSegmentBytes(count);
             return count;
         }
         if (position >= manifest.length) return C.RESULT_END_OF_INPUT;
@@ -134,6 +140,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
         prefix = null;
         prefixLength = 0;
         prefixPosition = 0;
+        manifestRequest = false;
         upstream.close();
     }
 

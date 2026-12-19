@@ -35,12 +35,18 @@ public final class StartupTiming {
 
     private static final EnumMap<Stage, Long> TIMES = new EnumMap<>(Stage.class);
     private static long startedAtMs = -1;
+    // 首分片窗口内前景读到的分片字节（清单不计）：轨道时刻已下多少，
+    // 区分「数据被单连接限速 pacing」与「数据早到、某个 format 队列迟到」。
+    private static long segmentBytes;
+    private static long segmentBytesAtTracks = -1;
 
     private StartupTiming() {
     }
 
     public static synchronized void begin(String reason) {
         TIMES.clear();
+        segmentBytes = 0;
+        segmentBytesAtTracks = -1;
         startedAtMs = SystemClock.elapsedRealtime();
         TIMES.put(Stage.ENTER, startedAtMs);
         if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "begin reason=%s", reason);
@@ -50,12 +56,24 @@ public final class StartupTiming {
         if (startedAtMs < 0 || stage == null || TIMES.containsKey(stage)) return;
         long now = SystemClock.elapsedRealtime();
         TIMES.put(stage, now);
+        if (stage == Stage.TRACKS) segmentBytesAtTracks = segmentBytes;
         if (SpiderDebug.isEnabled()) {
             SpiderDebug.log("startup-timing", "stage=%s elapsed=%dms", stage.label, now - startedAtMs);
         }
         if (stage == Stage.FIRST_FRAME && SpiderDebug.isEnabled()) {
             SpiderDebug.log("startup-timing", "summary %s", summaryLocked());
         }
+    }
+
+    /** 前景分片读字节累计（清单/key 不计），轨道后不再需要精确值。 */
+    public static synchronized void addSegmentBytes(int count) {
+        if (startedAtMs < 0 || count <= 0 || segmentBytesAtTracks >= 0) return;
+        segmentBytes += count;
+        mark(Stage.SEGMENT_DATA);
+    }
+
+    public static synchronized boolean hasFirstFrame() {
+        return TIMES.containsKey(Stage.FIRST_FRAME);
     }
 
     /** OSD 用：各段累计耗时与段间增量，如 进详情0 详情请求120(+120) … 首帧1800(+300)。 */
@@ -74,6 +92,9 @@ public final class StartupTiming {
             builder.append(stage.label).append(elapsed);
             if (previous > 0 || stage != Stage.ENTER) {
                 builder.append("(+").append(Math.max(0, elapsed - previous)).append(')');
+            }
+            if (stage == Stage.TRACKS && segmentBytesAtTracks >= 0) {
+                builder.append(" 已下").append(segmentBytesAtTracks / 1024).append("KB");
             }
             // 就绪/首帧顺序可能互换，增量不为负、基准只前进不后退。
             previous = Math.max(previous, elapsed);

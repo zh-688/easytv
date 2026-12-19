@@ -401,14 +401,24 @@ private int mNavigationRightInset;
     }
 
     private void searchAutoDanmaku(Result result, PlayerManager manager, String beforeTrace) {
-        // 延后到起播窗口之后：自动搜索与首分片同瞬间发出会抢连接/RTT，
-        // 弹幕晚 2.5 秒到无感知，守卫在真正执行时照常复核。
+        // 延后到首帧之后：自动搜索与首分片同窗口发出会抢连接/RTT（实测轨道段
+        // 3.5–5.3 秒，固定延时仍落在窗口内）。首帧未到每 500ms 复查，
+        // 最多等 15 秒兜底；守卫在真正执行时照常复核。
         if (mPendingAutoDanmaku != null) App.removeCallbacks(mPendingAutoDanmaku);
-        mPendingAutoDanmaku = () -> {
-            mPendingAutoDanmaku = null;
-            searchAutoDanmakuNow(result, manager, beforeTrace);
+        long deadline = android.os.SystemClock.elapsedRealtime() + 15_000;
+        mPendingAutoDanmaku = new Runnable() {
+            @Override
+            public void run() {
+                if (!StartupTiming.hasFirstFrame()
+                        && android.os.SystemClock.elapsedRealtime() < deadline) {
+                    App.post(this, 500);
+                    return;
+                }
+                mPendingAutoDanmaku = null;
+                searchAutoDanmakuNow(result, manager, beforeTrace);
+            }
         };
-        App.post(mPendingAutoDanmaku, 2_500);
+        App.post(mPendingAutoDanmaku, 500);
     }
 
     private void searchAutoDanmakuNow(Result result, PlayerManager manager, String beforeTrace) {
