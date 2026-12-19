@@ -123,10 +123,6 @@ public final class SubtitleContext {
         return identity;
     }
 
-    public boolean hasTmdbIdentity() {
-        return identity != null && identity.hasTmdbIdentity();
-    }
-
     public SubtitleContext withDurationMs(long durationMs) {
         return builder().playbackKey(playbackKey).siteKey(siteKey).vodId(vodId)
                 .mediaType(mediaType).mediaPath(mediaPath).canonicalTitle(canonicalTitle)

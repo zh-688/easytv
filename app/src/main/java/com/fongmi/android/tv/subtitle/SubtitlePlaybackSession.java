@@ -6,8 +6,6 @@ import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Sub;
-import com.fongmi.android.tv.bean.TmdbEpisode;
-import com.fongmi.android.tv.bean.TmdbItem;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.subtitle.model.SubtitleAsset;
@@ -85,10 +83,6 @@ public final class SubtitlePlaybackSession {
 
         Episode getSubtitleEpisode();
 
-        TmdbItem getSubtitleTmdbItem();
-
-        TmdbEpisode getSubtitleTmdbEpisode();
-
         PlayerManager getSubtitlePlayer();
 
         boolean isSubtitleHostActive();
@@ -132,7 +126,7 @@ public final class SubtitlePlaybackSession {
         if (SubtitleStrings.isEmpty(playbackKey)) return;
 
         SubtitleTrigger trigger = resolveTrigger(host);
-        SubtitleRequest request = withDurationSource(requestFactory.create(playbackKey, host.getSubtitleSite(), host.getSubtitleVod(), host.getSubtitleEpisode(), result, host.getSubtitleTmdbItem(), host.getSubtitleTmdbEpisode(), trigger, playbackDurationMs(host)), host);
+        SubtitleRequest request = withDurationSource(requestFactory.create(playbackKey, host.getSubtitleSite(), host.getSubtitleVod(), host.getSubtitleEpisode(), result, trigger, playbackDurationMs(host)), host);
         if (request == null || SubtitleStrings.isEmpty(request.getPlayUrl())) {
             stop(host);
             return;
@@ -298,7 +292,7 @@ public final class SubtitlePlaybackSession {
         if (active && currentRequest != null) return currentRequest;
         String playbackKey = host.getSubtitlePlaybackKey();
         if (SubtitleStrings.isEmpty(playbackKey)) return null;
-        return withDurationSource(requestFactory.create(playbackKey, host.getSubtitleSite(), host.getSubtitleVod(), host.getSubtitleEpisode(), host.getSubtitlePlaybackResult(), host.getSubtitleTmdbItem(), host.getSubtitleTmdbEpisode(), SubtitleTrigger.MANUAL_SEARCH, playbackDurationMs(host)), host);
+        return withDurationSource(requestFactory.create(playbackKey, host.getSubtitleSite(), host.getSubtitleVod(), host.getSubtitleEpisode(), host.getSubtitlePlaybackResult(), SubtitleTrigger.MANUAL_SEARCH, playbackDurationMs(host)), host);
     }
 
     // 补建的请求需要登记为当前请求，回调里的 request == currentRequest 时效校验才能通过
@@ -317,7 +311,7 @@ public final class SubtitlePlaybackSession {
 
     private String manualKeyword(SubtitleRequest request) {
         if (request == null) return "";
-        String title = firstNonEmpty(request.getTmdbItem() == null ? "" : request.getTmdbItem().getTitle(), request.getVodName());
+        String title = request.getVodName();
         if (SubtitleStrings.isEmpty(title)) return "";
         int season = request.getSeasonNumber();
         int episode = request.getEpisodeNumber();

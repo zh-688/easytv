@@ -2,8 +2,6 @@ package com.fongmi.android.tv.subtitle.model;
 
 public final class ResolvedMediaIdentity {
 
-    private final int tmdbId;
-    private final int tmdbEpisodeId;
     private final String mediaType;
     private final String canonicalTitle;
     private final String originalTitle;
@@ -16,8 +14,6 @@ public final class ResolvedMediaIdentity {
     private final boolean fromRemoteResolve;
 
     private ResolvedMediaIdentity(Builder builder) {
-        this.tmdbId = builder.tmdbId;
-        this.tmdbEpisodeId = builder.tmdbEpisodeId;
         this.mediaType = builder.mediaType;
         this.canonicalTitle = builder.canonicalTitle;
         this.originalTitle = builder.originalTitle;
@@ -34,13 +30,7 @@ public final class ResolvedMediaIdentity {
         return new Builder();
     }
 
-    public int getTmdbId() {
-        return tmdbId;
-    }
 
-    public int getTmdbEpisodeId() {
-        return tmdbEpisodeId;
-    }
 
     public String getMediaType() {
         return mediaType;
@@ -82,14 +72,9 @@ public final class ResolvedMediaIdentity {
         return fromRemoteResolve;
     }
 
-    public boolean hasTmdbIdentity() {
-        return tmdbId > 0 || tmdbEpisodeId > 0;
-    }
 
     public static final class Builder {
 
-        private int tmdbId;
-        private int tmdbEpisodeId;
         private String mediaType = "";
         private String canonicalTitle = "";
         private String originalTitle = "";
@@ -101,15 +86,7 @@ public final class ResolvedMediaIdentity {
         private boolean fromBoundEpisode;
         private boolean fromRemoteResolve;
 
-        public Builder tmdbId(int tmdbId) {
-            this.tmdbId = tmdbId;
-            return this;
-        }
 
-        public Builder tmdbEpisodeId(int tmdbEpisodeId) {
-            this.tmdbEpisodeId = tmdbEpisodeId;
-            return this;
-        }
 
         public Builder mediaType(String mediaType) {
             this.mediaType = mediaType == null ? "" : mediaType;

@@ -132,14 +132,14 @@ public final class SubtitleRanker {
         score += formatScore(candidate.getFormat());
         if (!SubtitleStrings.isEmpty(context.getEpisodeTitle()) && contains(haystack, context.getEpisodeTitle())) score += 10;
         // 标题都对不上的候选不能因为其它维度凑分高而被标成严格匹配
-        if (title > 0 && score >= (context.hasTmdbIdentity() ? 78 : 72)) matchType = SubtitleMatchType.METADATA_STRICT;
+        if (title > 0 && score >= 72) matchType = SubtitleMatchType.METADATA_STRICT;
         return candidate.withScore(score, matchType);
     }
 
     /**
      * 标题分：精确 &gt; 包含（按覆盖比例）&gt; 编辑距离。
      *
-     * <p>沿用 {@code TmdbMatcher.titleSimilarityScore} 的分层思路：精确匹配给满分，
+     * <p>分层思路：精确匹配给满分，
      * 包含关系按「较短串占较长串的比例」给分，剩余情况用 Levenshtein 距离递减。
      * 这样同一部片子的不同版本字幕（「战狼2.1080p…」「[www.hdmayi.com]战狼2…」）
      * 都能拿到接近满分，而别的片子会被明显压下去。
@@ -255,7 +255,6 @@ public final class SubtitleRanker {
      */
     private int threshold(SubtitleContext context, int count) {
         if (context == null) return 70;
-        if (context.hasTmdbIdentity()) return "tv".equalsIgnoreCase(context.getMediaType()) ? 60 : 55;
         if ("tv".equalsIgnoreCase(context.getMediaType())) return context.getEpisodeNumber() > 0 ? 68 : 78;
         return 70;
     }

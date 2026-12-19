@@ -49,7 +49,7 @@ public final class SubtitleMatchService {
      * 字幕提供方注册表的首次初始化会同步启动 CPython 并导入 webhtv_logging / app 模块
      * （设备实测约 0.9s，debuggerd 抓栈显示主线程正停在 libpython3.10.so）。
      * 默认构造器过去在这里 eager 取单例，于是三个 Activity 的构造期
-     * （VideoActivity / TmdbDetailActivity -> SubtitlePlaybackSession -> DefaultController
+     * （VideoActivity -> SubtitlePlaybackSession -> DefaultController
      * -> SubtitleMatchService）都要付这份成本，直接堵住播放页首帧。
      * 现在改为惰性解析，且所有调用点都在 Task 的后台线程内。
      */
@@ -98,7 +98,7 @@ public final class SubtitleMatchService {
                 }
                 SubtitleContext context = contextBuilder.build(request);
                 List<com.fongmi.android.tv.subtitle.model.SubtitleQuery> queries = TextUtils.isEmpty(text) ? queryPlanner.build(context) : queryPlanner.buildManual(context, text);
-                Log.i(TAG, "manual context title=" + context.getCanonicalTitle() + " original=" + context.getOriginalTitle() + " year=" + context.getYear() + " tmdb=" + context.hasTmdbIdentity() + " custom=" + !TextUtils.isEmpty(text) + " queries=" + queries.size());
+                Log.i(TAG, "manual context title=" + context.getCanonicalTitle() + " original=" + context.getOriginalTitle() + " year=" + context.getYear() + " custom=" + !TextUtils.isEmpty(text) + " queries=" + queries.size());
                 List<SubtitleCandidate> candidates = registry().search(queries, context, providerFilter);
                 context = refreshDuration(request, context);
                 List<SubtitleCandidate> ranked = ranker.rank(candidates, context);
@@ -166,7 +166,7 @@ public final class SubtitleMatchService {
 
     private SubtitleMatchResult matchContext(SubtitleRequest request, SubtitleContext context, String phase) throws Exception {
         List<com.fongmi.android.tv.subtitle.model.SubtitleQuery> queries = queryPlanner.build(context);
-        Log.i(TAG, phase + " context title=" + context.getCanonicalTitle() + " original=" + context.getOriginalTitle() + " year=" + context.getYear() + " tmdb=" + context.hasTmdbIdentity() + " queries=" + queries.size());
+        Log.i(TAG, phase + " context title=" + context.getCanonicalTitle() + " original=" + context.getOriginalTitle() + " year=" + context.getYear() + " queries=" + queries.size());
         List<SubtitleCandidate> candidates = registry().search(queries, context);
         context = refreshDuration(request, context);
         List<SubtitleCandidate> ranked = ranker.rank(candidates, context);

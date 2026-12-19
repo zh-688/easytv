@@ -12,12 +12,10 @@ import androidx.fragment.app.FragmentActivity;
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Flag;
 import com.fongmi.android.tv.bean.History;
-import com.fongmi.android.tv.bean.TmdbItem;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.utils.Util;
 
-import java.util.ArrayList;
 
 /**
  * 播放页。设备形态在运行期决定，编译期不再分 flavour。
@@ -28,7 +26,7 @@ import java.util.ArrayList;
  * 迁入 main，本类只做转发。
  *
  * <p><b>为什么静态入口都留在壳上。</b>外部调用方（{@code Product}、{@code Push}、
- * {@code ReceiveDialog}、{@code TmdbDetailActivity}、{@code HomeWebBridge} 等）只认
+ * {@code ReceiveDialog}、{@code HomeWebBridge} 等）只认
  * {@code VideoActivity.xxx(...)}。壳把两侧共有的 36 个签名原样暴露并按
  * {@link DeviceModePolicy#isTv()} 分派；TV 独有的 9 个 {@code boolean cast} 重载也在壳上，
  * 触屏侧没有这个形参，转发时把它丢掉。
@@ -140,50 +138,6 @@ public class VideoActivity extends AppCompatActivity {
         VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, wallPic, content);
     }
 
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, TmdbItem tmdbItem) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, collect, cast, tmdbItem); return; }
-        VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, tmdbItem);
-    }
-
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, TmdbItem tmdbItem, String wallPic) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic); return; }
-        VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic);
-    }
-
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, TmdbItem tmdbItem, String wallPic, String content) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, content); return; }
-        VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content);
-    }
-
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, TmdbItem tmdbItem, String wallPic, String content, String searchKeyword) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, content, searchKeyword); return; }
-        VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content, searchKeyword);
-    }
-
-    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, TmdbItem tmdbItem, String wallPic, String content) {
-        // 这个重载只有 TV 侧有（末尾是 long launch）；触屏侧对应位置是 String searchKeyword，
-        // 语义不是同一个入口，所以不做分派。
-        VideoActivityTv.startSkippingDispatch(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content);
-        VideoActivityPhone.startSkippingDispatch(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content);
-    }
-
-    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, TmdbItem tmdbItem, String wallPic, String content, long launch) {
-        // 这个重载只有 TV 侧有（末尾是 long launch）；触屏侧对应位置是 String searchKeyword，
-        // 语义不是同一个入口，所以不做分派。
-        VideoActivityTv.startSkippingDispatch(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, content, launch);
-    }
-
-    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, TmdbItem tmdbItem, String wallPic, String content, long launch, String searchKeyword) {
-        // 这个重载只有 TV 侧有（末尾是 long launch）；触屏侧对应位置是 String searchKeyword，
-        // 语义不是同一个入口，所以不做分派。
-        VideoActivityTv.startSkippingDispatch(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, content, launch, searchKeyword);
-    }
-
-    public static void startWithTmdb(Activity activity, String key, String id, String name, String pic, String mark, TmdbItem tmdbItem) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startWithTmdb(activity, key, id, name, pic, mark, tmdbItem); return; }
-        VideoActivityPhone.startWithTmdb(activity, key, id, name, pic, mark, tmdbItem);
-    }
-
     public static void startFromFollowingHistory(Activity activity, History item) {
         if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startFromFollowingHistory(activity, item); return; }
         VideoActivityPhone.startFromFollowingHistory(activity, item);
@@ -245,41 +199,6 @@ public class VideoActivity extends AppCompatActivity {
     public static void startDirect(Activity activity, String key, String id, String name, String pic, String mark, String playFlag, String playFlagKey, String playEpisodeName, String playEpisodeUrl, History resumeHistory) {
         if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirect(activity, key, id, name, pic, mark, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, resumeHistory); return; }
         VideoActivityPhone.startDirect(activity, key, id, name, pic, mark, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, resumeHistory);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod); return; }
-        VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, String playFlag, String playEpisodeName, String playEpisodeUrl) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, playFlag, playEpisodeName, playEpisodeUrl); return; }
-        VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, playFlag, playEpisodeName, playEpisodeUrl);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String playFlag, String playEpisodeName, String playEpisodeUrl) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, playFlag, playEpisodeName, playEpisodeUrl); return; }
-        VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, playFlag, playEpisodeName, playEpisodeUrl);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playEpisodeName, String playEpisodeUrl) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl); return; }
-        VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playEpisodeName, String playEpisodeUrl, int playSeasonNumber, int playEpisodeNumber) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber); return; }
-        VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playEpisodeName, String playEpisodeUrl, int playSeasonNumber, int playEpisodeNumber, History resumeHistory) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber, resumeHistory); return; }
-        VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber, resumeHistory);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playFlagKey, String playEpisodeName, String playEpisodeUrl, int playSeasonNumber, int playEpisodeNumber, History resumeHistory) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber, resumeHistory); return; }
-        VideoActivityPhone.startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber, resumeHistory);
     }
 
 }

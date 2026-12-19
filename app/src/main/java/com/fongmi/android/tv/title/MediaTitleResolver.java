@@ -1,14 +1,10 @@
 package com.fongmi.android.tv.title;
 
-import com.fongmi.android.tv.bean.TmdbConfig;
-import com.fongmi.android.tv.bean.TmdbItem;
-import com.fongmi.android.tv.utils.TmdbLanguagePolicy;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.MediaTitleParser;
 import com.fongmi.android.tv.utils.MediaTitleLearningExample;
 import com.fongmi.android.tv.utils.MediaTitleRequest;
 import com.fongmi.android.tv.utils.MediaTitleResolution;
-import com.fongmi.android.tv.utils.MediaTitleCandidate;
 import com.github.catvod.crawler.SpiderDebug;
 
 import java.util.ArrayList;
@@ -27,18 +23,17 @@ public final class MediaTitleResolver {
     }
 
     public MediaTitleResolution resolve(MediaTitleRequest request) {
-        return resolve(request, true);
+        return resolve(request);
     }
 
-    /** Rule-only resolution without the TMDB match cache, for fallback title searches. */
+    /** Rule-only resolution for fallback title searches. */
     public MediaTitleResolution resolveFallback(MediaTitleRequest request) {
-        return resolve(request, false);
+        return resolve(request);
     }
 
-    private MediaTitleResolution resolve(MediaTitleRequest request, boolean applyTmdbCache) {
+    private MediaTitleResolution resolve(MediaTitleRequest request) {
         MediaTitleRequest safe = enrichLearning(request);
         MediaTitleResolution resolution = parser.parse(safe);
-        if (applyTmdbCache) applyTmdbCache(safe, resolution);
         SpiderDebug.log("media-title", "rule source=%s ruleSource=%s raw=%s canonical=%s confidence=%.2f context=%.2f/%d breakdown=%s degradation=%s candidates=%s",
                 resolution.getSource(), resolution.getRuleSource(), safe.getRawTitle(), resolution.getCanonicalTitle(), resolution.getConfidence(),
                 resolution.getContextConfidence(), resolution.getContextGroupSize(), resolution.getConfidenceBreakdown(), resolution.getDegradationReason(), resolution.queryTitles());
@@ -96,8 +91,6 @@ public final class MediaTitleResolver {
                 .source(safe.getSource())
                 .folderName(safe.getFolderName())
                 .contextTitles(contextTitles)
-                .tmdbId(safe.getTmdbId())
-                .tmdbSeasonNumber(safe.getTmdbSeasonNumber())
                 .learningExamples(examples)
                 .build();
     }
@@ -106,27 +99,6 @@ public final class MediaTitleResolver {
         if (candidate == null || candidate.trim().isEmpty() || candidate.equalsIgnoreCase(rawTitle)) return;
         for (String value : values) if (value.equalsIgnoreCase(candidate)) return;
         values.add(candidate);
-    }
-
-    private void applyTmdbCache(MediaTitleRequest request, MediaTitleResolution resolution) {
-        TmdbItem item = Setting.getTmdbMatchCache().find(request.getSiteKey(), request.getVodId(), request.getRawTitle(), TmdbLanguagePolicy.requestLanguage(TmdbConfig.effectiveCurrent(), Setting.getLanguage()));
-        if (item == null || item.getTitle().isEmpty()) return;
-        if (!isTmdbCacheCompatible(item, resolution)) return;
-        resolution.setCanonicalTitle(item.getTitle());
-        resolution.setMediaType(item.getMediaType());
-        resolution.setConfidence(0.95f);
-        resolution.setSource(MediaTitleResolution.SOURCE_TMDB_CACHE);
-        resolution.setDegradationReason("");
-        resolution.setConfidenceBreakdown(resolution.getConfidenceBreakdown() + ",tmdb=1.00,final=0.95");
-        resolution.addCandidate(MediaTitleCandidate.of(item.getTitle(), MediaTitleCandidate.SOURCE_TMDB, 0.96f));
-    }
-
-    private boolean isTmdbCacheCompatible(TmdbItem item, MediaTitleResolution resolution) {
-        String cached = parser.normalizeSearchText(item.getTitle());
-        String parsed = parser.normalizeSearchText(resolution.getCanonicalTitle());
-        boolean compatible = parsed.isEmpty() || cached.equals(parsed);
-        if (!compatible) SpiderDebug.log("media-title", "skip tmdb-cache raw=%s cached=%s parsed=%s", resolution.getRawTitle(), item.getTitle(), resolution.getCanonicalTitle());
-        return compatible;
     }
 
 

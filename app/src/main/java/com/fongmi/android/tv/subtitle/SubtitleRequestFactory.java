@@ -3,10 +3,7 @@ package com.fongmi.android.tv.subtitle;
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
-import com.fongmi.android.tv.bean.TmdbEpisode;
-import com.fongmi.android.tv.bean.TmdbItem;
 import com.fongmi.android.tv.bean.Vod;
-import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.subtitle.model.SubtitleRequest;
@@ -17,17 +14,17 @@ public class SubtitleRequestFactory {
     /**
      * @param durationMs 当前播放影片的时长，用于和候选字幕标注的时长比对；未知传 0。
      */
-    public SubtitleRequest create(String playbackKey, Site site, Vod vod, Episode episode, Result result, TmdbItem tmdbItem, TmdbEpisode tmdbEpisode, SubtitleTrigger trigger, long durationMs) {
-        SubtitleRequest request = create(playbackKey, site, vod, episode, result, tmdbItem, tmdbEpisode, trigger);
+    public SubtitleRequest create(String playbackKey, Site site, Vod vod, Episode episode, Result result, SubtitleTrigger trigger, long durationMs) {
+        SubtitleRequest request = create(playbackKey, site, vod, episode, result, trigger);
         return request == null ? null : request.withDurationMs(durationMs);
     }
 
-    public SubtitleRequest create(String playbackKey, Site site, Vod vod, Episode episode, Result result, TmdbItem tmdbItem, TmdbEpisode tmdbEpisode, SubtitleTrigger trigger) {
+    public SubtitleRequest create(String playbackKey, Site site, Vod vod, Episode episode, Result result, SubtitleTrigger trigger) {
         if (result == null) return null;
-        String vodName = firstNonEmpty(vod == null ? "" : vod.getName(), tmdbItem == null ? "" : tmdbItem.getTitle());
+        String vodName = vod == null ? "" : vod.getName();
         String episodeName = episode == null ? "" : firstNonEmpty(episode.getDisplayName(), episode.getDesc(), episode.getName());
-        int seasonNumber = tmdbEpisode == null ? -1 : tmdbEpisode.getSeasonNumber();
-        int episodeNumber = tmdbEpisode != null && tmdbEpisode.getNumber() > 0 ? tmdbEpisode.getNumber() : episode == null ? -1 : episode.getNumber();
+        int seasonNumber = -1;
+        int episodeNumber = episode == null ? -1 : episode.getNumber();
 
         return SubtitleRequest.builder()
                 .playbackKey(playbackKey)
@@ -42,9 +39,6 @@ public class SubtitleRequestFactory {
                 .playHeaders(result.getHeader())
                 .preferredLanguage(SettingSource.current().getString(SettingKeys.SUBTITLE_PREFERRED_LANGUAGE_KEY, "zh"))
                 .trigger(trigger)
-                .allowTmdbLookup(Setting.isTmdbReady())
-                .tmdbItem(tmdbItem)
-                .tmdbEpisode(tmdbEpisode)
                 .seasonNumber(seasonNumber)
                 .episodeNumber(episodeNumber)
                 .build();

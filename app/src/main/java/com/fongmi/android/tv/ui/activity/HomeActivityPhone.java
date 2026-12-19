@@ -47,7 +47,6 @@ import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.SettingEnhanceFragment;
 import com.fongmi.android.tv.ui.fragment.SettingAdFragment;
-import com.fongmi.android.tv.ui.fragment.SettingTmdbFragment;
 import com.fongmi.android.tv.ui.fragment.SettingDanmakuFragment;
 import com.fongmi.android.tv.ui.fragment.SettingFragment;
 import com.fongmi.android.tv.ui.fragment.SettingPersonalFragment;
@@ -214,8 +213,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             case 4 -> SettingDanmakuFragment.newInstance();
             case 5 -> SettingPersonalFragment.newInstance();
             case 6 -> SettingSubtitleFragment.newInstance();
-            case 7 -> SettingTmdbFragment.newInstance();
-            case 8 -> SettingAdFragment.newInstance();
+            case 7 -> SettingAdFragment.newInstance();
             default -> null;
         });
         if (savedInstanceState == null) change(0, false);

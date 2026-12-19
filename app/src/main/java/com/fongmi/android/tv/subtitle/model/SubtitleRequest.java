@@ -2,8 +2,6 @@ package com.fongmi.android.tv.subtitle.model;
 
 import androidx.annotation.Nullable;
 
-import com.fongmi.android.tv.bean.TmdbEpisode;
-import com.fongmi.android.tv.bean.TmdbItem;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -23,10 +21,7 @@ public final class SubtitleRequest {
     private final Map<String, String> playHeaders;
     private final String preferredLanguage;
     private final SubtitleTrigger trigger;
-    private final boolean allowTmdbLookup;
     private final boolean manualOnly;
-    private final TmdbItem tmdbItem;
-    private final TmdbEpisode tmdbEpisode;
     private final int seasonNumber;
     private final int episodeNumber;
     private final long durationMs;
@@ -45,10 +40,7 @@ public final class SubtitleRequest {
         this.playHeaders = Collections.unmodifiableMap(new HashMap<>(builder.playHeaders));
         this.preferredLanguage = builder.preferredLanguage;
         this.trigger = builder.trigger;
-        this.allowTmdbLookup = builder.allowTmdbLookup;
         this.manualOnly = builder.manualOnly;
-        this.tmdbItem = builder.tmdbItem;
-        this.tmdbEpisode = builder.tmdbEpisode;
         this.seasonNumber = builder.seasonNumber;
         this.episodeNumber = builder.episodeNumber;
         this.durationMs = builder.durationMs;
@@ -107,23 +99,12 @@ public final class SubtitleRequest {
         return trigger;
     }
 
-    public boolean isAllowTmdbLookup() {
-        return allowTmdbLookup;
-    }
 
     public boolean isManualOnly() {
         return manualOnly;
     }
 
-    @Nullable
-    public TmdbItem getTmdbItem() {
-        return tmdbItem;
-    }
 
-    @Nullable
-    public TmdbEpisode getTmdbEpisode() {
-        return tmdbEpisode;
-    }
 
     public int getSeasonNumber() {
         return seasonNumber;
@@ -185,10 +166,7 @@ public final class SubtitleRequest {
                 .playHeaders(playHeaders)
                 .preferredLanguage(preferredLanguage)
                 .trigger(trigger)
-                .allowTmdbLookup(allowTmdbLookup)
                 .manualOnly(manualOnly)
-                .tmdbItem(tmdbItem)
-                .tmdbEpisode(tmdbEpisode)
                 .seasonNumber(seasonNumber)
                 .episodeNumber(episodeNumber)
                 .durationMs(durationMs)
@@ -209,10 +187,7 @@ public final class SubtitleRequest {
         private Map<String, String> playHeaders = new HashMap<>();
         private String preferredLanguage = "zh";
         private SubtitleTrigger trigger = SubtitleTrigger.AUTO_PLAY;
-        private boolean allowTmdbLookup = true;
         private boolean manualOnly = false;
-        private TmdbItem tmdbItem;
-        private TmdbEpisode tmdbEpisode;
         private int seasonNumber = -1;
         private int episodeNumber = -1;
         private long durationMs;
@@ -278,25 +253,13 @@ public final class SubtitleRequest {
             return this;
         }
 
-        public Builder allowTmdbLookup(boolean allowTmdbLookup) {
-            this.allowTmdbLookup = allowTmdbLookup;
-            return this;
-        }
 
         public Builder manualOnly(boolean manualOnly) {
             this.manualOnly = manualOnly;
             return this;
         }
 
-        public Builder tmdbItem(TmdbItem tmdbItem) {
-            this.tmdbItem = tmdbItem;
-            return this;
-        }
 
-        public Builder tmdbEpisode(TmdbEpisode tmdbEpisode) {
-            this.tmdbEpisode = tmdbEpisode;
-            return this;
-        }
 
         public Builder seasonNumber(int seasonNumber) {
             this.seasonNumber = seasonNumber;

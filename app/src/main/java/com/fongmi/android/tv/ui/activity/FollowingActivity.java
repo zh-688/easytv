@@ -23,7 +23,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.History;
-import com.fongmi.android.tv.bean.TmdbItem;
 import com.fongmi.android.tv.databinding.ActivityFollowingBinding;
 import com.fongmi.android.tv.following.AlistSubscriptionImporter;
 import com.fongmi.android.tv.following.Following;
@@ -429,9 +428,7 @@ public class FollowingActivity extends AppCompatActivity implements FollowingAda
                     Notify.show(R.string.following_check_failed);
                     return;
                 }
-                TmdbItem tmdb = item.tmdbId > 0 ? new TmdbItem(item.tmdbId, item.mediaType, item.vodName,
-                        "", "", item.vodPic, "", "", 0.0) : null;
-                TmdbDetailActivity.start(this, target.siteKey, target.vodId, item.vodName, item.vodPic, "", tmdb, Setting.getDetailOpenMode());
+                VideoActivity.start(this, target.siteKey, target.vodId, item.vodName, item.vodPic);
             });
         });
     }

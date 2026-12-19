@@ -38,9 +38,9 @@ public final class SubtitleQueryPlanner {
     }
 
     private void addMovieQueries(SubtitleContext context, List<SubtitleQuery> queries, Set<String> dedupe) {
-        add(queries, dedupe, new SubtitleQuery(key(context.getCanonicalTitle(), context.getYear()), withYear(context.getCanonicalTitle(), context.getYear()), "zh", SubtitleQuerySource.TMDB_TITLE, context.hasTmdbIdentity() ? SubtitleStrictness.STRICT : SubtitleStrictness.NORMAL, context.getYear(), -1, -1));
+        add(queries, dedupe, new SubtitleQuery(key(context.getCanonicalTitle(), context.getYear()), withYear(context.getCanonicalTitle(), context.getYear()), "zh", SubtitleQuerySource.CANONICAL_TITLE, SubtitleStrictness.NORMAL, context.getYear(), -1, -1));
         if (!SubtitleStrings.isEmpty(context.getOriginalTitle()) && !context.getOriginalTitle().equals(context.getCanonicalTitle())) {
-            add(queries, dedupe, new SubtitleQuery(key(context.getOriginalTitle(), context.getYear()), withYear(context.getOriginalTitle(), context.getYear()), "zh", SubtitleQuerySource.TMDB_ORIGINAL_TITLE, SubtitleStrictness.NORMAL, context.getYear(), -1, -1));
+            add(queries, dedupe, new SubtitleQuery(key(context.getOriginalTitle(), context.getYear()), withYear(context.getOriginalTitle(), context.getYear()), "zh", SubtitleQuerySource.ORIGINAL_TITLE, SubtitleStrictness.NORMAL, context.getYear(), -1, -1));
         }
         add(queries, dedupe, new SubtitleQuery(key(context.getCanonicalTitle(), 0), context.getCanonicalTitle(), "zh", SubtitleQuerySource.SOURCE_TITLE, SubtitleStrictness.FALLBACK, context.getYear(), -1, -1));
         for (String alias : context.getAliases()) add(queries, dedupe, new SubtitleQuery(key(alias, 0), alias, "zh", SubtitleQuerySource.SOURCE_TITLE, SubtitleStrictness.FALLBACK, context.getYear(), -1, -1));
@@ -49,7 +49,7 @@ public final class SubtitleQueryPlanner {
     private void addEpisodeQueries(SubtitleContext context, List<SubtitleQuery> queries, Set<String> dedupe) {
         if (context.getSeasonNumber() > 0 && context.getEpisodeNumber() > 0) {
             String sxe = String.format("%s S%02dE%02d", context.getCanonicalTitle(), context.getSeasonNumber(), context.getEpisodeNumber());
-            add(queries, dedupe, new SubtitleQuery(key(sxe, 0), sxe, "zh", SubtitleQuerySource.EPISODE_CODE, context.hasTmdbIdentity() ? SubtitleStrictness.STRICT : SubtitleStrictness.NORMAL, context.getYear(), context.getSeasonNumber(), context.getEpisodeNumber()));
+            add(queries, dedupe, new SubtitleQuery(key(sxe, 0), sxe, "zh", SubtitleQuerySource.EPISODE_CODE, SubtitleStrictness.NORMAL, context.getYear(), context.getSeasonNumber(), context.getEpisodeNumber()));
         }
         if (context.getEpisodeNumber() > 0) {
             String numbered = context.getCanonicalTitle() + " 第" + context.getEpisodeNumber() + "集";
@@ -61,7 +61,7 @@ public final class SubtitleQueryPlanner {
         }
         add(queries, dedupe, new SubtitleQuery(key(context.getCanonicalTitle(), 0), context.getCanonicalTitle(), "zh", SubtitleQuerySource.SOURCE_TITLE, SubtitleStrictness.FALLBACK, context.getYear(), context.getSeasonNumber(), context.getEpisodeNumber()));
         if (!SubtitleStrings.isEmpty(context.getOriginalTitle()) && !context.getOriginalTitle().equals(context.getCanonicalTitle())) {
-            add(queries, dedupe, new SubtitleQuery(key(context.getOriginalTitle(), 0), context.getOriginalTitle(), "zh", SubtitleQuerySource.TMDB_ORIGINAL_TITLE, SubtitleStrictness.FALLBACK, context.getYear(), context.getSeasonNumber(), context.getEpisodeNumber()));
+            add(queries, dedupe, new SubtitleQuery(key(context.getOriginalTitle(), 0), context.getOriginalTitle(), "zh", SubtitleQuerySource.ORIGINAL_TITLE, SubtitleStrictness.FALLBACK, context.getYear(), context.getSeasonNumber(), context.getEpisodeNumber()));
         }
     }
 

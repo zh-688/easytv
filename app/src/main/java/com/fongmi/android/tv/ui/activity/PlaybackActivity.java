@@ -155,7 +155,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
      * 退出播放页时的确定性停播。
      *
      * <p>归属令牌（{@link #activePlaybackKey()}）在一次会话里可能失配：换集、onNewIntent 换条目，
-     * 或 TMDB 富集改写 intent 的 id 之后 {@link #isOwner()} 会落到 false。旧实现此时退化成
+     * 或 detail 富集改写 intent 的 id 之后 {@link #isOwner()} 会落到 false。旧实现此时退化成
      * {@code mController.stop()}，而控制器是异步连上的、播放又是由服务侧直接起播的，于是留下两个
      * 漏播窗口：控制器还没连上时整次调用是空操作；播放器处于 IDLE（取流中退出）时会被会话里的
      * stop 直接忽略。两者都不撤销前台通知，用户看到的就是「退回详情页后还有声音、通知栏还显示播放中」。
@@ -221,7 +221,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
      * 本次播放会话的归属令牌。
      *
      * <p>{@link #getPlaybackKey()} 由子类从 intent 现算，而 intent 的 id 会在起播之后被
-     * 详情结果改写（TMDB 富集回来的 vodId，见 VideoActivity#updateVod）。播放器里的 key 是
+     * 详情结果改写（detail 富集回来的 vodId，见 VideoActivity#updateVod）。播放器里的 key 是
      * 起播那一刻固化进 PlaySpec 的，之后无从更改；两者一旦不等，{@link #isOwner()} 便永久
      * 为 false，于是 STATE_READY 不再下发（转圈不收）、每秒的进度采样直接返回（进度不落库、
      * 刷新回起点）、切集也因 PlaybackService#isNavigationOwner 失配而不派发。

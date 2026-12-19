@@ -19,7 +19,6 @@ import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.history.HistorySourceResolver;
 import com.fongmi.android.tv.playback.HistoryResumePayload;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.api.TmdbSitePolicy;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.dialog.LightDialog;
 import com.fongmi.android.tv.utils.Notify;
@@ -36,23 +35,11 @@ public final class HistoryResumeCoordinator {
     private HistoryResumeCoordinator() {
     }
 
-    /**
-     * 与当前源历史完全同一套分流：详情页模式是独立 TMDB 详情且该历史有 TMDB 身份时进详情页，
-     * 否则直接播放。退化原因必须留痕，不静默改变用户可见的入口。
-     */
+    /** 跨配置历史原源入口：恒走原生详情/播放。 */
     public static void routeOriginHistory(Activity activity, History history) {
-        String route = com.fongmi.android.tv.playback.origin.OriginHistoryRoute.describe(
-                Setting.isTmdbDetailModeConfigured(),
-                Setting.isStandaloneTmdbDetailMode(Setting.getDetailOpenMode()),
-                TmdbSitePolicy.isEnabled(history.getSiteKey(), history.getVodId()));
-        com.github.catvod.crawler.SpiderDebug.log("origin-route", "cid=%d key=%s mode=%d route=%s",
-                history.getCid(), history.getKey(), Setting.getDetailOpenMode(), route);
-        if (com.fongmi.android.tv.playback.origin.OriginHistoryRoute.isTmdbDetail(route)) {
-            TmdbDetailActivity.startFromOriginHistory(activity, history);
-            return;
-        }
         VideoActivity.startFromOriginHistory(activity, history);
     }
+
     public static void open(Activity activity, History history) {
         if (activity == null || history == null) return;
         REQUESTS.incrementAndGet();
@@ -251,9 +238,6 @@ public final class HistoryResumeCoordinator {
     static boolean isSameResumeVersion(History expected, History current) {
         return expected != null && current != null
                 && expected.getCid() == current.getCid()
-                && expected.getTmdbId() == current.getTmdbId()
-                && expected.getTmdbSeasonNumber() == current.getTmdbSeasonNumber()
-                && expected.getTmdbEpisodeNumber() == current.getTmdbEpisodeNumber()
                 && expected.getCreateTime() == current.getCreateTime()
                 && expected.getPosition() == current.getPosition()
                 && expected.getDuration() == current.getDuration()
