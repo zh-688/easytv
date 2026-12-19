@@ -1,0 +1,36 @@
+name: Apply GitHub proxy removal
+# 删除 GitHub 加速源（2026-12-19）：5 个文件。
+# 顺序：上传到 .github/workflows/ 后手动运行一次 → pull 代码 → 日常命令编译。
+# 重复运行无副作用（幂等）。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete GitHub proxy files
+        run: |
+          set -euo pipefail
+          files=(
+            "app/src/main/java/com/fongmi/android/tv/utils/GithubProxy.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/adapter/GithubProxyAdapter.java"
+            "app/src/main/res/layout/dialog_github_proxy.xml"
+            "app/src/main/res/layout/adapter_github_proxy.xml"
+            "app/src/test/java/com/fongmi/android/tv/utils/GithubProxyTest.java"
+          )
+          for f in "${files[@]}"; do
+            case "$f" in
+              /*|*..*|*" "*|"") echo "bad path: $f"; exit 1 ;;
+            esac
+          done
+          printf "%s\n" "${files[@]}" | sort -u | while IFS= read -r f; do
+            if [ -f "$f" ]; then echo "delete: $f"; git rm -q --ignore-unmatch -- "$f";
+            else echo "already gone: $f"; fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; else git diff --cached --stat | tail -5; git commit -m "GitHub proxy removal: delete 5 files"; git push; echo done; fi
