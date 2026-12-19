@@ -237,10 +237,6 @@
     <string name="config_delete_message">Delete “%1$s”? Related playback history may also be lost. This cannot be undone.</string>
     <string name="config_current_delete_message">This interface is currently in use. Switch to another interface before deleting it.</string>
     <string name="setting_home_history">Home recent history</string>
-    <string name="setting_personal_recommendation">Personal recommendations</string>
-    <string name="setting_recommendation_feedback">Not interested management</string>
-    <string name="setting_recommendation_feedback_count">%1$d items · auto-restore after 90 days</string>
-    <string name="setting_recommendation_feedback_empty">None · auto-restore after 90 days</string>
     <string name="setting_auto_skip_intro_outro">Auto skip intro/outro</string>
     <string name="intro_skip_confirm_title">Skip intro/outro?</string>
     <string name="intro_skip_confirm_intro">Skip intro</string>
@@ -259,8 +255,6 @@
     <!-- Shown after an automatic skip; %1$s is the segment type -->
     <string name="intro_skip_notice_seeked">Skipped %1$s</string>
     <string name="intro_skip_notice_ended">Skipped %1$s, going to the next episode</string>
-    <string name="personal_recommendation_confirm_title">Enable personal recommendations</string>
-    <string name="personal_recommendation_confirm_message">Personal recommendations read movie and show titles from local viewing history, and may send the current title and history titles to TMDB or Douban as search keywords to build related lists.\n\nPlayback URLs, account information, source configuration, and playback progress are not sent. You can turn this off at any time.</string>
     <string name="setting_search_thread">Search concurrency</string>
     <string name="setting_search_ui">Search layout</string>
     <string name="setting_search_column">Search results per row</string>
@@ -1375,7 +1369,6 @@
         <item>Cast page</item>
         <item>Keep page</item>
         <item>Setting page</item>
-        <item>Following page</item>
         <item>Site injection</item>
     </string-array>
 
@@ -1533,28 +1526,6 @@
     <string name="dialog_omdb_api_key_hint">Enter OMDb API Key</string>
     <string name="dialog_omdb_api_key_tip">Get free API Key (1000/day): https://www.omdbapi.com/apikey.aspx</string>
     <string name="detail_loading_episodes">Loading episodes...</string>
-    <string name="recommendation_info_title">Recommendation details</string>
-    <string name="recommendation_reason_label">Recommendation reason</string>
-    <string name="recommendation_not_interested">Not interested</string>
-    <string name="recommendation_feedback_title">Not interested management</string>
-    <string name="recommendation_feedback_summary">These titles are temporarily excluded from personal recommendations and automatically restored after 90 days. Select a title to restore it now.</string>
-    <string name="recommendation_feedback_empty">No hidden titles</string>
-    <string name="recommendation_feedback_remaining_days">About %1$d days remaining</string>
-    <string name="recommendation_feedback_restore_hint">Select to restore</string>
-    <string name="recommendation_feedback_restore_all">Restore all</string>
-    <string name="recommendation_feedback_restored">Restored to recommendations</string>
-    <string name="recommendation_feedback_restored_all">All titles restored</string>
-    <string name="recommendation_not_interested_recorded">Hidden for 90 days; restore anytime in Personal settings</string>
-    <string name="recommendation_overview_label">Overview</string>
-    <string name="recommendation_overview_unavailable">No synopsis is available in the current cache.</string>
-    <string name="recommendation_source_ai">Smart recommendation</string>
-    <string name="recommendation_source_douban">Personalized · Douban</string>
-    <string name="recommendation_source_related">You may also like</string>
-    <string name="recommendation_data_douban_matched">Douban rating matched</string>
-    <string name="recommendation_data_douban_unavailable">No Douban rating match</string>
-    <string name="recommendation_data_douban_only">Douban item matched</string>
-    <string name="recommendation_data_metadata_only">Basic recommendation metadata only</string>
-    <string name="recommendation_data_no_poster">No usable poster</string>
     <string name="detail_work_searching">Searching current source for %1$s...</string>
     <string name="detail_work_global_searching">No current-source result. Searching all sites for %1$s...</string>
     <string name="detail_image_save">Save</string>
@@ -1944,72 +1915,6 @@
     <string name="setting_ad_group_rule">Rules and stats</string>
     <string name="setting_ad_group_segment">Segment skipping</string>
     <string name="setting_ad_master">Ad blocking master switch</string>
-    <string name="nav_following">Following</string>
-    <string name="home_following">Following</string>
-    <string name="following">Follow</string>
-    <string name="following_add">Add to following</string>
-    <string name="following_added">Following</string>
-    <string name="following_channel_name">Following updates</string>
-    <string name="following_channel_description">New episode updates for followed shows</string>
-    <string name="following_notification_title">%1$s has a new episode</string>
-    <string name="following_notification_text">Official release: episode %1$d; current source: episode %2$d</string>
-    <string name="following_check_all">Check updates</string>
-    <string name="following_check">Check</string>
-    <string name="following_checking">Checking…</string>
-    <string name="following_check_done">Update check complete</string>
-    <string name="following_check_failed">Update check failed. Previous data was kept.</string>
-    <string name="following_empty">No followed shows yet. Open a series detail page and tap “Add to following”.</string>
-    <string name="following_summary">%1$d followed · %2$d unread</string>
-    <string name="following_continue">Continue</string>
-    <string name="following_read">Mark read</string>
-    <string name="following_read_all">Mark all read</string>
-    <string name="following_notify_on">Notify on</string>
-    <string name="following_notify_off">Notify off</string>
-    <string name="following_change_source">Source</string>
-    <string name="following_cancel">Unfollow</string>
-    <string name="following_delete_title">Unfollow this show?</string>
-    <string name="following_delete_message">The viewing history and TMDB progress will be kept.</string>
-    <string name="following_canceled">Unfollowed</string>
-    <string name="following_official">Official: episode %1$d</string>
-    <string name="following_season_total">Season: %1$d episodes</string>
-    <string name="following_series_total">Series: %1$d episodes</string>
-    <string name="following_weekday">Updates every %1$s</string>
-    <string name="following_official_unknown">Official status unknown</string>
-    <string name="following_source">Current source: episode %1$d</string>
-    <string name="following_source_unknown">Current source not checked</string>
-    <string name="following_source_failed">Current source check failed</string>
-    <string name="following_watched">Watched to episode %1$d</string>
-    <string name="following_watched_unknown">No watch progress yet</string>
-    <string name="following_unwatched">%1$d episodes remaining</string>
-    <string name="following_unwatched_none">Up to date</string>
-    <string name="following_new_count">New %1$d</string>
-    <string name="following_enabled_hint">Following is currently disabled.</string>
-    <string name="following_server_import">Import subscriptions</string>
-    <string name="following_server_url">Server address (http/https)</string>
-    <string name="following_server_token">Token (not stored)</string>
-    <string name="following_server_preview">Preview</string>
-    <string name="following_server_import_action">Import</string>
-    <string name="following_server_invalid">Enter a valid http/https server address</string>
-    <string name="following_server_empty">No importable subscriptions found</string>
-    <string name="following_server_preview_title">Subscriptions to import</string>
-    <string name="following_server_result">Imported %1$d, updated %2$d</string>
-    <string name="following_filter_updates">Updates only</string>
-    <string name="following_filter_all">Show all</string>
-    <string name="following_filter_empty">No followed shows have unwatched updates.</string>
-    <string name="following_filter_unwatched">Unfinished</string>
-    <string name="following_filter_ended">Ended</string>
-    <string name="following_filter_failed">Check failed</string>
-    <string name="setting_following">Following updates</string>
-    <string name="following_next_season">Follow new season S%1$d</string>
-    <string-array name="following_weekdays">
-        <item>Sunday</item>
-        <item>Monday</item>
-        <item>Tuesday</item>
-        <item>Wednesday</item>
-        <item>Thursday</item>
-        <item>Friday</item>
-        <item>Saturday</item>
-    </string-array>
     <string name="setting_plugin_manager">Plugin manager</string>
     <string name="plugin_manager_entry_count">%1$d plugin(s)</string>
     <string name="plugin_manager_import">Import package</string>

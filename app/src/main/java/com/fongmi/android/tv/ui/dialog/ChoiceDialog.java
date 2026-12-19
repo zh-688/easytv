@@ -287,7 +287,7 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     /**
-     * 操作列表 + 说明文字：点行即回调并关闭，负按钮只关闭。追更详情操作用它，
+     * 操作列表 + 说明文字：点行即回调并关闭，负按钮只关闭。
      * 替代裸 setItems（message 是状态摘要，必须保留）。
      */
     public static ChoiceDialog showActions(FragmentManager manager, CharSequence title, CharSequence message,

@@ -410,7 +410,7 @@ public final class ThemeController {
      * <p>TV 的焦点环只允许有一个取值源：{@code tv_item_focus_ring}（由
      * {@code ?attr/tvFocusRing} 提供给 XML 选择器，由本方法提供给代码路径）。此前详情页把
      * {@code #FFD166} 写死在 Java 里，于是 {@code tv_item_focus_ring} 接线到主题 FOCUS 槽
-     * 之后，同一个 TV 应用里就出现了两种焦点环色：播放页/追更页跟随主题，详情页永远黄色。
+     * 之后，同一个 TV 应用里就出现了两种焦点环色：播放页跟随主题，详情页永远黄色。
      *
      * <p><b>取值规则：活动快照的 FOCUS 槽一旦偏离冻结基线就跟随它，否则保持编译期静态值。</b>
      * {@code ?attr/tvFocusRing} 是编译期静态资源，Android 没有公开 API 能在运行时改写已编译的
@@ -422,7 +422,7 @@ public final class ThemeController {
      *       返回 {@code current().colorFocus()}。这与 {@link ThemeBinder} 的判据一致：binder 也是
      *       在 {@code baseline != current} 时把白名单 selector 的环改写为 FOCUS 角色，因此代码路径
      *       与白名单 selector 始终同色。这也是用户对「焦点色」这一项设置唯一能看到的反馈：卡片
-     *       描边（{@code detail}、{@code detail}、详情页/追更页）由代码
+     *       描边（{@code detail}、{@code detail}、详情页）由代码
      *       路径绘制，若这里仍返回静态值，编辑器的焦点色对这些视图永远无效。</li>
      * </ul>
      * 已知并发面：XML 选择器与 {@code ?attr/tvPlayerRing} 玻璃族仍是静态环色，覆写后同一个

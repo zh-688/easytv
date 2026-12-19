@@ -6,7 +6,6 @@
     <item name="stillCard" type="id" />
     <item name="tag_press_feedback" type="id" />
     <item name="live" type="id" />
-    <item name="following" type="id" />
     <item name="lab" type="id" />
     <item name="history" type="id" />
     <item name="keep" type="id" />

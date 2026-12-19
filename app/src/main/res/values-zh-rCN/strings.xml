@@ -233,10 +233,6 @@
     <string name="config_delete_message">确定删除“%1$s”吗？相关播放历史也可能丢失，此操作无法撤销。</string>
     <string name="config_current_delete_message">当前接口正在使用中，请先切换到其他接口再删除。</string>
     <string name="setting_home_history">首页最近观看</string>
-    <string name="setting_personal_recommendation">个性推荐</string>
-    <string name="setting_recommendation_feedback">不感兴趣管理</string>
-    <string name="setting_recommendation_feedback_count">%1$d 项 · 90 天后自动恢复</string>
-    <string name="setting_recommendation_feedback_empty">暂无 · 90 天后自动恢复</string>
     <string name="setting_auto_skip_intro_outro">自动跳过片头片尾</string>
     <string name="intro_skip_confirm_title">跳过片头/片尾？</string>
     <string name="intro_skip_confirm_intro">跳过片头</string>
@@ -255,8 +251,6 @@
     <!-- 自动跳过后的提示，%1$s 为片段类型 -->
     <string name="intro_skip_notice_seeked">已跳过%1$s</string>
     <string name="intro_skip_notice_ended">%1$s已跳过，进入下一集</string>
-    <string name="personal_recommendation_confirm_title">启用个性推荐</string>
-    <string name="personal_recommendation_confirm_message">个性推荐会读取本机观看历史中的影片名称，并可能将当前影片名和历史影片名作为搜索关键词发送到 TMDB 或豆瓣，用于生成相关作品列表。\n\n不会发送播放地址、账号信息、站源配置或播放进度。你可以随时关闭此功能。</string>
     <string name="setting_search_thread">搜索并发数</string>
     <string name="setting_search_ui">搜索布局</string>
     <string name="setting_search_column">搜索结果列数</string>
@@ -1358,7 +1352,6 @@
         <item>投屏页面</item>
         <item>收藏页面</item>
         <item>设置页面</item>
-        <item>追更页面</item>
         <item>站点注入</item>
     </string-array>
 
@@ -1516,28 +1509,6 @@
     <string name="dialog_omdb_api_key_hint">输入 OMDb API Key</string>
     <string name="dialog_omdb_api_key_tip">免费获取 API Key（每天1000次）: https://www.omdbapi.com/apikey.aspx</string>
     <string name="detail_loading_episodes">正在加载剧集信息...</string>
-    <string name="recommendation_info_title">推荐详情</string>
-    <string name="recommendation_reason_label">推荐理由</string>
-    <string name="recommendation_not_interested">不感兴趣</string>
-    <string name="recommendation_feedback_title">不感兴趣管理</string>
-    <string name="recommendation_feedback_summary">这些作品暂不参与个性推荐，并会在 90 天后自动恢复。选择作品可立即恢复推荐。</string>
-    <string name="recommendation_feedback_empty">暂无不感兴趣记录</string>
-    <string name="recommendation_feedback_remaining_days">剩余约 %1$d 天</string>
-    <string name="recommendation_feedback_restore_hint">选择后恢复</string>
-    <string name="recommendation_feedback_restore_all">全部恢复</string>
-    <string name="recommendation_feedback_restored">已恢复推荐</string>
-    <string name="recommendation_feedback_restored_all">已全部恢复推荐</string>
-    <string name="recommendation_not_interested_recorded">已暂时隐藏 90 天，可在个性设置中恢复</string>
-    <string name="recommendation_overview_label">内容简介</string>
-    <string name="recommendation_overview_unavailable">当前缓存暂无内容简介</string>
-    <string name="recommendation_source_ai">智能推荐</string>
-    <string name="recommendation_source_douban">个性推荐 · 豆瓣</string>
-    <string name="recommendation_source_related">猜你喜欢</string>
-    <string name="recommendation_data_douban_matched">豆瓣评分已匹配</string>
-    <string name="recommendation_data_douban_unavailable">未匹配到豆瓣评分</string>
-    <string name="recommendation_data_douban_only">豆瓣条目已匹配</string>
-    <string name="recommendation_data_metadata_only">仅有推荐基础信息</string>
-    <string name="recommendation_data_no_poster">暂无可用海报</string>
     <string name="detail_work_searching">正在当前站源搜索 %1$s...</string>
     <string name="detail_work_global_searching">当前站源无结果，正在全局搜索 %1$s...</string>
     <string name="detail_image_save">保存</string>
@@ -1936,72 +1907,6 @@
     <string name="setting_ad_group_rule">规则与统计</string>
     <string name="setting_ad_group_segment">片段跳过</string>
     <string name="setting_ad_master">去广告总开关</string>
-    <string name="nav_following">追更</string>
-    <string name="home_following">追更</string>
-    <string name="following">追更</string>
-    <string name="following_add">加入追更</string>
-    <string name="following_added">已追更</string>
-    <string name="following_channel_name">追更更新</string>
-    <string name="following_channel_description">已追剧集的新集更新提醒</string>
-    <string name="following_notification_title">《%1$s》有新集</string>
-    <string name="following_notification_text">官方已更新至第 %1$d 集，当前源可播至第 %2$d 集</string>
-    <string name="following_check_all">检查更新</string>
-    <string name="following_check">检查</string>
-    <string name="following_checking">正在检查…</string>
-    <string name="following_check_done">更新检查完成</string>
-    <string name="following_check_failed">更新检查失败，已保留上次数据</string>
-    <string name="following_empty">还没有追更内容。打开剧集详情页，点击“加入追更”。</string>
-    <string name="following_summary">追更 %1$d 部 · 未读 %2$d 部</string>
-    <string name="following_continue">继续看</string>
-    <string name="following_read">标记已读</string>
-    <string name="following_read_all">全部已读</string>
-    <string name="following_notify_on">提醒开</string>
-    <string name="following_notify_off">提醒关</string>
-    <string name="following_change_source">换源</string>
-    <string name="following_cancel">取消追更</string>
-    <string name="following_delete_title">取消追更？</string>
-    <string name="following_delete_message">观看历史和 TMDB 进度会继续保留。</string>
-    <string name="following_canceled">已取消追更</string>
-    <string name="following_official">官方已更新至第 %1$d 集</string>
-    <string name="following_season_total">本季共 %1$d 集</string>
-    <string name="following_series_total">全剧共 %1$d 集</string>
-    <string name="following_weekday">每周%1$s更新</string>
-    <string name="following_official_unknown">官方状态未知</string>
-    <string name="following_source">当前源可播至第 %1$d 集</string>
-    <string name="following_source_unknown">当前源尚未检查</string>
-    <string name="following_source_failed">当前源检查失败</string>
-    <string name="following_watched">看到第 %1$d 集</string>
-    <string name="following_watched_unknown">尚未记录观看进度</string>
-    <string name="following_unwatched">还有 %1$d 集未看</string>
-    <string name="following_unwatched_none">已看完当前更新</string>
-    <string name="following_new_count">新 %1$d 集</string>
-    <string name="following_enabled_hint">追更功能当前已关闭。</string>
-    <string name="following_server_import">导入订阅</string>
-    <string name="following_server_url">服务端地址（http/https）</string>
-    <string name="following_server_token">Token（不会保存）</string>
-    <string name="following_server_preview">预览</string>
-    <string name="following_server_import_action">导入</string>
-    <string name="following_server_invalid">请输入有效的 http/https 服务端地址</string>
-    <string name="following_server_empty">没有可导入的订阅</string>
-    <string name="following_server_preview_title">待导入订阅</string>
-    <string name="following_server_result">已导入 %1$d 条，更新 %2$d 条</string>
-    <string name="following_filter_updates">只看更新</string>
-    <string name="following_filter_all">显示全部</string>
-    <string name="following_filter_empty">当前没有未看更新的追更内容。</string>
-    <string name="following_filter_unwatched">未看完</string>
-    <string name="following_filter_ended">已完结</string>
-    <string name="following_filter_failed">检查失败</string>
-    <string name="setting_following">追更更新</string>
-    <string name="following_next_season">追新季 S%1$d</string>
-    <string-array name="following_weekdays">
-        <item>日</item>
-        <item>一</item>
-        <item>二</item>
-        <item>三</item>
-        <item>四</item>
-        <item>五</item>
-        <item>六</item>
-    </string-array>
     <string name="setting_plugin_manager">插件管理</string>
     <string name="plugin_manager_entry_count">%1$d 个插件</string>
     <string name="plugin_manager_import">导入插件包</string>
