@@ -22,7 +22,6 @@ import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.ActivityHomePhoneBinding;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.event.ConfigEvent;
@@ -36,7 +35,6 @@ import com.fongmi.android.tv.api.source.Source;
 import com.fongmi.android.tv.receiver.ShortcutReceiver;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.PlaybackService;
-import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseActivity;
@@ -58,11 +56,8 @@ import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.utils.Util;
-import com.fongmi.android.tv.web.WebHomeChromeStartup;
-import com.fongmi.android.tv.web.WebHomeViewport;
 import com.github.catvod.net.OkHttp;
 import com.google.android.material.navigation.NavigationBarView;
-import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +65,7 @@ import java.util.List;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
-public class HomeActivityPhone extends BaseActivity implements NavigationBarView.OnItemSelectedListener, WebHomeChromeController.Host {
+public class HomeActivityPhone extends BaseActivity implements NavigationBarView.OnItemSelectedListener {
 
     public static final String EXTRA_NAV_POSITION = "nav_position";
     private static final String STATE_RETURN_VOD_FROM_ENHANCE = "returnVodFromEnhance";
@@ -78,7 +73,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     private FragmentStateManager mManager;
     private ActivityHomePhoneBinding mBinding;
-    private WebHomeChromeController mChrome;
     private Config mStartupConfig;
     private boolean wideWindow;
     private int currentPosition;
@@ -119,7 +113,16 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         returnVodFromEnhance = savedInstanceState != null && savedInstanceState.getBoolean(STATE_RETURN_VOD_FROM_ENHANCE);
         currentPosition = savedInstanceState == null ? 0 : savedInstanceState.getInt(STATE_CURRENT_POSITION, 0);
         mStartupConfig = Config.vod();
-        mChrome = new WebHomeChromeController(this, mBinding, this, savedInstanceState, WebHomeChromeStartup.restore(mStartupConfig));
+        // WebHome 已删除：原生首页恒 normal chrome——根布局不吃系统窗口，
+        // 容器顶部 padding 恒为状态栏/刘海 inset，内容不顶到状态栏下。
+        mBinding.getRoot().setFitsSystemWindows(false);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(mBinding.getRoot(), (view, windowInsets) -> {
+            int top = Math.max(windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).top,
+                    windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top);
+            if (mBinding.container.getPaddingTop() != top) mBinding.container.setPadding(0, top, 0, 0);
+            return windowInsets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(mBinding.getRoot());
         mBinding.getRoot().addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> checkWindowShape(right - left, bottom - top));
         FloatingNav.ignoreSystemBarInsets(mBinding.navigation);
         mBinding.navigation.setOnItemSelectedListener(this);
@@ -147,7 +150,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putBoolean(STATE_RETURN_VOD_FROM_ENHANCE, returnVodFromEnhance);
         outState.putInt(STATE_CURRENT_POSITION, currentPosition);
-        if (mChrome != null) mChrome.save(outState);
         super.onSaveInstanceState(outState);
     }
 
@@ -252,14 +254,12 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
              */
             @Override
             public void noConfig() {
-                resetVodChrome();
                 checkAction(getIntent());
                 StateEvent.noConfig();
             }
 
             @Override
             public void error(String msg) {
-                resetVodChrome();
                 checkAction(getIntent());
                 // 失败发 ERROR（带原因），不发 EMPTY（EMPTY 现在渲染全屏空态）：消费方收到
                 // ERROR 只收起浮层与转圈、回到原生首页，顶栏与切换内容源照常可用，失败由吐司提示。
@@ -355,7 +355,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         boolean above = params.getRules()[RelativeLayout.ABOVE] != 0;
         // 没变化就别 setLayoutParams/requestApplyInsets：回首页切 tab 时无谓的
         // 重新布局 + inset 重分发会让胶囊位置抽动。容器恒全屏、胶囊悬浮其上，
-        // 不再 ABOVE 截断内容（见 WebHomeChromeController）。
+        // 不再 ABOVE 截断内容。
         if (mBinding.navigation.getVisibility() == visibility && !above) return;
         params.removeRule(RelativeLayout.ABOVE);
         mBinding.navigation.setVisibility(visibility);
@@ -442,7 +442,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     private boolean changeFragment(int position, boolean animate) {
         boolean changed = mManager.change(position, animate);
         if (changed) currentPosition = position;
-        refreshWebHomeChromeLayout();
         return changed;
     }
 
@@ -450,67 +449,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         return mManager.isVisible(2) || mManager.isVisible(3) || mManager.isVisible(4) || mManager.isVisible(5) || mManager.isVisible(6) || mManager.isVisible(7) || mManager.isVisible(8);
     }
 
-    private void refreshWebHomeChromeLayout() {
-        if (mChrome != null) mChrome.refreshLayout();
-    }
-
-    private void resetVodChrome() {
-        if (mChrome != null) mChrome.setLegacyToolbar(true);
-    }
-
-    public void applyWebHomeDefaultChrome(Site site) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            if (mChrome != null) mChrome.setChrome(normalWebHomeChrome());
-            return;
-        }
-        if (mChrome != null) mChrome.applyDefault(WebHomeChromeStartup.resolve(VodConfig.get().getConfig(), site));
-    }
-
-    public void setWebHomeChrome(JsonObject payload) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            if (mChrome != null) mChrome.setChrome(normalWebHomeChrome());
-            return;
-        }
-        if (isStartupChrome(payload)) WebHomeChromeStartup.remember(VodConfig.get().getConfig(), VodConfig.get().getHome(), payload);
-        if (mChrome != null) mChrome.setChrome(payload);
-    }
-
-    private boolean isStartupChrome(JsonObject payload) {
-        try {
-            return payload != null && payload.has("startup") && payload.get("startup").getAsBoolean();
-        } catch (Throwable e) {
-            return false;
-        }
-    }
-
-    public void restoreWebHomeChrome() {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            if (mChrome != null) mChrome.setChrome(normalWebHomeChrome());
-            return;
-        }
-        if (mChrome != null) mChrome.restore();
-    }
-
-    public void setWebHomeLegacyToolbar(boolean visible) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            if (mChrome != null) mChrome.setChrome(normalWebHomeChrome());
-            return;
-        }
-        if (mChrome != null) mChrome.setLegacyToolbar(visible);
-    }
-
-    public void refreshWebHomeChromeState() {
-        onWebHomeChromeChanged(getWebHomeChromeMode());
-    }
-
-    private JsonObject normalWebHomeChrome() {
-        JsonObject object = new JsonObject();
-        object.addProperty("mode", "normal");
-        return object;
-    }
-
     public void openVod() {
-        resetVodChrome();
         setNavigationVisible(true);
         mBinding.navigation.setSelectedItemId(R.id.vod);
         VodFragment fragment = (VodFragment) mManager.getFragment(0);
@@ -523,44 +462,10 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         changeFragment(3);
     }
 
-    public String getWebHomeChromeMode() {
-        return mChrome == null ? "normal" : mChrome.getMode();
-    }
-
-    public WebHomeViewport getWebHomeViewport() {
-        return mChrome == null ? WebHomeViewport.EMPTY : mChrome.getViewport();
-    }
-
-    @Override
-    public boolean isWebHomeChromeActive() {
-        return mManager != null && mManager.isVisible(0);
-    }
-
-    @Override
-    public void onWebHomeChromeChanged(String mode) {
-        if (mManager == null) return;
-        VodFragment fragment = (VodFragment) mManager.getFragment(0);
-        if (fragment != null) fragment.applyWebHomeChrome(mode);
-    }
-
-    @Override
-    public void onWebHomeViewportChanged(WebHomeViewport viewport) {
-        if (mManager == null) return;
-        VodFragment fragment = (VodFragment) mManager.getFragment(0);
-        if (fragment != null) fragment.applyWebHomeViewport(viewport);
-    }
-
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (mChrome != null) mChrome.onConfigurationChanged();
         App.post(this::checkWindowShape, 100);
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (mChrome != null) mChrome.onWindowFocusChanged(hasFocus);
     }
 
     private void checkWindowShape() {
@@ -578,9 +483,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     @Override
     protected void onBackInvoked() {
-        if (mChrome != null && mChrome.consumeBack()) {
-            return;
-        } else if (!mBinding.navigation.getMenu().findItem(R.id.vod).isVisible()) {
+        if (!mBinding.navigation.getMenu().findItem(R.id.vod).isVisible()) {
             setNavigation();
         } else if (returnVodFromEnhance && mManager.isVisible(3)) {
             returnVodFromEnhance = false;
@@ -598,7 +501,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void onDestroy() {
         PreviousProcessCrashRecovery.release(this);
-        if (mChrome != null) mChrome.destroy();
         LiveConfig.get().clear();
         VodConfig.get().clear("mobile-home-destroy");
         if (AutoBackupPolicy.shouldRun(

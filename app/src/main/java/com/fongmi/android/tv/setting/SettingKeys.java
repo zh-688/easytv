@@ -51,7 +51,6 @@ public final class SettingKeys {
     public static final String HTTP_CACHE = "http_cache";
     public static final String DRIVE_CHECK = "drive_check";
     public static final String SHELL_PROXY = "shell_proxy";
-    public static final String WEB_HOME_EXTENSION = "web_home_extension";
     public static final String UPDATE = "update";
     public static final String ADBLOCK_ENABLED = "adblock";
     public static final String DOH = "doh";
@@ -61,14 +60,9 @@ public final class SettingKeys {
 
     public static final String SUBTITLE_PREFERRED_LANGUAGE_KEY = "subtitle_preferred_language";
     public static final String THEME_COLOR = "theme_color";
-    public static final String WEB_HOME_THEME_TRUSTED_URL = "web_home_theme_trusted_url";
-    public static final String WEB_HOME_THEME_ENABLED = "web_home_theme_enabled";
     public static final String SUBTITLE_AUTO_MATCH_ENABLED = "subtitle_auto_match";
 
-    // ---------------------------------------------------------------- web 包
 
-    /** WebHome 全屏（隐藏系统 chrome）。默认 true。 */
-    public static final String WEB_HOME_FULLSCREEN = "web_home_fullscreen";
 
     private SettingKeys() {
     }

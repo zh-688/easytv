@@ -111,7 +111,6 @@ import com.fongmi.android.tv.service.IntroSkipService;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
-import com.fongmi.android.tv.setting.MultiThreadProxySetting;
 import com.fongmi.android.tv.setting.PlaybackExperimentSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -143,7 +142,6 @@ import com.fongmi.android.tv.ui.dialog.EpisodeGridDialog;
 import com.fongmi.android.tv.ui.dialog.phone.EpisodeListDialogPhone;
 import com.fongmi.android.tv.ui.dialog.InfoDialog;
 import com.fongmi.android.tv.ui.dialog.LutPanelDialog;
-import com.fongmi.android.tv.ui.dialog.MultiThreadProxyDialog;
 import com.fongmi.android.tv.ui.dialog.phone.QuickSearchDialogPhone;
 import com.fongmi.android.tv.ui.dialog.SubtitleDialog;
 import com.fongmi.android.tv.ui.dialog.SubtitleManualSearchDialog;
@@ -1323,7 +1321,6 @@ private int mNavigationRightInset;
         mBinding.control.action.next.setOnClickListener(view -> checkNext());
         mBinding.control.action.decode.setOnClickListener(guarded(this::onDecode));
         mBinding.control.action.playParams.setOnClickListener(guarded(this::onPlayParams));
-        mBinding.control.action.multiThreadProxy.setOnClickListener(guarded(this::onMultiThreadProxy));
         mBinding.control.action.codecCapability.setOnClickListener(guarded(this::onCodecCapabilityPanel));
         mBinding.control.action.ending.setOnClickListener(guarded(this::onEnding));
         mBinding.control.action.repeat.setOnClickListener(guarded(this::onRepeat));
@@ -1523,7 +1520,6 @@ private int mNavigationRightInset;
         addActionButton(PlayerButtonSetting.PLAYER, mBinding.control.action.player);
         addActionButton(PlayerButtonSetting.DECODE, mBinding.control.action.decode);
         addActionButton(PlayerButtonSetting.PLAY_PARAMS, mBinding.control.action.playParams);
-        addActionButton(PlayerButtonSetting.MULTI_THREAD_PROXY, mBinding.control.action.multiThreadProxy);
         addActionButton(PlayerButtonSetting.CODEC_CAPABILITY, mBinding.control.action.codecCapability);
         addActionButton(PlayerButtonSetting.SPEED, mBinding.control.action.speed);
         addActionButton(PlayerButtonSetting.SCALE, mBinding.control.action.scale);
@@ -3597,14 +3593,6 @@ private int mNavigationRightInset;
         hideControl();
     }
 
-    private void onMultiThreadProxy() {
-        MultiThreadProxyDialog.show(this, player().getUrl(), this::onMultiThreadProxySaved);
-    }
-
-    private void onMultiThreadProxySaved(boolean applyNow) {
-        setPlayParamsState();
-        if (applyNow && player() != null && !player().isEmpty()) player().reloadCurrentMediaItem();
-    }
 
     private void onPlayParams() {
         if (mOsd == null) return;
@@ -3618,7 +3606,6 @@ private int mNavigationRightInset;
     private void setPlayParamsState() {
         boolean selected = mOsd != null && mOsd.isDiagnosticsVisible();
         mBinding.control.action.playParams.setSelected(selected);
-        mBinding.control.action.multiThreadProxy.setSelected(MultiThreadProxySetting.get().enabled());
     }
 
     private void hideWidgetOverlay() {

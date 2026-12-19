@@ -534,51 +534,6 @@ public class Setting {
 
 
 
-    public static boolean isWebHomeExtension() {
-        return Prefers.getBoolean("web_home_extension", true);
-    }
-
-    public static void putWebHomeExtension(boolean extension) {
-        Prefers.put("web_home_extension", extension);
-    }
-
-    public static boolean isWebHomeThemeEnabled() {
-        return Prefers.getBoolean("web_home_theme_enabled");
-    }
-
-    public static void putWebHomeThemeEnabled(boolean enabled) {
-        Prefers.put("web_home_theme_enabled", enabled);
-    }
-
-    public static String getWebHomeThemeUrl() {
-        String legacy = "file:///android_asset/webhome/eclipse.html";
-        String current = Prefers.getString("web_home_theme_url", "file:///android_asset/webhome/theme.json");
-        if (!legacy.equals(current)) return current;
-        current = "file:///android_asset/webhome/theme.json";
-        Prefers.put("web_home_theme_url", current);
-        return current;
-    }
-
-    public static void putWebHomeThemeUrl(String url) {
-        Prefers.put("web_home_theme_url", url);
-    }
-
-    public static String getWebHomeThemeTrustedUrl() {
-        return Prefers.getString("web_home_theme_trusted_url");
-    }
-
-    public static void putWebHomeThemeTrustedUrl(String url) {
-        Prefers.put("web_home_theme_trusted_url", url);
-    }
-
-    public static boolean isWebHomeFullscreen() {
-        return Prefers.getBoolean("web_home_fullscreen", true);
-    }
-
-    public static void putWebHomeFullscreen(boolean fullscreen) {
-        Prefers.put("web_home_fullscreen", fullscreen);
-    }
-
     public static boolean isCspWarmup() {
         return getCspWarmupMode() != CSP_WARMUP_DISABLED;
     }

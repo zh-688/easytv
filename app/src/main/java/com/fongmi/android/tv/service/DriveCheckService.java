@@ -102,7 +102,7 @@ public class DriveCheckService {
 
     public DriveCheckResponse check(List<DriveCheckItem> items) {
         if (items == null || items.isEmpty()) return new DriveCheckResponse(new ArrayList<>());
-        // 网盘检测开关在服务层统一尊重：WebHome / HTTP 入口之外，任何原生调用方关掉开关时也不发检测请求。
+        // 网盘检测开关在服务层统一尊重：HTTP 入口之外，任何原生调用方关掉开关时也不发检测请求。
         if (!Setting.isDriveCheck()) {
             List<DriveCheckResult> disabled = new ArrayList<>(items.size());
             for (DriveCheckItem item : items) {

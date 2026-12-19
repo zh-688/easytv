@@ -43,11 +43,10 @@ public class CustomCspSetting {
     private static final String REGISTRY = "registry.json";
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;
-    private static final String KIND_WEB_HOME = "webHome";
+    // WebHome 已删除：kind="webHome" 的存量条目在 Registry.normalize 时整条丢弃（见 Item.isLegacyWebHome）。
     private static final String KIND_CSP = "csp";
     private static final String KIND_LIVE = "live";
     private static final String KIND_OTHER = "other";
-    private static final String API_BUILTIN = "csp_Builtin";
     private static final long MAX_SUMMARY_REGISTRY_SIZE = 8L * 1024 * 1024;
     private static final Set<String> ROOT_SKIP_FIELDS = Set.of("enabled", "insertIndex", "homeKey", "items", "sites", "lives", "proxy");
     private static final List<String> ROOT_OTHER_FIELD_LIST = List.of("spider", "parses", "doh", "hosts", "headers", "rules", "ads", "flags", "wallpaper", "logo", "notice", "home", "parse", "urls", "msg");
@@ -300,21 +299,6 @@ public class CustomCspSetting {
         cleanupRemovedFiles(before, itemIds(registry));
     }
 
-    public static void writePage(String id, String code) {
-        ensureFileAccess();
-        File file = file(id, "index.html");
-        String text = code == null ? "" : code;
-        Path.write(file, text.getBytes(StandardCharsets.UTF_8));
-        ensureWritten(file, text);
-    }
-
-    public static void copyPage(File source, String id) {
-        ensureFileAccess();
-        File file = file(id, "index.html");
-        Path.copy(source, file);
-        if (!source.exists() || !file.exists() || !Arrays.equals(Path.readToByte(source), Path.readToByte(file))) throw new IllegalStateException(AppContext.current().context().getString(R.string.setting_custom_csp_save_failed, file.getAbsolutePath()));
-    }
-
     public static String copyFile(File source, String id) {
         ensureFileAccess();
         if (source == null || !source.isFile()) throw new IllegalStateException(AppContext.current().context().getString(R.string.setting_custom_csp_save_failed, ""));
@@ -463,7 +447,7 @@ public class CustomCspSetting {
     public static boolean matchesSearch(Item item, String query) {
         if (item == null) return false;
         if (item.isOther()) return matchesSearch(query, item.getName(), item.getOtherKey(), item.getOtherKeys(), item.getOtherText());
-        return matchesSearch(query, item.getName(), item.getKey(), item.getApi(), item.getHomePage(), item.getUrl(), item.getExt(), item.getJar(), item.getExtensionsText());
+        return matchesSearch(query, item.getName(), item.getKey(), item.getApi(), item.getUrl(), item.getExt(), item.getJar());
     }
 
     public static boolean matchesSearch(String query, String... fields) {
@@ -509,9 +493,8 @@ public class CustomCspSetting {
         Item item = new Item();
         item.setId("local_" + System.currentTimeMillis() + "_" + Long.toHexString(System.nanoTime()));
         item.setKey(PREFIX + item.getId());
-        item.setWebHome(true);
+        item.setKind(KIND_CSP);
         item.setType(3);
-        item.setApi(API_BUILTIN);
         return item;
     }
 
@@ -564,6 +547,10 @@ public class CustomCspSetting {
             items.removeIf(Objects::isNull);
             List<Item> expanded = new ArrayList<>();
             for (Item item : items) {
+                // WebHome 已删除：存量 WebHome 条目整条丢弃，不注入成坏站点；
+                // 下次 save 写回时 registry.json 里也不再有它。
+                if (item.isLegacyWebHome()) continue;
+                item.clearLegacyWebHomeFields();
                 item.normalize();
                 expanded.addAll(item.splitOther());
             }
@@ -649,6 +636,8 @@ public class CustomCspSetting {
         private Boolean enabled;
         @SerializedName("kind")
         private String kind;
+        // 以下三字段仅为识别存量 WebHome 条目而保留解析（isLegacyWebHome），
+        // 不再有任何 UI/注入读取方；条目被丢弃后随 save 一并消失。
         @SerializedName("webHome")
         private Boolean webHome;
         @SerializedName("type")
@@ -700,14 +689,11 @@ public class CustomCspSetting {
         private JsonObject live;
         @SerializedName("other")
         private JsonObject other;
-        private transient String extensionsText;
-        private transient boolean extensionsInvalid;
-        private transient Boolean extensionsExpanded;
 
         public Item normalize() {
             normalizeKind();
             if (isOther()) name = TextUtils.isEmpty(getOtherKey()) ? "other" : getOtherKey();
-            if (TextUtils.isEmpty(id)) id = isOther() ? "other_" + Util.md5(App.gson().toJson(getOther())).substring(0, 8) : Util.md5(getKey() + getName() + getApi() + getHomePage() + getUrl());
+            if (TextUtils.isEmpty(id)) id = isOther() ? "other_" + Util.md5(App.gson().toJson(getOther())).substring(0, 8) : Util.md5(getKey() + getName() + getApi() + getUrl());
             if (isOther()) return this;
             if (!isLive() && TextUtils.isEmpty(key)) {
                 String siteKey = getSiteString("key");
@@ -722,16 +708,33 @@ public class CustomCspSetting {
             if (other != null) kind = KIND_OTHER;
             else
             if (live != null) kind = KIND_LIVE;
-            else kind = inferWebHome() ? KIND_WEB_HOME : KIND_CSP;
+            else kind = KIND_CSP;
         }
 
         public boolean isEnabled() {
             return enabled == null || enabled;
         }
 
-        public boolean isWebHome() {
+        /** 存量 WebHome 条目判定（kind/webHome 标记，或 homePage + 内置 api）。 */
+        boolean isLegacyWebHome() {
             if (isLive() || isOther()) return false;
-            return KIND_WEB_HOME.equals(kind) || (webHome != null && webHome) || isWebHomeByFields();
+            return "webHome".equals(kind) || (webHome != null && webHome) || isWebHomeByFields();
+        }
+
+        /** 非 WebHome 条目上残留的旧字段清掉，save 写回不再带它们。 */
+        void clearLegacyWebHomeFields() {
+            webHome = null;
+            homePage = null;
+            extensions = null;
+            if (site != null) {
+                site.remove("homePage");
+                site.remove("home_page");
+                site.remove("web_home");
+                site.remove("extensions");
+                site.remove("chromeMode");
+                site.remove("webHomeChrome");
+                if (site.has("webHome") && site.get("webHome").isJsonPrimitive() && site.getAsJsonPrimitive("webHome").isBoolean()) site.remove("webHome");
+            }
         }
 
         private boolean isWebHomeByFields() {
@@ -757,13 +760,13 @@ public class CustomCspSetting {
 
         public String getKind() {
             normalizeKind();
-            return isOther() ? KIND_OTHER : isLive() ? KIND_LIVE : isWebHome() ? KIND_WEB_HOME : KIND_CSP;
+            return isOther() ? KIND_OTHER : isLive() ? KIND_LIVE : KIND_CSP;
         }
 
         public boolean isValid() {
             if (isOther()) return other != null && other.size() > 0;
             if (isLive()) return !getName().isEmpty() && (!getUrl().isEmpty() || !getApi().isEmpty() || hasLiveGroups());
-            return isWebHome() ? !getHomePage().isEmpty() : !getApi().isEmpty();
+            return !getApi().isEmpty();
         }
 
         public boolean isInjectable() {
@@ -771,22 +774,17 @@ public class CustomCspSetting {
         }
 
         public String getDefaultName() {
-            return isOther() ? "其他" : isLive() ? "直播" : isWebHome() ? "WebHome" : "通用 CSP";
+            return isOther() ? "其他" : isLive() ? "直播" : "通用 CSP";
         }
 
         public void setEnabled(boolean enabled) {
             this.enabled = enabled;
         }
 
-        public void setWebHome(boolean webHome) {
-            this.webHome = webHome;
-            setKind(webHome ? KIND_WEB_HOME : KIND_CSP);
-        }
-
         public void setKind(String kind) {
             boolean wasLive = isLive();
-            this.kind = KIND_OTHER.equals(kind) ? KIND_OTHER : KIND_LIVE.equals(kind) ? KIND_LIVE : KIND_WEB_HOME.equals(kind) ? KIND_WEB_HOME : KIND_CSP;
-            this.webHome = KIND_WEB_HOME.equals(this.kind);
+            this.kind = KIND_OTHER.equals(kind) ? KIND_OTHER : KIND_LIVE.equals(kind) ? KIND_LIVE : KIND_CSP;
+            this.webHome = false;
             if (KIND_OTHER.equals(this.kind)) {
                 key = null;
                 site = null;
@@ -803,7 +801,6 @@ public class CustomCspSetting {
                     if (playerType == null) playerType = 2;
                     if (TextUtils.isEmpty(ua)) ua = "okhttp";
                 }
-                homePage = null;
                 playUrl = null;
                 hide = null;
                 searchable = null;
@@ -822,10 +819,6 @@ public class CustomCspSetting {
                 referer = null;
                 timeZone = null;
                 timeout = null;
-                if (isWebHome()) {
-                    if (type == null) type = 3;
-                    if (TextUtils.isEmpty(api) || isBuiltinApi(api)) api = API_BUILTIN;
-                }
             }
         }
 
@@ -876,7 +869,7 @@ public class CustomCspSetting {
         }
 
         public Integer getSearchable() {
-            return searchable == null ? getSiteInt("searchable", isWebHome() ? 0 : 1) : searchable;
+            return searchable == null ? getSiteInt("searchable", 1) : searchable;
         }
 
         public Integer getChangeable() {
@@ -884,7 +877,7 @@ public class CustomCspSetting {
         }
 
         public Integer getQuickSearch() {
-            return quickSearch == null ? getSiteInt("quickSearch", isWebHome() ? 0 : 1) : quickSearch;
+            return quickSearch == null ? getSiteInt("quickSearch", 1) : quickSearch;
         }
 
         public void setApi(String api) {
@@ -903,32 +896,6 @@ public class CustomCspSetting {
             this.jar = jar;
             if (isLive()) putLive("jar", jar);
             else putSite("jar", jar);
-        }
-
-        public void setHomePage(String homePage) {
-            this.homePage = homePage;
-            putSite("homePage", homePage);
-        }
-
-        public void setExtensionsText(String text) {
-            extensionsText = text == null ? "" : text.trim();
-            extensionsInvalid = false;
-            if (TextUtils.isEmpty(extensionsText)) {
-                extensions = null;
-                removeSite("extensions");
-                return;
-            }
-            try {
-                extensions = parseExtensions(extensionsText);
-                putSite("extensions", extensions);
-            } catch (Exception e) {
-                extensionsInvalid = true;
-            }
-        }
-
-        public void setExtensionsExpanded(boolean expanded) {
-            extensionsExpanded = expanded;
-            if (!expanded) setExtensionsText("");
         }
 
         public void setClick(String click) {
@@ -1083,27 +1050,6 @@ public class CustomCspSetting {
             return !TextUtils.isEmpty(jar) ? jar.trim() : isLive() ? getLiveString("jar") : getSiteString("jar");
         }
 
-        public String getHomePage() {
-            String value = !TextUtils.isEmpty(homePage) ? homePage.trim() : getSiteString("homePage");
-            return TextUtils.isEmpty(value) ? getSiteHomeAlias() : value;
-        }
-
-        public String getExtensionsText() {
-            if (extensionsText != null) return extensionsText;
-            JsonElement element = getExtensions();
-            if (element == null || element.isJsonNull()) return "";
-            if (element.isJsonPrimitive()) return element.getAsString().trim();
-            return App.gson().toJson(element);
-        }
-
-        public boolean hasInvalidExtensions() {
-            return extensionsInvalid;
-        }
-
-        public boolean isExtensionsExpanded() {
-            return extensionsExpanded == null ? !TextUtils.isEmpty(getExtensionsText()) : extensionsExpanded;
-        }
-
         public String getClick() {
             return !TextUtils.isEmpty(click) ? click.trim() : isLive() ? getLiveString("click") : getSiteString("click");
         }
@@ -1149,21 +1095,18 @@ public class CustomCspSetting {
             normalize();
             if (site != null) return siteFromJson();
             Site site = new Site();
-            boolean webHomeOnly = isWebHome();
             site.setKey(getKey());
             site.setName(getName());
             site.setType(getType());
-            site.setApi(webHomeOnly ? API_BUILTIN : UrlUtil.convert(getApi()));
-            site.setExt(webHomeOnly ? "" : UrlUtil.convert(getExt()));
-            site.setJar(webHomeOnly ? "" : getJar());
-            site.setHomePage(UrlUtil.convert(getHomePage()));
-            site.setClick(webHomeOnly ? "" : getClick());
-            site.setPlayUrl(webHomeOnly ? "" : getPlayUrl());
+            site.setApi(UrlUtil.convert(getApi()));
+            site.setExt(UrlUtil.convert(getExt()));
+            site.setJar(getJar());
+            site.setClick(getClick());
+            site.setPlayUrl(getPlayUrl());
             site.setHide(getHide());
             site.setSearchable(getSearchable());
             site.setChangeable(getChangeable());
             site.setQuickSearch(getQuickSearch());
-            if (webHomeOnly && getExtensions() != null) site.setExtensions(getExtensions().deepCopy());
             site.setStyle(Style.rect());
             return site;
         }
@@ -1203,7 +1146,6 @@ public class CustomCspSetting {
             if (!TextUtils.isEmpty(api)) object.addProperty("api", api.trim());
             if (!TextUtils.isEmpty(ext)) object.addProperty("ext", ext.trim());
             if (!TextUtils.isEmpty(jar)) object.addProperty("jar", jar.trim());
-            if (!TextUtils.isEmpty(homePage)) object.addProperty("homePage", homePage.trim());
             if (!TextUtils.isEmpty(click)) object.addProperty("click", click.trim());
             if (!TextUtils.isEmpty(playUrl)) object.addProperty("playUrl", playUrl.trim());
             if (type != null) object.addProperty("type", type);
@@ -1211,28 +1153,20 @@ public class CustomCspSetting {
             if (searchable != null) object.addProperty("searchable", searchable);
             if (changeable != null) object.addProperty("changeable", changeable);
             if (quickSearch != null) object.addProperty("quickSearch", quickSearch);
-            if (isWebHome()) {
-                object.addProperty("type", getType());
-                object.addProperty("api", API_BUILTIN);
-                object.remove("ext");
-                object.remove("jar");
-                object.remove("click");
-                object.remove("playUrl");
-                JsonElement value = getExtensions();
-                if (value == null || value.isJsonNull()) object.remove("extensions");
-                else object.add("extensions", value.deepCopy());
-            }
-            Site result = Site.objectFrom(object, getJar());
-            boolean webHomeOnly = isWebHome() || isBuiltinApi(result.getApi()) && !result.getHomePage().isEmpty();
-            if (webHomeOnly && searchable == null && !object.has("searchable")) result.setSearchable(0);
-            if (webHomeOnly && quickSearch == null && !object.has("quickSearch")) result.setQuickSearch(0);
-            return result;
+            return Site.objectFrom(object, getJar());
         }
 
         private void sanitizeSiteObject(JsonObject object) {
             object.remove("kind");
             object.remove("enabled");
             object.remove("live");
+            // WebHome 已删除：旧条目 site 里的 homePage/extensions/chrome 字段不带进 Site。
+            object.remove("homePage");
+            object.remove("home_page");
+            object.remove("web_home");
+            object.remove("extensions");
+            object.remove("chromeMode");
+            object.remove("webHomeChrome");
             if (object.has("webHome") && object.get("webHome").isJsonPrimitive() && object.getAsJsonPrimitive("webHome").isBoolean()) object.remove("webHome");
         }
 
@@ -1250,28 +1184,8 @@ public class CustomCspSetting {
             return getString(live, key);
         }
 
-        private JsonElement getExtensions() {
-            if (extensions != null) return extensions;
-            if (site == null || !site.has("extensions")) return null;
-            return site.get("extensions");
-        }
-
-        private JsonElement parseExtensions(String text) {
-            String value = text == null ? "" : text.trim();
-            JsonArray array = new JsonArray();
-            if (!value.startsWith("[") && !value.startsWith("{") && !value.startsWith("\"")) {
-                array.add(value);
-                return array;
-            }
-            JsonElement element = JsonParser.parseString(value);
-            if (element.isJsonArray()) return element;
-            if (element.isJsonObject() && element.getAsJsonObject().has("extensions")) return element.getAsJsonObject().get("extensions");
-            array.add(element);
-            return array;
-        }
-
         private boolean isBuiltinApi(String value) {
-            return TextUtils.isEmpty(value) || API_BUILTIN.equals(value.trim());
+            return TextUtils.isEmpty(value) || "csp_Builtin".equals(value.trim());
         }
 
         private String getString(JsonObject object, String key) {

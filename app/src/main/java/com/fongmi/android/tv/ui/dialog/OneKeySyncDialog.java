@@ -210,7 +210,7 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
     }
 
     private MaterialCheckBox[] boxes() {
-        return new MaterialCheckBox[]{binding.config, binding.spider, binding.mpvConfig, binding.loginState, binding.webHome, binding.search, binding.history, binding.keep, binding.settings};
+        return new MaterialCheckBox[]{binding.config, binding.spider, binding.mpvConfig, binding.loginState, binding.search, binding.history, binding.keep, binding.settings};
     }
 
     private void updateSyncPathSummary() {
@@ -228,7 +228,6 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
         binding.spider.setChecked(defaults.isSpider());
         binding.mpvConfig.setChecked(defaults.isMpvConfig());
         binding.loginState.setChecked(defaults.isLoginState());
-        binding.webHome.setChecked(defaults.isWebHome());
         binding.search.setChecked(defaults.isSearch());
         binding.history.setChecked(defaults.isHistory());
         binding.keep.setChecked(defaults.isKeep());
@@ -241,7 +240,6 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
                 .spider(binding.spider.isChecked())
                 .mpvConfig(binding.mpvConfig.isChecked())
                 .loginState(binding.loginState.isChecked())
-                .webHome(binding.webHome.isChecked())
                 .search(binding.search.isChecked())
                 .history(binding.history.isChecked())
                 .keep(binding.keep.isChecked())

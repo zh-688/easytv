@@ -8,8 +8,6 @@ import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
-import android.webkit.WebView;
-import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -85,15 +83,10 @@ import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
-import com.fongmi.android.tv.web.HomeWebController;
-import com.fongmi.android.tv.web.WebHomeTarget;
 
-import com.fongmi.android.tv.web.WebHomeViewport;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
-import com.github.catvod.utils.Json;
 import com.google.common.collect.Lists;
-import com.google.gson.JsonObject;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -102,16 +95,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 
-public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Listener, CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapterTv.OnClickListener, HomeWebController.Listener, ConfigListener<Config>, HomeMenuDialog.Listener, FolderFragmentTv.FilterHost, FolderFragmentTv.ScrollHeaderHost, FolderFragmentTv.CategoryEdgeHost, FolderFragmentTv.ExtendHost {
+public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Listener, CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapterTv.OnClickListener, ConfigListener<Config>, HomeMenuDialog.Listener, FolderFragmentTv.FilterHost, FolderFragmentTv.ScrollHeaderHost, FolderFragmentTv.CategoryEdgeHost, FolderFragmentTv.ExtendHost {
 
-    private static final String TV_NORMAL = "tv-normal";
-    private static final String TV_TOOLBAR_HIDDEN = "tv-toolbar-hidden";
-    private static final String TV_OVERLAY = "tv-overlay";
-    private static final String TV_FULL = "tv-full";
     private static final long TYPE_SWITCH_DELAY_MS = 100;
-    private static final long CONFIRM_LONG_PRESS_MS = 550;
 
     private ActivityHomeTvBinding mBinding;
     private ArrayObjectAdapter mHistoryAdapter;
@@ -123,8 +110,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private FolderFragmentTv mFolder;
     /** 已选筛选 extend 存宿主：分类页被移除/重建后按已选恢复，与 VodActivity 的 PageAdapter 存档同一套（方案 B）。 */
     private final CategoryFilterExtends mFilterExtends = new CategoryFilterExtends();
-    private HomeWebController mWeb;
-    private WebView mHomeWeb;
     private Result mResult;
     private Result mHomeResult;
     private Clock mClock;
@@ -132,25 +117,18 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private Class mCurrentType;
     private int mPendingTypePosition = -1;
     private String mCategorySiteKey = "";
-    private String webChromeMode = TV_NORMAL;
-    private String webDefaultChromeMode = TV_FULL;
-    private boolean webToolbarVisible = true;
     private boolean toolbarRequestedVisible = true;
     private boolean loadingHomeCategory;
     private boolean skipNextVodConfigRefresh;
     private boolean pendingOpenVod; // 手动点击"点播"后等待数据加载完成再进分类页
-    private boolean webConfirmKeyDown;
-    private boolean webConfirmLongPress;
     private boolean mTypeSelectionFromTouch;
     private boolean mPendingCategoryCleanup;
     private boolean mPendingContentRefresh;
-    private boolean mPendingContentRefreshForceNative;
     private int focusGeneration;
     private Runnable mPendingTypeUpdate;
     private boolean mTypeUpdatePosted;
     private Runnable mPendingCategoryFocus;
     private final Runnable mTypeSwitch = this::switchType;
-    private final Runnable mWebConfirmLongPress = this::triggerWebFocusedLongPress;
     private final Runnable mDelayedInitConfig = this::initConfig;
     private final Runnable mDelayedPermissionRequest = () -> {
         if (!isFinishing() && !isDestroyed()) PermissionUtil.requestFile(this, allGranted -> PermissionUtil.requestNotify(this));
@@ -219,10 +197,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     @Override
     protected void initEvent() {
         mBinding.title.setListener(this);
-        mBinding.toolbar.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            syncNativeContentInset();
-            syncWebOverlayLayout();
-        });
+        mBinding.toolbar.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> syncNativeContentInset());
         mBinding.typeRecycler.setOnFocusChangeListener((view, hasFocus) -> {
             if (!hasFocus) {
                 invalidatePendingFocusRequests();
@@ -445,9 +420,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             return;
         }
         boolean keepTypeFocus = mBinding.typeRecycler.hasFocus();
-        applyTvChrome(TV_NORMAL);
-        if (mWeb != null) mWeb.hide();
-        hideWebOverlay();
+        updateToolbarVisibility(true);
         mBinding.progressLayout.setVisibility(View.GONE);
         mBinding.categoryContainer.setVisibility(View.VISIBLE);
 
@@ -604,10 +577,9 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
      * 恢复，切换内容模式时（离开或回到首页）这个请求会复位成显示。
      */
     private void applyToolbarVisibility() {
-        boolean show = toolbarRequestedVisible && webToolbarVisible && !isCategoryVisible();
+        boolean show = toolbarRequestedVisible && !isCategoryVisible();
         mBinding.toolbar.setVisibility(show ? View.VISIBLE : View.GONE);
         syncNativeContentInset();
-        syncWebOverlayLayout();
     }
 
     private void syncNativeContentInset() {
@@ -616,18 +588,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         int top = isToolbarVisible() ? toolbarHeight() : (isCategoryVisible() ? getResources().getDimensionPixelSize(R.dimen.webhtv_space_6) : 0);
         if (mBinding.nativeContent.getPaddingTop() == top) return;
         mBinding.nativeContent.setPadding(mBinding.nativeContent.getPaddingLeft(), top, mBinding.nativeContent.getPaddingRight(), mBinding.nativeContent.getPaddingBottom());
-    }
-
-    private void syncWebOverlayLayout() {
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) mBinding.webOverlay.getLayoutParams();
-        int top = constrainWebBelowToolbar() ? toolbarHeight() : 0;
-        if (params.topMargin == top) return;
-        params.topMargin = top;
-        mBinding.webOverlay.setLayoutParams(params);
-    }
-
-    private boolean constrainWebBelowToolbar() {
-        return (TV_NORMAL.equals(webChromeMode) || TV_OVERLAY.equals(webChromeMode)) && isToolbarVisible();
     }
 
     private boolean isToolbarVisible() {
@@ -687,44 +647,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mBinding.typeRecycler.setHorizontalSpacing(ResUtil.dp2px(16));
         mBinding.typeRecycler.setRowHeight(android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         mBinding.typeRecycler.setAdapter(mTypeAdapter = new TypeAdapterTv(this));
-    }
-
-    private void setWebView() {
-        try {
-            SpiderDebug.log("startup", "webview create start cost=%sms", System.currentTimeMillis() - App.time());
-            WebView webView = getHomeWeb();
-            if (webView == null) {
-                SpiderDebug.log("startup", "webview unavailable, web home disabled");
-                return;
-            }
-            mWeb = new HomeWebController(this, webView, this);
-            mWeb.setViewport(tvViewport(webChromeMode));
-            SpiderDebug.log("startup", "webview create end cost=%sms", System.currentTimeMillis() - App.time());
-        } catch (Throwable e) {
-            SpiderDebug.log("startup", "webview init failed: %s", e.toString());
-            mHomeWeb = null;
-            mWeb = null;
-        }
-    }
-
-    private void ensureWebView() {
-        if (mWeb == null) setWebView();
-    }
-
-    private WebView getHomeWeb() {
-        if (mHomeWeb != null) return mHomeWeb;
-        try {
-            mHomeWeb = new WebView(this);
-            mHomeWeb.setFocusable(true);
-            mHomeWeb.setFocusableInTouchMode(true);
-            mHomeWeb.setVisibility(View.GONE);
-            mBinding.webOverlay.addView(mHomeWeb, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            return mHomeWeb;
-        } catch (Throwable e) {
-            SpiderDebug.log("startup", "webview construction failed: %s", e.toString());
-            mHomeWeb = null;
-            return null;
-        }
     }
 
     private void setViewModel() {
@@ -846,17 +768,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         getHistory();
         getVideo();
         setFocus();
-        App.post(this::prewarmWebView, 1500);
         SpiderDebug.log("startup", "home showContent end cost=%sms", System.currentTimeMillis() - App.time());
-    }
-
-    private void prewarmWebView() {
-        if (isFinishing() || mWeb != null) return;
-        boolean hasWebHome = VodConfig.get().getSites().stream().anyMatch(Site::hasHomePage);
-        if (!hasWebHome) return;
-        SpiderDebug.log("startup", "webview prewarm start cost=%sms", System.currentTimeMillis() - App.time());
-        ensureWebView();
-        SpiderDebug.log("startup", "webview prewarm end cost=%sms", System.currentTimeMillis() - App.time());
     }
 
     private void loadLive(String url) {
@@ -875,39 +787,15 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private void getVideo() {
-        getVideo(false);
-    }
-
-    private void getVideo(boolean forceNative) {
         syncCategorySite();
         // 这次刷新打给的是一个已经过去（已保存状态）的窗口：重建后的实例会由
         // initAfterFirstFrame → initConfig 自己加载。继续重排只会再撞一次事务守卫。
         if (!canCommitFragmentTransaction()) {
             // 没有重建、只是被保存了状态时这次刷新不能丢：回到前台（onResume）再补。
-            if (canDeferFragmentWork()) {
-                mPendingContentRefresh = true;
-                mPendingContentRefreshForceNative |= forceNative;
-            }
+            if (canDeferFragmentWork()) mPendingContentRefresh = true;
             return;
         }
-        if (!forceNative && WebHomeTarget.canLoad(getHome())) {
-            ensureWebView();
-        }
-        if (!forceNative && mWeb != null && mWeb.load(getHome())) {
-            mBinding.typeRecycler.setVisibility(View.GONE);
-            mBinding.recycler.setVisibility(View.GONE);
-            if (mWeb.isReady()) {
-                mBinding.progressLayout.showContent();
-                showWebOverlay();
-            } else {
-                hideWebOverlay();
-                mBinding.progressLayout.showProgress();
-            }
-            return;
-        }
-        if (mWeb != null) mWeb.hide();
-        hideWebOverlay();
-        applyTvChrome(TV_NORMAL);
+        updateToolbarVisibility(true);
         mBinding.recycler.setVisibility(View.VISIBLE);
         mResult = Result.empty();
         mHomeResult = Result.empty();
@@ -916,15 +804,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         clearRecommendRows();
         mAdapter.add("progress");
         mViewModel.homeContent();
-    }
-
-    private void showWebOverlay() {
-        mBinding.webOverlay.setVisibility(View.VISIBLE);
-        syncWebOverlayLayout();
-    }
-
-    private void hideWebOverlay() {
-        mBinding.webOverlay.setVisibility(View.GONE);
     }
 
     private void setTypes(Result result) {
@@ -1117,19 +996,14 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             case HOME:
                 setTitle();
                 dismissStateIfConfigured();
-                SpiderDebug.log("site-dialog", "home refresh start key=%s homePage=%s", getHome().getKey(), getHome().hasHomePage());
-                if (mWeb != null && mWeb.isVisible()) {
-                    if (!mWeb.load(getHome(), true)) getVideo(true);
-                } else {
-                    getVideo();
-                }
+                SpiderDebug.log("site-dialog", "home refresh start key=%s", getHome().getKey());
+                getVideo();
                 SpiderDebug.log("site-dialog", "home refresh end key=%s", getHome().getKey());
                 break;
             case HISTORY:
                 getHistory();
                 break;
             case SIZE:
-                if (mWeb != null && mWeb.isVisible()) return;
                 getVideo();
                 getHistory(true);
                 break;
@@ -1171,9 +1045,9 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             // mHomeResult 才可靠保存首页分类（mResult 可能被分类内容结果覆盖）
             Result homeResult = mHomeResult != null && !mHomeResult.getTypes().isEmpty() ? mHomeResult : mResult;
             if (homeResult.getTypes().isEmpty()) {
-                // 内容未加载（如 Web 站源首页未拉取原生分类），强制加载原生数据后自动进分类页
+                // 内容未加载，加载原生数据后自动进分类页
                 pendingOpenVod = true;
-                getVideo(true);
+                getVideo();
             } else {
                 // 内容已加载，进入第一个分类
                 openCategory(homeResult.getTypes().get(0));
@@ -1344,8 +1218,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     public void onRefresh() {
-        if (mWeb != null && mWeb.isVisible()) mWeb.reload();
-        else getVideo();
+        getVideo();
     }
 
     @Override
@@ -1389,7 +1262,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     public void setSite(Site item) {
-        SpiderDebug.log("site-dialog", "set site key=%s name=%s homePage=%s", item.getKey(), item.getName(), item.hasHomePage());
+        SpiderDebug.log("site-dialog", "set site key=%s name=%s", item.getKey(), item.getName());
         VodConfig.get().setHome(item);
     }
 
@@ -1400,58 +1273,11 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             else onHomeMenuKey();
             return true;
         }
-        if (mWeb != null && mWeb.isVisible() && mBinding.webOverlay.getVisibility() == View.VISIBLE) {
-            if (KeyUtil.isBackKey(event)) {
-                if (KeyUtil.isActionUp(event)) onBackInvoked();
-                return true;
-            }
-            if (mBinding.toolbar.hasFocus()) {
-                if (KeyUtil.isActionDown(event) && KeyUtil.isDownKey(event)) return requestWebFocus();
-                return super.dispatchKeyEvent(event);
-            }
-            if (KeyUtil.isEnterKey(event)) return dispatchWebConfirmKey(event);
-            if (KeyUtil.isUpKey(event) && isToolbarVisible()) return super.dispatchKeyEvent(event);
-            if (mWeb.dispatchKeyEvent(event)) return true;
-            return super.dispatchKeyEvent(event);
-        }
         if (KeyUtil.isActionDown(event) & KeyUtil.isUpKey(event) && mBinding.typeRecycler.hasFocus()) return requestTitleFocus();
         if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && mBinding.typeRecycler.hasFocus()) return requestContentFocus();
         if (KeyUtil.isActionDown(event) & KeyUtil.isUpKey(event) && mBinding.recycler.hasFocus() && mBinding.typeRecycler.getVisibility() == View.VISIBLE) updateToolbarVisibility(true);
         if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.title) return requestHomeFocus();
         return super.dispatchKeyEvent(event);
-    }
-
-    private boolean dispatchWebConfirmKey(KeyEvent event) {
-        if (event.getAction() == KeyEvent.ACTION_DOWN) {
-            if (!webConfirmKeyDown) {
-                webConfirmKeyDown = true;
-                webConfirmLongPress = false;
-                mBinding.webOverlay.postDelayed(mWebConfirmLongPress, CONFIRM_LONG_PRESS_MS);
-            }
-            if (event.isLongPress() || event.getRepeatCount() > 0) triggerWebFocusedLongPress();
-            return true;
-        }
-        if (event.getAction() == KeyEvent.ACTION_UP) {
-            mBinding.webOverlay.removeCallbacks(mWebConfirmLongPress);
-            boolean click = webConfirmKeyDown && !webConfirmLongPress && !event.isCanceled();
-            webConfirmKeyDown = false;
-            webConfirmLongPress = false;
-            if (click && mWeb != null) mWeb.dispatchFocusedClick();
-            return true;
-        }
-        return true;
-    }
-
-    private void triggerWebFocusedLongPress() {
-        if (!webConfirmKeyDown || webConfirmLongPress || mWeb == null) return;
-        mBinding.webOverlay.removeCallbacks(mWebConfirmLongPress);
-        webConfirmLongPress = mWeb.dispatchFocusedLongPress();
-    }
-
-    private void cancelWebConfirmKey() {
-        if (mBinding != null) mBinding.webOverlay.removeCallbacks(mWebConfirmLongPress);
-        webConfirmKeyDown = false;
-        webConfirmLongPress = false;
     }
 
     private boolean requestTitleFocus() {
@@ -1463,10 +1289,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private boolean requestHomeFocus() {
         if (mBinding.typeRecycler.getVisibility() == View.VISIBLE) return mBinding.typeRecycler.requestFocus();
         return requestContentFocus();
-    }
-
-    private boolean requestWebFocus() {
-        return mWeb != null && mWeb.isVisible() && mWeb.requestFocus("toolbar-down");
     }
 
     private boolean requestContentFocus() {
@@ -1487,7 +1309,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         super.onResume();
         mClock.start();
         syncHomeSiteLock();
-        if (mWeb != null) mWeb.onResume();
         setFunc();
         syncTypeItems();
         resumeTypeSwitch();
@@ -1503,9 +1324,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         }
         if (!mPendingContentRefresh) return;
         mPendingContentRefresh = false;
-        boolean forceNative = mPendingContentRefreshForceNative;
-        mPendingContentRefreshForceNative = false;
-        getVideo(forceNative);
+        getVideo();
     }
 
     @Override
@@ -1513,22 +1332,13 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         invalidatePendingFocusRequests();
         if (mFolder != null) mFolder.clearContentFocusRequest();
         mBinding.typeRecycler.removeCallbacks(mTypeSwitch);
-        cancelWebConfirmKey();
-        if (mWeb != null) mWeb.onPause();
         super.onPause();
         mClock.stop();
     }
 
     @Override
     protected void onBackInvoked() {
-        if (mWeb != null && mWeb.isVisible() && mWeb.handleBack()) {
-            return;
-        } else if (mWeb != null && mWeb.isVisible() && consumeTvFullscreenBack()) {
-            return;
-        } else if (mWeb != null && mWeb.isVisible()) {
-            exitHome();
-            return;
-        } else if (isCategoryVisible()) {
+        if (isCategoryVisible()) {
             if (isFilterVisible()) closeFilter();
             else if (mFolder != null && mFolder.canBack()) mFolder.goBack();
             else selectHomeType();
@@ -1551,13 +1361,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mBinding.typeRecycler.setSelectedPosition(0);
         mBinding.typeRecycler.requestFocus();
         showHomeContent();
-    }
-
-    private boolean consumeTvFullscreenBack() {
-        if (!TV_FULL.equals(webChromeMode) && !TV_TOOLBAR_HIDDEN.equals(webChromeMode)) return false;
-        applyTvChrome(TV_NORMAL);
-        requestTitleFocus();
-        return true;
     }
 
     private void exitHome() {
@@ -1584,7 +1387,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         if (mFolder != null) mFolder.clearContentFocusRequest();
         mBinding.typeRecycler.removeCallbacks(mTypeSwitch);
         cancelPendingStartupTasks();
-        if (mWeb != null) mWeb.destroy();
         LiveConfig.get().clear();
         VodConfig.get().clear("leanback-home-destroy");
         if (AutoBackupPolicy.shouldRun(
@@ -1608,120 +1410,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     @Override
     public void onFullExit() {
         exitCompletely();
-    }
-
-    @Override
-    public void onWebLoading() {
-        cancelWebConfirmKey();
-        hideWebOverlay();
-        mBinding.progressLayout.showProgress();
-    }
-
-    @Override
-    public void onWebReady() {
-        showWebOverlay();
-        mBinding.progressLayout.showContent();
-        mBinding.typeRecycler.setVisibility(View.GONE);
-        mBinding.recycler.setVisibility(View.GONE);
-    }
-
-    @Override
-    public void onWebError() {
-        applyTvChrome(TV_NORMAL);
-        if (mWeb != null) mWeb.hide();
-        hideWebOverlay();
-        mBinding.recycler.setVisibility(View.VISIBLE);
-        getVideo(true);
-    }
-
-    @Override
-    public void setToolbar(boolean visible) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            applyTvChrome(TV_NORMAL);
-            return;
-        }
-        applyTvChrome(visible ? webDefaultChromeMode : TV_TOOLBAR_HIDDEN);
-    }
-
-    @Override
-    public void applyDefaultChrome(Site site) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            webDefaultChromeMode = TV_NORMAL;
-            applyTvChrome(TV_NORMAL);
-            return;
-        }
-        webDefaultChromeMode = tvDefaultMode(site == null ? "" : site.getChromeMode());
-        applyTvChrome(webDefaultChromeMode);
-    }
-
-    @Override
-    public void setChrome(JsonObject payload) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            applyTvChrome(TV_NORMAL);
-            return;
-        }
-        applyTvChrome(tvRuntimeMode(Json.safeString(payload, "mode")));
-    }
-
-    @Override
-    public void restoreChrome() {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            applyTvChrome(TV_NORMAL);
-            return;
-        }
-        applyTvChrome(webDefaultChromeMode);
-    }
-
-    @Override
-    public WebHomeViewport getViewport() {
-        return tvViewport(webChromeMode);
-    }
-
-    @Override
-    public void openVod() {
-        applyTvChrome(TV_NORMAL);
-        if (mWeb != null) mWeb.hide();
-        hideWebOverlay();
-        getVideo(true);
-    }
-
-    @Override
-    public void openSite() {
-        showDialog();
-    }
-
-    @Override
-    public void openSetting() {
-        com.fongmi.android.tv.ui.helper.ActivityLauncher.startByClass(this, "com.fongmi.android.tv.ui.activity.SettingActivity");
-    }
-
-    private void applyTvChrome(String mode) {
-        webChromeMode = mode;
-        webToolbarVisible = TV_NORMAL.equals(mode) || TV_OVERLAY.equals(mode);
-        updateToolbarVisibility(webToolbarVisible);
-        syncWebOverlayLayout();
-        if (mWeb != null) mWeb.setViewport(tvViewport(mode));
-    }
-
-    private String tvDefaultMode(String mode) {
-        return tvMode(mode, TV_FULL);
-    }
-
-    private String tvRuntimeMode(String mode) {
-        return tvMode(mode, webChromeMode);
-    }
-
-    private String tvMode(String mode, String fallback) {
-        String value = TextUtils.isEmpty(mode) ? "" : mode.trim().toLowerCase(Locale.ROOT);
-        if (TV_NORMAL.equals(value) || "normal".equals(value)) return TV_NORMAL;
-        if (TV_TOOLBAR_HIDDEN.equals(value)) return TV_TOOLBAR_HIDDEN;
-        if (TV_OVERLAY.equals(value)) return TV_OVERLAY;
-        if (TV_FULL.equals(value) || "edge".equals(value) || "immersive".equals(value)) return TV_FULL;
-        return fallback;
-    }
-
-    private WebHomeViewport tvViewport(String mode) {
-        return WebHomeViewport.fixed(ResUtil.dp2px(28), ResUtil.dp2px(48), ResUtil.dp2px(28), ResUtil.dp2px(48), mode);
     }
 
 }

@@ -26,7 +26,7 @@ import com.fongmi.android.tv.utils.Util;
  * 迁入 main，本类只做转发。
  *
  * <p><b>为什么静态入口都留在壳上。</b>外部调用方（{@code Product}、{@code Push}、
- * {@code ReceiveDialog}、{@code HomeWebBridge} 等）只认
+ * {@code ReceiveDialog} 等）只认
  * {@code VideoActivity.xxx(...)}。壳把两侧共有的 36 个签名原样暴露并按
  * {@link DeviceModePolicy#isTv()} 分派；TV 独有的 9 个 {@code boolean cast} 重载也在壳上，
  * 触屏侧没有这个形参，转发时把它丢掉。

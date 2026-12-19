@@ -208,8 +208,8 @@ public final class FloatingNav {
      * Material 自带监听器，所以必须在代码里覆盖。可重复调用（幂等）。
      *
      * <p>另外两道保险：内部 menuView 的 padding 一并清零（图标居中不被内部留白顶偏），
-     * layoutParams 高度强制回布局的 60dp——首页曾有别处（WebHomeChromeController）把
-     * safeBottom 撑进胶囊高度，只清 padding 救不回高度。装完监听器再
+     * layoutParams 高度强制回布局的 60dp——曾有别处把 safeBottom 撑进胶囊
+     * 高度，只清 padding 救不回高度。装完监听器再
      * requestApplyInsets，保证已分发过的 inset 也会按新监听器重走一遍。
      */
     public static void ignoreSystemBarInsets(BottomNavigationView navigation) {

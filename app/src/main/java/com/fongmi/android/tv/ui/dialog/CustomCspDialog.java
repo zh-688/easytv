@@ -88,7 +88,6 @@ public class CustomCspDialog extends BaseAlertDialog {
 
     private static final int MIN_INSERT_INDEX = 0;
     private static final int MAX_INSERT_INDEX = 9;
-    private static final String KIND_WEB_HOME = "webHome";
     private static final String KIND_CSP = "csp";
     private static final String KIND_LIVE = "live";
     private static final String KIND_OTHER = "other";
@@ -98,7 +97,6 @@ public class CustomCspDialog extends BaseAlertDialog {
     private CspAdapter adapter;
     private ItemTouchHelper sortTouchHelper;
     private CustomCspSetting.Item pendingImport;
-    private boolean pendingExtensionImport;
     private boolean pendingFilesImport;
     private TextInputEditText pendingFileTarget;
     private Set<String> initialItemIds = new HashSet<>();
@@ -471,7 +469,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         if (now - lastAddTime < 500) return;
         lastAddTime = now;
         CustomCspSetting.Item item = CustomCspSetting.createDefaultItem();
-        item.setName(nextName(KIND_WEB_HOME));
+        item.setName(nextName(KIND_CSP));
         showEdit(item, -1);
     }
 
@@ -485,11 +483,11 @@ public class CustomCspDialog extends BaseAlertDialog {
             else if (name.startsWith(prefix + " ")) max = Math.max(max, parseInt(name.substring(prefix.length() + 1), 0));
         }
         int next = Math.max(1, max + 1);
-        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other_name : KIND_WEB_HOME.equals(kind) ? R.string.setting_custom_csp_webhome_name : KIND_LIVE.equals(kind) ? R.string.setting_custom_csp_live_name : R.string.setting_custom_csp_common_name, next);
+        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other_name : KIND_LIVE.equals(kind) ? R.string.setting_custom_csp_live_name : R.string.setting_custom_csp_common_name, next);
     }
 
     private String getKindPrefix(String kind) {
-        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other : KIND_WEB_HOME.equals(kind) ? R.string.setting_custom_csp_webhome : KIND_LIVE.equals(kind) ? R.string.setting_custom_csp_live : R.string.setting_custom_csp_common);
+        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other : KIND_LIVE.equals(kind) ? R.string.setting_custom_csp_live : R.string.setting_custom_csp_common);
     }
 
     private boolean onPositive() {
@@ -549,10 +547,6 @@ public class CustomCspDialog extends BaseAlertDialog {
     private boolean saveEdit() {
         if (editor == null || editingItem == null) return false;
         editor.sync();
-        if (editingItem.hasInvalidExtensions()) {
-            Notify.show(R.string.setting_custom_csp_extensions_invalid);
-            return false;
-        }
         if (editor.hasInvalidOther()) {
             Notify.show(R.string.setting_custom_csp_json_invalid);
             return false;
@@ -597,10 +591,6 @@ public class CustomCspDialog extends BaseAlertDialog {
             return true;
         }
         syncAllVisibleRows();
-        if (validate && adapter.hasInvalidExtensions()) {
-            Notify.show(R.string.setting_custom_csp_extensions_invalid);
-            return false;
-        }
         registry.setEnabled(enabled);
         registry.setInsertIndex(getInsertIndex());
         registry.setItems(new ArrayList<>(adapter.getItems()));
@@ -631,10 +621,6 @@ public class CustomCspDialog extends BaseAlertDialog {
 
     private boolean syncJsonFromForm(boolean validate) {
         syncAllVisibleRows();
-        if (validate && adapter.hasInvalidExtensions()) {
-            Notify.show(R.string.setting_custom_csp_extensions_invalid);
-            return false;
-        }
         registry.setEnabled(enabled);
         registry.setInsertIndex(getInsertIndex());
         registry.setItems(new ArrayList<>(adapter.getItems()));
@@ -809,7 +795,7 @@ public class CustomCspDialog extends BaseAlertDialog {
 
     private void recognizeRemoteLive(List<CustomCspSetting.Item> items) {
         for (CustomCspSetting.Item item : items) {
-            if (item == null || item.isLive() || item.isWebHome() || item.isOther()) continue;
+            if (item == null || item.isLive() || item.isOther()) continue;
             String api = item.getApi();
             if (!CustomCspSetting.isRemoteScript(api)) continue;
             String script = OkHttp.string(api, 8000);
@@ -903,24 +889,8 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private void clearPendingFlags() {
-        pendingExtensionImport = false;
         pendingFilesImport = false;
         pendingFileTarget = null;
-    }
-
-    private void chooseFile(CustomCspSetting.Item item) {
-        syncAllVisibleRows();
-        pendingImport = item;
-        clearPendingFlags();
-        FileChooser.from(launcher).show("text/html", new String[]{"text/html", "text/*", "application/octet-stream"});
-    }
-
-    private void chooseExtensionFile(CustomCspSetting.Item item) {
-        syncAllVisibleRows();
-        pendingImport = item;
-        clearPendingFlags();
-        pendingExtensionImport = true;
-        FileChooser.from(launcher).show("text/*", new String[]{"text/javascript", "application/javascript", "application/json", "text/css", "text/*", "application/octet-stream"});
     }
 
     private void chooseLocalFiles(CustomCspSetting.Item item) {
@@ -930,36 +900,6 @@ public class CustomCspDialog extends BaseAlertDialog {
         pendingFilesImport = true;
         pendingFileTarget = editor == null ? null : editor.getFileTarget();
         FileChooser.from(launcher).show("*/*", new String[]{"text/javascript", "application/javascript", "application/json", "application/java-archive", "application/octet-stream", "text/*", "*/*"}, true);
-    }
-
-    private void editCode(CustomCspSetting.Item item) {
-        syncAllVisibleRows();
-        TextInputEditText input = createInput(true);
-        input.setMinLines(8);
-        input.setMaxLines(14);
-        input.setText(Path.read(CustomCspSetting.file(item.getId(), "index.html")));
-        setupScrollableText(input);
-        final Dialog[] holder = new Dialog[1];
-        holder[0] = LightDialog.create(requireContext(), getString(R.string.setting_custom_csp_code), createInputPanel(R.string.setting_custom_csp_code, input), getString(R.string.dialog_positive), view -> {
-            saveCode(item, input.getText().toString());
-            holder[0].dismiss();
-        }, getString(R.string.dialog_negative), null);
-        showManualCloseDialog(holder[0]);
-    }
-
-    private void editLink(CustomCspSetting.Item item) {
-        syncAllVisibleRows();
-        TextInputEditText input = createInput(false);
-        input.setText(item.getHomePage());
-        final Dialog[] holder = new Dialog[1];
-        holder[0] = LightDialog.create(requireContext(), getString(R.string.setting_custom_csp_link), createInputPanel(R.string.setting_custom_csp_link, input), getString(R.string.dialog_positive), view -> {
-            item.setHomePage(input.getText().toString().trim());
-            markJsonDirty();
-            if (editMode && editor != null && item == editingItem) editor.updateHomePage();
-            else adapter.notifyDataSetChanged();
-            holder[0].dismiss();
-        }, getString(R.string.dialog_negative), null);
-        showManualCloseDialog(holder[0]);
     }
 
     private void showManualCloseDialog(Dialog dialog) {
@@ -1074,43 +1014,18 @@ public class CustomCspDialog extends BaseAlertDialog {
         return element;
     }
 
-    private void saveCode(CustomCspSetting.Item item, String code) {
-        try {
-            CustomCspSetting.writePage(item.getId(), code);
-            filesChanged = true;
-            item.setHomePage(CustomCspSetting.localUrl(item.getId(), "index.html"));
-            markJsonDirty();
-            if (editMode && editor != null && item == editingItem) editor.updateHomePage();
-            else adapter.notifyDataSetChanged();
-        } catch (Exception e) {
-            Notify.show(e.getMessage());
-        }
-    }
-
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || pendingImport == null) return;
         List<String> paths = FileChooser.getPathsFromIntent(result.getData());
         if (paths.isEmpty()) return;
         String path = paths.get(0);
         try {
-            if (pendingExtensionImport) {
-                importExtensionFile(pendingImport, path);
-                clearPendingImport();
-                return;
-            }
             if (pendingFilesImport) {
                 importLocalFiles(pendingImport, paths);
                 clearPendingImport();
                 return;
             }
-            CustomCspSetting.copyPage(Path.local(path), pendingImport.getId());
-            filesChanged = true;
-            pendingImport.setHomePage(CustomCspSetting.localUrl(pendingImport.getId(), "index.html"));
-            markJsonDirty();
-            boolean editingImport = editMode && editor != null && pendingImport == editingItem;
             clearPendingImport();
-            if (editingImport) editor.updateHomePage();
-            else adapter.notifyDataSetChanged();
         } catch (Exception e) {
             clearPendingImport();
             Notify.show(e.getMessage());
@@ -1141,45 +1056,6 @@ public class CustomCspDialog extends BaseAlertDialog {
         Notify.show("已加入快捷粘贴板 " + urls.size() + " 条");
     }
 
-    private void importExtensionFile(CustomCspSetting.Item item, String path) throws Exception {
-        String content = Path.read(Path.local(path));
-        if (TextUtils.isEmpty(content)) throw new IllegalArgumentException(getString(R.string.web_home_extension_source_empty));
-        String text = extensionArrayText(item, path, content);
-        item.setExtensionsExpanded(true);
-        item.setExtensionsText(text);
-        markJsonDirty();
-        boolean editingImport = editMode && editor != null && item == editingItem;
-        if (editingImport) editor.updateExtensions();
-        else adapter.notifyDataSetChanged();
-    }
-
-    private String extensionArrayText(CustomCspSetting.Item item, String path, String content) {
-        String name = path.substring(path.lastIndexOf('/') + 1);
-        String lower = name.toLowerCase();
-        JsonArray array = new JsonArray();
-        if (lower.endsWith(".json")) {
-            JsonElement element = JsonParser.parseString(content.trim());
-            if (element.isJsonObject() && element.getAsJsonObject().has("extensions")) element = element.getAsJsonObject().get("extensions");
-            if (element.isJsonArray()) return pretty(element);
-            array.add(element);
-            return pretty(array);
-        }
-        JsonObject object = new JsonObject();
-        object.addProperty("id", extensionId(item, name));
-        object.addProperty("name", name);
-        object.addProperty("runAt", "document-end");
-        object.addProperty("sourceType", "file");
-        object.addProperty("code", lower.endsWith(".css") ? "GM_addStyle(" + App.gson().toJson(content) + ");" : content);
-        array.add(object);
-        return pretty(array);
-    }
-
-    private String extensionId(CustomCspSetting.Item item, String name) {
-        String base = (item == null ? "" : item.getKey()) + "-" + name;
-        String value = base.toLowerCase().replaceAll("[^a-z0-9_-]+", "-").replaceAll("^-+|-+$", "");
-        return TextUtils.isEmpty(value) ? "local-extension" : value;
-    }
-
     private Set<String> itemIds(List<CustomCspSetting.Item> items) {
         Set<String> ids = new HashSet<>();
         if (items == null) return ids;
@@ -1207,17 +1083,14 @@ public class CustomCspDialog extends BaseAlertDialog {
     private String primaryDetail(CustomCspSetting.Item item) {
         if (item.isOther()) return item.getOtherKey() + ": " + empty(shortText(item.getOtherText(), 120));
         if (item.isLive()) return getString(R.string.setting_custom_csp_live_url) + ": " + empty(item.getUrl());
-        if (item.isWebHome()) return getString(R.string.setting_custom_csp_home_page) + ": " + empty(item.getHomePage());
         return getString(R.string.setting_custom_csp_api) + ": " + empty(item.getApi());
     }
 
     private String meta(CustomCspSetting.Item item) {
         boolean effective = effectiveEnabled(item);
         String status = effective ? getString(item.isValid() ? R.string.playback_webhook_active : R.string.playback_webhook_incomplete) : getString(R.string.setting_disable);
-        if (item.isWebHome() && item.hasInvalidExtensions()) status += " · " + getString(R.string.setting_custom_csp_extensions_invalid);
         if (item.isOther()) return status + " · " + item.getOtherKey();
         if (item.isLive()) return status + " · " + getString(R.string.setting_custom_csp_player_type) + " " + empty(String.valueOf(item.getPlayerType()));
-        if (item.isWebHome()) return status + " · " + getString(R.string.setting_custom_csp_extensions_toggle) + " " + (TextUtils.isEmpty(item.getExtensionsText()) ? getString(R.string.none) : getString(effective ? R.string.setting_enable : R.string.setting_disable));
         return status + " · " + getString(R.string.setting_custom_csp_type) + " " + item.getType();
     }
 
@@ -1228,7 +1101,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private String kindName(CustomCspSetting.Item item) {
-        return getString(item.isOther() ? R.string.setting_custom_csp_other : item.isLive() ? R.string.setting_custom_csp_live : item.isWebHome() ? R.string.setting_custom_csp_webhome : R.string.setting_custom_csp_common);
+        return getString(item.isOther() ? R.string.setting_custom_csp_other : item.isLive() ? R.string.setting_custom_csp_live : R.string.setting_custom_csp_common);
     }
 
     private String empty(String value) {
@@ -1243,7 +1116,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     private int statusColor(CustomCspSetting.Item item) {
         ThemeTokens tokens = themeTokens();
         if (!effectiveEnabled(item)) return tokens.colorOnSurfaceVariant();
-        return item.isValid() && !item.hasInvalidExtensions() ? tokens.colorSuccess() : tokens.colorError();
+        return item.isValid() ? tokens.colorSuccess() : tokens.colorError();
     }
 
     private Drawable rowBackground(CustomCspSetting.Item item) {
@@ -1441,11 +1314,6 @@ public class CustomCspDialog extends BaseAlertDialog {
             if (this.sortMode == sortMode) return;
             this.sortMode = sortMode;
             notifyDataSetChanged();
-        }
-
-        boolean hasInvalidExtensions() {
-            for (CustomCspSetting.Item item : items) if (item.hasInvalidExtensions()) return true;
-            return false;
         }
 
         void move(int fromPosition, int toPosition) {
@@ -1685,8 +1553,6 @@ public class CustomCspDialog extends BaseAlertDialog {
             binding.key.addTextChangedListener(new TextSync(this));
             binding.type.addTextChangedListener(new TextSync(this));
             binding.api.addTextChangedListener(new TextSync(this));
-            binding.homePage.addTextChangedListener(new TextSync(this));
-            binding.extensions.addTextChangedListener(new TextSync(this));
             binding.ext.addTextChangedListener(new TextSync(this));
             binding.jar.addTextChangedListener(new TextSync(this));
             binding.click.addTextChangedListener(new TextSync(this));
@@ -1708,19 +1574,13 @@ public class CustomCspDialog extends BaseAlertDialog {
             binding.searchable.setOnCheckedChangeListener((button, checked) -> sync());
             binding.changeable.setOnCheckedChangeListener((button, checked) -> sync());
             binding.quickSearch.setOnCheckedChangeListener((button, checked) -> sync());
-            binding.importFile.setOnClickListener(view -> chooseFile(item));
             binding.localFiles.setOnClickListener(view -> chooseLocalFiles(item));
-            binding.code.setOnClickListener(view -> editCode(item));
-            binding.link.setOnClickListener(view -> editLink(item));
-            binding.extensionsToggle.setOnClickListener(view -> toggleExtensions());
-            binding.extensionsFile.setOnClickListener(view -> chooseExtensionFile(item));
             binding.otherField.setOnClickListener(view -> showOtherFieldMenu());
-            trackFileTarget(binding.api, binding.ext, binding.jar, binding.homePage, binding.liveUrl, binding.logo, binding.epg, binding.click, binding.playUrl, binding.ua, binding.referer, binding.origin);
+            trackFileTarget(binding.api, binding.ext, binding.jar, binding.liveUrl, binding.logo, binding.epg, binding.click, binding.playUrl, binding.ua, binding.referer, binding.origin);
             binding.home.setVisibility(View.GONE);
             binding.up.setVisibility(View.GONE);
             binding.down.setVisibility(View.GONE);
             binding.delete.setVisibility(View.GONE);
-            setupScrollableText(binding.extensions, false);
             setupScrollableText(binding.otherValue, true);
         }
 
@@ -1732,13 +1592,11 @@ public class CustomCspDialog extends BaseAlertDialog {
             autoKey = isAutoKey(item.getKey());
             binding.enabled.setAlpha(item.isEnabled() ? 1.0f : 0.45f);
             binding.enabled.setText(item.isEnabled() ? R.string.setting_enable : R.string.setting_disable);
-            binding.typeGroup.check(item.isOther() ? R.id.otherMode : item.isLive() ? R.id.liveMode : item.isWebHome() ? R.id.webHomeMode : R.id.cspMode);
+            binding.typeGroup.check(item.isOther() ? R.id.otherMode : item.isLive() ? R.id.liveMode : R.id.cspMode);
             setText(binding.name, item.getName());
             setText(binding.key, item.getKey());
             setText(binding.type, String.valueOf(item.getType()));
             setText(binding.api, item.getApi());
-            setText(binding.homePage, item.getHomePage());
-            setText(binding.extensions, item.getExtensionsText());
             setText(binding.ext, item.getExt());
             setText(binding.jar, item.getJar());
             setText(binding.click, item.getClick());
@@ -1759,23 +1617,8 @@ public class CustomCspDialog extends BaseAlertDialog {
             binding.quickSearch.setChecked(item.getQuickSearch() == 1);
             updateOtherEditor();
             updateTypePanels();
-            updateExtensionsToggle();
-            updateExtensionsError();
             updateValidity();
             bindingItem = false;
-        }
-
-        void updateHomePage() {
-            if (item != null) setText(binding.homePage, item.getHomePage());
-        }
-
-        void updateExtensions() {
-            if (item == null) return;
-            setText(binding.extensions, item.getExtensionsText());
-            updateTypePanels();
-            updateExtensionsToggle();
-            updateExtensionsError();
-            updateValidity();
         }
 
         private void toggleEnabled() {
@@ -1786,20 +1629,10 @@ public class CustomCspDialog extends BaseAlertDialog {
             binding.enabled.setText(checked ? R.string.setting_enable : R.string.setting_disable);
         }
 
-        private void toggleExtensions() {
-            if (bindingItem || item == null) return;
-            item.setExtensionsExpanded(!item.isExtensionsExpanded());
-            if (!item.isExtensionsExpanded()) setText(binding.extensions, "");
-            updateTypePanels();
-            updateExtensionsToggle();
-            updateExtensionsError();
-            sync();
-        }
-
         private void onTypeChecked(int checkedId, boolean isChecked) {
             if (bindingItem || item == null || !isChecked) return;
             String oldKind = item.getKind();
-            String newKind = checkedId == R.id.otherMode ? KIND_OTHER : checkedId == R.id.liveMode ? KIND_LIVE : checkedId == R.id.webHomeMode ? KIND_WEB_HOME : KIND_CSP;
+            String newKind = checkedId == R.id.otherMode ? KIND_OTHER : checkedId == R.id.liveMode ? KIND_LIVE : KIND_CSP;
             if (oldKind.equals(newKind)) return;
             item.setKind(newKind);
             if (KIND_OTHER.equals(newKind)) {
@@ -1840,30 +1673,24 @@ public class CustomCspDialog extends BaseAlertDialog {
         }
 
         private void updateTypePanels() {
-            boolean webHome = item != null && item.isWebHome();
             boolean live = item != null && item.isLive();
             boolean other = item != null && item.isOther();
-            binding.webHomePanel.setVisibility(webHome ? View.VISIBLE : View.GONE);
             binding.home.setVisibility(View.GONE);
             binding.nameLayout.setVisibility(other ? View.GONE : View.VISIBLE);
-            binding.apiLayout.setVisibility(webHome || live || other ? View.GONE : View.VISIBLE);
-            binding.homePageLayout.setVisibility(webHome ? View.VISIBLE : View.GONE);
-            binding.extensionsPanel.setVisibility(webHome ? View.VISIBLE : View.GONE);
-            binding.extensionsFile.setVisibility(webHome && item.isExtensionsExpanded() ? View.VISIBLE : View.GONE);
-            binding.extensionsLayout.setVisibility(webHome && item.isExtensionsExpanded() ? View.VISIBLE : View.GONE);
+            binding.apiLayout.setVisibility(live || other ? View.GONE : View.VISIBLE);
             binding.liveUrlLayout.setVisibility(live ? View.VISIBLE : View.GONE);
             binding.liveTypePanel.setVisibility(View.GONE);
             binding.cspOptionsPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
             binding.keyLayout.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
-            binding.typeLayout.setVisibility(!webHome && !live && !other ? View.VISIBLE : View.GONE);
+            binding.typeLayout.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
             binding.otherPanel.setVisibility(other ? View.VISIBLE : View.GONE);
             binding.liveMetaPanel.setVisibility(live ? View.VISIBLE : View.GONE);
             binding.liveHeaderPanel.setVisibility(live ? View.VISIBLE : View.GONE);
             binding.liveTunePanel.setVisibility(live ? View.VISIBLE : View.GONE);
-            binding.flagsPanel.setVisibility(!webHome && !live && !other ? View.VISIBLE : View.GONE);
-            binding.advancedPanel.setVisibility(!webHome && !live && !other ? View.VISIBLE : View.GONE);
-            binding.localFiles.setVisibility(!webHome && !live && !other ? View.VISIBLE : View.GONE);
-            binding.playPanel.setVisibility(!webHome && !live && !other ? View.VISIBLE : View.GONE);
+            binding.flagsPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
+            binding.advancedPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
+            binding.localFiles.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
+            binding.playPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
             binding.playUrlLayout.setVisibility(live || other ? View.GONE : View.VISIBLE);
         }
 
@@ -1900,7 +1727,6 @@ public class CustomCspDialog extends BaseAlertDialog {
             }
             if (item.isLive()) {
                 item.setUrl(binding.liveUrl.getText().toString().trim());
-                item.setExtensionsExpanded(false);
                 item.setApi(binding.api.getText().toString().trim());
                 item.setExt(binding.ext.getText().toString().trim());
                 item.setJar(binding.jar.getText().toString().trim());
@@ -1912,11 +1738,9 @@ public class CustomCspDialog extends BaseAlertDialog {
                 item.setOrigin(binding.origin.getText().toString().trim());
                 item.setTimeZone(binding.timeZone.getText().toString().trim());
                 item.setTimeout(parseOptionalInt(binding.timeout.getText().toString()));
-                item.setHomePage("");
                 item.setPlayUrl("");
-            } else if (!item.isWebHome()) {
+            } else {
                 item.setKey(binding.key.getText().toString().trim());
-                item.setExtensionsExpanded(false);
                 item.setType(parseInt(binding.type.getText().toString(), 3));
                 item.setApi(binding.api.getText().toString().trim());
                 item.setHide(binding.hide.isChecked() ? 1 : 0);
@@ -1925,23 +1749,13 @@ public class CustomCspDialog extends BaseAlertDialog {
                 item.setQuickSearch(binding.quickSearch.isChecked() ? 1 : 0);
             }
             if (item.isLive()) {
-                item.setHomePage("");
                 item.setPlayUrl("");
-            } else if (!item.isWebHome()) {
-                item.setHomePage("");
+            } else {
                 item.setExt(binding.ext.getText().toString().trim());
                 item.setJar(binding.jar.getText().toString().trim());
                 item.setClick(binding.click.getText().toString().trim());
                 item.setPlayUrl(binding.playUrl.getText().toString().trim());
-            } else {
-                item.setKey(binding.key.getText().toString().trim());
-                item.setHomePage(binding.homePage.getText().toString().trim());
-                item.setExtensionsText(item.isExtensionsExpanded() ? binding.extensions.getText().toString() : "");
-                item.setClick("");
-                item.setPlayUrl("");
             }
-            updateExtensionsToggle();
-            updateExtensionsError();
             updateValidity();
         }
 
@@ -2045,15 +1859,6 @@ public class CustomCspDialog extends BaseAlertDialog {
             binding.getRoot().setActivated(invalid);
         }
 
-        private void updateExtensionsError() {
-            binding.extensionsLayout.setError(item != null && item.hasInvalidExtensions() ? getString(R.string.setting_custom_csp_extensions_invalid) : null);
-        }
-
-        private void updateExtensionsToggle() {
-            boolean expanded = item != null && item.isWebHome() && item.isExtensionsExpanded();
-            binding.extensionsToggle.setSelected(expanded);
-            binding.extensionsToggle.setAlpha(expanded ? 1.0f : 0.7f);
-        }
     }
 
     private int parseInt(String text, int fallback) {

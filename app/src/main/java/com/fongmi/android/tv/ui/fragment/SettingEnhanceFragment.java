@@ -23,7 +23,6 @@ import com.fongmi.android.tv.setting.CustomCspSetting;
 import com.fongmi.android.tv.setting.ProxySetting;
 import com.fongmi.android.tv.setting.SiteNameStore;
 import com.fongmi.android.tv.ui.activity.FileActivity;
-import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.PluginManagerActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.CspWarmupDialog;
@@ -33,14 +32,10 @@ import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.ManagePageDialog;
 import com.fongmi.android.tv.ui.dialog.ShellProxyDialog;
 import com.fongmi.android.tv.ui.dialog.SiteNameDialog;
-import com.fongmi.android.tv.ui.dialog.WebHomeExtensionDialog;
-import com.fongmi.android.tv.ui.dialog.WebHomeThemeDialog;
 import com.fongmi.android.tv.utils.LoginStateSync;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.github.catvod.crawler.SpiderDebug;
-import com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry;
-import com.google.gson.JsonObject;
 
 public class SettingEnhanceFragment extends BaseFragment {
 
@@ -86,10 +81,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         mBinding.siteName.setOnClickListener(this::setSiteName);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
         mBinding.serverLan.setOnClickListener(this::setServerLan);
-        mBinding.webHomeExtension.setOnClickListener(view -> WebHomeExtensionDialog.show(this, this::setText));
-        mBinding.webHomeExtension.setOnLongClickListener(this::clearWebHomeExtension);
-        mBinding.webHomeTheme.setOnClickListener(view -> WebHomeThemeDialog.show(requireActivity(), this::setText));
-        mBinding.webHomeFullscreen.setOnClickListener(this::setWebHomeFullscreen);
         mBinding.cspWarmup.setOnClickListener(this::setCspWarmup);
         mBinding.managePage.setOnClickListener(view -> ManagePageDialog.show(this));
         mBinding.shellProxy.setOnClickListener(view -> ShellProxyDialog.show(this, this::setText));
@@ -108,14 +99,11 @@ public class SettingEnhanceFragment extends BaseFragment {
         ViewGroup parent = (ViewGroup) mBinding.customCsp.getParent();
         View[] order = {
                 mBinding.customCsp,
-                mBinding.webHomeExtension,
                 mBinding.loginState,
                 mBinding.shellProxy,
                 mBinding.shellProxyConfig,
                 mBinding.serverLan,
                 mBinding.managePage,
-                mBinding.webHomeTheme,
-                mBinding.webHomeFullscreen,
                 mBinding.cspWarmup,
                 mBinding.driveCheck,
                 mBinding.siteName,
@@ -133,12 +121,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         safeSet("siteName", mBinding.siteNameText, () -> getString(R.string.setting_site_name_summary, SiteNameStore.count()));
         safeSet("debugLog", mBinding.debugLogText, () -> getSwitch(Setting.isDebugLog()));
         safeSet("serverLan", mBinding.serverLanText, () -> getSwitch(Setting.isServerLan()));
-        safeSet("webHomeExtension", mBinding.webHomeExtensionText, () -> {
-            WebHomeExtensionRegistry.Snapshot webHomeExtension = WebHomeExtensionRegistry.get().snapshot();
-            return getSwitch(Setting.isWebHomeExtension()) + " · " + webHomeExtension.readyCount + "/" + webHomeExtension.installedCount;
-        });
-        safeSet("webHomeTheme", mBinding.webHomeThemeText, () -> WebHomeThemeDialog.summary(requireContext()));
-        safeSet("webHomeFullscreen", mBinding.webHomeFullscreenText, () -> getSwitch(SettingSource.current().getBoolean("web_home_fullscreen", true)));
         safeSet("cspWarmup", mBinding.cspWarmupText, this::getCspWarmupText);
         safeSet("managePage", mBinding.managePageText, () -> getString(R.string.manage_page_web));
         safeSet("pluginManager", mBinding.pluginManagerText, () -> getString(R.string.plugin_manager_entry_count, PluginSourceConfig.get().entries().size()));
@@ -262,19 +244,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         SiteNameDialog.create(requireActivity()).onChanged(this::setText).show();
     }
 
-    private void setWebHomeFullscreen(View view) {
-        Setting.putWebHomeFullscreen(!SettingSource.current().getBoolean("web_home_fullscreen", true));
-        setSummary(mBinding.webHomeFullscreenText, getSwitch(SettingSource.current().getBoolean("web_home_fullscreen", true)));
-        if (requireActivity() instanceof HomeActivityPhone activity) {
-            if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-                JsonObject object = new JsonObject();
-                object.addProperty("mode", "normal");
-                activity.setWebHomeChrome(object);
-            }
-            activity.refreshWebHomeChromeState();
-        }
-    }
-
     private void setCspWarmup(View view) {
         CspWarmupDialog.show(this, this::setText);
     }
@@ -285,12 +254,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         return getString(mode == SettingValues.CSP_WARMUP_DEFAULT ? R.string.setting_csp_warmup_default : R.string.setting_disable);
     }
 
-
-    private boolean clearWebHomeExtension(View view) {
-        WebHomeExtensionRegistry.get().clear();
-        Notify.show(R.string.web_home_extension_clear_done);
-        return true;
-    }
 
     private void openRepo(String url) {
         try {

@@ -23,8 +23,8 @@ import com.fongmi.android.tv.utils.Util;
  * 语言包装、主题绑定与事件订阅作用在一个马上 {@code finish()} 的实例上没有意义。
  * 转发目标本身继承 {@code PlaybackActivity}，该做的初始化一步不少。
  *
- * <p><b>启动方有两类。</b>{@code HomeWebBridge} 通过 {@code LiveActivity.start(Activity)} 调用
- * 本壳；两侧 HomeActivity 在 main 里则直接调用各自实现（它们同属 main 且已知自己的形态）。
+ * <p><b>启动方。</b>两侧 HomeActivity 在 main 里直接调用各自实现
+ * （它们同属 main 且已知自己的形态）；外部入口走 {@code LiveActivity.start(Activity)} 本壳。
  */
 public class LiveActivity extends AppCompatActivity {
 
