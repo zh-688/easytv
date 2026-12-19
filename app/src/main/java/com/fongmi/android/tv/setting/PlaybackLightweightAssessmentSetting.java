@@ -26,20 +26,29 @@ public final class PlaybackLightweightAssessmentSetting {
     private PlaybackLightweightAssessmentSetting() {
     }
 
+    private static volatile PlaybackProfileAbPolicy.EnrollmentResolution cachedResolution;
+
     public static PlaybackProfileAbPolicy.EnrollmentResolution
     getEnrollmentResolution() {
+        // Enrollment keys have no in-process writer; resolve once instead of
+        // copying the whole preferences map on every playback start.
+        PlaybackProfileAbPolicy.EnrollmentResolution cached = cachedResolution;
+        if (cached != null) return cached;
         Map<String, ?> values;
         try {
             values = Prefers.getPrefers().getAll();
         } catch (Throwable ignored) {
             values = Map.of();
         }
-        return PlaybackProfileAbPolicy.resolveEnrollment(
+        PlaybackProfileAbPolicy.EnrollmentResolution resolved =
+                PlaybackProfileAbPolicy.resolveEnrollment(
                 new PlaybackProfileAbPolicy.RawEnrollment(
                         values.get(KEY_SCHEMA),
                         values.get(KEY_DEVICE),
                         values.get(KEY_ENABLED)),
                 PlaybackProfileAbIdentity.currentDeviceDigest());
+        cachedResolution = resolved;
+        return resolved;
     }
 
     public static boolean isEnrolled() {

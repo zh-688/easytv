@@ -130,14 +130,14 @@ public class OkHttp {
 
     public static synchronized OkHttpClient client() {
         if (get().client != null) return get().client;
-        return get().client = getBuilder(false, true).build();
+        return get().client = getBuilder(false, true, false).build();
     }
 
     public static synchronized OkHttpClient player() {
         if (get().player != null) return get().player;
         // 与普通 client 共用连接池：同一 CDN 的 TLS 连接起播时直接复用，不再各维护一份。
         // 播放流量不挂磁盘缓存：媒体分片走播放器自己的缓存，接口缓存只会留过期直链。
-        return get().player = getBuilder(false, false).connectionPool(client().connectionPool())
+        return get().player = getBuilder(false, false, true).connectionPool(client().connectionPool())
                 .addInterceptor(new KuaishouMediaFallbackInterceptor())
                 .eventListenerFactory(call -> SpiderDebug.isEnabled() ? new DebugEventListener() : EventListener.NONE)
                 .build();
@@ -154,7 +154,7 @@ public class OkHttp {
      */
     public static synchronized OkHttpClient strictClient() {
         if (get().strictClient != null) return get().strictClient;
-        return get().strictClient = getBuilder(true, false).build();
+        return get().strictClient = getBuilder(true, false, false).build();
     }
 
     public static OkHttpClient strictClient(long timeout) {
@@ -324,16 +324,19 @@ public class OkHttp {
     /**
      * @param strict    true=系统默认信任链+主机名校验（不设 trust-all）；false=现有宽松校验
      * @param cacheable true=挂接口响应磁盘缓存（仅普通 client）；播放/严格 client 不挂
+     * @param countTraffic true=挂网速计数（仅播放 client）；抓取/配置流量不计数，
+     *                     网速显示在播放外靠 TrafficStats 兜底
      */
-    private static OkHttpClient.Builder getBuilder(boolean strict, boolean cacheable) {
-        // OkTrafficCounter must stay the last network interceptor: the innermost one sits
-        // closest to the socket and so counts compressed wire bytes. Moving it outside
-        // responseInterceptor() would count inflated bytes and silently overstate speed.
+    private static OkHttpClient.Builder getBuilder(boolean strict, boolean cacheable, boolean countTraffic) {
         // 默认每 host 并发 5 会卡住同 CDN 的封面批量加载；放宽到 12，总量仍封顶。
         Dispatcher dispatcher = new Dispatcher();
         dispatcher.setMaxRequests(64);
         dispatcher.setMaxRequestsPerHost(12);
-        OkHttpClient.Builder builder = new OkHttpClient.Builder().dispatcher(dispatcher).connectionPool(new ConnectionPool(10, 5, TimeUnit.MINUTES)).addInterceptor(new HostExceptionInterceptor()).addInterceptor(requestInterceptor()).addInterceptor(authInterceptor()).addNetworkInterceptor(responseInterceptor()).addNetworkInterceptor(OkTrafficCounter.interceptor()).connectTimeout(TIMEOUT, TimeUnit.MILLISECONDS).readTimeout(TIMEOUT, TimeUnit.MILLISECONDS).writeTimeout(TIMEOUT, TimeUnit.MILLISECONDS).dns(dns());
+        OkHttpClient.Builder builder = new OkHttpClient.Builder().dispatcher(dispatcher).connectionPool(new ConnectionPool(10, 5, TimeUnit.MINUTES)).addInterceptor(new HostExceptionInterceptor()).addInterceptor(requestInterceptor()).addInterceptor(authInterceptor()).addNetworkInterceptor(responseInterceptor()).connectTimeout(TIMEOUT, TimeUnit.MILLISECONDS).readTimeout(TIMEOUT, TimeUnit.MILLISECONDS).writeTimeout(TIMEOUT, TimeUnit.MILLISECONDS).dns(dns());
+        // OkTrafficCounter must stay the last network interceptor: the innermost one sits
+        // closest to the socket and so counts compressed wire bytes. Moving it outside
+        // responseInterceptor() would count inflated bytes and silently overstate speed.
+        if (countTraffic) builder.addNetworkInterceptor(OkTrafficCounter.interceptor());
         if (!strict) builder.hostnameVerifier((hostname, session) -> true).sslSocketFactory(getSSLContext().getSocketFactory(), trustAllCertificates());
         if (cacheable) {
             Cache cache = httpCache();

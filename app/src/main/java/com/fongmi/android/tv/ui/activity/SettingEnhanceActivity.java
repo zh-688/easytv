@@ -71,7 +71,6 @@ public class SettingEnhanceActivity extends BaseActivity {
         mBinding.managePage.setOnClickListener(view -> ManagePageDialog.show(this));
         mBinding.shellProxy.setOnClickListener(view -> ShellProxyDialog.show(this, this::setText));
         mBinding.shellProxy.setOnLongClickListener(v -> false);
-        mBinding.shellProxyConfig.setVisibility(View.GONE);
         mBinding.customCsp.setOnClickListener(view -> PermissionUtil.requestFile(this, granted -> {
             if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
             if (granted) CustomCspDialog.show(this, this::setText);
@@ -86,7 +85,6 @@ public class SettingEnhanceActivity extends BaseActivity {
                 mBinding.customCsp,
                 mBinding.loginState,
                 mBinding.shellProxy,
-                mBinding.shellProxyConfig,
                 mBinding.serverLan,
                 mBinding.managePage,
                 mBinding.cspWarmup,
@@ -123,10 +121,8 @@ public class SettingEnhanceActivity extends BaseActivity {
         safeRun("shellProxy", () -> {
             int count = ProxySetting.count();
             setSummary(mBinding.shellProxyText, getSwitch(Setting.isShellProxy()) + " · " + getString(R.string.setting_proxy_rule_count, count));
-            setSummary(mBinding.shellProxyConfigText, getString(R.string.setting_proxy_rule_count, count));
         }, () -> {
             setError(mBinding.shellProxyText);
-            setError(mBinding.shellProxyConfigText);
         });
     }
 

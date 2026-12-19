@@ -44,6 +44,10 @@ public final class PlaybackBytePositionDataSource implements DataSource {
     private static int activeOpenCount;
     private static int openedStreamCount;
     private static Eligibility eligibility = Eligibility.UNKNOWN;
+    // Lock-free mirror of eligibility for the read() fast path: HLS manifest
+    // and segment reads are never PROGRESSIVE, so they skip the global lock
+    // entirely instead of contending with every other stream's reads.
+    private static volatile Eligibility eligibilityVolatile = Eligibility.UNKNOWN;
     private static boolean continuityValid;
     private static PlaybackResourceClassifier.Classification resourceClassification;
 
@@ -71,6 +75,7 @@ public final class PlaybackBytePositionDataSource implements DataSource {
             activeOpenCount = 0;
             openedStreamCount = 0;
             eligibility = Eligibility.UNKNOWN;
+            eligibilityVolatile = eligibility;
             continuityValid = false;
             resourceClassification = null;
         }
@@ -162,6 +167,7 @@ public final class PlaybackBytePositionDataSource implements DataSource {
             return read;
         }
         if (read == 0) return read;
+        if (eligibilityVolatile != Eligibility.PROGRESSIVE) return read;
 
         synchronized (LOCK) {
             if (!registered || !ACTIVE_TOKENS.contains(streamToken) || streamToken != activeStreamToken || eligibility != Eligibility.PROGRESSIVE || !continuityValid) return read;
@@ -240,6 +246,7 @@ public final class PlaybackBytePositionDataSource implements DataSource {
             if (first) {
                 activeStreamToken = token;
                 eligibility = Eligibility.UNKNOWN;
+                eligibilityVolatile = eligibility;
                 continuityValid = false;
                 positionBytes = UNSET;
             } else {
@@ -262,6 +269,7 @@ public final class PlaybackBytePositionDataSource implements DataSource {
                 return;
             }
             eligibility = classification.eligibility();
+            eligibilityVolatile = eligibility;
             continuityValid = classification.eligibility() == Eligibility.PROGRESSIVE && classification.rangeValid();
             if (continuityValid) {
                 positionBytes = Math.max(0, dataSpec.position);
@@ -277,6 +285,7 @@ public final class PlaybackBytePositionDataSource implements DataSource {
             releaseOpenLocked(registration.token(), registration.generation());
             if (registration.first() && eligibility != Eligibility.INELIGIBLE) {
                 eligibility = Eligibility.UNKNOWN;
+                eligibilityVolatile = eligibility;
                 continuityValid = false;
                 positionBytes = UNSET;
             } else {
@@ -307,6 +316,7 @@ public final class PlaybackBytePositionDataSource implements DataSource {
 
     private static void invalidateLocked(Eligibility reason) {
         eligibility = reason;
+        eligibilityVolatile = eligibility;
         continuityValid = false;
         positionBytes = UNSET;
     }

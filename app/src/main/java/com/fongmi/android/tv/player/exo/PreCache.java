@@ -12,7 +12,6 @@ import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DataSource;
-import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.preload.PreCacheHelper;
 
 import com.fongmi.android.tv.BuildConfig;
@@ -43,18 +42,6 @@ import java.util.concurrent.TimeUnit;
 
 public class PreCache implements Player.Listener {
 
-    public static boolean isPlaylistPreloadEnabled() {
-        return PreloadSetting.isPreload(PlayerSetting.EXO)
-                && PlaybackExperimentSetting.isAllowed(PlaybackExperimentPolicy.Action.EXO_AUTO_PRELOAD);
-    }
-
-    public boolean setPlaylistPreloadDurationMs(Player player, long durationMs) {
-        if (!(player instanceof ExoPlayer exoPlayer) || durationMs < 0) return false;
-        if (durationMs > 0 && !isPlaylistPreloadEnabled()) return false;
-        exoPlayer.setPreloadConfiguration(new ExoPlayer.PreloadConfiguration(
-                durationMs > Long.MAX_VALUE / 1000L ? Long.MAX_VALUE : durationMs * 1000L));
-        return true;
-    }
 
     private static final String TAG = "TV-exo-preload";
     private static final long TICK_MS = 5000;

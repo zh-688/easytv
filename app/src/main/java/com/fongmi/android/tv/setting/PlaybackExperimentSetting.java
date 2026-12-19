@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import com.fongmi.android.tv.player.PlaybackExperimentPolicy;
 import com.github.catvod.utils.Prefers;
 
-import java.util.Map;
 
 /** Device-local persistence for internal experiments; production automation is always admitted. */
 public final class PlaybackExperimentSetting {
@@ -64,19 +63,35 @@ public final class PlaybackExperimentSetting {
     }
 
     private static PlaybackExperimentPolicy.Resolution read() {
-        Map<String, ?> values;
-        try {
-            values = Prefers.getPrefers().getAll();
-        } catch (Throwable ignored) {
-            values = Map.of();
-        }
+        // Direct per-key reads: copying the whole preferences map with getAll()
+        // on the playback start path paid for every unrelated key. A stored
+        // value of the wrong type reads as the sentinel, which the policy
+        // already treats as corrupt and fails closed to the stable state.
         return PlaybackExperimentPolicy.resolve(
                 new PlaybackExperimentPolicy.RawState(
-                        values.get(KEY_SCHEMA),
-                        values.get(KEY_ENABLED),
-                        values.get(KEY_EXO),
-                        values.get(KEY_MPV),
-                        values.get(KEY_IJK)));
+                        rawInt(KEY_SCHEMA),
+                        rawBoolean(KEY_ENABLED),
+                        rawBoolean(KEY_EXO),
+                        rawBoolean(KEY_MPV),
+                        rawBoolean(KEY_IJK)));
+    }
+
+    private static Object rawInt(String key) {
+        try {
+            SharedPreferences prefs = Prefers.getPrefers();
+            return prefs.contains(key) ? prefs.getInt(key, 0) : null;
+        } catch (Throwable ignored) {
+            return "unavailable";
+        }
+    }
+
+    private static Object rawBoolean(String key) {
+        try {
+            SharedPreferences prefs = Prefers.getPrefers();
+            return prefs.contains(key) ? prefs.getBoolean(key, false) : null;
+        } catch (Throwable ignored) {
+            return "unavailable";
+        }
     }
 
     private static void update(PlaybackExperimentPolicy.State state) {

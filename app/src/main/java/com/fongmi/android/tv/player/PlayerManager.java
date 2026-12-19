@@ -49,9 +49,6 @@ import com.fongmi.android.tv.player.engine.PlaySpec;
 import com.fongmi.android.tv.player.engine.PlayerCacheState;
 import com.fongmi.android.tv.player.engine.PlayerEngine;
 import com.fongmi.android.tv.player.engine.SystemPlayerEngine;
-import com.fongmi.android.tv.player.audio.PlaybackMediaClock;
-import com.fongmi.android.tv.player.audio.PlaybackMediaSessionController;
-import com.fongmi.android.tv.player.audio.PlaybackMediaSignalHub;
 import com.fongmi.android.tv.diskbuf.PlaybackDiskBufferStore;
 import com.fongmi.android.tv.player.exo.TrackUtil;
 import com.fongmi.android.tv.player.exo.ExoDecoderResourceRecoveryLimiter;
@@ -203,10 +200,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private final BufferingStallWatchdog bufferingStallWatchdog =
             new BufferingStallWatchdog();
     private final Callback callback;
-    private final PlaybackMediaSignalHub mediaSignals = new PlaybackMediaSignalHub(8);
-    private final PlaybackMediaClock mediaClock = new PlaybackMediaClock(500L);
-    private final PlaybackMediaSessionController mediaSession =
-            new PlaybackMediaSessionController(mediaSignals, mediaClock);
     private final DynamicLutEffect dynamicLutEffect;
     private final AudioManager.OnAudioFocusChangeListener audioFocusChangeListener;
     private final BroadcastReceiver noisyReceiver;
@@ -415,14 +408,12 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         this.playerType = PlayerSetting.getActivePlayer();
         PlayerSetting.putActivePlayer(this.playerType);
         this.playerFallbackTried = new boolean[PLAYER_COUNT];
-        mediaSession.begin(0L);
         this.engine = buildEngine(playerType, PlayerEngine.HARD);
         this.player = engine.getPlayer();
     }
 
     public void release() {
         resetKnownDuration();
-        mediaSession.beforeRelease();
         PlayerSetting.clearActivePlayer();
         prepareSeq++;
         exoSpeedRestoreState.clear();
@@ -456,7 +447,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         mpvAutoVulkanPinnedForItem = false;
         mpvAutoVulkanDisabledForItem = false;
         if (engine == null) {
-            mediaSession.close();
             return;
         }
         engine.release();
@@ -469,7 +459,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         lutApplyInProgress = false;
         lutPipelineReadyForItem = false;
         lutPipelinePrepareInProgress = false;
-        mediaSession.close();
         pendingLutPreview = false;
         waitingLutBeforePlay = false;
         lutWarmupReloadPreviewPending = false;
@@ -602,31 +591,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         return spec != null ? spec.getKey() : null;
     }
 
-    public boolean supportsPlaylistQueue() {
-        return engine != null && engine.supportsPlaylistQueue();
-    }
-
-    public boolean appendPlaylistItem(PlaySpec nextSpec, String mediaId) {
-        return engine != null && engine.appendPlaylistItem(nextSpec, mediaId);
-    }
-
-    public boolean removePlaylistItemsAfterCurrent() {
-        return engine != null && engine.removePlaylistItemsAfterCurrent();
-    }
-
-    public boolean setPlaylistPreloadDurationMs(long durationMs) {
-        return engine != null && engine.setPlaylistPreloadDurationMs(durationMs);
-    }
-
-    /** Commits a Media3 natural transition without replacing the active playlist/player. */
-    public boolean commitPlaylistTransition(PlaySpec nextSpec) {
-        if (engine == null || nextSpec == null) return false;
-        if (spec != null) nextSpec.setPlaybackTraceId(spec.getPlaybackTraceId());
-        if (!engine.commitPlaylistTransition(nextSpec)) return false;
-        spec = nextSpec;
-        bindPlaybackTrace();
-        return true;
-    }
 
     public List<Danmaku> getDanmakus() {
         return spec != null ? spec.getDanmakus() : null;
@@ -773,14 +737,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
 
     public long getPosition() {
         return player.getCurrentPosition();
-    }
-
-    public PlaybackMediaSignalHub mediaSignals() {
-        return mediaSignals;
-    }
-
-    public PlaybackMediaClock mediaClock() {
-        return mediaClock;
     }
 
     public long getBufferedDuration() {
@@ -1616,7 +1572,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
      * 变速监听点（批次 C.3 剪环）。
      *
      * <p>{@code player ↔ subtitle} 原是一对 1/8 的双向依赖。8 条 {@code subtitle → player}
-     * 里 5 条指向 {@code player.audio.*} 基础设施，属合法向下依赖；错的只有
+     * 里 5 条指向已删除的 PCM 基础设施，属合法向下依赖；错的只有
      * {@code player → subtitle} 这一条 —— 播放核心为了"变速时关掉实时字幕"直接
      * {@code RealtimeSubtitleController.get()}。
      *
@@ -2067,7 +2023,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     }
 
     public void seekTo(long time) {
-        mediaSession.beforeSeek(Math.max(0L, time));
         long now = SystemClock.elapsedRealtime();
         invalidatePlaybackProfileAssessments(
                 PlaybackProfileAbCoordinator.InvalidationReason.USER_SEEK);
@@ -2185,9 +2140,6 @@ public void resetTrack(int type) {
         float speed = getSpeed();
         boolean repeat = isRepeatOne();
         boolean wasPlayWhenReady = player.getPlayWhenReady();
-        mediaSignals.detachPipeline();
-        mediaSession.reset(position == C.TIME_UNSET ? 0L : position,
-                PlaybackMediaSignalHub.ResetReason.ENGINE_REBUILD);
         ++prepareSeq;
         App.removeCallbacks(runnable);
         rebuildPlayer();
@@ -6317,13 +6269,12 @@ public void resetTrack(int type) {
     private PlayerEngine buildEngine(int type, int decode) {
         if (type != PlayerSetting.EXO) {
             exoSpeedRestoreState.clear();
-            mediaSignals.detachPipeline();
         }
         PlayerEngine next = switch (type) {
             case PlayerSetting.IJK -> new IjkPlayerEngine(decode, listener);
             case PlayerSetting.SYSTEM -> new SystemPlayerEngine(decode, listener);
             case PlayerSetting.MPV -> new MpvPlayerEngine(decode, lutAllowed, listener, this::onMpvVideoSizeProbed);
-            default -> new ExoPlayerEngine(decode, listener, mediaSignals, mediaClock);
+            default -> new ExoPlayerEngine(decode, listener);
         };
         return next;
     }
@@ -6344,7 +6295,6 @@ public void resetTrack(int type) {
     }
 
     public void start(PlaySpec spec, long timeout, boolean playWhenReady, long positionMs) {
-        mediaSession.begin(0L);
         endPlaybackTelemetrySession("replace-start");
         resetKnownDuration();
         clearPendingSubtitleApply();
@@ -6375,7 +6325,6 @@ public void resetTrack(int type) {
 
     public void parse(String key, Result result, boolean useParse, MediaMetadata metadata,
                       boolean playWhenReady, long positionMs) {
-        mediaSession.begin(0L);
         endPlaybackTelemetrySession("replace-parse");
         resetKnownDuration();
         clearPendingSubtitleApply();
@@ -8868,10 +8817,6 @@ public void resetTrack(int type) {
 
         @Override
         public void onPositionDiscontinuity(@NonNull Player.PositionInfo oldPosition, @NonNull Player.PositionInfo newPosition, int reason) {
-            if (reason != Player.DISCONTINUITY_REASON_SEEK) {
-                mediaSession.reset(Math.max(0L, newPosition.positionMs),
-                        PlaybackMediaSignalHub.ResetReason.SOURCE_CHANGED);
-            }
             rtspLiveLagController.onPositionDiscontinuity(playbackAutoSession);
             ijkRealtimeRecoveryController.onPositionDiscontinuity(
                     playbackAutoSession);

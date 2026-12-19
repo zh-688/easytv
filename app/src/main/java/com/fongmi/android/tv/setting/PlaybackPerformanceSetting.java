@@ -69,7 +69,25 @@ public class PlaybackPerformanceSetting {
     private static final String KEY_AUTO_OVERRIDES_MPV = "perf_mpv_auto_overrides_v1";
     private static final String KEY_AUTO_OVERRIDES_IJK = "perf_ijk_auto_overrides_v1";
 
+    private static volatile boolean initialized;
+    private static volatile PlaybackProfileMergePolicy.Resolution cachedMergeResolution;
+
     public static void ensureInitialized() {
+        // Process-local short circuit: every getter funnels through here, and
+        // the migration chain below is a dozen pref probes per call. The
+        // migrations are one-shot (marker-gated), so after the first full
+        // pass in this process there is nothing left for them to do. A backup
+        // restore that rewrites these keys takes effect on next process start,
+        // the same as the experiment resolution cache.
+        if (initialized) return;
+        synchronized (PlaybackPerformanceSetting.class) {
+            if (initialized) return;
+            ensureInitializedLocked();
+            initialized = true;
+        }
+    }
+
+    private static void ensureInitializedLocked() {
         PlaybackExperimentSetting.ensureInitialized();
         if (!Prefers.getPrefers().contains(KEY_INITIALIZED)) {
             applyAutoValues();
@@ -136,7 +154,6 @@ public class PlaybackPerformanceSetting {
             ExoPerformanceSetting.applyAuto();
             Prefers.put("render", PlayerSetting.RENDER_SURFACE);
             Prefers.put("tunnel", false);
-            Prefers.put("exo_4k_compat", true);
         } else if (kernel == PlayerSetting.MPV) {
             MpvPerformanceSetting.applyAuto();
             put(KEY_MPV_DV7_HANDLING, DV7_HANDLING_P81);
@@ -171,7 +188,6 @@ public class PlaybackPerformanceSetting {
             ExoPerformanceSetting.applyLightweight();
             Prefers.put("render", PlayerSetting.RENDER_SURFACE);
             Prefers.put("tunnel", false);
-            Prefers.put("exo_4k_compat", true);
         } else if (kernel == PlayerSetting.MPV) {
             MpvPerformanceSetting.applyLightweight();
             put(KEY_MPV_DV7_HANDLING, DV7_HANDLING_P81);
@@ -802,6 +818,12 @@ public class PlaybackPerformanceSetting {
 
     private static PlaybackProfileMergePolicy.Resolution
     profileMergeResolution() {
+        // getProfile() is on the playback start path and this used to copy the
+        // whole preferences map to read three keys. The merge keys have no
+        // in-process writer, so resolve once and cache; the unavailable
+        // fallback is not cached so a later call can still read for real.
+        PlaybackProfileMergePolicy.Resolution cached = cachedMergeResolution;
+        if (cached != null) return cached;
         Map<String, ?> values;
         try {
             values = Prefers.getPrefers().getAll();
@@ -810,11 +832,14 @@ public class PlaybackPerformanceSetting {
                     new PlaybackProfileMergePolicy.RawState(
                             "unavailable", null, null));
         }
-        return PlaybackProfileMergePolicy.resolve(
-                new PlaybackProfileMergePolicy.RawState(
-                        values.get(KEY_PROFILE_MERGE_SCHEMA),
-                        values.get(KEY_PROFILE_MERGE_ROLLED_BACK),
-                        values.get(KEY_PROFILE_MERGE_MIGRATED_MASK)));
+        PlaybackProfileMergePolicy.Resolution resolved =
+                PlaybackProfileMergePolicy.resolve(
+                        new PlaybackProfileMergePolicy.RawState(
+                                values.get(KEY_PROFILE_MERGE_SCHEMA),
+                                values.get(KEY_PROFILE_MERGE_ROLLED_BACK),
+                                values.get(KEY_PROFILE_MERGE_MIGRATED_MASK)));
+        cachedMergeResolution = resolved;
+        return resolved;
     }
 
     private static int rawProfile(int kernel) {

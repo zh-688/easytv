@@ -35,7 +35,6 @@ public class SettingPersonalActivity extends BaseActivity {
     private String[] fullscreenMenuKey;
     private String[] homeMenuKey;
     private String[] searchUi;
-    private String[] searchColumn;
     private String[] searchResultSort;
     private String[] globalHistoryMode;
     private String[] interfaceFailoverMode;
@@ -76,7 +75,6 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.searchThread.setOnClickListener(this::setSearchThread);
         mBinding.searchUi.setOnClickListener(this::setSearchUi);
         mBinding.searchResultSort.setOnClickListener(this::setSearchResultSort);
-        // mBinding.searchColumn.setOnClickListener(this::setSearchColumn); // 在搜索页面切换更方便
         mBinding.appBranding.setOnClickListener(this::startAppBranding);
         mBinding.resetApp.setOnClickListener(this::showResetAppDialog);
         mBinding.touchOptimization.setOnClickListener(this::setTouchOptimization);
@@ -104,18 +102,8 @@ public class SettingPersonalActivity extends BaseActivity {
         mBinding.searchThreadText.setText(String.valueOf(Setting.getSearchThread()));
         mBinding.searchUiText.setText((searchUi = getResources().getStringArray(R.array.select_search_ui))[Setting.getSearchUi()]);
         mBinding.searchResultSortText.setText((searchResultSort = getResources().getStringArray(R.array.select_search_result_sort))[Setting.getSearchResultSort()]);
-        // mBinding.searchColumnText.setText(getSearchColumnText()); // 在搜索页面切换更方便
         mBinding.appBrandingText.setText(AppBranding.getSummary(this));
         mBinding.touchOptimizationText.setText(getSwitch(Setting.isTouchOptimized()));
-    }
-
-    private String getSearchColumnText() {
-        searchColumn = getResources().getStringArray(R.array.select_search_column);
-        int column = Setting.getSearchColumn();
-        if (column >= 0 && column < searchColumn.length) {
-            return searchColumn[column];
-        }
-        return searchColumn[0]; // 默认返回第一项
     }
 
     private void setHomeVodAutoLoad(View view) {
@@ -240,14 +228,5 @@ public class SettingPersonalActivity extends BaseActivity {
         if (!Util.resetApp()) Notify.show(R.string.reset_app_failed);
     }
 
-    // 在搜索页面切换更方便，此处不再提供设置入口
-    /*
-    private void setSearchColumn(View view) {
-        int current = Setting.getSearchColumn();
-        int next = (current + 1) % 3; // 0: 自适应, 1: 1列, 2: 默认5列
-        Setting.putSearchColumn(next);
-        setText();
-    }
-    */
 
 }

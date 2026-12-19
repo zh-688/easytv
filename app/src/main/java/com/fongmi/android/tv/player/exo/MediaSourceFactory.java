@@ -98,7 +98,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
     private static long lastKnownExistingBytes;
     private static final Cache DELEGATING_CACHE = new DelegatingCache();
 
-    private final DefaultMediaSourceFactory defaultMediaSourceFactory;
+    private DefaultMediaSourceFactory defaultMediaSourceFactory;
     private OkHttpDataSource.Factory httpDataSourceFactory;
     private DataSource.Factory dataSourceFactory;
     private ExtractorsFactory extractorsFactory;
@@ -118,7 +118,17 @@ public class MediaSourceFactory implements MediaSource.Factory {
             @Nullable ExoAssSession assSession) {
         this.dolbyVisionPlaybackState = dolbyVisionPlaybackState;
         this.assSession = assSession;
-        defaultMediaSourceFactory = new DefaultMediaSourceFactory(getDataSourceFactory(), getExtractorsFactory()).setLoadOnlySelectedTracks(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled());
+        // The default stack is built lazily in getSupportedTypes(): the gated
+        // HLS path and the per-item factory never touch it, so building it in
+        // the constructor paid the data-source/extractors chain on every
+        // player creation for a fallback that usually never runs.
+    }
+
+    private DefaultMediaSourceFactory defaultMediaSourceFactory() {
+        if (defaultMediaSourceFactory == null) {
+            defaultMediaSourceFactory = new DefaultMediaSourceFactory(getDataSourceFactory(), getExtractorsFactory()).setLoadOnlySelectedTracks(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled());
+        }
+        return defaultMediaSourceFactory;
     }
 
     static DataSource.Factory createUpstreamDataSourceFactory(Map<String, String> headers) {
@@ -432,23 +442,26 @@ public class MediaSourceFactory implements MediaSource.Factory {
     @NonNull
     @Override
     public @C.ContentType int[] getSupportedTypes() {
-        return defaultMediaSourceFactory.getSupportedTypes();
+        return defaultMediaSourceFactory().getSupportedTypes();
     }
 
     @NonNull
     @Override
     public MediaSource createMediaSource(@NonNull MediaItem mediaItem) {
         Map<String, String> headers = ExoUtil.extractHeaders(mediaItem);
-        DefaultMediaSourceFactory itemFactory = createItemMediaSourceFactory(headers);
         String url = mediaItem.requestMetadata.mediaUri != null ? mediaItem.requestMetadata.mediaUri.toString() : "";
         AssFontSet fonts = assSession == null ? null : assSession.beginMediaFonts();
-        if (fonts != null || mediaItem.localConfiguration != null
-                && mediaItem.localConfiguration.tag instanceof com.fongmi.android.tv.player.PlaybackDiagnosticCollector.Context) {
-            itemFactory = createItemMediaSourceFactory(headers, fonts, mediaItem);
+        // Gated HLS is the common start path and bypasses the default stack;
+        // only build the per-item factory when it will actually be used.
+        if (!isConcatenatingUrl(url)) {
+            MediaSource gated = createGatedHlsMediaSource(mediaItem, url, headers, fonts);
+            if (gated != null) return gated;
         }
+        DefaultMediaSourceFactory itemFactory = fonts != null || mediaItem.localConfiguration != null
+                && mediaItem.localConfiguration.tag instanceof com.fongmi.android.tv.player.PlaybackDiagnosticCollector.Context
+                ? createItemMediaSourceFactory(headers, fonts, mediaItem)
+                : createItemMediaSourceFactory(headers);
         if (isConcatenatingUrl(url)) return createConcatenatingMediaSource(mediaItem, url, itemFactory);
-        MediaSource gated = createGatedHlsMediaSource(mediaItem, url, headers, fonts);
-        if (gated != null) return gated;
         return itemFactory.createMediaSource(mediaItem);
     }
 
@@ -494,9 +507,6 @@ public class MediaSourceFactory implements MediaSource.Factory {
     private MediaSource createConcatenatingMediaSource(
             MediaItem mediaItem, String url, DefaultMediaSourceFactory itemFactory) {
         ConcatenatingMediaSource2.Builder builder = new ConcatenatingMediaSource2.Builder();
-        DefaultMediaSourceFactory sourceFactory = new DefaultMediaSourceFactory(getDataSourceFactory(),
-                Media3DiagnosticBridge.extractors(getExtractorsFactory(), mediaItem))
-                .setLoadOnlySelectedTracks(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled());
         for (String split : url.split(CONCAT_SOURCE_SEPARATOR_REGEX)) {
             String[] info = split.split(CONCAT_DURATION_SEPARATOR_REGEX);
             if (info.length >= 2) {
@@ -613,23 +623,6 @@ public class MediaSourceFactory implements MediaSource.Factory {
         OkHttpDataSource.Factory factory = new OkHttpDataSource.Factory(client);
         applyHeaders(factory, headers);
         return factory;
-    }
-
-    /**
-     * 剥掉 fork OkHttpDataSource 对无后缀分片强制加的 {@code Range: bytes=0-}：
-     * 不少 CDN 对全量 GET 命中边缘缓存、对 open-ended range 回源拉取，首字节
-     * 恒定慢数秒（实测慢源分片无后缀、首分片 TTFB 约 3 秒；快源 .ts 不带
-     * Range 首分片 525ms）。只删 position=0 的 open-ended 形式，有限长度与
-     * position>0 的 Range（seek/EOF 恢复）原样保留。
-     */
-    static Call.Factory stripOpenEndedRange(Call.Factory client) {
-        return request -> {
-            String range = request.header("Range");
-            if ("bytes=0-".equals(range)) {
-                request = request.newBuilder().removeHeader("Range").build();
-            }
-            return client.newCall(request);
-        };
     }
 
     /**

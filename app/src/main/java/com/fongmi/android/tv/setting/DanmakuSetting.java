@@ -158,21 +158,13 @@ public class DanmakuSetting {
         Prefers.put("danmaku_time_offset", value);
     }
 
+    // No UI ever wrote these two; they are device-form constants now.
     public static int getMaxOnScreen() {
-        return Math.max(1, Prefers.getInt("danmaku_max_on_screen", getDefaultMaxOnScreen()));
-    }
-
-    public static void putMaxOnScreen(int value) {
-        Prefers.put("danmaku_max_on_screen", Math.max(1, value));
+        return getDefaultMaxOnScreen();
     }
 
     public static float getScrollAreaRatio() {
-        float value = Prefers.getFloat("danmaku_scroll_area_ratio", getDefaultScrollAreaRatio());
-        return Math.max(0.01f, Math.min(1f, value));
-    }
-
-    public static void putScrollAreaRatio(float value) {
-        Prefers.put("danmaku_scroll_area_ratio", Math.max(0.01f, Math.min(1f, value)));
+        return getDefaultScrollAreaRatio();
     }
 
     public static int getMaxScrollLines() {

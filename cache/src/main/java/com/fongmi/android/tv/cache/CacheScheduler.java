@@ -33,10 +33,15 @@ public final class CacheScheduler {
     static final long PERIODIC_INTERVAL_MS = TimeUnit.DAYS.toMillis(7);
     private static final long STARTUP_DELAY_MS = TimeUnit.SECONDS.toMillis(30);
     private static final long LIMIT_INTERVAL_MS = TimeUnit.HOURS.toMillis(12);
+    // Playback-end convergence is a full inventory scan; back-to-back short
+    // clips must not each pay it. The settings/limit triggers bypass this.
+    private static final long PLAYBACK_END_THROTTLE_MS = TimeUnit.MINUTES.toMillis(2);
 
     private static final CacheScheduler INSTANCE = new CacheScheduler();
     private final AtomicBoolean started = new AtomicBoolean();
     private final AtomicBoolean convergenceStarted = new AtomicBoolean();
+    private final AtomicBoolean startupCombinedDone = new AtomicBoolean();
+    private volatile long lastPlaybackEndConvergenceMs;
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "cache-scheduler");
         thread.setDaemon(true);
@@ -60,14 +65,19 @@ public final class CacheScheduler {
             // snapshot would hand the playback cache the whole total limit.
             CacheCenter.get().requestSnapshot(true, ignored -> {
             });
-            executor.schedule(() -> submitConvergence("startup", null), STARTUP_DELAY_MS, TimeUnit.MILLISECONDS);
+            executor.schedule(this::startupCombined, STARTUP_DELAY_MS, TimeUnit.MILLISECONDS);
             executor.scheduleWithFixedDelay(this::limitCheck, LIMIT_INTERVAL_MS,
                     LIMIT_INTERVAL_MS, TimeUnit.MILLISECONDS);
         }
         if (!CachePolicyStore.isAutoCleanupEnabled()) return;
         schedulePersistent(AppContext.current().context());
         if (!started.compareAndSet(false, true)) return;
-        executor.schedule(this::startupCheck, STARTUP_DELAY_MS, TimeUnit.MILLISECONDS);
+        // The combined startup pass already covers the auto-cleanup startup
+        // check when it runs after this; only schedule a separate one when
+        // auto cleanup was switched on after that pass already finished.
+        if (startupCombinedDone.get()) {
+            executor.schedule(this::startupCheck, STARTUP_DELAY_MS, TimeUnit.MILLISECONDS);
+        }
         executor.scheduleWithFixedDelay(this::periodicCheck, PERIODIC_INTERVAL_MS,
                 PERIODIC_INTERVAL_MS, TimeUnit.MILLISECONDS);
 
@@ -112,6 +122,9 @@ public final class CacheScheduler {
      * moment the configured total can actually be reached.</p>
      */
     public void onPlaybackEnded() {
+        long now = System.currentTimeMillis();
+        if (now - lastPlaybackEndConvergenceMs < PLAYBACK_END_THROTTLE_MS) return;
+        lastPlaybackEndConvergenceMs = now;
         submitConvergence("playback-end", null);
     }
 
@@ -128,6 +141,23 @@ public final class CacheScheduler {
     /** Bytes the last convergence left above the effective limit, or 0 when it converged. */
     public static long blockedOverBytes() {
         return Math.max(0L, Prefers.getLong(KEY_TOTAL_BLOCKED_BYTES, 0L));
+    }
+
+    /**
+     * The single startup pass: auto cleanup (when enabled) and total-limit
+     * convergence share one snapshot warm-up and run back to back, instead of
+     * two independent 30s timers each scanning the cache directory.
+     */
+    private void startupCombined() {
+        startupCombinedDone.set(true);
+        if (!CachePolicyStore.isAutoCleanupEnabled()) {
+            submitConvergence("startup", null);
+            return;
+        }
+        // trigger() always runs its finished callback (immediately when it
+        // decides not to clean, after the pass otherwise), so convergence
+        // measures the disk state the auto cleanup left behind.
+        trigger("startup", () -> submitConvergence("startup", null));
     }
 
     private void startupCheck() {

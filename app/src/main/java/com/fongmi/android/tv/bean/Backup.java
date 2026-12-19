@@ -49,7 +49,7 @@ public class Backup {
      */
     private static final Set<String> APP_PREFS = Set.of(
             "doh", "ua", "wall", "wall_type", "reset",
-            "site_block_keys", "site_names", "search_column", "sync_mode", "sync_paths", "incognito",
+            "site_block_keys", "site_names", "search_column", "sync_paths", "incognito",
             "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title",
             "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
             "episode_history", "global_history_mode",
@@ -59,7 +59,7 @@ public class Backup {
             "wall_color", "crash", "render", "pad_live_mode", "size", "scale",
             "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
             "preload", "preload_threads", "preload_size", "preload_time", "player_auto_change", "player_failure_fallback",
-            "background", "speed", "play_speed", "caption", "tunnel", "exo_4k_compat",
+            "background", "speed", "play_speed", "caption", "tunnel",
             "playback_performance_profile", "playback_performance_initialized", "perf_codec_async_queueing", "perf_dynamic_scheduling", "perf_video_duration_progress", "perf_late_drop_input",
             "perf_load_only_selected_tracks", "perf_surface_fixed_size", "perf_decoder_fallback", "perf_soft_video_tune", "perf_high_buffer", "perf_bandwidth_meter",
             "perf_exo_network_protection_mode", "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac",
@@ -82,7 +82,7 @@ public class Backup {
             "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode",
             "language", "live_list_style",
             "live_source_fallback", "mpv_render",
-            "night_mode_default", "night_mode_level", "player",
+            "night_mode_level", "player",
             "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
@@ -113,6 +113,10 @@ public class Backup {
             "git_cloud_accounts", "git_cloud_favorite_repos",
             // site_mode 无任何读取方（getSiteMode 已删）
             "site_mode",
+            // exo_4k_compat / night_mode_default 访问器已删，无读取方
+            "exo_4k_compat", "night_mode_default", "sync_mode",
+            // 弹幕同屏上限/滚动区域改设备形态常量，无 UI 写入方
+            "danmaku_max_on_screen", "danmaku_scroll_area_ratio",
             // 远程托管已删除（含中转令牌，旧备份恢复不复活）
             "remote_trust_store",
             // 起播学习已删除：学习数据与旧自动值键永不备份/恢复，旧备份带不回来

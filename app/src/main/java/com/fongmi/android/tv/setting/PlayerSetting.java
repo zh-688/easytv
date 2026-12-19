@@ -37,8 +37,6 @@ public class PlayerSetting {
     public static final int NIGHT_MODE_LOW = 1;
     public static final int NIGHT_MODE_MEDIUM = 2;
     public static final int NIGHT_MODE_HIGH = 3;
-    public static final int NIGHT_MODE_AUTO = 0;
-    public static final int NIGHT_MODE_ALWAYS_ON = 2;
     private static final String KEY_FAILURE_FALLBACK = "player_failure_fallback";
     private static final String KEY_CUSTOM_ASPECT_WIDTH = "custom_aspect_width";
     private static final String KEY_CUSTOM_ASPECT_HEIGHT = "custom_aspect_height";
@@ -188,7 +186,6 @@ public class PlayerSetting {
         int value = Math.min(Math.max(render, RENDER_SURFACE), RENDER_TEXTURE);
         Prefers.put("render", value);
         if (isTunnel() && value == RENDER_TEXTURE) Prefers.put("tunnel", false);
-        if (isExoEnhanced() && value == RENDER_TEXTURE) Prefers.put("exo_4k_compat", false);
     }
 
     public static int getMpvRender() {
@@ -676,19 +673,6 @@ public class PlayerSetting {
         return isTunnel() && getRender() == RENDER_SURFACE;
     }
 
-    public static boolean isExo4KCompat() {
-        return isExoEnhanced();
-    }
-
-    public static boolean isExoEnhanced() {
-        return Prefers.getBoolean("exo_4k_compat");
-    }
-
-    public static void putExoEnhanced(boolean value) {
-        Prefers.put("exo_4k_compat", value);
-        if (value) Prefers.put("render", RENDER_SURFACE);
-    }
-
     public static boolean isAudioPrefer() {
         return isAudioPrefer(getPlayer());
     }
@@ -842,11 +826,6 @@ public class PlayerSetting {
 
     public static void putNightModeLevel(int level) {
         Prefers.put("night_mode_level", Math.min(Math.max(level, NIGHT_MODE_OFF), NIGHT_MODE_HIGH));
-    }
-
-    public static int getNightModeDefault() {
-        int mode = Prefers.getInt("night_mode_default", NIGHT_MODE_AUTO);
-        return mode >= NIGHT_MODE_AUTO && mode <= NIGHT_MODE_ALWAYS_ON ? mode : NIGHT_MODE_AUTO;
     }
 
 }

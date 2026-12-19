@@ -20,20 +20,29 @@ public final class ExoFrameSchedulingExperimentSetting {
     private ExoFrameSchedulingExperimentSetting() {
     }
 
+    private static volatile ExoFrameSchedulingExperimentPolicy.AssignmentResolution cachedResolution;
+
     public static ExoFrameSchedulingExperimentPolicy.AssignmentResolution
     getResolution() {
+        // Enrollment keys have no in-process writer; resolve once instead of
+        // copying the whole preferences map on every playback start.
+        ExoFrameSchedulingExperimentPolicy.AssignmentResolution cached = cachedResolution;
+        if (cached != null) return cached;
         Map<String, ?> values;
         try {
             values = Prefers.getPrefers().getAll();
         } catch (Throwable ignored) {
             values = Map.of();
         }
-        return ExoFrameSchedulingExperimentPolicy.resolveAssignment(
+        ExoFrameSchedulingExperimentPolicy.AssignmentResolution resolved =
+                ExoFrameSchedulingExperimentPolicy.resolveAssignment(
                 new ExoFrameSchedulingExperimentPolicy.RawAssignment(
                         values.get(KEY_SCHEMA),
                         values.get(KEY_DEVICE),
                         values.get(KEY_UNIT)),
                 ExoFrameSchedulingExperimentIdentity.currentDeviceDigest());
+        cachedResolution = resolved;
+        return resolved;
     }
 
     public static ExoFrameSchedulingExperimentPolicy.Unit getUnit() {
