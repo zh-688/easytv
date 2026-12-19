@@ -4,6 +4,7 @@ import android.net.Uri;
 
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
+import androidx.media3.common.DataReader;
 import androidx.media3.common.Format;
 import androidx.media3.common.util.TimestampAdjuster;
 import androidx.media3.exoplayer.analytics.PlayerId;
@@ -346,7 +347,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
         }
 
         @Override
-        public int sampleData(ExtractorInput input, int length, boolean allowEndOfInput,
+        public int sampleData(DataReader input, int length, boolean allowEndOfInput,
                               @SampleDataPart int sampleDataPart) throws IOException {
             return delegate.sampleData(input, length, allowEndOfInput, sampleDataPart);
         }
