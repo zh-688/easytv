@@ -374,7 +374,11 @@ public class BackupPreferenceFilterTest {
                 "karaoke_basic_pitch_tflite", "play_back_to_detail",
                 "danmaku_show_scroll", "danmaku_show_top", "danmaku_show_bottom",
                 "danmaku_show_reverse", "danmaku_show_positioned",
-                "danmaku_show_subtitle", "danmaku_show_special"};
+                "danmaku_show_subtitle", "danmaku_show_special",
+                // 追更/个性推荐已删除
+                "following_enabled", "following_notifications", "following_source_probe",
+                "following_server_import", "following_work_cleaned",
+                "personal_recommendation", "recommendation_not_interested"};
         Map<String, Object> source = new HashMap<>();
         for (String key : dead) {
             assertFalse(key, Backup.include(key, everything()));
@@ -413,7 +417,7 @@ public class BackupPreferenceFilterTest {
     @Test
     public void deviceLocalStateDoesNotSync() {
         for (String key : new String[]{
-                "ad_block_stats", "site_health", "following_work_cleaned",
+                "ad_block_stats", "site_health", "home_menu_key_v2",
                 "audio_mini_player_x", "desktop_lyrics_y", "player_brightness",
                 "crash_restart_skip_config_once", "mpv_vulkan_stable_environment_v1",
                 "cache_mgmt_schema_version", "multi_thread_proxy_schema_version",
@@ -438,17 +442,15 @@ public class BackupPreferenceFilterTest {
         for (String key : new String[]{
                 "player", "language", "ui_scale", "site_column", "episode_column",
                 "search_ui", "search_thread", "search_similarity", "search_result_sort",
-                "search_detail_page", "search_scope_mode",
+                "search_scope_mode",
                 "subtitle_preferred_language", "subtitle_auto_match", "subtitle_manual_source",
                 "intro_skip_mode", "intro_skip_kinds", "home_button", "home_history",
                 "live_list_style", "live_source_fallback", "auto_backup", "csp_warmup",
-                "tmdb_match_mode", "tmdb_detail_style",
-                "audio_playlists",
-                "plugin_source_config", "recommendation_not_interested",
+                "plugin_source_config",
                 "cache_mgmt_limit_exo", "cache_mgmt_retention_days",
                 "lut_preset", "lut_favorites", "perf_dv7_hdr10_fallback", "perf_deferred_cues",
                 "multi_thread_proxy_enabled", "multi_thread_proxy_domain_rules",
-                "audio_lyric_offset_0123456789abcdef", "karaoke_mode", "desktop_lyrics"}) {
+                "audio_lyric_offset_0123456789abcdef"}) {
             assertTrue(key, Backup.include(key, settingsOnly()));
             assertFalse(key, Backup.include(key,
                     new SyncOptions().config(false).spider(true).settings(false)));

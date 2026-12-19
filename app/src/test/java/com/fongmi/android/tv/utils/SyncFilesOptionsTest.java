@@ -43,7 +43,6 @@ public class SyncFilesOptionsTest {
             assertFalse(options.isSearch());
             assertFalse(options.isHistory());
             assertFalse(options.isKeep());
-            assertFalse(options.isFollow());
             assertFalse(options.isWebHome());
             assertFalse(options.isSettings());
             assertFalse(options.isLoginState());
