@@ -28,18 +28,44 @@ import java.util.Map;
  * master 缺 CODECS 时注入记住的值，media playlist 则合成一层带 CODECS 的 master
  * 包装（variant 指回原地址加标记参数，标记在取流层剥掉不发给源站）。声明与真实
  * 编码不一致的风险由「只用同 host 实测值 + 出错即忘 + 30 天过期」控制；首次播放
- * 仍走原路径，只多一次学习。
+ * 仍走原路径，只多一次学习。学习同时记 spec host 与清单 host（解析/代理地址与
+ * CDN 清单 host 常不一致），多音轨标记保留、门控不丢备用音轨。
  */
 public final class HlsChunklessCodecs {
 
     static final String MARKER_PARAM = "__ziying_chunkless";
     private static final String PREF_KEY = "hls_chunkless_codecs_v1";
+    private static final String DISABLED_PREF_KEY = "hls_chunkless_generic_disabled_v1";
+    private static final long DISABLED_TTL_MS = 7L * 24 * 60 * 60 * 1000;
+    // 首播无记忆时的默认声明：国内 CMS HLS 绝大多数是 H264+AAC。声明只影响
+    // chunkless 轨道发布与选轨初判，样本真实 format 到达后渲染器按真实编码
+    // 工作；声明不符导致轨道发布前出错时记负记忆（7 天），该 host 回原路径。
+    static final String DEFAULT_CODECS = "avc1.640028,mp4a.40.2";
     private static final long TTL_MS = 30L * 24 * 60 * 60 * 1000;
     private static final int MAX_ENTRIES = 64;
     private static final String[] VIDEO_CODEC_PREFIXES =
             {"avc1", "avc3", "hev1", "hvc1", "vp08", "vp09", "av01", "dvh1", "dvhe", "mp4v"};
 
+    // 最近一次清单请求的 host（取流层写入）。学习键必须与注入查找键一致：
+    // spec 地址可能是解析/代理 host、清单经重定向落在 CDN host，只记 spec host
+    // 会导致下次按清单 host 查不到记忆。学习时两个 host 都记。
+    private static volatile String lastManifestHost;
+    private static volatile long lastManifestHostAtMs;
+
     private HlsChunklessCodecs() {
+    }
+
+    public static void recordManifestHost(@Nullable String host) {
+        if (host == null || host.isEmpty()) return;
+        lastManifestHost = host;
+        lastManifestHostAtMs = System.currentTimeMillis();
+    }
+
+    @Nullable
+    private static String recentManifestHost() {
+        String host = lastManifestHost;
+        if (host == null) return null;
+        return System.currentTimeMillis() - lastManifestHostAtMs <= 180_000 ? host : null;
     }
 
     record Result(String manifest, String note, boolean injected) {
@@ -50,6 +76,11 @@ public final class HlsChunklessCodecs {
      * note 供起播 OSD 显示清单类型与注入状态。
      */
     static Result transform(String url, String manifest, @Nullable String rememberedCodecs) {
+        return transform(url, manifest, rememberedCodecs, false);
+    }
+
+    static Result transform(String url, String manifest, @Nullable String rememberedCodecs,
+                            boolean genericAllowed) {
         if (manifest == null || !manifest.contains("#EXTM3U")) {
             return new Result(manifest, "清单:未知", false);
         }
@@ -57,15 +88,16 @@ public final class HlsChunklessCodecs {
             return new Result(manifest, "清单:media(包装内层)", false);
         }
         if (manifest.contains("#EXT-X-STREAM-INF")) {
-            return transformMaster(manifest, rememberedCodecs);
+            return transformMaster(manifest, rememberedCodecs, genericAllowed);
         }
         if (manifest.contains("#EXTINF")) {
-            return transformMedia(url, manifest, rememberedCodecs);
+            return transformMedia(url, manifest, rememberedCodecs, genericAllowed);
         }
         return new Result(manifest, "清单:未知", false);
     }
 
-    private static Result transformMaster(String manifest, @Nullable String rememberedCodecs) {
+    private static Result transformMaster(String manifest, @Nullable String rememberedCodecs,
+                                          boolean genericAllowed) {
         String[] lines = manifest.split("\n", -1);
         boolean anyVariant = false;
         boolean anyMissingCodecs = false;
@@ -77,38 +109,44 @@ public final class HlsChunklessCodecs {
         }
         if (!anyVariant) return new Result(manifest, "清单:master(无variant)", false);
         if (!anyMissingCodecs) return new Result(manifest, "清单:master有CODECS", false);
-        if (rememberedCodecs == null || rememberedCodecs.isEmpty()) {
+        boolean generic = rememberedCodecs == null || rememberedCodecs.isEmpty();
+        if (generic && !genericAllowed) {
             return new Result(manifest, "清单:master无CODECS未记忆", false);
         }
+        String codecs = generic ? DEFAULT_CODECS : rememberedCodecs;
         StringBuilder output = new StringBuilder(manifest.length() + 64);
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             String trimmed = line.trim();
             if (trimmed.startsWith("#EXT-X-STREAM-INF")
                     && !trimmed.toUpperCase(Locale.ROOT).contains("CODECS=")) {
-                line = line + ",CODECS=\"" + rememberedCodecs + "\"";
+                line = line + ",CODECS=\"" + codecs + "\"";
             }
             output.append(line);
             if (i < lines.length - 1) output.append('\n');
         }
-        return new Result(output.toString(), "清单:master无CODECS已注入", true);
+        return new Result(output.toString(),
+                generic ? "清单:master无CODECS已注入(默认)" : "清单:master无CODECS已注入", true);
     }
 
-    private static Result transformMedia(String url, String manifest, @Nullable String rememberedCodecs) {
+    private static Result transformMedia(String url, String manifest,
+                                         @Nullable String rememberedCodecs, boolean genericAllowed) {
         boolean vod = manifest.contains("#EXT-X-ENDLIST");
         if (!vod) return new Result(manifest, "清单:media直播", false);
-        if (rememberedCodecs == null || rememberedCodecs.isEmpty()) {
+        boolean generic = rememberedCodecs == null || rememberedCodecs.isEmpty();
+        if (generic && !genericAllowed) {
             return new Result(manifest, "清单:media未记忆", false);
         }
+        String codecs = generic ? DEFAULT_CODECS : rememberedCodecs;
         // 合成 master：variant 指回原 media 地址加标记参数。取流层见到标记会剥掉
         // 再请求源站（签名 URL 不受影响），且不再二次包装。BANDWIDTH 为名义值，
         // 单 variant 不参与 ABR 选择，真实码率以分片 format 为准。
         String variantUrl = url + (url.contains("?") ? "&" : "?") + MARKER_PARAM + "=1";
         String master = "#EXTM3U\n"
                 + "#EXT-X-VERSION:3\n"
-                + "#EXT-X-STREAM-INF:BANDWIDTH=1000000,CODECS=\"" + rememberedCodecs + "\"\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=1000000,CODECS=\"" + codecs + "\"\n"
                 + variantUrl + "\n";
-        return new Result(master, "清单:media已包装", true);
+        return new Result(master, generic ? "清单:media已包装(默认)" : "清单:media已包装", true);
     }
 
     static boolean hasMarker(String url) {
@@ -156,10 +194,24 @@ public final class HlsChunklessCodecs {
         return entry.codecs;
     }
 
-    /** 轨道发布后学习真实 codecs；只记含视频编码的串，音频-only 不注入。 */
-    public static void learnFromTracks(@Nullable String url, @Nullable Tracks tracks) {
-        String host = hostOf(url);
-        if (host == null || tracks == null) return;
+    static boolean rememberedMultiAudio(@Nullable String host) {
+        if (host == null) return false;
+        Entry entry = load().get(host);
+        return entry != null && entry.multiAudio;
+    }
+
+    /**
+     * 轨道发布后学习真实 codecs；只记含视频编码的串，音频-only 不注入。
+     * 返回学习结果注记供起播 OSD 显示，未学到的原因必须可见。
+     * 多音轨也学习（注入仍可走 chunkless），但标记 multiAudio，
+     * 门控 extractor 据此保留额外音轨、不丢备用音轨。
+     */
+    public static String learnFromTracks(@Nullable String url, @Nullable Tracks tracks) {
+        String specHost = hostOf(url);
+        String manifestHost = recentManifestHost();
+        if ((specHost == null && manifestHost == null) || tracks == null) {
+            return "学习:无host未记";
+        }
         String videoCodecs = null;
         String audioCodecs = null;
         int audioGroupCount = 0;
@@ -175,16 +227,88 @@ public final class HlsChunklessCodecs {
                 }
             }
         }
-        // 多音轨源不学习：注入/门控会丢弃备用音轨，宁可保持原起播路径。
-        if (videoCodecs == null || audioGroupCount > 1) return;
+        if (videoCodecs == null) return "学习:无视频编码未记";
         String combined = videoCodecs.contains(",") || audioCodecs == null
                 ? videoCodecs : videoCodecs + "," + audioCodecs;
-        if (!isValidCodecs(combined)) return;
+        if (!isValidCodecs(combined)) return "学习:编码无效未记";
+        boolean multiAudio = audioGroupCount > 1;
         Map<String, Entry> entries = load();
-        Entry previous = entries.get(host);
-        if (previous != null && previous.codecs.equals(combined)) return;
-        entries.put(host, new Entry(combined, System.currentTimeMillis()));
+        long now = System.currentTimeMillis();
+        if (specHost != null) entries.put(specHost, new Entry(combined, now, multiAudio));
+        if (manifestHost != null) entries.put(manifestHost, new Entry(combined, now, multiAudio));
         save(entries);
+        clearGenericDisabled(specHost);
+        clearGenericDisabled(manifestHost);
+        return multiAudio ? "学习:多音轨已记" : "学习:已记";
+    }
+
+    /**
+     * 轨道发布前出错时忘掉 spec 与清单两个 host 的记忆，并记负记忆：
+     * 默认 CODECS 注入可能与真实编码不符，该 host 7 天内不再默认注入，
+     * 回原 chunkful 路径，避免每次首播重复出错。
+     */
+    public static void forgetLearned(@Nullable String url) {
+        String specHost = hostOf(url);
+        String manifestHost = recentManifestHost();
+        forget(specHost);
+        forget(manifestHost);
+        markGenericDisabled(specHost);
+        markGenericDisabled(manifestHost);
+    }
+
+    static boolean isGenericDisabled(@Nullable String host) {
+        if (host == null) return true;
+        String raw = Prefers.getString(DISABLED_PREF_KEY, "");
+        if (raw == null || raw.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        for (String line : raw.split("\n", -1)) {
+            String[] parts = line.split("\t", -1);
+            if (parts.length != 2 || !parts[0].equals(host)) continue;
+            try {
+                return now - Long.parseLong(parts[1]) <= DISABLED_TTL_MS;
+            } catch (NumberFormatException ignored) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static void markGenericDisabled(@Nullable String host) {
+        if (host == null) return;
+        long now = System.currentTimeMillis();
+        StringBuilder output = new StringBuilder();
+        String raw = Prefers.getString(DISABLED_PREF_KEY, "");
+        if (raw != null) {
+            for (String line : raw.split("\n", -1)) {
+                String[] parts = line.split("\t", -1);
+                if (parts.length != 2 || parts[0].equals(host)) continue;
+                try {
+                    if (now - Long.parseLong(parts[1]) > DISABLED_TTL_MS) continue;
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+                if (output.length() > 0) output.append('\n');
+                output.append(line);
+            }
+        }
+        if (output.length() > 0) output.append('\n');
+        output.append(host).append('\t').append(now);
+        Prefers.put(DISABLED_PREF_KEY, output.toString());
+    }
+
+    private static void clearGenericDisabled(@Nullable String host) {
+        if (host == null || !isGenericDisabled(host)) return;
+        String raw = Prefers.getString(DISABLED_PREF_KEY, "");
+        StringBuilder output = new StringBuilder();
+        if (raw != null) {
+            for (String line : raw.split("\n", -1)) {
+                String[] parts = line.split("\t", -1);
+                if (parts.length != 2 || parts[0].equals(host)) continue;
+                if (output.length() > 0) output.append('\n');
+                output.append(line);
+            }
+        }
+        Prefers.put(DISABLED_PREF_KEY, output.toString());
     }
 
     public static void forget(@Nullable String host) {
@@ -230,7 +354,7 @@ public final class HlsChunklessCodecs {
         return hasVideo;
     }
 
-    private record Entry(String codecs, long learnedAtMs) {
+    private record Entry(String codecs, long learnedAtMs, boolean multiAudio) {
     }
 
     private static Map<String, Entry> load() {
@@ -240,11 +364,12 @@ public final class HlsChunklessCodecs {
         long now = System.currentTimeMillis();
         for (String line : raw.split("\n", -1)) {
             String[] parts = line.split("\t", -1);
-            if (parts.length != 3) continue;
+            if (parts.length != 3 && parts.length != 4) continue;
             try {
                 long learnedAt = Long.parseLong(parts[2]);
                 if (now - learnedAt <= TTL_MS && isValidCodecs(parts[1])) {
-                    entries.put(parts[0], new Entry(parts[1], learnedAt));
+                    boolean multiAudio = parts.length == 4 && "1".equals(parts[3]);
+                    entries.put(parts[0], new Entry(parts[1], learnedAt, multiAudio));
                 }
             } catch (NumberFormatException ignored) {
             }
@@ -262,7 +387,8 @@ public final class HlsChunklessCodecs {
             if (output.length() > 0) output.append('\n');
             output.append(entry.getKey()).append('\t')
                     .append(entry.getValue().codecs).append('\t')
-                    .append(entry.getValue().learnedAtMs);
+                    .append(entry.getValue().learnedAtMs).append('\t')
+                    .append(entry.getValue().multiAudio ? "1" : "0");
         }
         Prefers.put(PREF_KEY, output.toString());
     }

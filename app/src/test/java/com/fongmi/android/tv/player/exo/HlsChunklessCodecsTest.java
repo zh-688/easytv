@@ -82,6 +82,26 @@ public class HlsChunklessCodecsTest {
     }
 
     @Test
+    public void masterWithoutMemoryGetsGenericCodecsWhenAllowed() {
+        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nindex.m3u8\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/master.m3u8", master, null, true);
+        assertTrue(result.injected());
+        assertTrue(result.manifest().contains(HlsChunklessCodecs.DEFAULT_CODECS));
+        assertTrue(result.note().contains("默认"));
+    }
+
+    @Test
+    public void mediaWithoutMemoryWrappedWithGenericCodecsWhenAllowed() {
+        String media = "#EXTM3U\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/v/index.m3u8", media, null, true);
+        assertTrue(result.injected());
+        assertTrue(result.manifest().contains(HlsChunklessCodecs.DEFAULT_CODECS));
+        assertTrue(result.note().contains("默认"));
+    }
+
+    @Test
     public void codecsValidationRequiresVideoCodec() {
         assertTrue(HlsChunklessCodecs.isValidCodecs(CODECS));
         assertTrue(HlsChunklessCodecs.isValidCodecs("hev1.1.6.L120.B0"));

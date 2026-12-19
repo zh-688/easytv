@@ -378,7 +378,10 @@ public class ExoUtil {
         builder.setMimeType(spec.getFormat());
         builder.setImageDurationMs(15000);
         builder.setMediaId(mediaId == null || mediaId.isEmpty() ? spec.getKey() : mediaId);
-        builder.setDecode(decode);
+        // fork 的 HlsMediaSource 把 allowChunklessPreparation 绑死 mediaItem.decode==1，
+        // 工厂参数被丢弃。decode 字段在 fork 内除此门控外无其他用途，恒传 1 使
+        // 软解也走 chunkless 准备；真实解码模式由渲染器工厂决定，不受此字段影响。
+        builder.setDecode(1);
         return builder.build();
     }
 

@@ -68,31 +68,48 @@ final class ExoHlsAdblockDataSource implements DataSource {
         }
         long upstreamLength = upstream.open(dataSpec);
         manifestRequest = isManifestRequest(requestUrl, upstream.getResponseHeaders());
-        StartupTiming.mark(manifestRequest ? StartupTiming.Stage.MANIFEST : StartupTiming.Stage.SEGMENT);
-        if (!manifestRequest) return upstreamLength;
+        // 无 .m3u8 后缀且 Content-Type 不明（octet-stream/text/plain/缺失）的清单
+        // 会被误判成分片：去广告、CODECS 注入/包装、清单注记全不触发（实测本地包
+        // jar 源起播行无「首清单」段）。这类请求探头看正文，#EXTM3U 即按清单处理；
+        // 不是清单则探头字节走 prefix 流式透传，不整段缓冲。
+        boolean probe = !manifestRequest && shouldProbeForManifest(dataSpec, requestUrl,
+                upstream.getResponseHeaders());
+        if (!manifestRequest && !probe) {
+            StartupTiming.mark(StartupTiming.Stage.SEGMENT);
+            return upstreamLength;
+        }
         List<HlsManifestCleaner.Rule> rules = List.of();
         boolean legacyFallback = false;
         if (SettingSource.current().getBoolean(SettingKeys.ADBLOCK, true)) {
             rules = HlsRuleConfig.getRules();
             legacyFallback = HlsRuleConfig.isLegacyFallbackEnabled();
         }
-        // 清单统一整表缓冲：去广告清洗之外还要做 chunkless CODECS 注入/合成包装
-        // 并给起播 OSD 标注清单类型。清单体积小，解析器本就要读全表；超大清单
-        // （异常源）仍流式透传，避免整表读入拖慢起播。
-        if (upstreamLength > MAX_BUFFERED_MANIFEST_BYTES) return upstreamLength;
         try {
             // 先探头：分片地址会顶着 .m3u8 后缀返回 TS 字节（实测 2026-10 本地包直播，
             // 形如 /xxx.m3u8?ts=<base64 的 .ts>）。探明不是播放列表就流式透传，
             // 只缓冲探头几字节；整段 readAll 会让首分片下完才出帧。
             byte[] head = readHead();
             if (!looksLikePlaylist(head)) {
-                // 伪装清单的分片：分类纠正为分片，探头字节计入分片字节。
+                // 伪装清单的分片/探头非清单：分类纠正为分片，探头字节计入分片字节。
                 manifestRequest = false;
                 StartupTiming.mark(StartupTiming.Stage.SEGMENT);
                 prefix = head;
                 prefixLength = head.length;
                 prefixPosition = 0;
                 if (SpiderDebug.isEnabled()) SpiderDebug.log(TAG, "not-a-playlist stream url=%s", dataSpec.uri);
+                return upstreamLength;
+            }
+            manifestRequest = true;
+            StartupTiming.mark(StartupTiming.Stage.MANIFEST);
+            HlsChunklessCodecs.recordManifestHost(HlsChunklessCodecs.hostOf(requestUrl));
+            // 清单统一整表缓冲：去广告清洗之外还要做 chunkless CODECS 注入/合成包装
+            // 并给起播 OSD 标注清单类型。清单体积小，解析器本就要读全表；超大清单
+            // （异常源）探头后流式透传，避免整表读入拖慢起播，注记写明原因。
+            if (upstreamLength > MAX_BUFFERED_MANIFEST_BYTES) {
+                if (!hasChunklessMarker) StartupTiming.setManifestNote("清单:过大未处理");
+                prefix = head;
+                prefixLength = head.length;
+                prefixPosition = 0;
                 return upstreamLength;
             }
             byte[] original = readRest(head);
@@ -106,7 +123,8 @@ final class ExoHlsAdblockDataSource implements DataSource {
             String remembered = HlsChunklessCodecs.rememberedCodecs(host);
             HlsChunklessCodecs.Result chunkless = HlsChunklessCodecs.transform(
                     hasChunklessMarker ? requestUrl + "?" + HlsChunklessCodecs.MARKER_PARAM + "=1" : requestUrl,
-                    outcome.manifest(), remembered);
+                    outcome.manifest(), remembered,
+                    !HlsChunklessCodecs.isGenericDisabled(host));
             // 内层 media 请求不覆盖外层合成 master 的注记，OSD 保留「已包装」。
             if (!hasChunklessMarker) StartupTiming.setManifestNote(chunkless.note());
             manifest = chunkless.manifest().getBytes(StandardCharsets.UTF_8);
@@ -131,7 +149,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
             System.arraycopy(prefix, prefixPosition, buffer, offset, count);
             prefixPosition += count;
             if (prefixPosition >= prefixLength) prefix = null;
-            StartupTiming.addSegmentBytes(count);
+            if (!manifestRequest) StartupTiming.addSegmentBytes(count);
             return count;
         }
         if (manifest == null) {
@@ -167,6 +185,31 @@ final class ExoHlsAdblockDataSource implements DataSource {
         manifestRequest = false;
         hasChunklessMarker = false;
         upstream.close();
+    }
+
+    private static final String[] SEGMENT_SUFFIXES = {
+            ".ts", ".m4s", ".mp4", ".m4v", ".mov", ".aac", ".mp3", ".m4a",
+            ".jpg", ".jpeg", ".png", ".webp", ".vtt", ".srt", ".ass", ".key"};
+
+    /**
+     * 是否探头判清单：仅 position=0、Content-Type 不明、地址不是已知分片后缀时。
+     * Content-Type 已明示分片（video/mp2t 等）或清单时不探，分片热路径零开销。
+     */
+    static boolean shouldProbeForManifest(DataSpec dataSpec, String url,
+                                          Map<String, List<String>> responseHeaders) {
+        if (dataSpec.position != 0) return false;
+        if (hlsContentType(responseHeaders) != null) return false;
+        if (url == null) return false;
+        int query = url.indexOf('?');
+        int fragment = url.indexOf('#');
+        int end = url.length();
+        if (query >= 0) end = Math.min(end, query);
+        if (fragment >= 0) end = Math.min(end, fragment);
+        String path = url.substring(0, end).toLowerCase(Locale.ROOT);
+        for (String suffix : SEGMENT_SUFFIXES) {
+            if (path.endsWith(suffix)) return false;
+        }
+        return true;
     }
 
     static boolean isManifestUrl(String url) {

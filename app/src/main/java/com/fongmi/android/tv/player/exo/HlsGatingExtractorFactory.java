@@ -35,18 +35,22 @@ import java.util.Set;
  * 放大了这个门控。
  *
  * <p>本工厂在 extractor 输出层丢弃会拖门控的队列：每种音/视频只保留第一条
- * （多音轨源在学习阶段已被排除、不会走到这里），且同 host 实测 codecs 明确
+ * （已学到多音轨的 host 保留额外音轨），且同 host 实测 codecs 明确
  * 无音频时丢弃全部音频队列（幻影流）。元数据/文本轨 format 立即发出，不动。
- * 只在同 host 已学习 codecs 时启用，未学习源走原路径。
+ * 首次播放即启用，不等 codecs 学习。
  */
 final class HlsGatingExtractorFactory implements HlsExtractorFactory {
 
     private final DefaultHlsExtractorFactory delegate = new DefaultHlsExtractorFactory();
     private final boolean discardAudio;
+    private final boolean keepExtraAudio;
     private final GatingState state = new GatingState();
 
-    HlsGatingExtractorFactory(String rememberedCodecs) {
-        this.discardAudio = !HlsChunklessCodecs.hasAudioCodec(rememberedCodecs);
+    HlsGatingExtractorFactory(@Nullable String rememberedCodecs, boolean keepExtraAudio) {
+        // 未学习时 rememberedCodecs 为空：不能据此判定无音频，只丢额外队列。
+        this.discardAudio = rememberedCodecs != null && !rememberedCodecs.isEmpty()
+                && !HlsChunklessCodecs.hasAudioCodec(rememberedCodecs);
+        this.keepExtraAudio = keepExtraAudio;
     }
 
     @Override
@@ -63,7 +67,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
                 responseHeaders, sniffingExtractorInput, playerId);
         // 独立音频 rendition 的 format 是纯音频：那条队列是该流的主轨，不能丢。
         if (isAudioOnlyFormat(format)) return extractor;
-        return new GatingExtractor(extractor, state, discardAudio);
+        return new GatingExtractor(extractor, state, discardAudio, keepExtraAudio);
     }
 
     @Override
@@ -80,7 +84,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
                 uri, format, muxedCaptionFormats, timestampAdjuster,
                 responseHeaders, sniffingExtractorInput, playerId, isSampleAesIdentityEncrypted);
         if (isAudioOnlyFormat(format)) return extractor;
-        return new GatingExtractor(extractor, state, discardAudio);
+        return new GatingExtractor(extractor, state, discardAudio, keepExtraAudio);
     }
 
     @Override
@@ -128,16 +132,19 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
         private final HlsMediaChunkExtractor delegate;
         private final GatingState state;
         private final boolean discardAudio;
+        private final boolean keepExtraAudio;
 
-        GatingExtractor(HlsMediaChunkExtractor delegate, GatingState state, boolean discardAudio) {
+        GatingExtractor(HlsMediaChunkExtractor delegate, GatingState state,
+                        boolean discardAudio, boolean keepExtraAudio) {
             this.delegate = delegate;
             this.state = state;
             this.discardAudio = discardAudio;
+            this.keepExtraAudio = keepExtraAudio;
         }
 
         @Override
         public void init(ExtractorOutput extractorOutput) {
-            delegate.init(new GatingOutput(extractorOutput, state, discardAudio));
+            delegate.init(new GatingOutput(extractorOutput, state, discardAudio, keepExtraAudio));
         }
 
         @Override
@@ -157,7 +164,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
 
         @Override
         public HlsMediaChunkExtractor recreate() {
-            return new GatingExtractor(delegate.recreate(), state, discardAudio);
+            return new GatingExtractor(delegate.recreate(), state, discardAudio, keepExtraAudio);
         }
 
         @Override
@@ -171,11 +178,14 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
         private final ExtractorOutput delegate;
         private final GatingState state;
         private final boolean discardAudio;
+        private final boolean keepExtraAudio;
 
-        GatingOutput(ExtractorOutput delegate, GatingState state, boolean discardAudio) {
+        GatingOutput(ExtractorOutput delegate, GatingState state,
+                     boolean discardAudio, boolean keepExtraAudio) {
             this.delegate = delegate;
             this.state = state;
             this.discardAudio = discardAudio;
+            this.keepExtraAudio = keepExtraAudio;
         }
 
         @Override
@@ -188,7 +198,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
                     discard = state.keptVideo;
                     state.keptVideo = true;
                 } else if (type == C.TRACK_TYPE_AUDIO) {
-                    discard = discardAudio || state.keptAudio;
+                    discard = discardAudio || (state.keptAudio && !keepExtraAudio);
                     state.keptAudio = true;
                 }
                 if (discard) {

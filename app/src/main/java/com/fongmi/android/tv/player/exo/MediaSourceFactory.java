@@ -45,6 +45,7 @@ import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.core.AppContext;
+import com.fongmi.android.tv.trace.StartupTiming;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Path;
@@ -452,26 +453,40 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     /**
-     * 已学习 codecs 的 host 走带门控 extractor 的 HLS 源：丢弃幻影/额外音视频
-     * 队列，解除首帧 sample queue format 门控（见 HlsGatingExtractorFactory）。
+     * HLS 走带门控 extractor 的源：丢弃幻影/额外音视频队列，解除首帧 sample
+     * queue format 门控（见 HlsGatingExtractorFactory）。首次播放即启用、不等
+     * codecs 学习——等学习正是此前「搞来搞去没效果」的原因之一。已学到多音轨
+     * 的 host 保留额外音轨；未学到时首次丢弃第二音轨、学到后下次保留。
      * 绕过 DefaultMediaSourceFactory 会丢字幕合并/裁剪/广告包装，故仅在无外挂
-     * 字幕、无裁剪、无广告配置、无 ASS 字体时启用，其余走原路径。
+     * 字幕、无裁剪、无广告配置、无 ASS 字体时启用，其余走原路径并注记原因。
      */
     @Nullable
     private MediaSource createGatedHlsMediaSource(
             MediaItem mediaItem, String url, Map<String, String> headers, @Nullable AssFontSet fonts) {
-        if (fonts != null || mediaItem.localConfiguration == null) return null;
-        if (!mediaItem.localConfiguration.subtitleConfigurations.isEmpty()) return null;
-        if (mediaItem.localConfiguration.adsConfiguration != null) return null;
-        if (mediaItem.clippingConfiguration.startPositionUs != 0
-                || mediaItem.clippingConfiguration.endPositionUs != C.TIME_END_OF_SOURCE) return null;
+        if (mediaItem.localConfiguration == null) return null;
         boolean isHls = MimeTypes.APPLICATION_M3U8.equals(mediaItem.localConfiguration.mimeType)
                 || ExoHlsAdblockDataSource.isManifestUrl(url);
         if (!isHls) return null;
-        String remembered = HlsChunklessCodecs.rememberedCodecs(HlsChunklessCodecs.hostOf(url));
-        if (remembered == null) return null;
+        if (fonts != null) {
+            StartupTiming.setGatingNote("门控:ASS未开");
+            return null;
+        }
+        if (!mediaItem.localConfiguration.subtitleConfigurations.isEmpty()) {
+            StartupTiming.setGatingNote("门控:外挂字幕未开");
+            return null;
+        }
+        if (mediaItem.localConfiguration.adsConfiguration != null
+                || mediaItem.clippingConfiguration.startPositionUs != 0
+                || mediaItem.clippingConfiguration.endPositionUs != C.TIME_END_OF_SOURCE) {
+            StartupTiming.setGatingNote("门控:裁剪广告未开");
+            return null;
+        }
+        String host = HlsChunklessCodecs.hostOf(url);
+        String remembered = HlsChunklessCodecs.rememberedCodecs(host);
+        boolean keepExtraAudio = HlsChunklessCodecs.rememberedMultiAudio(host);
+        StartupTiming.setGatingNote(keepExtraAudio ? "门控:开(多音轨保留)" : "门控:开");
         return new HlsMediaSource.Factory(getDataSourceFactory(headers))
-                .setExtractorFactory(new HlsGatingExtractorFactory(remembered))
+                .setExtractorFactory(new HlsGatingExtractorFactory(remembered, keepExtraAudio))
                 .setLoadErrorHandlingPolicy(LIVE_LOAD_ERROR_POLICY)
                 .createMediaSource(mediaItem);
     }

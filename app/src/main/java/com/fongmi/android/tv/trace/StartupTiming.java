@@ -41,6 +41,7 @@ public final class StartupTiming {
     private static long segmentBytesAtTracks = -1;
     // 清单类型/CODECS 注入状态（取流层写入），OSD 起播行尾显示，判别 chunkless 是否生效。
     private static String manifestNote;
+    private static String gatingNote;
 
     private StartupTiming() {
     }
@@ -50,6 +51,7 @@ public final class StartupTiming {
         segmentBytes = 0;
         segmentBytesAtTracks = -1;
         manifestNote = null;
+        gatingNote = null;
         startedAtMs = SystemClock.elapsedRealtime();
         TIMES.put(Stage.ENTER, startedAtMs);
         if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "begin reason=%s", reason);
@@ -81,6 +83,20 @@ public final class StartupTiming {
         if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "manifest %s", note);
     }
 
+    /** 追加注记（如学习结果），不覆盖清单类型注记。 */
+    public static synchronized void appendManifestNote(String note) {
+        if (startedAtMs < 0 || note == null || note.isEmpty()) return;
+        if (manifestNote != null && manifestNote.contains(note)) return;
+        manifestNote = manifestNote == null ? note : manifestNote + " " + note;
+        if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "manifest %s", manifestNote);
+    }
+
+    public static synchronized void setGatingNote(String note) {
+        if (startedAtMs < 0 || note == null || note.isEmpty()) return;
+        gatingNote = note;
+        if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "gating %s", note);
+    }
+
     public static synchronized boolean hasFirstFrame() {
         return TIMES.containsKey(Stage.FIRST_FRAME);
     }
@@ -109,6 +125,7 @@ public final class StartupTiming {
             previous = Math.max(previous, elapsed);
         }
         if (manifestNote != null) builder.append(' ').append(manifestNote);
+        if (gatingNote != null) builder.append(' ').append(gatingNote);
         return builder.toString();
     }
 }
