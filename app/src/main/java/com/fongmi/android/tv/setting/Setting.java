@@ -952,6 +952,15 @@ public class Setting {
         Prefers.put("page_transition_animation", enabled);
     }
 
+    // 详情页剧照背景：封面图铺满详情页背景，默认开；关掉后详情页用纯色背景，文字更易读
+    public static boolean isDetailBackdrop() {
+        return Prefers.getBoolean("detail_backdrop", true);
+    }
+
+    public static void putDetailBackdrop(boolean enabled) {
+        Prefers.put("detail_backdrop", enabled);
+    }
+
     public static int getGlobalHistoryMode() {
         // Read the raw value so a legacy Boolean can be migrated without
         // mistaking an Integer 0 for Boolean false during app startup.

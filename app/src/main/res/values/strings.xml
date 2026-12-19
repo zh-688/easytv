@@ -1895,6 +1895,7 @@
     <string name="setting_toolbar_items_hint">Pick up to 3 icons; the rest go in the more menu</string>
     <string name="setting_toolbar_items_max">At most 3 icons — uncheck one first</string>
     <string name="setting_page_transition_animation">Page transition animation</string>
+    <string name="setting_detail_backdrop">Detail backdrop</string>
     <string name="home_error_title">Failed to load content</string>
     <string name="home_error_description">The content source returned no data. Retry or switch sources.</string>
     <string name="search_no_result_title">No matching content</string>

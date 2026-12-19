@@ -68,6 +68,7 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.navItems.setOnClickListener(this::setNavItems);
         mBinding.toolbarItems.setOnClickListener(this::setToolbarItems);
         mBinding.pageTransition.setOnClickListener(this::setPageTransition);
+        mBinding.detailBackdrop.setOnClickListener(this::setDetailBackdrop);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
         mBinding.episodeHistory.setOnClickListener(this::setEpisodeHistory);
@@ -97,6 +98,7 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
         mBinding.toolbarItemsText.setText(getString(R.string.setting_toolbar_items_summary, Setting.getToolbarItems().size()));
         mBinding.pageTransitionText.setText(getSwitch(Setting.isPageTransitionAnimation()));
+        mBinding.detailBackdropText.setText(getSwitch(Setting.isDetailBackdrop()));
         mBinding.autoBackupText.setText(getAutoBackupText());
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
         mBinding.episodeHistoryText.setText(getSwitch(Setting.isEpisodeHistory()));
@@ -173,6 +175,11 @@ public class SettingPersonalFragment extends BaseFragment {
 
     private void setPlaybackOverlay(View view) {
         Setting.putPlaybackOverlayEnabled(!Setting.isPlaybackOverlayEnabled());
+        setText();
+    }
+
+    private void setDetailBackdrop(View view) {
+        Setting.putDetailBackdrop(!Setting.isDetailBackdrop());
         setText();
     }
 

@@ -3672,6 +3672,11 @@ private int mNavigationRightInset;
     }
 
     private void setContextWall(String url, boolean skipLock) {
+        if (!Setting.isDetailBackdrop()) {
+            mContextWallUrl = "";
+            hideContextWall();
+            return;
+        }
         // 轮播场景（backdrop 变化）需要跳过锁定，否则永远只显示第一张
         String wall = skipLock ? Objects.toString(url, "") : lockContextWall(url);
         if (TextUtils.isEmpty(wall)) {

@@ -72,7 +72,7 @@ public class Backup {
             "player_stats_font_sp", "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
             "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "update_source",
             "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "update_oci_mirror", "update_oci_mirror_url", "playback_bluray_menu",
-            "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation",
+            "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "ai_group_rules", "app_branding_icon",
             "audio_pass_through",

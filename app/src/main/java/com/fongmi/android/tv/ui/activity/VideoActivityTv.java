@@ -3977,6 +3977,10 @@ private long mInitialPlaybackPosition = C.TIME_UNSET;
     }
 
     private void setContextWall(String url) {
+        if (!Setting.isDetailBackdrop()) {
+            hideContextWall();
+            return;
+        }
         String wall = lockContextWall(url);
         if (TextUtils.isEmpty(wall)) {
             mContextWallUrl = "";
