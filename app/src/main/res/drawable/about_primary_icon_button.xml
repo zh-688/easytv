@@ -4,7 +4,7 @@
 
     它此前只在获得焦点时把填充换成写死的 #0B57D0，既不受主题控制，也和"关于"页
     其他按钮的焦点表现不一致。现在统一走边框环：焦点态 = 主题色圆角填充 + 配对
-    on-色描边，与 checkUpdate / githubProxy / confirm 三个按钮完全同一套规范。
+    on-色描边，与 confirm 按钮完全同一套规范。
 
     2026-10-19 第二轮：焦点态填充由 colorPrimary 改为 colorPrimaryContainer，
     描边由 colorOnPrimary 改为 colorOnPrimaryContainer，与同弹窗三个按钮一起翻转。

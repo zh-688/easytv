@@ -49,7 +49,7 @@ public class UrlUtil {
         if ("assets".equals(scheme)) path = "/";
         else if ("file".equals(scheme)) path = "/file/";
         else if ("proxy".equals(scheme)) path = "/proxy?";
-        return path == null ? GithubProxy.apply(url) : url.replace(scheme + "://", "http://127.0.0.1:" + Proxy.getPort() + path);
+        return path == null ? url : url.replace(scheme + "://", "http://127.0.0.1:" + Proxy.getPort() + path);
     }
 
     public static String getName(String url) {

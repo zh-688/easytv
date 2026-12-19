@@ -466,12 +466,10 @@ public class TvFixedLightSurfaceContrastTest {
                 {"src/main/res/layout/dialog_mpv_config_create.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_mpv_config_manager.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_mpv_config_rename.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
-                {"src/main/res/layout/adapter_github_proxy.xml", "@drawable/selector_custom_csp_item", "@color/fixed_light_focus_text"},
                 {"src/main/res/layout/adapter_ad_rule_tv.xml", "@drawable/selector_dialog_switch", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/adapter_custom_csp.xml", "@drawable/selector_dialog_switch", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_update_settings.xml", "@drawable/selector_dialog_step_button", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_update_tv.xml", "@drawable/selector_dialog_step_button", "@color/fixed_light_focus_icon"},
-                {"src/main/res/layout/adapter_github_proxy.xml", "@drawable/selector_dialog_switch", "@color/fixed_light_error"},
         };
         for (String[] expectation : expectations) {
             String source = readIfExists(expectation[0]);

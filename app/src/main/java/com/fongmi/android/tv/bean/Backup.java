@@ -41,10 +41,9 @@ public class Backup {
      * 或登记进 DEVICE_LOCAL_PREFS / SECURITY_LOCAL_PREFS 并说明理由；
      * BackupPreferenceFilterTest 的源码扫描会让未分类的新键直接失败。
      *
-     * <p>其中 update_github_proxy* / update_oci_mirror* / theme_profile_json 是已废弃
-     * 的旧键，但必须继续随「设置」走：从旧版备份恢复时它们要落盘，
-     * Setting.migrateLegacyGithubProxy() / ThemeProfileStore.migrateLegacy() 才会触发
-     * 并把用户当年的选择迁到新键。剔掉它们等于把那个选择丢弃而非迁移。
+     * <p>其中 theme_profile_json 是已废弃的旧键，但必须继续随「设置」走：
+     * 从旧版备份恢复时它要落盘，ThemeProfileStore.migrateLegacy() 才会触发
+     * 并把用户当年的选择迁到新键。剔掉它等于把那个选择丢弃而非迁移。
      */
     private static final Set<String> APP_PREFS = Set.of(
             "doh", "ua", "wall", "wall_type", "reset",
@@ -53,7 +52,7 @@ public class Backup {
             "user_ad_rules", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
             "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
-            "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "adblock",
+            "shell_proxy_hosts", "adblock",
             "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
             "wall_color", "crash", "render", "pad_live_mode", "size", "scale",
             "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
@@ -69,7 +68,7 @@ public class Backup {
             "player_stats_show_memory", "player_stats_show_frame_timing", "player_stats_show_playback", "player_stats_show_config", "player_stats_show_startup", "player_stats_show_conclusion",
             "player_stats_show_device", "player_stats_show_system", "player_stats_show_chip", "player_stats_show_screen", "player_stats_show_webview", "player_stats_show_network_env",
             "player_stats_font_sp", "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
-            "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "playback_bluray_menu",
+            "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "playback_bluray_menu",
             "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "audio_pass_through",
@@ -105,6 +104,9 @@ public class Backup {
             "ai_config", "ai_ad_detection", "ai_recommendation", "ai_title_extraction",
             "ai_group_rule_privacy_ack_v1",
             // 登录态学习/更新检查/分组规则/图标更换已删除
+            // GitHub 加速源已删除（含旧 update_github_proxy* 迁移键）
+            "github_proxy", "github_proxy_enabled", "github_proxy_mode",
+            "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode",
             "user_group_rules", "disabled_group_rule_ids", "ai_group_rules", "app_branding_icon",
             "update", "update_source", "update_oci_mirror", "update_oci_mirror_url",
             // AI 字幕翻译/实时字幕（sherpa-onnx）已删除
