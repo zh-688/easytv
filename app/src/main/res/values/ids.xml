@@ -10,4 +10,8 @@
     <item name="keep" type="id" />
     <item name="toolbar_custom_csp" type="id" />
     <item name="toolbar_danmaku" type="id" />
+    <item name="playerBottom" type="id" />
+    <item name="detailControlHost" type="id" />
+    <item name="playerControls" type="id" />
+    <item name="cardContainer" type="id" />
 </resources>

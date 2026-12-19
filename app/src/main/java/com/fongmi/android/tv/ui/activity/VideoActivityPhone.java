@@ -1124,6 +1124,11 @@ private int mNavigationRightInset;
     }
 
     @Override
+    private void invalidateEpisodeTitlesCache() {
+        episodeTitles = null;
+        episodeTitlesReady = false;
+    }
+
     protected void onNewIntent(Intent intent) {
         String oldKey = getKey();
         String oldId = getId();

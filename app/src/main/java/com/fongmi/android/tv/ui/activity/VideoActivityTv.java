@@ -107,6 +107,7 @@ import com.fongmi.android.tv.ui.adapter.PartAdapter;
 import com.fongmi.android.tv.ui.adapter.QualityAdapter;
 import com.fongmi.android.tv.ui.adapter.tv.QuickAdapterTv;
 import com.fongmi.android.tv.ui.custom.CustomKeyDownVod;
+import com.fongmi.android.tv.ui.custom.EpisodeTitlePopup;
 import com.fongmi.android.tv.ui.custom.CustomMovement;
 import com.fongmi.android.tv.ui.custom.CustomSeekView;
 import com.fongmi.android.tv.ui.custom.PlayerOsdController;
@@ -375,6 +376,8 @@ private long mInitialPlaybackPosition = C.TIME_UNSET;
         super.startPlayer(key, result, useParse, timeout, metadata, startPositionMs);
     }
     private History mHistory;
+    private Flag mFastPlaybackFlag;
+    private Episode mFastPlaybackEpisode;
     /** 上次周期全量保存时的历史身份指纹（不含进度）；指纹变了说明切集/换线路等，周期写入走全量。 */
     private String mHistorySavedFingerprint;
     private OriginHistoryPlayback mOrigin;
@@ -1973,8 +1976,8 @@ private long mInitialPlaybackPosition = C.TIME_UNSET;
     }
 
     private boolean shouldRevealShellWhileLoading() {
-        // 影视原生与原生增强一样由播放器窗口表达加载态，避免进场后整页再转一次。
-        return isRuntimeOriginalEnhancedMode() || isRuntimeDirectMode();
+        // 原生增强/直达模式已删除，加载态统一走整页转圈。
+        return false;
     }
 
     private void setOriginalEnhancedActionVisibility(boolean hide) {
@@ -2382,7 +2385,7 @@ private long mInitialPlaybackPosition = C.TIME_UNSET;
     }
 
     private void onEpisodeLongClick(Episode item) {
-        EpisodeTitlePopup.show(this, item);
+        EpisodeTitlePopup.show(mBinding.episode, item.getDisplayName());
     }
 
     private void selectEpisode(Episode item, boolean scrollToEpisode) {
