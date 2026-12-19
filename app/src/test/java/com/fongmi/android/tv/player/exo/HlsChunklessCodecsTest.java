@@ -51,6 +51,27 @@ public class HlsChunklessCodecsTest {
     }
 
     @Test
+    public void variantMediaUnderMasterNotWrapped() {
+        String master = "#EXTM3U\n"
+                + "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"a\",URI=\"audio/main.m3u8\"\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"avc1.640029,mp4a.40.2\",AUDIO=\"a\"\n"
+                + "hd/index.m3u8\n";
+        HlsChunklessCodecs.transform(
+                "https://cdn.example.test/root/master.m3u8", master, CODECS);
+        String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
+        HlsChunklessCodecs.Result variant = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/root/hd/index.m3u8?access_token=x&segment_path=hls",
+                media, CODECS);
+        assertFalse(variant.injected());
+        assertEquals(media, variant.manifest());
+        HlsChunklessCodecs.Result audio = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/root/audio/main.m3u8?access_token=x",
+                media, CODECS);
+        assertFalse(audio.injected());
+        assertEquals(media, audio.manifest());
+    }
+
+    @Test
     public void liveMediaPlaylistNotWrapped() {
         String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n";
         HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(

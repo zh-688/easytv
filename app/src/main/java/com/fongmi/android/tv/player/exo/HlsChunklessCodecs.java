@@ -37,7 +37,9 @@ public final class HlsChunklessCodecs {
     private static final String PREF_KEY = "hls_chunkless_codecs_v1";
     // v2：v1 负记忆在门控恒关/键不一致的旧轮次被毒化（实测 media未记忆+学习已记
     // 反复共存、默认包装永不触发），整表丢弃重来；新负记忆只由真注入后出错写入。
-    private static final String DISABLED_PREF_KEY = "hls_chunkless_generic_disabled_v4";
+    // v5：v4 负记忆被「master 下层 media 被误包装」毒化（包装后解析 malformed
+    // 触发 forgetLearned），整表丢弃；误包装已由 variant 路径记录修复。
+    private static final String DISABLED_PREF_KEY = "hls_chunkless_generic_disabled_v5";
     private static final long DISABLED_TTL_MS = 7L * 24 * 60 * 60 * 1000;
     // 首播无记忆时的默认声明：国内 CMS HLS 绝大多数是 H264+AAC。声明只影响
     // chunkless 轨道发布与选轨初判，样本真实 format 到达后渲染器按真实编码
@@ -59,6 +61,16 @@ public final class HlsChunklessCodecs {
     // 本次 attempt 真正注入/包装过的 host：遗忘只对注入过的生效，网络类
     // 轨道前错误不再毒化负记忆。
     private static final java.util.Set<String> injectedHosts = new java.util.HashSet<>();
+    // master 声明过的 variant/rendition 清单路径（去 query）。这些 media 清单是
+    // master 的下层，播放器按 media playlist 解析；再合成包装成 master 会让
+    // 解析器报 MALFORMED（实测 AV01/Beeg：master有CODECS 后 media 被包装
+    // 280KB->482B，随后解析失败/分片卡死）。包装只适用于直达的 media 清单。
+    private static final Map<String, Long> variantPlaylistPaths = new LinkedHashMap<>();
+    private static final long VARIANT_PATH_TTL_MS = 30L * 60 * 1000;
+    // variant 经重定向后路径可能与 master 声明不一致，路径记录对不上；master
+    // 出现后的短窗口内 media 一律视为下层不包装，兜住首个 variant 加载。
+    private static volatile long lastMasterAtMs;
+    private static final long MASTER_WINDOW_MS = 15_000;
 
     private HlsChunklessCodecs() {
     }
@@ -122,7 +134,7 @@ public final class HlsChunklessCodecs {
             return new Result(manifest, "清单:media(包装内层)", false);
         }
         if (manifest.contains("#EXT-X-STREAM-INF")) {
-            return transformMaster(manifest, rememberedCodecs, genericAllowed);
+            return transformMaster(url, manifest, rememberedCodecs, genericAllowed);
         }
         if (manifest.contains("#EXTINF")) {
             return transformMedia(url, manifest, rememberedCodecs, genericAllowed);
@@ -130,8 +142,11 @@ public final class HlsChunklessCodecs {
         return new Result(manifest, "清单:未知", false);
     }
 
-    private static Result transformMaster(String manifest, @Nullable String rememberedCodecs,
+    private static Result transformMaster(String url, String manifest,
+                                          @Nullable String rememberedCodecs,
                                           boolean genericAllowed) {
+        lastMasterAtMs = System.currentTimeMillis();
+        recordVariantPaths(url, manifest);
         String[] lines = manifest.split("\n", -1);
         boolean anyVariant = false;
         boolean anyMissingCodecs = false;
@@ -167,6 +182,12 @@ public final class HlsChunklessCodecs {
                                          @Nullable String rememberedCodecs, boolean genericAllowed) {
         boolean vod = manifest.contains("#EXT-X-ENDLIST");
         if (!vod) return new Result(manifest, "清单:media直播", false);
+        // master 的下层 variant/rendition 清单不包装：chunkless 已由 master 的
+        // CODECS（原有或注入）满足，包装成 master 会被 media 解析器拒绝。
+        if (isVariantPlaylist(url)
+                || System.currentTimeMillis() - lastMasterAtMs <= MASTER_WINDOW_MS) {
+            return new Result(manifest, "清单:media(master下层)", false);
+        }
         boolean generic = rememberedCodecs == null || rememberedCodecs.isEmpty();
         if (generic && !genericAllowed) {
             return new Result(manifest, "清单:media未记忆", false);
@@ -181,6 +202,109 @@ public final class HlsChunklessCodecs {
                 + "#EXT-X-STREAM-INF:BANDWIDTH=1000000,CODECS=\"" + codecs + "\"\n"
                 + variantUrl + "\n";
         return new Result(master, generic ? "清单:media已包装(默认)" : "清单:media已包装", true);
+    }
+
+    /** 记录 master 声明的 variant 与 rendition 清单路径，供下层 media 免包装判定。 */
+    private static void recordVariantPaths(String masterUrl, String manifest) {
+        long now = System.currentTimeMillis();
+        synchronized (variantPlaylistPaths) {
+            variantPlaylistPaths.entrySet().removeIf(
+                    e -> now - e.getValue() > VARIANT_PATH_TTL_MS);
+            boolean expectVariantUri = false;
+            for (String line : manifest.split("\n", -1)) {
+                String trimmed = line.trim();
+                if (trimmed.startsWith("#EXT-X-STREAM-INF")) {
+                    expectVariantUri = true;
+                    continue;
+                }
+                if (trimmed.startsWith("#EXT-X-MEDIA:")) {
+                    String uri = attributeValue(trimmed, "URI");
+                    if (uri != null) {
+                        String path = resolvePath(masterUrl, uri);
+                        if (path != null) variantPlaylistPaths.put(path, now);
+                    }
+                    continue;
+                }
+                if (expectVariantUri && !trimmed.isEmpty() && !trimmed.startsWith("#")) {
+                    String path = resolvePath(masterUrl, trimmed);
+                    if (path != null) variantPlaylistPaths.put(path, now);
+                    expectVariantUri = false;
+                }
+            }
+            while (variantPlaylistPaths.size() > 256) {
+                String eldest = variantPlaylistPaths.keySet().iterator().next();
+                variantPlaylistPaths.remove(eldest);
+            }
+        }
+    }
+
+    private static boolean isVariantPlaylist(String url) {
+        String path = pathOf(url);
+        if (path == null) return false;
+        long now = System.currentTimeMillis();
+        synchronized (variantPlaylistPaths) {
+            Long at = variantPlaylistPaths.get(path);
+            return at != null && now - at <= VARIANT_PATH_TTL_MS;
+        }
+    }
+
+    @Nullable
+    private static String attributeValue(String line, String name) {
+        String needle = name + "=\"";
+        int start = line.indexOf(needle);
+        if (start < 0) return null;
+        start += needle.length();
+        int end = line.indexOf('"', start);
+        return end < 0 ? null : line.substring(start, end);
+    }
+
+    /** 把 variant URI（绝对/相对）解析成去 query/fragment 的路径键。 */
+    @Nullable
+    private static String resolvePath(String baseUrl, String uri) {
+        if (uri == null || uri.isEmpty()) return null;
+        String clean = stripQueryAndFragment(uri);
+        if (clean.contains("://")) return pathOf(clean);
+        if (clean.startsWith("//")) return pathOf("https:" + clean);
+        String basePath = pathOf(baseUrl);
+        if (basePath == null) return null;
+        if (clean.startsWith("/")) return clean;
+        int slash = basePath.lastIndexOf('/');
+        String dir = slash >= 0 ? basePath.substring(0, slash + 1) : "/";
+        return normalizePath(dir + clean);
+    }
+
+    @Nullable
+    private static String pathOf(@Nullable String url) {
+        if (url == null || url.isEmpty()) return null;
+        String clean = stripQueryAndFragment(url);
+        int scheme = clean.indexOf("://");
+        if (scheme >= 0) {
+            int slash = clean.indexOf('/', scheme + 3);
+            return slash >= 0 ? clean.substring(slash) : "/";
+        }
+        return clean.startsWith("/") ? clean : "/" + clean;
+    }
+
+    private static String stripQueryAndFragment(String url) {
+        int end = url.length();
+        int query = url.indexOf('?');
+        if (query >= 0) end = Math.min(end, query);
+        int fragment = url.indexOf('#');
+        if (fragment >= 0) end = Math.min(end, fragment);
+        return url.substring(0, end);
+    }
+
+    private static String normalizePath(String path) {
+        List<String> parts = new ArrayList<>();
+        for (String part : path.split("/", -1)) {
+            if (part.isEmpty() || part.equals(".")) continue;
+            if (part.equals("..")) {
+                if (!parts.isEmpty()) parts.remove(parts.size() - 1);
+            } else {
+                parts.add(part);
+            }
+        }
+        return "/" + String.join("/", parts);
     }
 
     static boolean hasMarker(String url) {
