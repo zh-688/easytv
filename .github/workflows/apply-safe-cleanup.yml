@@ -1,0 +1,52 @@
+name: Apply safe cleanup
+# 安全清理批次（2026-12-19）：删 20 个零引用类/布局/测试
+# （死 Policy、未用弹窗/适配器等，逐个核对无引用；诊断类只删零引用残留）。
+# 顺序：上传到 .github/workflows/ 后手动运行一次 → pull 代码 → 日常命令编译。
+# 重复运行无副作用（幂等）。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete zero-reference files
+        run: |
+          set -euo pipefail
+          files=(
+            "app/src/main/java/androidx/media3/mpvplayer/MpvGpuLoadTracker.java"
+            "app/src/main/java/com/fongmi/android/tv/player/PlaybackCompatibilityRetentionPolicy.java"
+            "app/src/main/java/com/fongmi/android/tv/player/PlaybackHostIdentityPolicy.java"
+            "app/src/main/java/com/fongmi/android/tv/service/AudioHistory.java"
+            "app/src/main/java/com/fongmi/android/tv/setting/AutoRebufferPolicy.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/adapter/InlineEpisodeAdapter.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/adapter/ValueAdapter.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/custom/CustomLeftRightLayout.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/custom/CustomUpDownView.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/dialog/DisplayDialog.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/dialog/MpvCustomButtonDialog.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/dialog/PhotoViewerDialog.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/dialog/PlaybackPerformanceModal.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/dialog/UpdateDialogLayout.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/helper/SiteRuleMatcher.java"
+            "app/src/main/java/com/fongmi/android/tv/utils/EpisodeHistoryTitleResolver.java"
+            "app/src/main/java/com/fongmi/android/tv/utils/ProgressRequestBody.java"
+            "app/src/main/res/layout/adapter_value.xml"
+            "app/src/main/res/layout/dialog_display.xml"
+            "app/src/test/java/com/fongmi/android/tv/setting/AutoRebufferPolicyTest.java"
+          )
+          for f in "${files[@]}"; do
+            case "$f" in
+              /*|*..*|*" "*|"") echo "bad path: $f"; exit 1 ;;
+            esac
+          done
+          printf "%s\n" "${files[@]}" | sort -u | while IFS= read -r f; do
+            if [ -f "$f" ]; then echo "delete: $f"; git rm -q --ignore-unmatch -- "$f";
+            else echo "already gone: $f"; fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; else git diff --cached --stat | tail -5; git commit -m "Safe cleanup: delete zero-reference classes"; git push; echo done; fi
