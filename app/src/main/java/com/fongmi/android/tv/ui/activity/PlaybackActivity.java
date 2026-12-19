@@ -13,7 +13,6 @@ import android.view.Display;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -51,6 +50,7 @@ import com.fongmi.android.tv.player.engine.PlaySpec;
 import com.fongmi.android.tv.player.exo.ExoOutputModeManager;
 import com.fongmi.android.tv.player.exo.ExoOutputModePolicy;
 import com.fongmi.android.tv.player.exo.ExoUtil;
+import com.fongmi.android.tv.player.exo.MediaSourceFactory;
 import com.fongmi.android.tv.plugin.PluginHostEvents;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
@@ -215,10 +215,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
      */
     protected long getDurationFallbackMs() {
         return C.TIME_UNSET;
-    }
-
-    protected boolean deferPlaybackServiceBinding() {
-        return false;
     }
 
     /**
@@ -642,29 +638,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         bindService(new Intent(this, PlaybackService.class).setAction(PlaybackService.LOCAL_BIND_ACTION), this, BIND_AUTO_CREATE);
         bound = true;
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "bind service requested cost=%dms key=%s", System.currentTimeMillis() - start, getPlaybackKey());
-    }
-
-    private void bindPlaybackServiceAfterFirstFrame() {
-        View root = getExoView().getRootView();
-        root.postDelayed(this::bindPlaybackServiceIfIdle, 500L);
-        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-            @Override
-            public boolean onPreDraw() {
-                if (root.getViewTreeObserver().isAlive()) root.getViewTreeObserver().removeOnPreDrawListener(this);
-                root.post(() -> {
-                    if (!isFinishing() && !isDestroyed()) bindPlaybackService();
-                });
-                return true;
-            }
-        });
-    }
-
-    // C101: safety net for the deferred binding. If the first frame never arrives (the
-    // activity is finishing or never draws), playback must still connect instead of
-    // hanging on the loading spinner forever.
-    private void bindPlaybackServiceIfIdle() {
-        if (isFinishing() || isDestroyed() || bound) return;
-        bindPlaybackService();
     }
 
     private void buildControllerAsync(SessionToken token) {
@@ -1147,9 +1120,15 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         if (!shouldBindPlaybackService()) return;
         ExoUtil.setPlayerView(getExoView());
         exoOutputModeManager = new ExoOutputModeManager(getWindow());
-        if (deferPlaybackServiceBinding()) bindPlaybackServiceAfterFirstFrame();
-        else bindPlaybackService();
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "initView cost=%dms key=%s deferred=%s", System.currentTimeMillis() - start, getPlaybackKey(), deferPlaybackServiceBinding());
+        // 与 webhtv 上游一致：initView 立即绑定，不等首帧。详情请求在子类 initView 的
+        // 后续流程里发出，与服务创建/PlayerManager 构建并行，不再串行等一帧+post。
+        // 快速退出由 bindPlaybackService 的 shouldRejectPlaybackConnection 与
+        // onServiceConnected 的同名守卫兜底；内核预热（默认关）已起的服务直接复用，
+        // bound 标志防重复绑定。EXO 磁盘缓存同时后台预建，起播不等它（见
+        // MediaSourceFactory.prewarmCache 的委托缓存回退）。
+        MediaSourceFactory.prewarmCache();
+        bindPlaybackService();
+        if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "initView cost=%dms key=%s", System.currentTimeMillis() - start, getPlaybackKey());
     }
 
     private void restorePlaybackKey(Bundle savedInstanceState) {

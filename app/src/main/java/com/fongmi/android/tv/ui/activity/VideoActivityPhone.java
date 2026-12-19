@@ -5441,12 +5441,6 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
 
-    // C101: 与 TV 侧同样的处理（见 VideoActivityTv 对应方法）；延后绑定让加载圈继续转，
-    // 同时 PlaybackService 完成 PlayerManager 与 ExoPlayer 实例的构建。
-    @Override
-    protected boolean deferPlaybackServiceBinding() {
-        return true;
-    }
 
     @Override
     protected void onControllerReadyReconciled() {

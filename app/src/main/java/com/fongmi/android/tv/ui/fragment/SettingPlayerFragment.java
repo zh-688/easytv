@@ -17,7 +17,6 @@ import com.fongmi.android.tv.impl.UaListener;
 import com.fongmi.android.tv.medialut.LutSetting;
 import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
 import com.fongmi.android.tv.service.PlaybackService;
-import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.LiveSetting;
@@ -79,7 +78,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
         mBinding.autoPlayText.setText(getSwitch(PlayerSetting.isAutoPlay()));
         mBinding.kernelPrewarmText.setText(getSwitch(PlayerSetting.isKernelPrewarm()));
-        mBinding.startBufferText.setText(startBufferText());
         mBinding.autoChangeText.setText(getSwitch(PlayerSetting.isAutoChange()));
         mBinding.deferFlagSwitchText.setText(getSwitch(PlayerSetting.isDeferFlagSwitchPlayback()));
         mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
@@ -118,7 +116,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.autoPlay.setOnClickListener(this::setAutoPlay);
         mBinding.kernelPrewarm.setOnClickListener(this::setKernelPrewarm);
-        mBinding.startBuffer.setOnClickListener(this::setStartBuffer);
         mBinding.autoChange.setOnClickListener(this::setAutoChange);
         mBinding.deferFlagSwitch.setOnClickListener(this::setDeferFlagSwitch);
         mBinding.liveSourceFallback.setOnClickListener(view -> {
@@ -255,27 +252,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         PlayerSetting.putKernelPrewarm(!PlayerSetting.isKernelPrewarm());
         mBinding.kernelPrewarmText.setText(getSwitch(PlayerSetting.isKernelPrewarm()));
         PlaybackService.onPrewarmSettingChanged(requireContext());
-    }
-
-    private String startBufferText() {
-        return PlaybackPerformanceSetting.getExoStartBufferText();
-    }
-
-    private void setStartBuffer(View view) {
-        String[] items = {getString(R.string.player_start_buffer_auto),
-                "0.5 秒", "1.0 秒", "1.5 秒", "2 秒", "3 秒"};
-        int[] values = {0, 500, 1000, 1500, 2000, 3000};
-        int checked = 0;
-        if (!ExoPerformanceSetting.isStartBufferAuto()) {
-            for (int i = 1; i < values.length; i++) {
-                if (values[i] == ExoPerformanceSetting.getStartBufferMs()) checked = i;
-            }
-        }
-        ChoiceDialog.showSingle(this, R.string.player_start_buffer, items, checked, which -> {
-            if (which == 0) ExoPerformanceSetting.putStartBufferAuto();
-            else ExoPerformanceSetting.putStartBufferMs(values[which]);
-            mBinding.startBufferText.setText(startBufferText());
-        });
     }
 
     private void setAutoChange(View view) {

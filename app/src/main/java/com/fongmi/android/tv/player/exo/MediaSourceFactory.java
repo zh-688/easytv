@@ -17,6 +17,7 @@ import androidx.media3.datasource.cache.CacheKeyFactory;
 import androidx.media3.datasource.cache.CacheSpan;
 import androidx.media3.datasource.cache.ContentMetadata;
 import androidx.media3.datasource.cache.ContentMetadataMutations;
+import androidx.media3.datasource.cache.DefaultContentMetadata;
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
 import androidx.media3.datasource.cache.SimpleCache;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
@@ -48,6 +49,7 @@ import com.github.catvod.utils.Path;
 import com.google.common.base.Ascii;
 
 import java.io.File;
+import java.util.Collections;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Iterator;
@@ -81,7 +83,17 @@ public class MediaSourceFactory implements MediaSource.Factory {
     private static final LiveManifestRetryPolicy LIVE_LOAD_ERROR_POLICY = new LiveManifestRetryPolicy();
 
     private static StandaloneDatabaseProvider databaseProvider;
-    private static Cache cache;
+    // volatile: DelegatingCache reads this outside the class lock on data-source threads.
+    private static volatile Cache cache;
+    // Guarded by the MediaSourceFactory class lock. Exactly one builder thread may
+    // construct a SimpleCache on the cache directory at a time: a second instance on
+    // the same folder throws on its file lock, so construction is single-flight.
+    private static boolean cacheBuilding;
+    private static Thread cacheBuilderThread;
+    // Last measured on-disk cache size, so capacity queries never rescan the
+    // directory on a playback or UI thread while the cache is not built yet.
+    private static long lastKnownExistingBytes;
+    private static final Cache DELEGATING_CACHE = new DelegatingCache();
 
     private final DefaultMediaSourceFactory defaultMediaSourceFactory;
     private OkHttpDataSource.Factory httpDataSourceFactory;
@@ -123,30 +135,96 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     /**
-     * The cache every playback consumer uses, created for the playback phase.
+     * Builds the playback cache on a background thread ahead of first playback.
      *
-     * <p>Playback is the only reason a cache exists, so the no-argument form stays playback-phase;
-     * the idle phase is requested explicitly wherever nothing plays.</p>
+     * <p>First construction recursively scans the cache directory for its size and
+     * then SimpleCache loads its index and evicts down to capacity; on a full cache
+     * that is a long main-thread stall if it happens inside player creation. Called
+     * from App startup and from playback-page entry; idempotent and single-flight.
+     * Playback never waits for it: {@link #getCache()} hands out a delegating cache
+     * that reads as empty until the real cache is published, then forwards to it, so
+     * even the item that raced the build gains cache hits for its later segments.</p>
      */
-    static synchronized Cache getCache() {
-        return getCache(CapacityPhase.PLAYBACK);
+    public static void prewarmCache() {
+        synchronized (MediaSourceFactory.class) {
+            if (cache != null || cacheBuilding) return;
+            ensureBuildingLocked(CapacityPhase.PLAYBACK, "prewarm");
+        }
     }
 
-    private static synchronized Cache getCache(CapacityPhase phase) {
+    /**
+     * The cache every playback consumer uses, always for the playback phase:
+     * playback is the only reason a cache exists, and the idle phase is requested
+     * explicitly wherever nothing plays. Never blocks on construction.
+     */
+    static synchronized Cache getCache() {
         if (cache != null) return cache;
+        ensureBuildingLocked(CapacityPhase.PLAYBACK, "playback-demand");
+        return DELEGATING_CACHE;
+    }
+
+    /** Caller holds the class lock and has checked {@code cache == null}. */
+    private static void ensureBuildingLocked(CapacityPhase phase, String reason) {
+        if (cacheBuilding) return;
+        cacheBuilding = true;
+        Thread builder = new Thread(() -> buildAndPublishCache(phase, reason), "exo-cache-build");
+        builder.setDaemon(true);
+        cacheBuilderThread = builder;
+        builder.start();
+    }
+
+    /**
+     * Scan + construct outside the class lock so no playback, capacity query or
+     * session acquire/release ever queues behind directory IO; only the publish
+     * step takes the lock.
+     */
+    private static void buildAndPublishCache(CapacityPhase phase, String reason) {
+        long start = System.currentTimeMillis();
+        try {
+            CreatedCache created = createCache(phase);
+            synchronized (MediaSourceFactory.class) {
+                cache = created.cache();
+                lastKnownExistingBytes = created.existingBytes();
+                CACHE_CAPACITY_STATE.recordCreated(created.capacityBytes());
+                cacheBuilding = false;
+                cacheBuilderThread = null;
+            }
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("exo-cache", "created reason=%s costMs=%d capacityBytes=%d phase=%s policy=%s existingBytes=%d", reason, System.currentTimeMillis() - start, created.capacityBytes(), phase, created.decision().state(), created.existingBytes());
+        } catch (RuntimeException | Error error) {
+            synchronized (MediaSourceFactory.class) {
+                cacheBuilding = false;
+                cacheBuilderThread = null;
+            }
+            // Playback keeps running on the delegating (empty) cache; the next
+            // prewarm or playback demand retries construction.
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("exo-cache", "build-failed reason=%s phase=%s error=%s", reason, phase, error.getClass().getSimpleName());
+        }
+    }
+
+    private record CreatedCache(Cache cache, long capacityBytes, long existingBytes,
+                                DiskCacheCapacityPolicy.Decision decision) {
+    }
+
+    /** The expensive part: recursive size scan plus SimpleCache index load/eviction. */
+    private static CreatedCache createCache(CapacityPhase phase) {
         File dir = Path.exoCache();
-        DiskCacheCapacityPolicy.Decision decision = resolveCapacity(dir, FileUtil.getDirectorySize(dir), phase);
+        long existingBytes = FileUtil.getDirectorySize(dir);
+        DiskCacheCapacityPolicy.Decision decision = resolveCapacity(dir, existingBytes, phase);
         long capacityBytes = initialCapacityBytes(decision);
         Cache created = new SimpleCache(dir, new LeastRecentlyUsedCacheEvictor(capacityBytes), getDatabaseProvider());
-        cache = created;
-        CACHE_CAPACITY_STATE.recordCreated(capacityBytes);
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("exo-cache", "created capacityBytes=%d phase=%s policy=%s existingBytes=%d availableBytes=%d reserveBytes=%d", capacityBytes, phase, decision.state(), decision.existingCacheBytes(), decision.availableStorageBytes(), decision.reserveBytes());
-        return created;
+        return new CreatedCache(created, capacityBytes, existingBytes, decision);
     }
 
     public static synchronized void acquireCacheSession() {
-        DiskCacheCapacityPolicy.Decision decision = refreshPendingCacheCapacity(CapacityPhase.PLAYBACK);
-        if (isReliable(decision) && CACHE_CAPACITY_STATE.canReleasePending()) rebuildCacheLocked("next-player-session", CapacityPhase.PLAYBACK);
+        // Never scans or constructs here: engine creation is on the playback start
+        // path. A missing cache builds in the background and the delegating cache
+        // covers this session until it is published.
+        if (cache == null) {
+            ensureBuildingLocked(CapacityPhase.PLAYBACK, "next-player-session");
+        } else {
+            DiskCacheCapacityPolicy.Decision decision = refreshPendingCacheCapacity(CapacityPhase.PLAYBACK);
+            if (isReliable(decision) && CACHE_CAPACITY_STATE.canReleasePending()) scheduleRebuildLocked("next-player-session", CapacityPhase.PLAYBACK);
+        }
         CACHE_CAPACITY_STATE.acquireSession();
     }
 
@@ -155,24 +233,53 @@ public class MediaSourceFactory implements MediaSource.Factory {
      *
      * <p>This is where the total limit takes effect for the playback cache. Rebuilding with the
      * smaller idle capacity makes SimpleCache evict down to it while it loads its index, so the
-     * shrink happens now rather than at the next write.</p>
+     * shrink happens on the builder thread rather than at the next write.</p>
      */
     public static synchronized void releaseCacheSession() {
         CACHE_CAPACITY_STATE.releaseSession();
+        if (cache == null) return;
         DiskCacheCapacityPolicy.Decision decision = refreshPendingCacheCapacity(CapacityPhase.IDLE);
-        if (isReliable(decision) && CACHE_CAPACITY_STATE.canReleasePending()) rebuildCacheLocked("last-player-release", CapacityPhase.IDLE);
+        // The shrink still happens, just on the builder thread: rebuilding loads the
+        // index and evicts, which must not stall the thread tearing the player down.
+        if (isReliable(decision) && CACHE_CAPACITY_STATE.canReleasePending()) scheduleRebuildLocked("last-player-release", CapacityPhase.IDLE);
     }
 
-    public static synchronized boolean clearCacheIfIdle() {
-        if (CACHE_CAPACITY_STATE.activeSessions() > 0) return false;
-        if (!releaseCacheLocked("manual-cache-clear")) {
-            if (cache != null) return false;
+    public static boolean clearCacheIfIdle() {
+        // A background build owns the cache directory until it publishes; deleting
+        // files under it would corrupt the index it is loading. Wait for it outside
+        // the class lock (its publish step needs the lock), then clear normally.
+        Thread builder;
+        synchronized (MediaSourceFactory.class) {
+            if (CACHE_CAPACITY_STATE.activeSessions() > 0) return false;
+            builder = cacheBuilding ? cacheBuilderThread : null;
         }
-        Path.clear(Path.exoCache());
+        if (builder != null) {
+            try {
+                builder.join(10_000L);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        synchronized (MediaSourceFactory.class) {
+            if (CACHE_CAPACITY_STATE.activeSessions() > 0 || cacheBuilding) return false;
+            if (!releaseCacheLocked("manual-cache-clear") && cache != null) return false;
+            cacheBuilding = true;
+        }
         try {
-            getCache(CapacityPhase.IDLE);
+            Path.clear(Path.exoCache());
+            CreatedCache created = createCache(CapacityPhase.IDLE);
+            synchronized (MediaSourceFactory.class) {
+                cache = created.cache();
+                lastKnownExistingBytes = created.existingBytes();
+                CACHE_CAPACITY_STATE.recordCreated(created.capacityBytes());
+                cacheBuilding = false;
+            }
             return true;
-        } catch (RuntimeException error) {
+        } catch (RuntimeException | Error error) {
+            synchronized (MediaSourceFactory.class) {
+                cacheBuilding = false;
+            }
             if (SpiderDebug.isEnabled()) SpiderDebug.log("exo-cache", "manual-clear-rebuild-failed error=%s", error.getClass().getSimpleName());
             return false;
         }
@@ -250,9 +357,10 @@ public class MediaSourceFactory implements MediaSource.Factory {
      * converges later instead.</p>
      */
     public static synchronized boolean enforceCapacityNow() {
+        if (cache == null) return false;
         DiskCacheCapacityPolicy.Decision decision = refreshPendingCacheCapacity(CapacityPhase.IDLE);
         if (!isReliable(decision) || !CACHE_CAPACITY_STATE.canReleasePending()) return false;
-        rebuildCacheLocked("limit-changed", CapacityPhase.IDLE);
+        scheduleRebuildLocked("limit-changed", CapacityPhase.IDLE);
         return true;
     }
 
@@ -263,9 +371,13 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     private static DiskCacheCapacityPolicy.Decision refreshPendingCacheCapacity(CapacityPhase phase) {
-        File dir = Path.exoCache();
-        long existingCacheBytes = cache == null ? FileUtil.getDirectorySize(dir) : cache.getCacheSpace();
-        DiskCacheCapacityPolicy.Decision decision = resolveCapacity(dir, existingCacheBytes, phase);
+        // No directory scan: callers include player creation and the settings panel.
+        // Before the first build finishes, the last measured size (0 on a cold
+        // process) stands in; the builder measures the real size off-thread and
+        // every later refresh reads the live cache.
+        long existingCacheBytes = cache == null ? lastKnownExistingBytes : cache.getCacheSpace();
+        if (cache != null) lastKnownExistingBytes = existingCacheBytes;
+        DiskCacheCapacityPolicy.Decision decision = resolveCapacity(Path.exoCache(), existingCacheBytes, phase);
         if (isReliable(decision)) CACHE_CAPACITY_STATE.report(decision.effectiveCapacityBytes());
         return decision;
     }
@@ -274,18 +386,16 @@ public class MediaSourceFactory implements MediaSource.Factory {
         return decision.state() != DiskCacheCapacityPolicy.State.UNAVAILABLE;
     }
 
-    private static void rebuildCacheLocked(String reason, CapacityPhase phase) {
+    /** Releases the current cache and rebuilds at the new capacity in the background. */
+    private static void scheduleRebuildLocked(String reason, CapacityPhase phase) {
         if (!releaseCacheLocked(reason)) return;
-        try {
-            getCache(phase);
-        } catch (RuntimeException e) {
-            if (SpiderDebug.isEnabled()) SpiderDebug.log("exo-cache", "rebuild-failed reason=%s phase=%s error=%s", reason, phase, e.getClass().getSimpleName());
-        }
+        ensureBuildingLocked(phase, reason);
     }
 
     private static boolean releaseCacheLocked(String reason) {
         if (cache == null) return false;
         Cache releasing = cache;
+        lastKnownExistingBytes = releasing.getCacheSpace();
         long actual = CACHE_CAPACITY_STATE.actualCapacityBytes();
         long pending = CACHE_CAPACITY_STATE.pendingCapacityBytes();
         try {
@@ -514,6 +624,145 @@ public class MediaSourceFactory implements MediaSource.Factory {
 
     static Cache scopedCache(Cache delegate, Map<String, String> headers) {
         return new ScopedCache(delegate, cacheNamespace(headers));
+    }
+
+    /**
+     * The cache handed out while the real one is still building in the background.
+     *
+     * <p>Until publication every read is a miss and every write is refused, so
+     * playback streams straight from upstream instead of waiting for the directory
+     * scan and index load; the foreground data source is read-only with
+     * FLAG_IGNORE_CACHE_ON_ERROR, and preload is separately gated off by
+     * {@link #getCacheWriteDecision()} reporting no active capacity. Once the real
+     * cache is published this same instance forwards to it, so an item that started
+     * during the build picks up cache hits for its later segments, and a later
+     * capacity rebuild is followed instead of pinning a released instance.</p>
+     */
+    private static final class DelegatingCache implements Cache {
+
+        private Cache delegate() {
+            return cache;
+        }
+
+        @Override
+        public long getUid() {
+            Cache delegate = delegate();
+            return delegate == null ? 0 : delegate.getUid();
+        }
+
+        @Override
+        public void release() {
+            // The process cache is shared; only the capacity lifecycle releases it.
+        }
+
+        @Override
+        public NavigableSet<CacheSpan> addListener(String key, Listener listener) {
+            Cache delegate = delegate();
+            return delegate == null ? Collections.emptyNavigableSet() : delegate.addListener(key, listener);
+        }
+
+        @Override
+        public void removeListener(String key, Listener listener) {
+            Cache delegate = delegate();
+            if (delegate != null) delegate.removeListener(key, listener);
+        }
+
+        @Override
+        public NavigableSet<CacheSpan> getCachedSpans(String key) {
+            Cache delegate = delegate();
+            return delegate == null ? Collections.emptyNavigableSet() : delegate.getCachedSpans(key);
+        }
+
+        @Override
+        public Set<String> getKeys() {
+            Cache delegate = delegate();
+            return delegate == null ? Collections.emptySet() : delegate.getKeys();
+        }
+
+        @Override
+        public long getCacheSpace() {
+            Cache delegate = delegate();
+            return delegate == null ? 0 : delegate.getCacheSpace();
+        }
+
+        @Override
+        public CacheSpan startReadWrite(String key, long position, long length)
+                throws InterruptedException, CacheException {
+            Cache delegate = delegate();
+            return delegate == null ? new CacheSpan(key, position, length)
+                    : delegate.startReadWrite(key, position, length);
+        }
+
+        @Override
+        public CacheSpan startReadWriteNonBlocking(String key, long position, long length)
+                throws CacheException {
+            Cache delegate = delegate();
+            return delegate == null ? new CacheSpan(key, position, length)
+                    : delegate.startReadWriteNonBlocking(key, position, length);
+        }
+
+        @Override
+        public File startFile(String key, long position, long length) throws CacheException {
+            Cache delegate = delegate();
+            if (delegate == null) throw new CacheException("exo cache is still building");
+            return delegate.startFile(key, position, length);
+        }
+
+        @Override
+        public void commitFile(File file, long length) throws CacheException {
+            Cache delegate = delegate();
+            if (delegate == null) throw new CacheException("exo cache is still building");
+            delegate.commitFile(file, length);
+        }
+
+        @Override
+        public void releaseHoleSpan(CacheSpan holeSpan) {
+            Cache delegate = delegate();
+            if (delegate != null && holeSpan.isCached) delegate.releaseHoleSpan(holeSpan);
+        }
+
+        @Override
+        public void removeResource(String key) {
+            Cache delegate = delegate();
+            if (delegate != null) delegate.removeResource(key);
+        }
+
+        @Override
+        public void removeSpan(CacheSpan span) {
+            Cache delegate = delegate();
+            if (delegate != null && span.isCached) delegate.removeSpan(span);
+        }
+
+        @Override
+        public boolean isCached(String key, long position, long length) {
+            Cache delegate = delegate();
+            return delegate != null && delegate.isCached(key, position, length);
+        }
+
+        @Override
+        public long getCachedLength(String key, long position, long length) {
+            Cache delegate = delegate();
+            return delegate == null ? 0 : delegate.getCachedLength(key, position, length);
+        }
+
+        @Override
+        public long getCachedBytes(String key, long position, long length) {
+            Cache delegate = delegate();
+            return delegate == null ? 0 : delegate.getCachedBytes(key, position, length);
+        }
+
+        @Override
+        public void applyContentMetadataMutations(String key, ContentMetadataMutations mutations)
+                throws CacheException {
+            Cache delegate = delegate();
+            if (delegate != null) delegate.applyContentMetadataMutations(key, mutations);
+        }
+
+        @Override
+        public ContentMetadata getContentMetadata(String key) {
+            Cache delegate = delegate();
+            return delegate == null ? DefaultContentMetadata.EMPTY : delegate.getContentMetadata(key);
+        }
     }
 
     private static final class ScopedCache implements Cache {

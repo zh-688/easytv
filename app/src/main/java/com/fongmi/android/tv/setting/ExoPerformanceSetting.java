@@ -89,16 +89,6 @@ public final class ExoPerformanceSetting {
         return normalizeStart(Prefers.getInt(KEY_START_BUFFER_MS, startBufferForPreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED)));
     }
 
-    public static boolean isStartBufferAuto() {
-        return PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO, PlaybackPerformanceCatalog.EXO_START_BUFFER);
-    }
-
-    public static void putStartBufferAuto() {
-        PlaybackPerformanceSetting.setOverride(
-                PlaybackPerformanceCatalog.EXO_START_BUFFER, false);
-    }
-
     public static void putStartBufferMs(int value) {
         Prefers.put(KEY_START_BUFFER_MS, normalizeStart(value));
         PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.EXO_START_BUFFER);
