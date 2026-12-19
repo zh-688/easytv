@@ -60,6 +60,16 @@ final class CrashRecoveryState {
 
     static boolean confirmed(int reason) { return reason == REASON_CRASH || reason == REASON_CRASH_NATIVE || reason == REASON_ANR; }
 
+    /** Only a native crash (tombstone) or ANR (text trace) has a platform trace worth reading. */
+    static boolean needsTrace(int reason) { return reason == REASON_CRASH_NATIVE || reason == REASON_ANR; }
+
+    /** True when any generation/ledger file exists, i.e. a pending claim may be on disk. */
+    boolean hasStateFiles() {
+        return file.exists() || new File(file.getPath() + ".events").exists()
+                || new File(file.getPath() + ".new").exists()
+                || new File(file.getPath() + ".bak").exists();
+    }
+
     /** True only when the run that published this exit is provably the persisted Java run. */
     static boolean sameProcessRun(Exit exit, String javaRun) {
         String runId = exit == null ? null : exit.runId();

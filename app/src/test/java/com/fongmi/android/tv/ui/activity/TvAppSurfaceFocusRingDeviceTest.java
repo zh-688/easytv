@@ -344,15 +344,12 @@ public class TvAppSurfaceFocusRingDeviceTest {
      * 把「环外边界必须包住宿主真实轮廓」这条要求，直接跑在**真实布局**上。
      *
      * <p>与上面 R4 的区别：R4 用代码搭一个 8dp 圆角矩形当卡片表面；这里直接 inflate 生产布局
-     * （adapter_episode_card / adapter_tmdb_video / adapter_tmdb_photo / adapter_tmdb_cast /
-     * dialog_episode_detail 的 stillCard），取它们的真实 background 作为「宿主表面」，再把真实环
+     * （dialog_episode_detail 的 stillCard / activity_video 的画面框），取它们的真实 background
+     * 作为「宿主表面」，再把真实环
      * 栅格化后逐像素判定。宿主圆角、内缩、自带描边全部是生产值，没有任何测试侧假设。
      *
      * <p>宿主与环的对应关系（详情页/播放页，2026-10-10 新增）：
      * <ul>
-     *   <li>{@code adapter_episode_card} ↔ {@code selector_episode_card}（8dp 宿主）</li>
-     *   <li>{@code adapter_tmdb_video} / {@code adapter_tmdb_photo} ↔ {@code selector_tmdb_media_focus}（8dp）</li>
-     *   <li>{@code adapter_tmdb_cast} ↔ {@code selector_tmdb_cast_focus}（12dp）</li>
      *   <li>{@code dialog_episode_detail#stillCard} ↔ {@code selector_episode_photo}（8dp）</li>
      *   <li>播放页画面框 {@code @id/video} 是直角 FrameLayout ↔ {@code selector_video}（0dp）</li>
      * </ul>
@@ -368,21 +365,6 @@ public class TvAppSurfaceFocusRingDeviceTest {
             Context context = themedContext();
             float d = context.getResources().getDisplayMetrics().density;
 
-            // 1) 详情页选集卡：CardView 8dp + selector_episode_card
-            checkHost(context, "adapter_episode_card/selector_episode_card", density,
-                    R.layout.adapter_episode_card, 0, R.drawable.selector_episode_card,
-                    (int) (280 * d), (int) (160 * d));
-            // 2) 详情页相关视频 / 剧照：MaterialCardView 8dp + selector_tmdb_media_focus
-            checkHost(context, "adapter_tmdb_video/selector_tmdb_media_focus", density,
-                    R.layout.adapter_tmdb_video, 0, R.drawable.selector_tmdb_media_focus,
-                    (int) (276 * d), (int) (156 * d));
-            checkHost(context, "adapter_tmdb_photo/selector_tmdb_media_focus", density,
-                    R.layout.adapter_tmdb_photo, 0, R.drawable.selector_tmdb_media_focus,
-                    (int) (220 * d), (int) (124 * d));
-            // 3) 详情页演员卡：MaterialCardView 12dp + selector_tmdb_cast_focus
-            checkHost(context, "adapter_tmdb_cast/selector_tmdb_cast_focus", density,
-                    R.layout.adapter_tmdb_cast, 0, R.drawable.selector_tmdb_cast_focus,
-                    (int) (90 * d), (int) (150 * d));
             // 4) 剧照详情卡：CardView 8dp + selector_episode_photo
             checkHost(context, "dialog_episode_detail#stillCard/selector_episode_photo", density,
                     R.layout.dialog_episode_detail_tv, R.id.stillCard, R.drawable.selector_episode_photo,

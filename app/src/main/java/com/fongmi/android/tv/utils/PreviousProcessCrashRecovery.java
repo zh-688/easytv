@@ -41,6 +41,7 @@ public final class PreviousProcessCrashRecovery {
     private static final long GATE_TIMEOUT_MS = 3000;
     private static final int MAX_DETAILS_CHARS = 64 * 1024;
     private static final int TRACE_BYTES = 8 * 1024;
+    private static final int MAX_EXIT_RECORDS = 32;
 
     private static final Gate GATE = new Gate();
     private static final Gate.Liveness ACTIVITY_ALIVE = owner -> owner instanceof Activity
@@ -277,7 +278,17 @@ public final class PreviousProcessCrashRecovery {
             if (app == null) return null;
             if (run == null) run = newRun(app);
             int api = Build.VERSION.SDK_INT;
-            return new CrashRecoveryState(stateFile(app)).begin(run, api, history);
+            CrashRecoveryState state = new CrashRecoveryState(stateFile(app));
+            // Fast release: no state on disk means no pending claim can exist, and with no
+            // confirmed latest death there is nothing to record either, so the locked,
+            // fsync-heavy transaction is skipped entirely on an ordinary launch. A confirmed
+            // death (or any existing state) still takes the full path below.
+            CrashRecoveryState.Exit latest = api >= 30
+                    ? CrashRecoveryState.latestMain(history, run.main()) : null;
+            if (!state.hasStateFiles() && (latest == null || !CrashRecoveryState.confirmed(latest.reason()))) {
+                return null;
+            }
+            return state.begin(run, api, history);
         } catch (Throwable error) {
             SpiderDebug.log("crash-recovery", "decision failed open error=%s", error.getClass().getSimpleName());
             return null;
@@ -298,15 +309,31 @@ public final class PreviousProcessCrashRecovery {
     private static List<CrashRecoveryState.Exit> exitsApi30(Context context) {
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
         if (manager == null) return List.of();
-        List<ApplicationExitInfo> reasons = manager.getHistoricalProcessExitReasons(context.getPackageName(), 0, 0);
+        // Bounded query: only the latest main-process exit can ever be reported, so fetching the
+        // whole platform history (and a trace stream per record) just delays the gate.
+        List<ApplicationExitInfo> reasons = manager.getHistoricalProcessExitReasons(
+                context.getPackageName(), 0, MAX_EXIT_RECORDS);
         if (reasons == null || reasons.isEmpty()) return List.of();
-        List<CrashRecoveryState.Exit> list = new ArrayList<>(reasons.size());
+        String main = mainProcess(context);
+        ApplicationExitInfo latest = null;
         for (ApplicationExitInfo info : reasons) {
-            if (info == null) continue;
-            list.add(new CrashRecoveryState.Exit(info.getProcessName(), info.getPid(), info.getTimestamp(),
-                    info.getReason(), info.getStatus(), safe(info.getDescription()), summary(info), trace(info)));
+            if (info == null || !main.equals(info.getProcessName())) continue;
+            if (latest == null || info.getTimestamp() > latest.getTimestamp()) latest = info;
         }
-        return list;
+        if (latest == null) return List.of();
+        // Trace/summary are read only for that one record, and only a native crash or ANR has a
+        // trace worth reducing; a Java fatal already carries its stack in the state file.
+        String trace = CrashRecoveryState.needsTrace(latest.getReason()) ? trace(latest) : "";
+        return List.of(new CrashRecoveryState.Exit(latest.getProcessName(), latest.getPid(),
+                latest.getTimestamp(), latest.getReason(), latest.getStatus(),
+                safe(latest.getDescription()), summary(latest), trace));
+    }
+
+    private static String mainProcess(Context context) {
+        CrashRecoveryState.Run current = run;
+        if (current != null && current.main() != null && !current.main().isEmpty()) return current.main();
+        String name = context.getApplicationInfo().processName;
+        return name == null || name.isEmpty() ? context.getPackageName() : name;
     }
 
     /**

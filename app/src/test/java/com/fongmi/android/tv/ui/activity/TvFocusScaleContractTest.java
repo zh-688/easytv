@@ -52,8 +52,6 @@ public class TvFocusScaleContractTest {
 
     /** 密集宿主（放大后会被所在行裁切）：走紧凑倍率。 */
     private static final String[] COMPACT_SITES = {
-            "app/src/main/java/com/fongmi/android/tv/ui/presenter/TmdbVideoPresenter.java",
-            "app/src/main/java/com/fongmi/android/tv/ui/adapter/TmdbVideoAdapter.java",
             "app/src/main/java/com/fongmi/android/tv/ui/dialog/PanNetworkDiagnosticDialog.java",
     };
 

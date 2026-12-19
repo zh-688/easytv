@@ -26,6 +26,14 @@ public class PreviousProcessCrashRecoveryTest {
     }
 
     @Test
+    public void traceIsReadOnlyForNativeCrashAndAnr() {
+        assertFalse("java fatal carries its own stack", CrashRecoveryState.needsTrace(4));
+        assertTrue(CrashRecoveryState.needsTrace(5));
+        assertTrue(CrashRecoveryState.needsTrace(6));
+        for (int reason : new int[]{0, 1, 2, 3, 7, 8}) assertFalse(CrashRecoveryState.needsTrace(reason));
+    }
+
+    @Test
     public void onlyAPublishedRunIdCanProveThePlatformRecordIsTheJavaDeath() {
         assertTrue(CrashRecoveryState.sameProcessRun(exit("actual.main", 10, 100, 4, "run-1"), "run-1"));
         assertFalse("no summary: the death has no provable identity",
