@@ -27,6 +27,11 @@ public final class HlsAdblockPipeline {
         if (!legacyFallback || clean.fallback() || manifest == null || !manifest.contains("#EXT-X-ENDLIST")) {
             return new Outcome(manifest, false, false, 0, 0);
         }
+        // legacy 前缀分析是分片数×URL长²的平方项，长签名 URL 大表可吃秒级；
+        // 估算超阈值跳过启发式层（结构化规则已跑过），避免起播被 CPU 拖住。
+        if (legacyCostTooHigh(manifest)) {
+            return new Outcome(manifest, false, false, 0, 0);
+        }
         try {
             String filtered = HlsAdsParser.process(manifest);
             if (filtered.equals(manifest)) return new Outcome(manifest, false, false, 0, 0);
@@ -37,6 +42,18 @@ public final class HlsAdblockPipeline {
         } catch (Throwable ignored) {
             return new Outcome(manifest, false, false, 0, 0);
         }
+    }
+
+    static boolean legacyCostTooHigh(String manifest) {
+        int segments = 0;
+        int minUrlLength = Integer.MAX_VALUE;
+        for (String raw : manifest.split("\n")) {
+            String line = raw.trim();
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            segments++;
+            minUrlLength = Math.min(minUrlLength, line.length());
+        }
+        return segments > 0 && (long) segments * minUrlLength > 200_000L;
     }
 
     static List<HlsManifestCleaner.RemovedSegment> legacyRemovedSegments(

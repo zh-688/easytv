@@ -467,10 +467,8 @@ public class MediaSourceFactory implements MediaSource.Factory {
         boolean isHls = MimeTypes.APPLICATION_M3U8.equals(mediaItem.localConfiguration.mimeType)
                 || ExoHlsAdblockDataSource.isManifestUrl(url);
         if (!isHls) return null;
-        if (fonts != null) {
-            StartupTiming.setGatingNote("门控:ASS未开");
-            return null;
-        }
+        // ASS 字体只用于 MKV 附件字体提取，HLS 分片不带字体附件；fonts 在
+        // 64 位设备恒非空，曾把门控恒堵死。外挂字幕仍由下一道检查拦截。
         if (!mediaItem.localConfiguration.subtitleConfigurations.isEmpty()) {
             StartupTiming.setGatingNote("门控:外挂字幕未开");
             return null;
@@ -953,6 +951,10 @@ public class MediaSourceFactory implements MediaSource.Factory {
             if (entry.getKey() == null || entry.getValue() == null) continue;
             String key = entry.getKey().trim();
             if (key.isEmpty()) continue;
+            // 源站 headers 常带浏览器抄来的 Accept-Encoding，会杀掉 OkHttp 对
+            // 清单的透明 gzip（整表体积放大 5-10 倍）。剔除后清单由 Bridge 加
+            // gzip 并解压，分片仍被 OkHttpDataSource 强制 identity，语义完整。
+            if ("Accept-Encoding".equalsIgnoreCase(key)) continue;
             sanitized.put(key, entry.getValue().trim());
         }
         return sanitized;

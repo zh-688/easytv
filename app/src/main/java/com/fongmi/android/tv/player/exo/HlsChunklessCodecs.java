@@ -51,6 +51,12 @@ public final class HlsChunklessCodecs {
     // 会导致下次按清单 host 查不到记忆。学习时两个 host 都记。
     private static volatile String lastManifestHost;
     private static volatile long lastManifestHostAtMs;
+    // 本次 attempt 见过的所有清单 host（master/variant/rendition/重定向 CDN）：
+    // 单值 lastManifestHost 会被后到清单覆盖，学习写错键导致查找恒 miss。
+    private static final Map<String, Long> attemptManifestHosts = new LinkedHashMap<>();
+    // 本次 attempt 真正注入/包装过的 host：遗忘只对注入过的生效，网络类
+    // 轨道前错误不再毒化负记忆。
+    private static final java.util.Set<String> injectedHosts = new java.util.HashSet<>();
 
     private HlsChunklessCodecs() {
     }
@@ -59,6 +65,32 @@ public final class HlsChunklessCodecs {
         if (host == null || host.isEmpty()) return;
         lastManifestHost = host;
         lastManifestHostAtMs = System.currentTimeMillis();
+        synchronized (attemptManifestHosts) {
+            attemptManifestHosts.put(host, lastManifestHostAtMs);
+            attemptManifestHosts.entrySet().removeIf(
+                    e -> lastManifestHostAtMs - e.getValue() > 180_000);
+        }
+    }
+
+    public static void markInjected(@Nullable String host) {
+        if (host == null || host.isEmpty()) return;
+        synchronized (injectedHosts) {
+            injectedHosts.add(host);
+        }
+    }
+
+    private static java.util.Set<String> attemptHosts(@Nullable String specHost) {
+        java.util.Set<String> hosts = new java.util.HashSet<>();
+        if (specHost != null) hosts.add(specHost);
+        long now = System.currentTimeMillis();
+        synchronized (attemptManifestHosts) {
+            attemptManifestHosts.forEach((host, at) -> {
+                if (now - at <= 180_000) hosts.add(host);
+            });
+        }
+        String recent = recentManifestHost();
+        if (recent != null) hosts.add(recent);
+        return hosts;
     }
 
     @Nullable
@@ -234,11 +266,11 @@ public final class HlsChunklessCodecs {
         boolean multiAudio = audioGroupCount > 1;
         Map<String, Entry> entries = load();
         long now = System.currentTimeMillis();
-        if (specHost != null) entries.put(specHost, new Entry(combined, now, multiAudio));
-        if (manifestHost != null) entries.put(manifestHost, new Entry(combined, now, multiAudio));
+        for (String host : attemptHosts(specHost)) {
+            entries.put(host, new Entry(combined, now, multiAudio));
+            clearGenericDisabled(host);
+        }
         save(entries);
-        clearGenericDisabled(specHost);
-        clearGenericDisabled(manifestHost);
         return multiAudio ? "学习:多音轨已记" : "学习:已记";
     }
 
@@ -249,11 +281,18 @@ public final class HlsChunklessCodecs {
      */
     public static void forgetLearned(@Nullable String url) {
         String specHost = hostOf(url);
-        String manifestHost = recentManifestHost();
-        forget(specHost);
-        forget(manifestHost);
-        markGenericDisabled(specHost);
-        markGenericDisabled(manifestHost);
+        java.util.Set<String> hosts = attemptHosts(specHost);
+        boolean injected;
+        synchronized (injectedHosts) {
+            injected = hosts.stream().anyMatch(injectedHosts::contains);
+            injectedHosts.removeAll(hosts);
+        }
+        // 本次没注入过就出错（网络/源站/解码器）与声明不符无关，不遗忘不毒化。
+        if (!injected) return;
+        for (String host : hosts) {
+            forget(host);
+            markGenericDisabled(host);
+        }
     }
 
     static boolean isGenericDisabled(@Nullable String host) {
