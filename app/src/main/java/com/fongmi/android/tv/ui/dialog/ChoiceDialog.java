@@ -555,7 +555,7 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     private void ensureItemVisible(ViewGroup list, View child) {
-        if (!list.getParent() instanceof ScrollView scroll) return;
+        if (!(list.getParent() instanceof ScrollView scroll)) return;
         int target = calculateItemScrollY(scroll.getScrollY(), scroll.getHeight(), list.getHeight(), child.getTop(), child.getBottom());
         if (target != scroll.getScrollY()) scroll.scrollTo(0, target);
     }

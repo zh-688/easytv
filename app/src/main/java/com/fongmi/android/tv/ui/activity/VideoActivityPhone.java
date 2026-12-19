@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
