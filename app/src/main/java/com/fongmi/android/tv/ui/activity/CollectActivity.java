@@ -18,10 +18,9 @@ import android.widget.ScrollView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.leanback.widget.BaseGridView;
-import androidx.leanback.widget.OnChildViewHolderSelectedListener;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
@@ -237,26 +236,12 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
         mCollectAdapter = new CollectAdapterTv(this);
         mBinding.collect.setHasFixedSize(true);
         mBinding.collect.setItemAnimator(null);
-        mBinding.collect.setVerticalSpacing(ResUtil.dp2px(12));
+        mBinding.collect.setLayoutManager(new LinearLayoutManager(this));
         mBinding.collect.setAdapter(mCollectAdapter);
-        mBinding.collect.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
-            @Override
-            public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
-                if (TouchOptimizationHelper.isTouchActive(parent)) return;
-                scheduleCollect(position, 260);
-            }
-        });
         mBinding.collectHorizontal.setHasFixedSize(true);
         mBinding.collectHorizontal.setItemAnimator(null);
-        mBinding.collectHorizontal.setHorizontalSpacing(ResUtil.dp2px(8));
+        mBinding.collectHorizontal.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         mBinding.collectHorizontal.setAdapter(mCollectAdapter);
-        mBinding.collectHorizontal.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
-            @Override
-            public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
-                if (TouchOptimizationHelper.isTouchActive(parent)) return;
-                scheduleCollect(position, 260);
-            }
-        });
         setSearchLayout();
         mBinding.collect.setOnKeyListener((view, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN || keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
@@ -382,8 +367,12 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
             mBinding.searchColumn.requestFocus();
             return;
         }
-        BaseGridView collect = isSearchLandscape() ? mBinding.collectHorizontal : mBinding.collect;
-        collect.setSelectedPosition(0, holder -> holder.itemView.requestFocus());
+        RecyclerView collect = isSearchLandscape() ? mBinding.collectHorizontal : mBinding.collect;
+        collect.scrollToPosition(0);
+        collect.post(() -> {
+            RecyclerView.ViewHolder holder = collect.findViewHolderForAdapterPosition(0);
+            if (holder != null) holder.itemView.requestFocus();
+        });
     }
 
     private void onSimilarityFilter() {
@@ -531,8 +520,7 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
         mCollectAdapter.setSelected(Math.max(0, position));
         RecyclerView collect = isSearchLandscape() ? mBinding.collectHorizontal : mBinding.collect;
         if (position >= 0) {
-            if (collect instanceof androidx.leanback.widget.HorizontalGridView horizontal) horizontal.setSelectedPosition(position);
-            if (collect instanceof androidx.leanback.widget.VerticalGridView vertical) vertical.setSelectedPosition(position);
+            collect.scrollToPosition(position);
         }
         restoreScroller(activated.getSite().getKey());
         setSearchItemsLazy(new ArrayList<>(activated.getList()));
@@ -1004,8 +992,8 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
         removeApplyCollect();
         SpiderDebug.log("collect-flow", "item click site=%s id=%s name=%s folder=%s", item.getSiteKey(), item.getId(), item.getName(), item.isFolder());
         if (item.isFolder()) {
-            if (isHistoryResume()) VodActivity.start(this, item.getSiteKey(), Result.folder(item), 0, getHistoryResumeCid(), getHistoryResumeKey(), getHistoryResumeTargetCid());
-            else VodActivity.start(this, item.getSiteKey(), Result.folder(item));
+            if (isHistoryResume()) FolderActivity.start(this, item.getSiteKey(), Result.folder(item), getHistoryResumeCid(), getHistoryResumeKey(), getHistoryResumeTargetCid());
+            else FolderActivity.start(this, item.getSiteKey(), Result.folder(item));
         } else {
             String pic = item.getPic().isEmpty() ? getPic() : item.getPic();
             VideoActivity.collect(this, item.getSiteKey(), item.getId(), item.getName(), pic, getWallPic(), getKeyword());

@@ -71,6 +71,10 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         return this;
     }
 
+    public void show(androidx.appcompat.app.AppCompatActivity activity) {
+        show(activity.getSupportFragmentManager(), null);
+    }
+
     public void show(Fragment fragment) {
         show(fragment.getChildFragmentManager(), null);
         if (fragment instanceof SiteListener) listener = (SiteListener) fragment;

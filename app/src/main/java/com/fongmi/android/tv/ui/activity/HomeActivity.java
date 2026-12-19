@@ -39,7 +39,6 @@ public class HomeActivity extends AppCompatActivity {
     public static final String EXTRA_NAV_POSITION = "nav_position";
 
     /** 目标实现类名以字符串给出：两侧实现都在同一 APK 里，但只有一侧与当前设备匹配。 */
-    private static final String TV_IMPL = "com.fongmi.android.tv.ui.activity.HomeActivityTv";
     private static final String PHONE_IMPL = "com.fongmi.android.tv.ui.activity.HomeActivityPhone";
 
     @Override
@@ -65,7 +64,7 @@ public class HomeActivity extends AppCompatActivity {
      * ——原因与取舍见 {@link Util#stripResetTaskFlag}。
      */
     private void dispatchToImpl() {
-        String impl = DeviceModePolicy.current().isTv() ? TV_IMPL : PHONE_IMPL;
+        String impl = PHONE_IMPL;
         startActivity(Util.stripResetTaskFlag(new Intent(getIntent()).setClassName(this, impl)));
         finish();
     }

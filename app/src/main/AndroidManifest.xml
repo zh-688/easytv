@@ -15,10 +15,6 @@
       发布前由 scripts/arch/badging-gate.sh 断言。
     -->
     <uses-feature
-        android:name="android.software.leanback"
-        android:required="false" />
-
-    <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
@@ -59,7 +55,6 @@
         android:name=".App"
         android:allowBackup="false"
         android:appCategory="video"
-        android:banner="@mipmap/ic_banner"
         android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
@@ -270,28 +265,10 @@
             android:windowSoftInputMode="adjustPan"
             />
         <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:name=".ui.activity.HomeActivityTv"
-            android:screenOrientation="fullUser"
-            android:theme="@style/Theme.Splash"
-            android:windowSoftInputMode="adjustPan"
-            />
-        <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:exported="false"
             android:launchMode="singleTop"
             android:name=".ui.activity.LiveActivityPhone"
-            android:parentActivityName=".ui.activity.HomeActivity"
-            android:screenOrientation="fullUser"
-            android:supportsPictureInPicture="true"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:name=".ui.activity.LiveActivityTv"
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
@@ -306,18 +283,8 @@
             android:supportsPictureInPicture="true"
             android:theme="@style/Theme.App.Detail"
             />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|uiMode"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:name=".ui.activity.VideoActivityTv"
-            android:parentActivityName=".ui.activity.HomeActivity"
-            android:screenOrientation="fullUser"
-            android:supportsPictureInPicture="true"
-            />
 
         <activity-alias
-            android:banner="@mipmap/ic_banner"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
@@ -330,13 +297,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
 
         <activity-alias
             android:name=".ui.activity.HomeActivityHistory"
-            android:banner="@drawable/ic_banner_history"
             android:enabled="false"
             android:exported="true"
             android:icon="@drawable/ic_launcher_history"
@@ -346,7 +311,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
         <activity
@@ -402,46 +366,6 @@
             android:windowSoftInputMode="stateHidden"
             />
         <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingAdActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingAppearanceActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingDanmakuActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingEnhanceActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingPersonalActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingPlayerActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.SettingSubtitleActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|uiMode"
             android:launchMode="singleTop"
             android:name=".ui.activity.VideoActivity"
@@ -454,11 +378,6 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.ViewingReportActivity"
             android:screenOrientation="fullUser"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.VodActivity"
-            android:screenOrientation="sensorLandscape"
             />
     </application>
 </manifest>

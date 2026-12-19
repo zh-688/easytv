@@ -137,7 +137,9 @@ public class CollectAdapterTv extends RecyclerView.Adapter<CollectAdapterTv.View
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        boolean isHorizontal = parent instanceof androidx.leanback.widget.HorizontalGridView;
+        boolean isHorizontal = parent instanceof androidx.recyclerview.widget.RecyclerView recycler
+                && recycler.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager layout
+                && layout.getOrientation() == androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL;
         return new ViewHolder(AdapterTypeTvBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), isHorizontal);
     }
 

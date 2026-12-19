@@ -13,7 +13,6 @@ import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Flag;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Vod;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.utils.Util;
 
 
@@ -38,7 +37,6 @@ import com.fongmi.android.tv.utils.Util;
 public class VideoActivity extends AppCompatActivity {
 
     /** 目标实现类名以字符串给出：两侧实现都在同一 APK 里，但只有一侧与当前设备匹配。 */
-    private static final String TV_IMPL = "com.fongmi.android.tv.ui.activity.VideoActivityTv";
     private static final String PHONE_IMPL = "com.fongmi.android.tv.ui.activity.VideoActivityPhone";
 
     @Override
@@ -56,7 +54,7 @@ public class VideoActivity extends AppCompatActivity {
 
     /** 经 {@code Util.stripResetTaskFlag} 剥掉 RESET_TASK_IF_NEEDED（外部入口会带）。 */
     private void dispatchToImpl() {
-        String impl = DeviceModePolicy.current().isTv() ? TV_IMPL : PHONE_IMPL;
+        String impl = PHONE_IMPL;
         startActivity(Util.stripResetTaskFlag(new Intent(getIntent()).setClassName(this, impl)));
         finish();
     }
@@ -64,135 +62,110 @@ public class VideoActivity extends AppCompatActivity {
     // ------------------------------------------------------------------ 静态入口转发
 
     public static void push(FragmentActivity activity, String text) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.push(activity, text); return; }
         VideoActivityPhone.push(activity, text);
     }
 
     public static void file(FragmentActivity activity, String path) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.file(activity, path); return; }
         VideoActivityPhone.file(activity, path);
     }
 
     public static void collect(Activity activity, String key, String id, String name, String pic) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.collect(activity, key, id, name, pic); return; }
         VideoActivityPhone.collect(activity, key, id, name, pic);
     }
 
     public static void collect(Activity activity, String key, String id, String name, String pic, String wallPic) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.collect(activity, key, id, name, pic, wallPic); return; }
         VideoActivityPhone.collect(activity, key, id, name, pic, wallPic);
     }
 
     public static void collect(Activity activity, String key, String id, String name, String pic, String wallPic, String searchKeyword) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.collect(activity, key, id, name, pic, wallPic, searchKeyword); return; }
         VideoActivityPhone.collect(activity, key, id, name, pic, wallPic, searchKeyword);
     }
 
     public static void startDirectResolved(Activity activity, Vod vod) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirectResolved(activity, vod); return; }
         VideoActivityPhone.startDirectResolved(activity, vod);
     }
 
     public static void start(Activity activity, String url) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, url); return; }
         VideoActivityPhone.start(activity, url);
     }
 
     public static void start(Activity activity, String key, String id, String name) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name); return; }
         VideoActivityPhone.start(activity, key, id, name);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic); return; }
         VideoActivityPhone.start(activity, key, id, name, pic);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark); return; }
         VideoActivityPhone.start(activity, key, id, name, pic, mark);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, String wallPic) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, wallPic); return; }
         VideoActivityPhone.start(activity, key, id, name, pic, mark, wallPic);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, String wallPic, String content) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, wallPic, content); return; }
         VideoActivityPhone.start(activity, key, id, name, pic, mark, wallPic, content);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, collect, cast); return; }
         VideoActivityPhone.start(activity, key, id, name, pic, mark, collect);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, String wallPic) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, collect, cast, wallPic); return; }
         VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, wallPic);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, String wallPic, String content) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.start(activity, key, id, name, pic, mark, collect, cast, wallPic, content); return; }
         VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, wallPic, content);
     }
 
     public static Intent originHistoryIntent(Context context, History origin) {
-        return DeviceModePolicy.current().isTv() ? VideoActivityTv.originHistoryIntent(context, origin) : VideoActivityPhone.originHistoryIntent(context, origin);
+        return VideoActivityPhone.originHistoryIntent(context, origin);
     }
 
     public static Intent originHistoryIntent(Context context, History origin, Flag flag, Episode episode) {
-        return DeviceModePolicy.current().isTv() ? VideoActivityTv.originHistoryIntent(context, origin, flag, episode) : VideoActivityPhone.originHistoryIntent(context, origin, flag, episode);
+        return VideoActivityPhone.originHistoryIntent(context, origin, flag, episode);
     }
 
     public static void startFromOriginHistory(Activity activity, History origin, Flag flag, Episode episode) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startFromOriginHistory(activity, origin, flag, episode); return; }
         VideoActivityPhone.startFromOriginHistory(activity, origin, flag, episode);
     }
 
     public static void startFromOriginHistory(Activity activity, History origin) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startFromOriginHistory(activity, origin); return; }
         VideoActivityPhone.startFromOriginHistory(activity, origin);
     }
 
     public static void startFromHistory(Activity activity, History item) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startFromHistory(activity, item); return; }
         VideoActivityPhone.startFromHistory(activity, item);
     }
 
     public static void startFromResolvedHistory(Activity activity, History source, Vod target, Flag flag, Episode episode) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startFromResolvedHistory(activity, source, target, flag, episode); return; }
         VideoActivityPhone.startFromResolvedHistory(activity, source, target, flag, episode);
     }
 
     public static void startDirect(Activity activity, String key, String id, String name, String pic) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirect(activity, key, id, name, pic); return; }
         VideoActivityPhone.startDirect(activity, key, id, name, pic);
     }
 
     public static void startDirect(Activity activity, String key, String id, String name, String pic, String mark) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirect(activity, key, id, name, pic, mark); return; }
         VideoActivityPhone.startDirect(activity, key, id, name, pic, mark);
     }
 
     public static void startDirect(Activity activity, String key, String id, String name, String pic, String mark, String playFlag, String playEpisodeName, String playEpisodeUrl) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirect(activity, key, id, name, pic, mark, playFlag, playEpisodeName, playEpisodeUrl); return; }
         VideoActivityPhone.startDirect(activity, key, id, name, pic, mark, playFlag, playEpisodeName, playEpisodeUrl);
     }
 
     public static void startDirect(Activity activity, String key, String id, String name, String pic, String mark, String playFlag, String playEpisodeName, String playEpisodeUrl, boolean resumeFromHistory) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirect(activity, key, id, name, pic, mark, playFlag, playEpisodeName, playEpisodeUrl, resumeFromHistory); return; }
         VideoActivityPhone.startDirect(activity, key, id, name, pic, mark, playFlag, playEpisodeName, playEpisodeUrl, resumeFromHistory);
     }
 
     public static void startDirect(Activity activity, String key, String id, String name, String pic, String mark, String playFlag, String playEpisodeName, String playEpisodeUrl, History resumeHistory) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirect(activity, key, id, name, pic, mark, playFlag, playEpisodeName, playEpisodeUrl, resumeHistory); return; }
         VideoActivityPhone.startDirect(activity, key, id, name, pic, mark, playFlag, playEpisodeName, playEpisodeUrl, resumeHistory);
     }
 
     public static void startDirect(Activity activity, String key, String id, String name, String pic, String mark, String playFlag, String playFlagKey, String playEpisodeName, String playEpisodeUrl, History resumeHistory) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startDirect(activity, key, id, name, pic, mark, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, resumeHistory); return; }
         VideoActivityPhone.startDirect(activity, key, id, name, pic, mark, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl, resumeHistory);
     }
 

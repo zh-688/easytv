@@ -267,7 +267,6 @@ dependencies {
     //   ③ App.onCreate 仅在 DeviceModePolicy.current().isTv() 为真时调 AutoSize.checkAndInit()。
     // 缺任一步都会在运行期出错而非构建期：①漏了手机会被全局缩放，②漏了 AutoSizeCompat
     // 抛 IllegalArgumentException。验收证据见 docs/tasks/T6-4.6-c2-autosize.md。
-    implementation libs.leanback
     implementation libs.biometric
     implementation libs.zxing.android.embedded
     implementation libs.androidautosize

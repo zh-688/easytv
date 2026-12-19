@@ -9,15 +9,12 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
-import androidx.leanback.widget.VerticalGridView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityFilePhoneBinding;
-import com.fongmi.android.tv.databinding.ActivityFileTvBinding;
 import com.fongmi.android.tv.ui.adapter.phone.FileAdapterPhone;
-import com.fongmi.android.tv.ui.adapter.tv.FileAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -37,7 +34,7 @@ import java.util.List;
  * <p>Activity 是 Manifest 组件，单份 main 清单只声明一次 {@code .ui.activity.FileActivity}，
  * 所以形态差异只能落在运行期的 {@link #isTv()} 分支里。
  */
-public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickListener, FileAdapterPhone.OnClickListener {
+public class FileActivity extends BaseActivity implements FileAdapterPhone.OnClickListener {
 
     private RecyclerView recycler;
     private ProgressLayout progressLayout;
@@ -45,7 +42,6 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
     private Toolbar toolbarView;
     /** 两侧适配器的公共父类型。 */
     private RecyclerView.Adapter<?> mAdapter;
-    private FileAdapterTv mTvAdapter;
     private FileAdapterPhone mPhoneAdapter;
     private File dir;
     private boolean selectDir;
@@ -56,21 +52,12 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
 
     @Override
     protected ViewBinding getBinding() {
-        ViewBinding binding;
-        if (isTv()) {
-            ActivityFileTvBinding tv = ActivityFileTvBinding.inflate(getLayoutInflater());
-            recycler = tv.recycler;
-            progressLayout = tv.progressLayout;
-            binding = tv;
-        } else {
-            ActivityFilePhoneBinding phone = ActivityFilePhoneBinding.inflate(getLayoutInflater());
-            recycler = phone.recycler;
-            progressLayout = phone.progressLayout;
-            titleView = phone.title;
-            toolbarView = phone.toolbar;
-            binding = phone;
-        }
-        return binding;
+        ActivityFilePhoneBinding phone = ActivityFilePhoneBinding.inflate(getLayoutInflater());
+        recycler = phone.recycler;
+        progressLayout = phone.progressLayout;
+        titleView = phone.title;
+        toolbarView = phone.toolbar;
+        return phone;
     }
 
     @Override
@@ -83,7 +70,7 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
     @Override
     protected void initView(Bundle savedInstanceState) {
         selectDir = getIntent().getBooleanExtra("select_dir", false);
-        if (!isTv()) setSupportActionBar(toolbarView);
+        setSupportActionBar(toolbarView);
         setEmptyContent();
         setRecyclerView();
         checkPermission();
@@ -114,21 +101,14 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
 
     private void setRecyclerView() {
         recycler.setHasFixedSize(true);
-        if (isTv()) {
-            VerticalGridView grid = (VerticalGridView) recycler;
-            grid.setVerticalSpacing(ResUtil.dp2px(16));
-            grid.setAdapter(mTvAdapter = new FileAdapterTv(this));
-            mAdapter = mTvAdapter;
-        } else {
-            recycler.setAdapter(mPhoneAdapter = new FileAdapterPhone(this));
-            mAdapter = mPhoneAdapter;
-            recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
-                @Override
-                public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                    mPhoneAdapter.scheduleWindowUpdate(recyclerView);
-                }
-            });
-        }
+        recycler.setAdapter(mPhoneAdapter = new FileAdapterPhone(this));
+        mAdapter = mPhoneAdapter;
+        recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                mPhoneAdapter.scheduleWindowUpdate(recyclerView);
+            }
+        });
     }
 
     private void checkPermission() {
@@ -136,14 +116,9 @@ public class FileActivity extends BaseActivity implements FileAdapterTv.OnClickL
     }
 
     private void update(File dir) {
-        if (isTv()) {
-            ((VerticalGridView) recycler).setSelectedPosition(0);
-            mTvAdapter.addAll(this.dir = dir, list(dir), selectDir);
-        } else {
-            recycler.scrollToPosition(0);
-            mPhoneAdapter.addAll(this.dir = dir, list(dir), selectDir);
-            titleView.setText(dir.getAbsolutePath());
-        }
+        recycler.scrollToPosition(0);
+        mPhoneAdapter.addAll(this.dir = dir, list(dir), selectDir);
+        titleView.setText(dir.getAbsolutePath());
         progressLayout.showContent(true, mAdapter.getItemCount());
     }
 

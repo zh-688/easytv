@@ -18,15 +18,12 @@ import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.databinding.ActivityHistoryPhoneBinding;
-import com.fongmi.android.tv.databinding.ActivityHistoryTvBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.adapter.BaseDiffAdapter;
 import com.fongmi.android.tv.ui.adapter.HistoryAdapterPhone;
-import com.fongmi.android.tv.ui.adapter.HistoryAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.FocusRestorer;
@@ -57,7 +54,7 @@ import org.greenrobot.eventbus.ThreadMode;
  * <p>两者共用列表装载、空态、删除确认与事件订阅，这些逐字相同，只写一次。
  * Activity 是 Manifest 组件，单份 main 清单只声明一次 {@code .ui.activity.HistoryActivity}。
  */
-public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.OnClickListener, HistoryAdapterPhone.OnClickListener {
+public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone.OnClickListener {
 
     private RecyclerView recycler;
     private ProgressLayout progressLayout;
@@ -71,7 +68,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
 
     /** 两侧适配器的公共父类型。 */
     private BaseDiffAdapter<History, ?> mAdapter;
-    private HistoryAdapterTv mTvAdapter;
     private HistoryAdapterPhone mPhoneAdapter;
     /** 异步查库代次：只接受最新一次结果，旧结果不覆盖删除/刷新后的列表。 */
     private final AtomicInteger loadGeneration = new AtomicInteger();
@@ -82,8 +78,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
      * （Aurora 2026-12-18 报告）。TV 无悬浮底栏且主题本就无转场，保持直开。
      */
     public static void start(Activity activity) {
-        if (DeviceModePolicy.current().isTv()) activity.startActivity(new Intent(activity, HistoryActivity.class));
-        else startTab(activity);
+        startTab(activity);
     }
 
     /** tab 式淡入进入（底栏与手机端普通入口共用，见 {@link FloatingNav#startTab}）。 */
@@ -93,23 +88,12 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
 
     @Override
     protected ViewBinding getBinding() {
-        ViewBinding binding;
-        if (isTv()) {
-            ActivityHistoryTvBinding tv = ActivityHistoryTvBinding.inflate(getLayoutInflater());
-            recycler = tv.recycler;
-            progressLayout = tv.progressLayout;
-            deleteButton = tv.deleteButton;
-            reportButton = tv.reportButton;
-            binding = tv;
-        } else {
-            ActivityHistoryPhoneBinding phone = ActivityHistoryPhoneBinding.inflate(getLayoutInflater());
-            recycler = phone.recycler;
-            progressLayout = phone.progressLayout;
-            toolbarView = phone.toolbar;
-            navigation = phone.navigation;
-            binding = phone;
-        }
-        return binding;
+        ActivityHistoryPhoneBinding phone = ActivityHistoryPhoneBinding.inflate(getLayoutInflater());
+        recycler = phone.recycler;
+        progressLayout = phone.progressLayout;
+        toolbarView = phone.toolbar;
+        navigation = phone.navigation;
+        return phone;
     }
 
     @Override
@@ -120,10 +104,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
 
     @Override
     protected void initView(Bundle savedInstanceState) {
-        if (isTv()) {
-            deleteButton.setOnClickListener(v -> onDelete());
-            reportButton.setOnClickListener(v -> onReport());
-        } else {
+        {
             setSupportActionBar(toolbarView);
             if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
             // 返回键退出同样走淡入掩盖（全局关闭转场两页半透明透底、闪一下）。
@@ -140,7 +121,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     public void finish() {
         super.finish();
         // API 34 以下没有预登记关闭转场，finish 后覆盖为淡入/垫底（返回键同路）。
-        if (!isTv()) FloatingNav.applyPendingTabTransition(this);
+        FloatingNav.applyPendingTabTransition(this);
     }
 
     @Override
@@ -152,7 +133,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
             navReady = false;
             return;
         }
-        if (!isTv()) FloatingNav.setup(this, navigation, R.id.history);
+        FloatingNav.setup(this, navigation, R.id.history);
     }
 
     /**
@@ -183,19 +164,10 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
 
     private void setRecyclerView() {
         recycler.setHasFixedSize(true);
-        if (isTv()) setTvRecyclerView();
-        else setPhoneRecyclerView();
+        setPhoneRecyclerView();
         // 列表数量变化后统一驱动状态机（BaseDiffAdapter 的钩子）：注册一次，之后无论从哪条
         // 路径改动列表（单条删除、删除全部、刷新）状态都会跟着列表走，宿主不可能再忘。
         mAdapter.setOnCountChanged(count -> progressLayout.showContent(true, count));
-    }
-
-    private void setTvRecyclerView() {
-        recycler.setItemAnimator(null);
-        recycler.setAdapter(mTvAdapter = new HistoryAdapterTv(this));
-        mAdapter = mTvAdapter;
-        recycler.setLayoutManager(new GridLayoutManager(this, Product.getColumn()));
-        recycler.addItemDecoration(new SpaceItemDecoration(Product.getColumn(), 16));
     }
 
     private void setPhoneRecyclerView() {
@@ -210,22 +182,15 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
         // 全表查库移后台线程：切页首帧不再被同步 IO 堵住。旧列表先留着显示，
         // 结果回来再 diff 替换，不闪空列表；代次守卫防旧结果覆盖新状态。
         int generation = loadGeneration.incrementAndGet();
-        int position = isTv() ? focusedPosition() : RecyclerView.NO_POSITION;
+        int position = RecyclerView.NO_POSITION;
         History focused = position < 0 || position >= mAdapter.getItemCount() ? null : mAdapter.getItem(position);
         Task.submit(() -> {
             List<History> items = History.getForDisplay();
             runOnUiThread(() -> {
                 if (generation != loadGeneration.get() || isFinishing() || isDestroyed()) return;
-                if (isTv()) {
-                    mAdapter.setItems(items, () -> {
-                        if (mAdapter.getItemCount() == 0) setDeleteMode(false);
-                        else if (focused != null) restoreFocus(reposition(focused, position));
-                    });
-                } else {
-                    mPhoneAdapter.setItems(items, (hasChange) -> {
-                        if (hasChange) recycler.scrollToPosition(0);
-                    });
-                }
+                mPhoneAdapter.setItems(items, (hasChange) -> {
+                    if (hasChange) recycler.scrollToPosition(0);
+                });
             });
         });
     }
@@ -277,27 +242,16 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     }
 
     private boolean hasDeleteMode() {
-        return mTvAdapter != null ? mTvAdapter.isDelete() : mPhoneAdapter.isDelete();
+        return mPhoneAdapter.isDelete();
     }
 
     private void setDeleteMode(boolean delete) {
-        if (mTvAdapter != null) mTvAdapter.setDelete(delete);
-        else mPhoneAdapter.setDelete(delete);
+        mPhoneAdapter.setDelete(delete);
     }
 
     @Override
     public void onItemClick(History item) {
         HistoryResumeCoordinator.open(this, item);
-    }
-
-    /** TV 侧：diff 挂起时 holder 的绑定下标会失效，退回当前聚焦位置。 */
-    @Override
-    public void onItemDelete(History item, int position) {
-        int target = position >= 0 ? position : focusedPosition();
-        mAdapter.remove(item.deleteDisplayItem(), () -> {
-            if (mAdapter.getItemCount() == 0) setDeleteMode(false);
-            else restoreFocus(FocusRestorer.nextPosition(target, mAdapter.getItemCount(), Product.getColumn()));
-        });
     }
 
     /** 触屏侧删除。 */
@@ -317,7 +271,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        if (isTv()) return super.onCreateOptionsMenu(menu);
         getMenuInflater().inflate(R.menu.menu_history, menu);
         return true;
     }

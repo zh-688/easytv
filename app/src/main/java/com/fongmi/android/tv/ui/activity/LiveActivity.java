@@ -29,7 +29,6 @@ import com.fongmi.android.tv.utils.Util;
 public class LiveActivity extends AppCompatActivity {
 
     /** 目标实现类名以字符串给出：两侧实现都在同一 APK 里，但只有一侧与当前设备匹配。 */
-    private static final String TV_IMPL = "com.fongmi.android.tv.ui.activity.LiveActivityTv";
     private static final String PHONE_IMPL = "com.fongmi.android.tv.ui.activity.LiveActivityPhone";
 
     /**
@@ -62,7 +61,7 @@ public class LiveActivity extends AppCompatActivity {
      * <p>经 {@code Util.stripResetTaskFlag} 剥掉 RESET_TASK_IF_NEEDED（桌面/通知入口会带）。
      */
     private void dispatchToImpl() {
-        String impl = DeviceModePolicy.current().isTv() ? TV_IMPL : PHONE_IMPL;
+        String impl = PHONE_IMPL;
         startActivity(Util.stripResetTaskFlag(new Intent(getIntent()).setClassName(this, impl)));
         finish();
     }

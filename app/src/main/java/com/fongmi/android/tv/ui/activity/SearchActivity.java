@@ -40,7 +40,7 @@ import com.fongmi.android.tv.ui.fragment.SearchFragment;
 import com.fongmi.android.tv.ui.fragment.phone.CollectFragmentPhone;
 import com.fongmi.android.tv.ui.custom.CustomKeyboard;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
-import com.fongmi.android.tv.ui.dialog.tv.SiteDialogTv;
+import com.fongmi.android.tv.ui.dialog.phone.SiteDialogPhone;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -454,7 +454,7 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
 
     @Override
     public void showDialog() {
-        SiteDialogTv.create().search().show(this);
+        SiteDialogPhone.create().search().show(this);
     }
 
     @Override

@@ -390,9 +390,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         dismiss();
         Notify.dismissToast();
         String channel = selected == null ? Update.CHANNEL_STABLE : selected.channel;
-        dialog = com.fongmi.android.tv.device.DeviceModePolicy.current().isTv()
-                ? com.fongmi.android.tv.ui.dialog.tv.UpdateDialogTv.create().stable(stable).beta(beta).selected(channel).listener(this).show(activity)
-                : com.fongmi.android.tv.ui.dialog.phone.UpdateDialogPhone.create().stable(stable).beta(beta).selected(channel).listener(this).show(activity);
+        dialog = com.fongmi.android.tv.ui.dialog.phone.UpdateDialogPhone.create().stable(stable).beta(beta).selected(channel).listener(this).show(activity);
     }
 
     @Override
@@ -553,8 +551,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
 
     private void dismiss() {
         try {
-            if (dialog instanceof com.fongmi.android.tv.ui.dialog.tv.UpdateDialogTv tv) tv.dismissAllowingStateLoss();
-            else if (dialog instanceof com.fongmi.android.tv.ui.dialog.phone.UpdateDialogPhone phone) phone.dismissAllowingStateLoss();
+            if (dialog instanceof com.fongmi.android.tv.ui.dialog.phone.UpdateDialogPhone phone) phone.dismissAllowingStateLoss();
         } catch (Exception ignored) {
         } finally {
             dialog = null;
@@ -577,9 +574,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         lastSpeed = speed;
         lastElapsed = elapsed;
         if (dialog == null) return;
-        boolean ok = dialog instanceof com.fongmi.android.tv.ui.dialog.tv.UpdateDialogTv tv
-                    ? tv.setProgress(progress, bytes, total, speed, elapsed)
-                    : ((com.fongmi.android.tv.ui.dialog.phone.UpdateDialogPhone) dialog).setProgress(progress, bytes, total, speed, elapsed);
+        boolean ok = ((com.fongmi.android.tv.ui.dialog.phone.UpdateDialogPhone) dialog).setProgress(progress, bytes, total, speed, elapsed);
         if (!ok) dialog = null;
     }
 

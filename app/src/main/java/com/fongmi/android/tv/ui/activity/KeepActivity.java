@@ -20,14 +20,11 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Keep;
 import com.fongmi.android.tv.databinding.ActivityKeepPhoneBinding;
-import com.fongmi.android.tv.databinding.ActivityKeepTvBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.adapter.BaseDiffAdapter;
 import com.fongmi.android.tv.ui.adapter.KeepAdapterPhone;
-import com.fongmi.android.tv.ui.adapter.KeepAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
@@ -57,7 +54,7 @@ import org.greenrobot.eventbus.ThreadMode;
  * 触屏是 {@code SearchActivity}），所以走 {@link ActivityLauncher#startWithKeyword}
  * 按类名启动，避免这里绑死一侧。
  */
-public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickListener, KeepAdapterPhone.OnClickListener {
+public class KeepActivity extends BaseActivity implements KeepAdapterPhone.OnClickListener {
 
     private RecyclerView recycler;
     private ProgressLayout progressLayout;
@@ -67,7 +64,6 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     private boolean navReady;
     /** 两侧适配器的公共父类型。 */
     private BaseDiffAdapter<Keep, ?> mAdapter;
-    private KeepAdapterTv mTvAdapter;
     private KeepAdapterPhone mPhoneAdapter;
     /** 异步查库代次：只接受最新一次结果，旧结果不覆盖删除/刷新后的列表。 */
     private final AtomicInteger loadGeneration = new AtomicInteger();
@@ -78,8 +74,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
      * 闪一下（Aurora 2026-12-18 报告）。TV 无悬浮底栏且主题本就无转场，保持直开。
      */
     public static void start(Activity activity) {
-        if (DeviceModePolicy.current().isTv()) activity.startActivity(new Intent(activity, KeepActivity.class));
-        else startTab(activity);
+        startTab(activity);
     }
 
     /** tab 式淡入进入（底栏与手机端普通入口共用，见 {@link FloatingNav#startTab}）。 */
@@ -89,21 +84,12 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
 
     @Override
     protected ViewBinding getBinding() {
-        ViewBinding binding;
-        if (isTv()) {
-            ActivityKeepTvBinding tv = ActivityKeepTvBinding.inflate(getLayoutInflater());
-            recycler = tv.recycler;
-            progressLayout = tv.progressLayout;
-            binding = tv;
-        } else {
-            ActivityKeepPhoneBinding phone = ActivityKeepPhoneBinding.inflate(getLayoutInflater());
-            recycler = phone.recycler;
-            progressLayout = phone.progressLayout;
-            toolbarView = phone.toolbar;
-            navigation = phone.navigation;
-            binding = phone;
-        }
-        return binding;
+        ActivityKeepPhoneBinding phone = ActivityKeepPhoneBinding.inflate(getLayoutInflater());
+        recycler = phone.recycler;
+        progressLayout = phone.progressLayout;
+        toolbarView = phone.toolbar;
+        navigation = phone.navigation;
+        return phone;
     }
 
     @Override
@@ -114,7 +100,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
 
     @Override
     protected void initView(Bundle savedInstanceState) {
-        if (!isTv()) {
+        {
             setSupportActionBar(toolbarView);
             if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
             // 返回键退出同样走淡入掩盖（全局关闭转场两页半透明透底、闪一下）。
@@ -131,7 +117,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     public void finish() {
         super.finish();
         // API 34 以下没有预登记关闭转场，finish 后覆盖为淡入/垫底（返回键同路）。
-        if (!isTv()) FloatingNav.applyPendingTabTransition(this);
+        FloatingNav.applyPendingTabTransition(this);
     }
 
     @Override
@@ -143,7 +129,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
             navReady = false;
             return;
         }
-        if (!isTv()) FloatingNav.setup(this, navigation, R.id.keep);
+        FloatingNav.setup(this, navigation, R.id.keep);
     }
 
     /**
@@ -168,19 +154,10 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
 
     private void setRecyclerView() {
         recycler.setHasFixedSize(true);
-        if (isTv()) setTvRecyclerView();
-        else setPhoneRecyclerView();
+        setPhoneRecyclerView();
         // 列表数量变化后统一驱动状态机（BaseDiffAdapter 的钩子）：注册一次，之后无论从哪条
         // 路径改动列表（单条删除、删除全部、刷新）状态都会跟着列表走，宿主不可能再忘。
         mAdapter.setOnCountChanged(count -> progressLayout.showContent(true, count));
-    }
-
-    private void setTvRecyclerView() {
-        recycler.setItemAnimator(null);
-        recycler.setAdapter(mTvAdapter = new KeepAdapterTv(this));
-        mAdapter = mTvAdapter;
-        recycler.setLayoutManager(new GridLayoutManager(this, Product.getColumn()));
-        recycler.addItemDecoration(new SpaceItemDecoration(Product.getColumn(), 16));
     }
 
     private void setPhoneRecyclerView() {
@@ -198,8 +175,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
             List<Keep> items = Keep.getVod();
             runOnUiThread(() -> {
                 if (generation != loadGeneration.get() || isFinishing() || isDestroyed()) return;
-                if (isTv()) mAdapter.setItems(items);
-                else mPhoneAdapter.setItems(items);
+                mPhoneAdapter.setItems(items);
             });
         });
     }
@@ -245,12 +221,11 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     }
 
     private boolean hasDeleteMode() {
-        return mTvAdapter != null ? mTvAdapter.isDelete() : mPhoneAdapter.isDelete();
+        return mPhoneAdapter.isDelete();
     }
 
     private void setDeleteMode(boolean delete) {
-        if (mTvAdapter != null) mTvAdapter.setDelete(delete);
-        else mPhoneAdapter.setDelete(delete);
+        mPhoneAdapter.setDelete(delete);
     }
 
     @Override
@@ -258,9 +233,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
         Config config = Config.find(item.getCid());
         if (config == null) {
             // TV 侧原本跳收藏搜索页，触屏侧原本跳首页搜索页——同一入口的两种范式。
-            ActivityLauncher.startWithKeyword(this, isTv()
-                    ? "com.fongmi.android.tv.ui.activity.CollectActivity"
-                    : "com.fongmi.android.tv.ui.activity.SearchActivity", item.getVodName());
+            ActivityLauncher.startWithKeyword(this, "com.fongmi.android.tv.ui.activity.SearchActivity", item.getVodName());
         } else if (item.getCid() != VodConfig.getCid()) {
             loadConfig(config, item);
         } else {
@@ -279,15 +252,12 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
 
     @Override
     public boolean onLongClick() {
-        // TV 长按 = 进入删除模式（单向）；触屏长按 = 切换删除模式。
-        if (isTv()) setDeleteMode(true);
-        else setDeleteMode(!hasDeleteMode());
+        setDeleteMode(!hasDeleteMode());
         return true;
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        if (isTv()) return super.onCreateOptionsMenu(menu);
         getMenuInflater().inflate(R.menu.menu_keep, menu);
         return true;
     }
