@@ -223,7 +223,7 @@ public class ExoPlayerEngine implements PlayerEngine {
     }
 
     @Override
-    public int getAudioSessionId() {
+    public int getAudioEffectSessionId() {
         try {
             return player == null ? 0 : player.getAudioSessionId();
         } catch (Throwable ignored) {

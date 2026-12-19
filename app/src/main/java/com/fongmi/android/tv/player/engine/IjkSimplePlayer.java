@@ -89,7 +89,7 @@ class IjkSimplePlayer extends SimpleBasePlayer implements IMediaPlayer.Listener 
 
     private final IjkMediaPlayer ijk;
 
-    public int getAudioSessionId() {
+    public int getAudioEffectSessionId() {
         try {
             return ijk == null ? 0 : ijk.getAudioSessionId();
         } catch (Throwable ignored) {

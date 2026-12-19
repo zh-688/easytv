@@ -28,7 +28,7 @@ public interface PlayerEngine {
     Player getPlayer();
 
     /** Audio session id for AudioEffect; 0 when unavailable (e.g. MPV). */
-    default int getAudioSessionId() {
+    default int getAudioEffectSessionId() {
         return 0;
     }
 
