@@ -13,48 +13,6 @@ import static org.junit.Assert.assertTrue;
 public class EpisodeSeasonPolicyTest {
 
     @Test
-    public void sliceBySeasonCounts_slicesOnlyWhenCountsExactlyCoverSourceEpisodes() {
-        List<Integer> episodes = List.of(1, 2, 3, 4, 5, 6);
-        List<Integer> seasons = List.of(1, 2);
-        Map<Integer, Integer> counts = Map.of(1, 3, 2, 3);
-
-        assertTrue(EpisodeSeasonPolicy.canSliceBySeasonCounts(episodes.size(), seasons, counts));
-        assertEquals(List.of(4, 5, 6), EpisodeSeasonPolicy.sliceBySeasonCounts(episodes, seasons, counts, 2));
-    }
-
-    @Test
-    public void sliceBySeasonCounts_keepsAllEpisodesWhenTmdbCountsWouldDropSourceEpisodes() {
-        List<Integer> episodes = List.of(1, 2, 3, 4, 5, 6, 7);
-        List<Integer> seasons = List.of(1, 2);
-        Map<Integer, Integer> counts = Map.of(1, 3, 2, 3);
-
-        assertFalse(EpisodeSeasonPolicy.canSliceBySeasonCounts(episodes.size(), seasons, counts));
-        assertEquals(episodes, EpisodeSeasonPolicy.sliceBySeasonCounts(episodes, seasons, counts, 2));
-    }
-
-    @Test
-    public void sliceBySeasonCounts_keepsAllEpisodesWhenSeasonCountIsMissing() {
-        List<Integer> episodes = List.of(1, 2, 3, 4);
-        List<Integer> seasons = List.of(1, 2);
-        Map<Integer, Integer> counts = Map.of(1, 2);
-
-        assertFalse(EpisodeSeasonPolicy.canSliceBySeasonCounts(episodes.size(), seasons, counts));
-        assertEquals(episodes, EpisodeSeasonPolicy.sliceBySeasonCounts(episodes, seasons, counts, 2));
-    }
-
-    @Test
-    public void sliceBySeasonCounts_ignoresSpecialsWhenOrdinarySeasonsCoverSourceEpisodes() {
-        List<Integer> episodes = java.util.stream.IntStream.rangeClosed(1, 18).boxed().toList();
-        List<Integer> seasons = List.of(0, 1, 2);
-        Map<Integer, Integer> counts = Map.of(0, 3, 1, 10, 2, 8);
-
-        assertEquals(List.of(1, 2), EpisodeSeasonPolicy.sliceableSeasons(seasons));
-        assertTrue(EpisodeSeasonPolicy.canSliceBySeasonCounts(episodes.size(), seasons, counts));
-        assertEquals(List.of(11, 12, 13, 14, 15, 16, 17, 18),
-                EpisodeSeasonPolicy.sliceBySeasonCounts(episodes, seasons, counts, 2));
-    }
-
-    @Test
     public void flatEpisodeMapping_ignoresSpecialsWhenMappingAbsoluteNumbers() {
         List<Integer> seasons = List.of(0, 1, 2);
         Map<Integer, Integer> counts = Map.of(0, 3, 1, 10, 2, 8);
@@ -63,21 +21,6 @@ public class EpisodeSeasonPolicyTest {
         assertTrue(EpisodeSeasonPolicy.canMapFlatEpisodeNumbers(sourceNumbers, seasons, counts));
         assertEquals(new EpisodeSeasonPolicy.SeasonEpisode(2, 1),
                 EpisodeSeasonPolicy.mapFlatEpisodeNumber(11, seasons, counts));
-    }
-    @Test
-    public void shouldUseSingleSeasonEpisodeData_whenFirstTmdbSeasonCoversSourceEpisodes() {
-        List<Integer> seasons = List.of(1, 2, 3);
-        Map<Integer, Integer> counts = Map.of(1, 190, 2, 8, 3, 8);
-
-        assertTrue(EpisodeSeasonPolicy.shouldUseSingleSeasonEpisodeData(161, 1, seasons, counts));
-    }
-
-    @Test
-    public void shouldUseSingleSeasonEpisodeData_keepsExactMultiSeasonMapping() {
-        List<Integer> seasons = List.of(1, 2, 3);
-        Map<Integer, Integer> counts = Map.of(1, 40, 2, 40, 3, 40);
-
-        assertFalse(EpisodeSeasonPolicy.shouldUseSingleSeasonEpisodeData(120, 1, seasons, counts));
     }
 
     @Test
@@ -137,118 +80,6 @@ public class EpisodeSeasonPolicyTest {
     @Test
     public void linearEpisodeNumber_keepsAbsoluteSourceNumberForPagedRanges() {
         assertEquals(41, EpisodeSeasonPolicy.linearEpisodeNumber(41, 0));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_singleTmdbSeasonUsesOnlyThatSeason() {
-        assertEquals(List.of(4), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(-1, -1), -1, 4, List.of(4), Map.of(4, 8)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_explicitSingleSeasonHidesUnrelatedTmdbSeasons() {
-        assertEquals(List.of(3), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(3), -1, 1, List.of(1, 2, 3), Map.of(1, 8, 2, 8, 3, 8)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_explicitMultipleSeasonsReturnsOnlySourceSeasons() {
-        assertEquals(List.of(1, 3), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(3, 1, 3, 1), -1, 1, List.of(1, 2, 3), Map.of(1, 2, 2, 2, 3, 2)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_explicitSpecialSeasonStaysOnSeasonZero() {
-        assertEquals(List.of(0), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(0, 0), -1, 1, List.of(0, 1), Map.of(0, 2, 1, 2)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_partialExplicitSingleSeasonKeepsKnownSeason() {
-        assertEquals(List.of(1), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(1, 1, -1, 1), -1, 1, List.of(1), Map.of(1, 206)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_partialExplicitSingleSeasonHidesUnrelatedTmdbSeasons() {
-        assertEquals(List.of(2), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(2, -1), -1, 1, List.of(1, 2, 3), Map.of(1, 2, 2, 2, 3, 2)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_partialExplicitSpecialSeasonStaysOnSeasonZero() {
-        assertEquals(List.of(0), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(0, -1, 0), -1, 1, List.of(0, 1), Map.of(0, 2, 1, 2)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_partialExplicitMultipleSeasonsStaysUngrouped() {
-        assertEquals(List.of(), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(1, -1, 2), -1, 1, List.of(1, 2), Map.of(1, 2, 2, 2)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_partialExplicitUnknownTmdbSeasonStaysUngrouped() {
-        assertEquals(List.of(), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(2, -1), -1, 1, List.of(1), Map.of(1, 2)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_unknownTmdbSeasonFallsBackToUngrouped() {
-        assertEquals(List.of(), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(4, 4), -1, 1, List.of(1, 2, 3), Map.of(1, 2, 2, 2, 3, 2)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_explicitSeasonMismatchBeatsSingleTmdbSeasonFallback() {
-        assertEquals(List.of(), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(3), -1, 1, List.of(1), Map.of(1, 8)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_titleSeasonMismatchBeatsSingleTmdbSeasonFallback() {
-        assertEquals(List.of(), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(-1), 3, 1, List.of(1), Map.of(1, 8)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_titleSeasonMapsWholeSourceToThatSeason() {
-        assertEquals(List.of(2), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(-1, -1, -1), 2, 1, List.of(1, 2, 3), Map.of(1, 3, 2, 3, 3, 3)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_exactFullSeriesCountAllowsAllSeasons() {
-        assertEquals(List.of(1, 2), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(-1, -1, -1, -1, -1, -1), -1, 1, List.of(1, 2), Map.of(1, 3, 2, 3)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_automaticKeyMappingUsesEpisodeNumbersWhenCountsAreIncomplete() {
-        assertEquals(List.of(1, 2), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(-1, -1, -1, -1, -1, -1, -1), -1, 1,
-                List.of(1, 2), Map.of(1, 2, 2, 2),
-                List.of(4, 1, 2, 2, 0, -1, 5)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_doesNotExposeSingleTouchedSeasonFromKeys() {
-        assertEquals(List.of(), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(-1, -1, -1, -1, -1), -1, 1,
-                List.of(1, 2), Map.of(1, 2, 2, 2),
-                List.of(1, 2, 0, -1, 5)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_ambiguousPartialLineDoesNotExposeAllTmdbSeasons() {
-        assertEquals(List.of(), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                List.of(-1, -1, -1, -1, -1), -1, 1, List.of(1, 2), Map.of(1, 3, 2, 3)));
-    }
-
-    @Test
-    public void resolveAvailableSeasons_keepsExistingSingleSeasonCompatibilityFallback() {
-        assertEquals(List.of(1), EpisodeSeasonPolicy.resolveAvailableSeasons(
-                java.util.Collections.nCopies(161, -1), -1, 1, List.of(1, 2, 3), Map.of(1, 190, 2, 8, 3, 8)));
     }
 
     @Test

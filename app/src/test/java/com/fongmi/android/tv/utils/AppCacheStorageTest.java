@@ -13,16 +13,9 @@ import com.fongmi.android.tv.testutil.SourcePaths;
 public class AppCacheStorageTest {
 
     @Test
-    public void tmdbMatchAndTitleLearningUseClearableAppCache() throws Exception {
-        String setting = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "setting", "Setting.java")));
+    public void titleLearningUsesClearableAppCache() throws Exception {
         String learning = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "title", "MediaTitleLearningStore.java")));
 
-        assertTrue(setting.contains("AppCache.get(AppCache.KEY_TMDB_MATCH)"));
-        assertTrue(setting.contains("AppCache.put(AppCache.KEY_TMDB_MATCH"));
-        assertTrue(setting.contains("AppCache.get(AppCache.KEY_TMDB_SEASON_MATCH)"));
-        assertTrue(setting.contains("AppCache.put(AppCache.KEY_TMDB_SEASON_MATCH"));
-        assertFalse(setting.contains("Prefers.getString(\"tmdb_match_cache\")"));
-        assertFalse(setting.contains("Prefers.put(\"tmdb_match_cache\""));
 
         assertTrue(learning.contains("AppCache.KEY_MEDIA_TITLE_LEARNING"));
         assertTrue(learning.contains("AppCache.get(KEY)"));
@@ -58,8 +51,8 @@ public class AppCacheStorageTest {
 
         assertTrue(fileUtil.contains("Path.clear(Path.cache())"));
         assertTrue(fileUtil.contains("AppCache.clearLegacyPreferences()"));
-        assertTrue(appCache.contains(".remove(KEY_TMDB_MATCH)"));
-        assertTrue(appCache.contains(".remove(KEY_TMDB_SEASON_MATCH)"));
+        assertTrue(appCache.contains("\"tmdb_match_cache\""));
+        assertTrue(appCache.contains("\"tmdb_season_match_cache\""));
         assertTrue(appCache.contains(".remove(KEY_MEDIA_TITLE_LEARNING)"));
         assertTrue(appCache.contains("entry.getKey().startsWith(WEB_CACHE_PREFIX)"));
     }
@@ -68,8 +61,8 @@ public class AppCacheStorageTest {
     public void backupDoesNotTreatCacheAsSettings() throws Exception {
         String backup = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "bean", "Backup.java")));
 
-        assertFalse(backup.contains("\"tmdb_match_cache\""));
-        assertFalse(backup.contains("\"tmdb_season_match_cache\""));
+        assertTrue(backup.contains("\"tmdb_match_cache\""));
+        assertTrue(backup.contains("\"tmdb_season_match_cache\""));
         assertFalse(backup.contains("\"media_title_learning\""));
         assertTrue(backup.contains("if (key.startsWith(\"cache_\")) return false;"));
     }

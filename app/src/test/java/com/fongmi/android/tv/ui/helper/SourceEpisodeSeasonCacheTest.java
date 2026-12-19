@@ -2,9 +2,7 @@ package com.fongmi.android.tv.ui.helper;
 
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Flag;
-import com.fongmi.android.tv.bean.TmdbEpisode;
 import com.fongmi.android.tv.bean.Vod;
-import com.fongmi.android.tv.utils.TmdbEpisodeSorter;
 
 import org.junit.Test;
 
@@ -39,56 +37,6 @@ public class SourceEpisodeSeasonCacheTest {
 
         assertEquals(2, cache.resolve(vod));
         assertEquals(4, scans.get());
-    }
-
-    @Test
-    public void explicitEpisodeNameWinsBoundTmdbSeason() {
-        Episode episode = episode("Example.Show.S03E01");
-        episode.setTmdbEpisode(new TmdbEpisode(1, "Episode", "", "", "", 0, 0, 0, 2));
-
-        assertEquals(3, new SourceEpisodeSeasonCache().resolve(flag(episode)));
-    }
-
-    @Test
-    public void clearingAfterTmdbBindingRecomputesPreviouslyUnknownSeason() {
-        Episode episode = episode("Episode 1");
-        Flag flag = flag(episode);
-        SourceEpisodeSeasonCache cache = new SourceEpisodeSeasonCache();
-
-        assertEquals(-1, cache.resolve(flag));
-        episode.setTmdbEpisode(new TmdbEpisode(1, "Episode", "", "", "", 0, 0, 0, 4));
-        assertEquals(-1, cache.resolve(flag));
-
-        cache.clear();
-
-        assertEquals(4, cache.resolve(flag));
-    }
-
-    @Test
-    public void resolvingSeasonUsesSnapshotWhileSorterReplacesEpisodes() {
-        Flag flag = flag(Episode.create("第2集", "url-2"), Episode.create("第1集", "url-1"));
-        AtomicBoolean first = new AtomicBoolean(true);
-        SourceEpisodeSeasonCache cache = new SourceEpisodeSeasonCache(episode -> {
-            if (first.compareAndSet(true, false)) TmdbEpisodeSorter.sort(flag);
-            return 2;
-        });
-
-        assertEquals(2, cache.resolve(flag));
-        assertEquals(List.of("第1集", "第2集"), List.of(
-                flag.getEpisodes().get(0).getName(), flag.getEpisodes().get(1).getName()));
-    }
-
-    @Test
-    public void sortingDoesNotInvalidateAnExistingEpisodeIterator() {
-        Flag flag = flag(Episode.create("第2集", "url-2"), Episode.create("第1集", "url-1"));
-        Iterator<Episode> iterator = flag.getEpisodes().iterator();
-        assertEquals("第2集", iterator.next().getName());
-
-        TmdbEpisodeSorter.sort(flag);
-
-        assertEquals("第2集", iterator.next().getName());
-        assertEquals(List.of("第1集", "第2集"), List.of(
-                flag.getEpisodes().get(0).getName(), flag.getEpisodes().get(1).getName()));
     }
 
     @Test

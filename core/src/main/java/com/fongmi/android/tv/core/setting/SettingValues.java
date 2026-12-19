@@ -4,8 +4,7 @@ package com.fongmi.android.tv.core.setting;
  * {@code Setting} 的公开常量值（ADR-0049）。
  *
  * <p><b>为什么单独成类。</b>{@code Setting} 里有 43 个 {@code public static final int}
- * 常量（详情页打开方式、详情页样式、壁纸名、CSP 预热模式、全屏菜单键…），
- * 被 16 个文件以 {@code SettingValues.DETAIL_OPEN_DIRECT} 的形式引用，共 113 处。
+ * 常量（壁纸名、CSP 预热模式、全屏菜单键…）。
  *
  * <p>这些引用不是方法调用——它们不触发任何偏好读写、不依赖 {@code Setting} 的任何
  * 状态。但它们计入 {@code setting_static_callsites} 指标，让这个指标的「耦合含义」
@@ -25,15 +24,6 @@ public final class SettingValues {
 
     public static final int CSP_WARMUP_CUSTOM = 2;
     public static final int CSP_WARMUP_DEFAULT = 1;
-    public static final int DETAIL_OPEN_CINEMA = 3;
-    public static final int DETAIL_OPEN_DIRECT = 2;
-    public static final int DETAIL_OPEN_ENHANCED = 1;
-    public static final int DETAIL_OPEN_FUSION = 0;
-    public static final int DETAIL_OPEN_ORIGINAL_ENHANCED = 5;
-    public static final int DETAIL_OPEN_PLAYER = 4;
-    public static final int DETAIL_STYLE_CINEMA = 1;
-    public static final int DETAIL_STYLE_NATIVE = 2;
-    public static final int DETAIL_STYLE_PROFILE = 0;
     public static final int FULLSCREEN_MENU_KEY_EPISODES = 1;
     public static final int FULLSCREEN_MENU_KEY_NEXT_EPISODE = 2;
     public static final int LANGUAGE_SIMPLIFIED = 1;
