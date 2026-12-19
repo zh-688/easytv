@@ -14,4 +14,6 @@
     <item name="detailControlHost" type="id" />
     <item name="playerControls" type="id" />
     <item name="cardContainer" type="id" />
+    <item name="array" type="id" />
+    <item name="part" type="id" />
 </resources>
