@@ -32,12 +32,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class Backup {
 
-    public static final String PREF_WEB_HOME_EXTENSION = "web_home_extension";
-    public static final String PREF_WEB_HOME_EXTENSION_SOURCES = "web_home_extension_user_sources";
 
     /**
      * 随「设置」同步/备份的应用设置键白名单。未在此名单、也不匹配 {@link #category}
@@ -53,8 +50,7 @@ public class Backup {
     private static final Set<String> APP_PREFS = Set.of(
             "doh", "ua", "wall", "wall_type", "reset",
             "site_block_keys", "site_names", "search_column", "sync_mode", "sync_paths", "incognito",
-            "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title", "web_home_fullscreen",
-            "web_home_theme_enabled", "web_home_theme_url",
+            "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title",
             "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
             "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
@@ -100,6 +96,8 @@ public class Backup {
      * 不会再把已删功能（尤其可能含旧 API Key 的 ai_config）复活。
      */
     private static final Set<String> DEAD_PREFS = Set.of(
+            // 多线程代理/WebHome 已删除：multi_thread_proxy_* / web_home_* 前缀死键
+            // 由 isDeadPref 前缀规则覆盖（键名动态，逐键列不完），永不备份恢复。
             // 追更已删除：开关/通知/探源/服务器导入/WorkManager 清理标记永不备份恢复
             "following_enabled", "following_notifications", "following_source_probe", "following_server_import", "following_work_cleaned",
             // 个性推荐已删除：开关与不感兴趣名单永不备份恢复
@@ -205,15 +203,11 @@ public class Backup {
             // home_menu_key 下标迁移标记（追更页删除）：本机一次性状态，不同步
             "home_menu_key_v2",
             "mpv_vulkan_stable_environment_v1",
-            "cache_mgmt_schema_version", "multi_thread_proxy_schema_version",
+            "cache_mgmt_schema_version",
             "perf_pause_preload_policy_v2_migrated", "player_brightness_migrated",
             "player_button_hidden_seeded",
             "playback_performance_profile_auto_light_v1",
-            "perf_exo_single_rate_rescue_enabled_v1",
-            "web_home_startup_chrome", "web_home_startup_config_url",
-            "web_home_startup_home_key", "web_home_startup_user_chrome",
-            // 本机对主题 URL 的信任决定，换机需重新确认
-            "web_home_theme_trusted_url");
+            "perf_exo_single_rate_rescue_enabled_v1");
 
     /**
      * 凭据类偏好：默认不进备份文件（手动/自动/恢复前快照都一样），手动备份时
@@ -299,10 +293,6 @@ public class Backup {
     }
 
     public void restore() {
-        restore(true);
-    }
-
-    public void restore(boolean preserveMissingWebHomePrefs) {
         // 主库整表替换包进单个事务：中途失败整体回滚，不留清了一半的库。
         // 不用 clearAllTables()：它删完还要做 WAL checkpoint + VACUUM，
         // VACUUM 不能在事务内执行，嵌进 runInTransaction 会直接抛错；
@@ -327,7 +317,7 @@ public class Backup {
         PlaybackConfigIdentity.invalidateAll();
         // SharedPreferences 不是主库的一部分，在主库事务之外恢复；
         // 失败时的兜底是恢复前的 pre-restore 快照。
-        restorePrefers(getPrefers(), true, preserveMissingWebHomePrefs);
+        restorePrefers(getPrefers(), true);
     }
 
     public void restore(SyncOptions options, boolean force) {
@@ -361,10 +351,9 @@ public class Backup {
         if (options.isConfig()) PlaybackConfigIdentity.invalidateAll();
         Map<String, ?> prefers = filter(getPrefers(), options);
         if (options.isMpvConfig()) clearMpvConfigPreferences();
-        restorePrefers(prefers, false, false);
-        if (options.isConfig() || options.isSpider() || options.isWebHome() || options.isLoginState()) BaseLoader.get().clear();
-        if (options.isConfig() || options.isSpider() || options.isWebHome() || options.isLoginState()) reloadConfig();
-        if (options.isWebHome()) refreshWebHomeExtensions();
+        restorePrefers(prefers, false);
+        if (options.isConfig() || options.isSpider() || options.isLoginState()) BaseLoader.get().clear();
+        if (options.isConfig() || options.isSpider() || options.isLoginState()) reloadConfig();
         if (options.isKeep()) RefreshHooks.keep();
         if (options.isHistory()) RefreshHooks.history();
         RefreshHooks.home();
@@ -411,10 +400,10 @@ public class Backup {
     }
 
     /** 同步分类。SPIDER 是兜底：只有爬虫自己写的动态键才应落到这里。 */
-    private enum Category {NEVER, CONFIG, CONFIG_OR_SETTINGS, SEARCH, WEB_HOME, LOGIN, MPV, SETTINGS, SPIDER}
+    private enum Category {NEVER, CONFIG, CONFIG_OR_SETTINGS, SEARCH, LOGIN, MPV, SETTINGS, SPIDER}
 
     private static Category category(String key) {
-        if (DEAD_PREFS.contains(key) || SECURITY_LOCAL_PREFS.contains(key)
+        if (isDeadPref(key) || SECURITY_LOCAL_PREFS.contains(key)
                 || DEVICE_LOCAL_PREFS.contains(key)) return Category.NEVER;
         if (key.startsWith("playback_experiment_")
                 || key.startsWith("playback_performance_profile_merge_")
@@ -423,7 +412,6 @@ public class Backup {
         // 其 schema_version 标记已在 DEVICE_LOCAL_PREFS 里先行排除。
         if (key.startsWith("cache_mgmt_")) return Category.SETTINGS;
         if (key.startsWith("cache_")) return Category.NEVER;
-        if (isWebHomeExtensionPref(key)) return Category.WEB_HOME;
         // 站点/分组排序键带 cid，只随配置走
         if (key.startsWith("config_") || key.startsWith("site_dialog_order_")
                 || key.startsWith("site_group_order_")) return Category.CONFIG;
@@ -443,7 +431,6 @@ public class Backup {
             case CONFIG -> options.isConfig();
             case CONFIG_OR_SETTINGS -> options.isConfig() || options.isSettings();
             case SEARCH -> options.isSearch();
-            case WEB_HOME -> options.isWebHome();
             case LOGIN -> options.isLoginState();
             case MPV -> options.isMpvConfig();
             case SETTINGS -> options.isSettings();
@@ -468,7 +455,7 @@ public class Backup {
         if (source == null) return result;
         for (Map.Entry<String, ?> entry : source.entrySet()) {
             if (entry.getValue() == null) continue;
-            if (DEAD_PREFS.contains(entry.getKey())
+            if (isDeadPref(entry.getKey())
                     || SECURITY_LOCAL_PREFS.contains(entry.getKey())) continue;
             result.put(entry.getKey(), entry.getValue());
         }
@@ -652,22 +639,23 @@ public class Backup {
         }
     }
 
-    static boolean isWebHomeExtensionPref(String key) {
-        return PREF_WEB_HOME_EXTENSION.equals(key) || key.startsWith("web_home_extension_") || key.startsWith("web_home_ext_enabled_");
+    /** 死键判定：逐键名单 + 已删功能的前缀（多线程代理/WebHome 的动态键）。 */
+    static boolean isDeadPref(String key) {
+        return DEAD_PREFS.contains(key)
+                || key.startsWith("multi_thread_proxy_")
+                || key.startsWith("web_home_");
     }
 
     private static boolean isAppPref(String key) {
         return APP_PREFS.contains(key)
                 // 设置命名空间前缀：perf_*（含 perf_exo_/perf_mpv_/perf_ijk_/perf_kernel_，
-                // 其迁移/实验标记已在上方先行排除）、弹幕、播放性能、播放参数显示、
-                // LUT、多线程代理。
+                // 其迁移/实验标记已在上方先行排除）、弹幕、播放性能、播放参数显示、LUT。
                 || key.startsWith("danmaku_") || key.startsWith("playback_performance_")
                 || key.startsWith("perf_") || key.startsWith("player_stats_")
-                || key.startsWith("lut_") || key.startsWith("multi_thread_proxy_")
-               ;
+                || key.startsWith("lut_");
     }
 
-    private static void restorePrefers(Map<String, ?> rawValues, boolean clear, boolean preserveMissingWebHomePrefs) {
+    private static void restorePrefers(Map<String, ?> rawValues, boolean clear) {
         // 旧备份可能带着死键/安全本地键，落盘前统一剔除，不复活已删功能、不替本机开门
         Map<String, Object> values = stripExcluded(rawValues);
         // 不含凭据的备份不清空本机凭据；含凭据的旧备份非空值照常覆盖（见 mergeCredentials）
@@ -678,10 +666,6 @@ public class Backup {
                 // 安全本地键永不从备份文件导入，但全量恢复的 clear 不应顺手关掉
                 // 本机已开的局域网管理/已填的 token：保留本机现值。
                 if (SECURITY_LOCAL_PREFS.contains(entry.getKey())) {
-                    preserved.put(entry.getKey(), entry.getValue());
-                } else if (preserveMissingWebHomePrefs
-                        && isWebHomeExtensionPref(entry.getKey())
-                        && !values.containsKey(entry.getKey())) {
                     preserved.put(entry.getKey(), entry.getValue());
                 }
             }
@@ -731,39 +715,6 @@ public class Backup {
                 if (number.toString().contains(".")) editor.putFloat(entry.getKey(), number.floatValue());
                 else editor.putInt(entry.getKey(), number.intValue());
             }
-        }
-    }
-
-    /**
-     * Post-restore WebHome refresh hook. The web layer registers itself at startup instead of
-     * being imported here, because {@code bean -> web} was one of the bidirectional package
-     * edges (master plan §2.3): a restore is bean/db work, and reloading extension registries
-     * is web work. Keeping the call direction one-way is what lets {@code bean} stay a leaf.
-     */
-    private static final List<Runnable> WEB_HOME_REFRESH_LISTENERS = new CopyOnWriteArrayList<>();
-
-    public static void onWebHomeRestored(Runnable listener) {
-        if (listener != null) WEB_HOME_REFRESH_LISTENERS.add(listener);
-    }
-
-    public static void refreshWebHomeExtensions() {
-        for (Runnable listener : WEB_HOME_REFRESH_LISTENERS) listener.run();
-    }
-
-    public int getWebHomeExtensionPreferenceCount() {
-        int count = 0;
-        for (String key : getPrefers().keySet()) if (isWebHomeExtensionPref(key)) count++;
-        return count;
-    }
-
-    public int getWebHomeExtensionSourceCount() {
-        Object value = getPrefers().get(PREF_WEB_HOME_EXTENSION_SOURCES);
-        if (!(value instanceof String) || ((String) value).isEmpty()) return 0;
-        try {
-            JsonElement element = new Gson().fromJson((String) value, JsonElement.class);
-            return element != null && element.isJsonArray() ? element.getAsJsonArray().size() : 0;
-        } catch (Throwable e) {
-            return 0;
         }
     }
 

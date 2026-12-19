@@ -142,14 +142,13 @@
             </section>
 
             <section id="viewCsp" class="manage-view">
-                <input type="file" id="csp_file_uploader" accept=".html,.htm,.txt,.json,.js" onchange="onCspFileSelected()" />
                 <div class="manage-header">
                     <div>
                         <div class="manage-title">站点注入</div>
                         <div class="manage-subtitle" id="cspSummary">读取中</div>
                     </div>
                     <div class="hero-actions">
-                        <button class="md-btn md-btn-tonal" onclick="addCspItem('webHome')" type="button">新增</button>
+                        <button class="md-btn md-btn-tonal" onclick="addCspItem('csp')" type="button">新增</button>
                         <button class="md-btn md-btn-filled" onclick="saveCspManage()" type="button">保存</button>
                     </div>
                 </div>
@@ -336,26 +335,6 @@
             <div class="md-dialog-actions">
                 <button onclick="confirmDelFile(0)" class="md-dialog-btn">取消</button>
                 <button onclick="confirmDelFile(1)" class="md-dialog-btn error">删除</button>
-            </div>
-        </div>
-    </div>
-    <div id="cspCodeDialog" class="md-dialog-overlay">
-        <div class="md-dialog editor-dialog">
-            <div class="md-dialog-title">WebHome 代码</div>
-            <div class="md-dialog-body"><textarea id="cspCodeContent" class="code-area modal-code" spellcheck="false" placeholder="粘贴 HTML 代码"></textarea></div>
-            <div class="md-dialog-actions">
-                <button onclick="confirmCspCode(0)" class="md-dialog-btn">取消</button>
-                <button onclick="confirmCspCode(1)" class="md-dialog-btn">确定</button>
-            </div>
-        </div>
-    </div>
-    <div id="cspLinkDialog" class="md-dialog-overlay">
-        <div class="md-dialog">
-            <div class="md-dialog-title">WebHome 链接</div>
-            <div class="md-dialog-body"><input id="cspLinkContent" class="md-input" type="url" placeholder="https://example.com/nostr.html" /></div>
-            <div class="md-dialog-actions">
-                <button onclick="confirmCspLink(0)" class="md-dialog-btn">取消</button>
-                <button onclick="confirmCspLink(1)" class="md-dialog-btn">确定</button>
             </div>
         </div>
     </div>

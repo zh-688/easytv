@@ -19,8 +19,6 @@ public class SyncOptions {
     private boolean history = true;
     @SerializedName("keep")
     private boolean keep = true;
-    @SerializedName("webHome")
-    private boolean webHome = true;
     // 默认值的唯一真相在这里：一键同步对话框的勾选框在初始化时按 defaults() 设置，
     // 布局里的 android:checked 只是首帧占位，必须与这里保持一致。
     // settings=true 与对话框原有默认勾选一致；loginState 默认不勾，
@@ -60,7 +58,6 @@ public class SyncOptions {
         options.search = false;
         options.history = false;
         options.keep = false;
-        options.webHome = false;
         options.settings = false;
         options.loginState = false;
         options.mpvConfig = false;
@@ -110,15 +107,6 @@ public class SyncOptions {
 
     public SyncOptions keep(boolean keep) {
         this.keep = keep;
-        return this;
-    }
-
-    public boolean isWebHome() {
-        return webHome;
-    }
-
-    public SyncOptions webHome(boolean webHome) {
-        this.webHome = webHome;
         return this;
     }
 

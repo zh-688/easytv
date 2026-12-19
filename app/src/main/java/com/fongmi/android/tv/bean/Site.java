@@ -21,7 +21,6 @@ import com.github.catvod.crawler.Spider;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Trans;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 
@@ -70,22 +69,6 @@ public class Site implements Parcelable {
     @Ignore
     @SerializedName("playUrl")
     private String playUrl;
-
-    @Ignore
-    @SerializedName(value = "homePage", alternate = {"home_page", "webHome", "web_home"})
-    private String homePage;
-
-    @Ignore
-    @SerializedName("chromeMode")
-    private String chromeMode;
-
-    @Ignore
-    @SerializedName("webHomeChrome")
-    private JsonElement webHomeChrome;
-
-    @Ignore
-    @SerializedName("extensions")
-    private JsonElement extensions;
 
     @Ignore
     @SerializedName("type")
@@ -150,10 +133,6 @@ public class Site implements Parcelable {
         this.jar = in.readString();
         this.click = in.readString();
         this.playUrl = in.readString();
-        this.homePage = in.readString();
-        this.chromeMode = in.readString();
-        String chrome = in.readString();
-        this.webHomeChrome = TextUtils.isEmpty(chrome) ? null : App.gson().fromJson(chrome, JsonElement.class);
         this.type = (Integer) in.readValue(Integer.class.getClassLoader());
         this.indexs = (Integer) in.readValue(Integer.class.getClassLoader());
         this.timeout = (Integer) in.readValue(Integer.class.getClassLoader());
@@ -170,7 +149,6 @@ public class Site implements Parcelable {
             if (site.getJar().isEmpty()) site.setJar(spider);
             site.setApi(UrlUtil.convert(site.getApi()));
             site.setExt(UrlUtil.convert(site.getExt()));
-            site.setHomePage(UrlUtil.convert(site.getHomePage()));
             return site.trans();
         } catch (Exception e) {
             return new Site();
@@ -246,51 +224,6 @@ public class Site implements Parcelable {
 
     public String getPlayUrl() {
         return TextUtils.isEmpty(playUrl) ? "" : playUrl;
-    }
-
-    public String getHomePage() {
-        return TextUtils.isEmpty(homePage) ? "" : homePage;
-    }
-
-    public void setHomePage(String homePage) {
-        this.homePage = homePage;
-    }
-
-    public String getChromeMode() {
-        if (!TextUtils.isEmpty(chromeMode)) return chromeMode.trim();
-        try {
-            JsonObject object = getWebHomeChrome();
-            return object.has("mode") ? object.getAsJsonPrimitive("mode").getAsString().trim() : "";
-        } catch (Throwable e) {
-            return "";
-        }
-    }
-
-    public void setChromeMode(String chromeMode) {
-        this.chromeMode = chromeMode;
-    }
-
-    public JsonObject getWebHomeChrome() {
-        JsonObject object = new JsonObject();
-        try {
-            if (webHomeChrome != null && webHomeChrome.isJsonObject()) object = webHomeChrome.getAsJsonObject().deepCopy();
-            else if (webHomeChrome != null && webHomeChrome.isJsonPrimitive()) object.addProperty("mode", webHomeChrome.getAsString());
-        } catch (Throwable ignored) {
-        }
-        if (!TextUtils.isEmpty(chromeMode) && !object.has("mode")) object.addProperty("mode", chromeMode.trim());
-        return object;
-    }
-
-    public void setWebHomeChrome(JsonElement webHomeChrome) {
-        this.webHomeChrome = webHomeChrome;
-    }
-
-    public JsonElement getExtensions() {
-        return extensions;
-    }
-
-    public void setExtensions(JsonElement extensions) {
-        this.extensions = extensions;
     }
 
     public Integer getType() {
@@ -424,10 +357,6 @@ public class Site implements Parcelable {
         return getQuickSearch() == 1;
     }
 
-    public boolean hasHomePage() {
-        return !getHomePage().isEmpty();
-    }
-
     public boolean isEmpty() {
         return getKey().isEmpty() && getName().isEmpty();
     }
@@ -538,9 +467,6 @@ public class Site implements Parcelable {
         dest.writeString(this.jar);
         dest.writeString(this.click);
         dest.writeString(this.playUrl);
-        dest.writeString(this.homePage);
-        dest.writeString(this.chromeMode);
-        dest.writeString(this.webHomeChrome == null ? "" : this.webHomeChrome.toString());
         dest.writeValue(this.type);
         dest.writeValue(this.indexs);
         dest.writeValue(this.timeout);

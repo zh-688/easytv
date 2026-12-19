@@ -28,7 +28,6 @@ let cspRegistry = null;
 let cspLoaded = false;
 let cspRawDirty = false;
 let cspMode = 'form';
-let pendingCspIndex = -1;
 let proxyLoaded = false;
 let dialogClosing = false;
 let loadingCount = 0;
@@ -853,7 +852,7 @@ function loadCspManage(force = false) {
     if (cspLoaded && !force) return;
     getJson('/manage/csp', data => { cspRegistry = normalizeCspRegistry(data); cspLoaded = true; renderCspManage(); });
 }
-const CSP_KINDS = ['webHome', 'csp', 'live', 'other'];
+const CSP_KINDS = ['csp', 'live', 'other'];
 const CSP_ROOT_SKIP_FIELDS = ['enabled', 'insertIndex', 'homeKey', 'items', 'sites', 'lives', 'proxy'];
 const CSP_ROOT_OTHER_FIELDS = ['spider', 'parses', 'doh', 'hosts', 'headers', 'rules', 'ads', 'flags', 'wallpaper', 'logo', 'notice', 'home', 'parse', 'urls', 'msg'];
 const CSP_OTHER_STRING_FIELDS = ['spider', 'wallpaper', 'logo', 'notice', 'home', 'parse', 'msg'];
@@ -863,13 +862,16 @@ function cspKind(item = {}) {
     if (item.live && typeof item.live === 'object') return 'live';
     if (!item.site && !item.key && (item.url || item.groups || item.epg)) return 'live';
     if (!item.site && !item.key && CSP_ROOT_OTHER_FIELDS.some(key => item[key] !== undefined)) return 'other';
-    if (item.webHome === true) return 'webHome';
-    if (item.webHome === false) return 'csp';
+    return 'csp';
+}
+function cspKindName(kind) { return kind === 'other' ? '其他' : kind === 'live' ? '直播' : '通用 CSP'; }
+// WebHome 已删除：存量 WebHome 条目整条丢弃（与 App 侧 normalize 一致），保存后从配置消失。
+function isLegacyWebHomeItem(item = {}) {
+    if (item.kind === 'webHome' || item.webHome === true) return true;
     const api = String(siteValue(item, 'api', ''));
     const home = String(siteValue(item, 'homePage', ''));
-    return !api && !!home ? 'webHome' : 'csp';
+    return !api && !!home && !item.live && !item.other;
 }
-function cspKindName(kind) { return kind === 'other' ? '其他' : kind === 'live' ? '直播' : kind === 'webHome' ? 'WebHome' : '通用 CSP'; }
 function liveDefaultObject(name = '') { return { name, type: 0, playerType: 2, ua: 'okhttp' }; }
 function siteValue(item, key, fallback = '') {
     if (item[key] !== undefined && item[key] !== null && item[key] !== '') return item[key];
@@ -887,11 +889,6 @@ function rawObjectFromItem(item, drop = []) {
 function jsonText(value, fallback) {
     const data = value === undefined || value === null ? fallback : value;
     return JSON.stringify(data, null, 2);
-}
-function extensionText(value) {
-    if (!hasJsonValue(value)) return '';
-    if (typeof value === 'string') return value.trim();
-    return JSON.stringify(value, null, 2);
 }
 function hasJsonValue(value) {
     if (value === undefined || value === null || value === '') return false;
@@ -943,6 +940,7 @@ function rootOtherFromSource(source, rootConfig) {
 function normalizeCspItems(items = []) {
     const normalized = [];
     (items || []).forEach((source, i) => {
+        if (isLegacyWebHomeItem(source)) return;
         const item = normalizeCspItem(source, i);
         if (item.kind === 'other' && item.other && typeof item.other === 'object' && Object.keys(item.other).length > 1) {
             Object.keys(item.other).forEach(key => normalized.push(normalizeCspItem({ kind: 'other', enabled: item.enabled, name: key, other: { [key]: item.other[key] } }, normalized.length)));
@@ -960,8 +958,8 @@ function normalizeCspItem(item, index = 0) {
     if (item.kind === 'live') return normalizeLiveItem(item, index);
     item.other = null;
     item.live = null;
-    item.site = item.site && typeof item.site === 'object' ? item.site : rawObjectFromItem(item, ['webHome']);
-    item.webHome = item.kind === 'webHome';
+    item.site = item.site && typeof item.site === 'object' ? item.site : rawObjectFromItem(item, ['webHome', 'homePage', 'extensions']);
+    item.webHome = false;
     item.key = item.key || siteValue(item, 'key', '__custom_csp_' + item.id);
     const inferredApi = String(siteValue(item, 'api', ''));
     item.name = item.name || siteValue(item, 'name', cspKindName(item.kind) + ' ' + (index + 1));
@@ -969,23 +967,17 @@ function normalizeCspItem(item, index = 0) {
     item.api = inferredApi;
     item.ext = siteValue(item, 'ext', '');
     item.jar = String(siteValue(item, 'jar', ''));
-    item.homePage = String(siteValue(item, 'homePage', ''));
-    if (item.homePage === 'true' || item.homePage === 'false') item.homePage = '';
     item.click = String(siteValue(item, 'click', ''));
     item.playUrl = String(siteValue(item, 'playUrl', ''));
     item.hide = Number(siteValue(item, 'hide', 0));
     item.indexs = Number(siteValue(item, 'indexs', 0));
     item.timeout = siteValue(item, 'timeout', '');
-    item.searchable = Number(siteValue(item, 'searchable', item.webHome ? 0 : 1));
+    item.searchable = Number(siteValue(item, 'searchable', 1));
     item.changeable = Number(siteValue(item, 'changeable', 1));
-    item.quickSearch = Number(siteValue(item, 'quickSearch', item.webHome ? 0 : 1));
+    item.quickSearch = Number(siteValue(item, 'quickSearch', 1));
     item.categories = Array.isArray(item.categories) ? item.categories : (Array.isArray(item.site.categories) ? item.site.categories : []);
     item.header = item.header || item.site.header || {};
     item.style = item.style || item.site.style || {};
-    item.extensions = item.extensions !== undefined && item.extensions !== null ? item.extensions : (item.site ? item.site.extensions : null);
-    item.extensionsText = item.extensionsText !== undefined && item.extensionsText !== null ? String(item.extensionsText) : extensionText(item.extensions);
-    item.extensionsExpanded = item.extensionsExpanded === true || !!item.extensionsText.trim();
-    item.extensionsInvalid = !!item.extensionsInvalid;
     item.headerText = JSON.stringify(item.header || {}, null, 2);
     item.styleText = JSON.stringify(item.style || {}, null, 2);
     syncCspSite(item);
@@ -1046,36 +1038,27 @@ function assignOptional(object, key, value) {
 }
 function syncCspSite(item) {
     const site = { ...(item.site || {}) };
-    item.kind = item.kind === 'webHome' ? 'webHome' : 'csp';
-    item.webHome = item.kind === 'webHome';
+    item.kind = 'csp';
+    item.webHome = false;
     site.key = item.key;
     site.name = item.name;
     site.type = Number(item.type || 0);
-    site.homePage = item.homePage || '';
     site.hide = Number(item.hide || 0);
     site.searchable = Number(item.searchable || 0);
     site.changeable = Number(item.changeable || 0);
     site.quickSearch = Number(item.quickSearch || 0);
-    if (item.webHome) {
-        site.api = '';
-        site.ext = '';
-        site.jar = '';
-        delete site.click;
-        delete site.playUrl;
-        if (item.extensionsExpanded && hasJsonValue(item.extensions)) site.extensions = item.extensions;
-        else delete site.extensions;
-    } else {
-        site.api = item.api || '';
-        site.ext = item.ext || '';
-        site.jar = item.jar || '';
-        site.click = item.click || '';
-        site.playUrl = item.playUrl || '';
-        site.indexs = Number(item.indexs || 0);
-        if (item.timeout !== '' && item.timeout !== null) site.timeout = Number(item.timeout || 0); else delete site.timeout;
-        site.categories = Array.isArray(item.categories) ? item.categories : [];
-        site.header = item.header || {};
-        site.style = item.style || {};
-    }
+    delete site.homePage;
+    delete site.extensions;
+    site.api = item.api || '';
+    site.ext = item.ext || '';
+    site.jar = item.jar || '';
+    site.click = item.click || '';
+    site.playUrl = item.playUrl || '';
+    site.indexs = Number(item.indexs || 0);
+    if (item.timeout !== '' && item.timeout !== null) site.timeout = Number(item.timeout || 0); else delete site.timeout;
+    site.categories = Array.isArray(item.categories) ? item.categories : [];
+    site.header = item.header || {};
+    site.style = item.style || {};
     item.live = null;
     ['url', 'logo', 'epg', 'ua', 'origin', 'referer', 'timeZone', 'keep', 'playerType', 'boot', 'pass', 'catchup', 'core', 'groups', 'liveText', 'catchupText', 'coreText', 'groupsText'].forEach(key => delete item[key]);
     item.site = site;
@@ -1145,7 +1128,7 @@ function stripCspMeta(registry) {
     delete copy.active;
     delete copy.enabledCount;
     delete copy.itemsCount;
-    (copy.items || []).forEach(item => { delete item.headerText; delete item.styleText; delete item.siteText; delete item.liveText; delete item.otherField; delete item.otherValue; delete item.otherText; delete item.catchupText; delete item.coreText; delete item.groupsText; delete item.extensionsText; delete item.extensionsExpanded; delete item.extensionsInvalid; });
+    (copy.items || []).forEach(item => { delete item.headerText; delete item.styleText; delete item.siteText; delete item.liveText; delete item.otherField; delete item.otherValue; delete item.otherText; delete item.catchupText; delete item.coreText; delete item.groupsText; delete item.webHome; delete item.homePage; delete item.extensions; });
     return copy;
 }
 function renderCspManage() {
@@ -1160,23 +1143,20 @@ function renderCspManage() {
 function cspItemValid(item) {
     if (item.kind === 'other') return !!(item.other && typeof item.other === 'object' && Object.keys(item.other).length);
     if (item.kind === 'live') return !!item.name && (!!item.url || !!(Array.isArray(item.groups) && item.groups.length) || !!(item.live && Array.isArray(item.live.groups) && item.live.groups.length));
-    return item.webHome ? !!item.homePage : !!item.api;
+    return !!item.api;
 }
 function buildCspCard(item, index) {
-    const invalid = item.enabled && (!cspItemValid(item) || item.extensionsInvalid) ? ' invalid' : '';
+    const invalid = item.enabled && !cspItemValid(item) ? ' invalid' : '';
     const title = item.name || cspKindName(item.kind);
-    const source = item.webHome ? `<div class="source-actions"><button class="md-btn md-btn-tonal md-btn-compact" type="button" onclick="chooseCspFile(${index})">文件</button><button class="md-btn md-btn-tonal md-btn-compact" type="button" onclick="openCspCode(${index})">代码</button><button class="md-btn md-btn-tonal md-btn-compact" type="button" onclick="openCspLink(${index})">链接</button></div>` : '';
-    const typeButtons = `<div class="segmented csp-type-toggle"><button class="segment ${item.kind === 'webHome' ? 'active' : ''}" onclick="setCspKind(${index},'webHome')" type="button">WebHome</button><button class="segment ${item.kind === 'csp' ? 'active' : ''}" onclick="setCspKind(${index},'csp')" type="button">通用 CSP</button><button class="segment ${item.kind === 'live' ? 'active' : ''}" onclick="setCspKind(${index},'live')" type="button">直播</button><button class="segment ${item.kind === 'other' ? 'active' : ''}" onclick="setCspKind(${index},'other')" type="button">其他</button></div>`;
+    const typeButtons = `<div class="segmented csp-type-toggle"><button class="segment ${item.kind === 'csp' ? 'active' : ''}" onclick="setCspKind(${index},'csp')" type="button">通用 CSP</button><button class="segment ${item.kind === 'live' ? 'active' : ''}" onclick="setCspKind(${index},'live')" type="button">直播</button><button class="segment ${item.kind === 'other' ? 'active' : ''}" onclick="setCspKind(${index},'other')" type="button">其他</button></div>`;
     const nameRow = item.kind === 'live'
         ? `<div class="field-row compact">${buildLiveTextField('name', 'name', item.name, 'name', true)}</div>`
         : item.kind === 'other'
             ? ''
             : `<div class="field-row compact"><input class="md-input csp-field" data-key="name" value="${escHtml(item.name)}" placeholder="name"><input class="md-input csp-field" data-key="key" value="${escHtml(item.key)}" placeholder="key"></div>`;
-    const extensions = item.webHome ? buildCspExtensionsFields(item, index) : '';
-    const homeLine = (item.kind === 'live' || item.kind === 'other') ? '' : `<div class="csp-home-line">${buildHomeCheck(item, index)}${source}</div>`;
-    const homePage = (item.kind === 'live' || item.kind === 'other') ? '' : `<div class="md-field"><input class="md-input csp-field" data-key="homePage" value="${escHtml(item.homePage)}" placeholder="homePage"></div>`;
-    const fields = item.kind === 'other' ? buildOtherFields(item, index) : item.kind === 'live' ? buildLiveFields(item) : item.webHome ? buildAdvancedSiteFields(item) : buildCommonCspFields(item);
-    return `<div class="manage-card csp-card${invalid}" data-index="${index}"><div class="csp-head"><div class="csp-title-block"><label class="check-row"><input class="csp-field" data-key="enabled" type="checkbox" ${item.enabled ? 'checked' : ''}><span>${escHtml(title)}</span></label>${typeButtons}</div><div class="card-actions"><button class="file-action" type="button" onclick="moveCspItem(${index},-1)">上移</button><button class="file-action" type="button" onclick="moveCspItem(${index},1)">下移</button><button class="file-action danger" type="button" onclick="removeCspItem(${index})">删除</button></div></div>${nameRow}${extensions}${homeLine}${homePage}${fields}</div>`;
+    const homeLine = (item.kind === 'live' || item.kind === 'other') ? '' : `<div class="csp-home-line">${buildHomeCheck(item, index)}</div>`;
+    const fields = item.kind === 'other' ? buildOtherFields(item, index) : item.kind === 'live' ? buildLiveFields(item) : buildCommonCspFields(item);
+    return `<div class="manage-card csp-card${invalid}" data-index="${index}"><div class="csp-head"><div class="csp-title-block"><label class="check-row"><input class="csp-field" data-key="enabled" type="checkbox" ${item.enabled ? 'checked' : ''}><span>${escHtml(title)}</span></label>${typeButtons}</div><div class="card-actions"><button class="file-action" type="button" onclick="moveCspItem(${index},-1)">上移</button><button class="file-action" type="button" onclick="moveCspItem(${index},1)">下移</button><button class="file-action danger" type="button" onclick="removeCspItem(${index})">删除</button></div></div>${nameRow}${homeLine}${fields}</div>`;
 }
 function buildOtherFields(item, index) {
     const options = CSP_ROOT_OTHER_FIELDS.includes(item.otherField) ? CSP_ROOT_OTHER_FIELDS : [item.otherField, ...CSP_ROOT_OTHER_FIELDS];
@@ -1187,11 +1167,6 @@ function buildOtherFields(item, index) {
     return `<details class="advanced-panel" open><summary>other</summary><label class="form-label">field</label>${select}<label class="form-label">${escHtml(item.otherField)}${CSP_OTHER_STRING_FIELDS.includes(item.otherField) ? '' : ' JSON'}</label>${value}</details>`;
 }
 function buildHomeCheck(item, index) { return `<label class="check-row"><input class="csp-home" type="checkbox" ${cspRegistry.homeKey === item.key ? 'checked' : ''} onchange="setCspHome(${index},this.checked)"><span>设为首页</span></label>`; }
-function buildCspExtensionsFields(item, index) {
-    const text = item.extensionsText || '';
-    const detail = item.extensionsExpanded ? `<textarea class="code-area csp-field compact-code csp-extensions-text" data-key="extensionsText" spellcheck="false" placeholder='["https://example.com/webhome/site.js"]'>${escHtml(text)}</textarea>${item.extensionsInvalid ? '<div class="field-error">extensions JSON 格式无效</div>' : ''}` : '';
-    return `<div class="csp-extensions-panel"><div class="csp-extensions-head"><button class="toggle-pill ${item.extensionsExpanded ? 'on' : 'off'}" type="button" onclick="toggleCspExtensions(${index})">扩展</button><span>填写 extensions 数组，支持 JS 链接简写或对象配置</span></div>${detail}</div>`;
-}
 function buildCommonCspFields(item) {
     return `<div class="field-row compact"><input class="md-input mini-input csp-field" data-key="type" type="number" value="${escHtml(item.type)}" placeholder="type"><input class="md-input csp-field" data-key="api" value="${escHtml(item.api)}" placeholder="api"></div><div class="field-row compact"><input class="md-input csp-field" data-key="jar" value="${escHtml(item.jar)}" placeholder="jar"><input class="md-input csp-field" data-key="ext" value="${escHtml(typeof item.ext === 'string' ? item.ext : JSON.stringify(item.ext))}" placeholder="ext"></div><div class="field-row compact"><input class="md-input csp-field" data-key="click" value="${escHtml(item.click)}" placeholder="click"><input class="md-input csp-field" data-key="playUrl" value="${escHtml(item.playUrl)}" placeholder="playUrl"></div><div class="field-row compact"><input class="md-input mini-input csp-field" data-key="indexs" type="number" value="${escHtml(item.indexs)}" placeholder="indexs"><input class="md-input mini-input csp-field" data-key="timeout" type="number" value="${escHtml(item.timeout)}" placeholder="timeout"><input class="md-input csp-field" data-key="categories" value="${escHtml((item.categories || []).join(','))}" placeholder="categories"></div><div class="flag-grid"><label class="check-row"><input class="csp-field" data-key="hide" type="checkbox" ${item.hide ? 'checked' : ''}><span>hide</span></label><label class="check-row"><input class="csp-field" data-key="searchable" type="checkbox" ${item.searchable ? 'checked' : ''}><span>searchable</span></label><label class="check-row"><input class="csp-field" data-key="changeable" type="checkbox" ${item.changeable ? 'checked' : ''}><span>changeable</span></label><label class="check-row"><input class="csp-field" data-key="quickSearch" type="checkbox" ${item.quickSearch ? 'checked' : ''}><span>quickSearch</span></label></div><details class="advanced-panel"><summary>advanced</summary><label class="form-label">header JSON</label><textarea class="code-area csp-field compact-code" data-key="headerText" spellcheck="false" placeholder="header JSON">${escHtml(item.headerText)}</textarea><label class="form-label">style JSON</label><textarea class="code-area csp-field compact-code" data-key="styleText" spellcheck="false" placeholder="style JSON">${escHtml(item.styleText)}</textarea>${buildAdvancedSiteFields(item, false)}</details>`;
 }
@@ -1265,7 +1240,6 @@ function syncCspFromCards(updateRaw = true, validate = false) {
     cspRegistry.insertIndex = Math.max(0, Math.min(9, Number(cspRegistry.insertIndex || 0)));
     $('#cspList .csp-card').each(function () {
         const item = cspRegistry.items[Number($(this).data('index'))];
-        item.extensionsInvalid = false;
         $(this).find('.csp-field').each(function () {
             const key = $(this).data('key');
             if (this.type === 'checkbox') item[key] = ['enabled', 'boot', 'pass'].includes(key) ? this.checked : (this.checked ? 1 : 0);
@@ -1277,28 +1251,14 @@ function syncCspFromCards(updateRaw = true, validate = false) {
             else if (key === 'siteText') item.site = parseJsonField(this.value, item.site || {});
             else if (key === 'otherValue') item.otherValue = this.value.trim();
             else if (key === 'otherText') item.otherValue = parseOptionalJsonField(this.value, item.otherValue, defaultOtherValue(item.otherField || 'parses'));
-            else if (key === 'extensionsText') {
-                item.extensionsText = this.value.trim();
-                try { item.extensions = item.extensionsExpanded && item.extensionsText ? parseCspExtensions(item.extensionsText) : null; }
-                catch (e) { item.extensionsInvalid = true; valid = false; }
-            }
             else if (key === 'catchupText') item.catchup = parseOptionalJsonField(this.value, item.catchup || {}, {});
             else if (key === 'coreText') item.core = parseOptionalJsonField(this.value, item.core || {}, {});
             else if (key === 'groupsText') item.groups = parseOptionalJsonField(this.value, item.groups || [], []);
             else if (key === 'liveText') item.live = parseJsonField(this.value, item.live || {});
             else item[key] = this.value.trim();
         });
-        if (!item.extensionsExpanded) {
-            item.extensionsText = '';
-            item.extensions = null;
-        }
-        if (!item.extensionsInvalid) syncCspItem(item);
+        syncCspItem(item);
     });
-    if (validate && !valid) {
-        warnToast('extensions JSON 格式无效');
-        renderCspManage();
-        return false;
-    }
     if (updateRaw) {
         $('#cspRaw').val(JSON.stringify(stripCspMeta(cspRegistry), null, 2));
         cspRawDirty = false;
@@ -1310,20 +1270,6 @@ function parseOptionalJsonField(text, fallback, emptyValue) {
     try { return text && text.trim() ? JSON.parse(text) : emptyValue; }
     catch (e) { warnToast('JSON 格式无效，已保留原值'); return fallback; }
 }
-function parseCspExtensions(text) {
-    const value = String(text || '').trim();
-    if (!value) return null;
-    const array = [];
-    if (!value.startsWith('[') && !value.startsWith('{') && !value.startsWith('"')) {
-        array.push(value);
-        return array;
-    }
-    const element = JSON.parse(value);
-    if (Array.isArray(element)) return element;
-    if (element && typeof element === 'object' && Array.isArray(element.extensions)) return element.extensions;
-    array.push(element);
-    return array;
-}
 function addCspItem(kind) {
     if (!cspRegistry) cspRegistry = normalizeCspRegistry({});
     if (cspMode === 'json') {
@@ -1331,12 +1277,10 @@ function addCspItem(kind) {
         cspMode = 'form';
     }
     syncCspFromCards(false);
-    if (kind === true) kind = 'webHome';
-    if (kind === false) kind = 'csp';
-    if (!CSP_KINDS.includes(kind)) kind = 'webHome';
+    if (!CSP_KINDS.includes(kind)) kind = 'csp';
     const n = cspRegistry.items.filter(x => x.kind === kind).length + 1;
     const name = cspKindName(kind) + ' ' + n;
-    const seed = { kind, webHome: kind === 'webHome', name, homePage: '' };
+    const seed = { kind, name };
     if (kind === 'live') seed.live = liveDefaultObject(name);
     if (kind === 'other') seed.other = {};
     cspRegistry.items.push(normalizeCspItem(seed, cspRegistry.items.length));
@@ -1345,17 +1289,6 @@ function addCspItem(kind) {
 function removeCspItem(index) { syncCspFromCards(false); const item = cspRegistry.items[index]; if (item && item.kind !== 'live' && item.kind !== 'other' && cspRegistry.homeKey === item.key) cspRegistry.homeKey = ''; cspRegistry.items.splice(index, 1); renderCspManage(); }
 function moveCspItem(index, delta) { syncCspFromCards(false); const targetIndex = index + delta; if (targetIndex < 0 || targetIndex >= cspRegistry.items.length) return; const item = cspRegistry.items.splice(index, 1)[0]; cspRegistry.items.splice(targetIndex, 0, item); renderCspManage(); }
 function setCspHome(index, checked) { syncCspFromCards(false); const item = cspRegistry.items[index]; if (!item || item.kind === 'live' || item.kind === 'other') return; cspRegistry.homeKey = checked ? item.key : ''; renderCspManage(); }
-function toggleCspExtensions(index) {
-    syncCspFromCards(false);
-    const item = cspRegistry.items[index];
-    if (!item || !item.webHome) return;
-    item.extensionsExpanded = !item.extensionsExpanded;
-    if (!item.extensionsExpanded) {
-        item.extensionsText = '';
-        item.extensions = null;
-    }
-    renderCspManage();
-}
 function setCspOtherField(index, field) {
     syncCspFromCards(false);
     const item = cspRegistry.items[index];
@@ -1368,24 +1301,15 @@ function setCspOtherField(index, field) {
 function setCspKind(index, kind) {
     syncCspFromCards(false);
     const item = cspRegistry.items[index];
-    if (kind === true) kind = 'webHome';
-    if (kind === false) kind = 'csp';
     if (!item || item.kind === kind || !CSP_KINDS.includes(kind)) return;
     const oldKind = item.kind;
-    const oldAuto = /^(WebHome|通用 CSP|直播) \d+$/.test(item.name || '');
+    const oldAuto = /^(通用 CSP|直播) \d+$/.test(item.name || '');
     if (item.kind !== 'live' && kind === 'live' && cspRegistry.homeKey === item.key) cspRegistry.homeKey = '';
     if (kind === 'other' && cspRegistry.homeKey === item.key) cspRegistry.homeKey = '';
     item.kind = kind;
-    item.webHome = kind === 'webHome';
+    item.webHome = false;
     if (kind === 'other') {
         item.other = item.other && typeof item.other === 'object' ? item.other : {};
-    } else if (kind === 'webHome') {
-        if (oldKind === 'live') item.type = 3;
-        item.api = '';
-        item.ext = '';
-        item.jar = '';
-        item.searchable = 0;
-        item.quickSearch = 0;
     } else if (kind === 'csp') {
         if (oldKind === 'live') item.type = 3;
         item.searchable = 1;
@@ -1402,55 +1326,6 @@ function setCspKind(index, kind) {
     }
     normalizeCspItem(item, index);
     renderCspManage();
-}
-function chooseCspFile(index) {
-    syncCspFromCards(false);
-    pendingCspIndex = index;
-    $('#csp_file_uploader').val('').click();
-}
-function onCspFileSelected() {
-    const file = $('#csp_file_uploader')[0].files[0];
-    if (!file || pendingCspIndex < 0) return;
-    const reader = new FileReader();
-    reader.onload = e => saveCspPage(pendingCspIndex, { code: e.target.result || '' }, '文件已载入');
-    reader.onerror = () => warnToast('文件读取失败');
-    reader.readAsText(file);
-}
-function openCspCode(index) {
-    syncCspFromCards(false);
-    pendingCspIndex = index;
-    $('#cspCodeContent').val('');
-    openDialog('cspCodeDialog');
-}
-function confirmCspCode(yes) {
-    closeDialog('cspCodeDialog');
-    if (yes !== 1 || pendingCspIndex < 0) return;
-    saveCspPage(pendingCspIndex, { code: $('#cspCodeContent').val() }, '代码已保存');
-}
-function openCspLink(index) {
-    syncCspFromCards(false);
-    pendingCspIndex = index;
-    const item = cspRegistry.items[index] || {};
-    $('#cspLinkContent').val(/^file:\/\//i.test(item.homePage || '') ? '' : (item.homePage || ''));
-    openDialog('cspLinkDialog');
-}
-function confirmCspLink(yes) {
-    closeDialog('cspLinkDialog');
-    const link = $('#cspLinkContent').val().trim();
-    if (yes !== 1 || pendingCspIndex < 0 || !link) return;
-    saveCspPage(pendingCspIndex, { link }, '链接已设置');
-}
-function saveCspPage(index, data, message) {
-    const item = cspRegistry && cspRegistry.items[index];
-    if (!item) return;
-    postJson('/manage/csp/page', { id: item.id, ...data }, res => {
-        item.id = res.id || item.id;
-        item.homePage = res.homePage || item.homePage;
-        syncCspSite(item);
-        renderCspManage();
-        warnToast(message || 'WebHome 已更新，请保存生效');
-        pendingCspIndex = -1;
-    }, 'WebHome 保存失败');
 }
 function saveCspManage() {
     if (cspMode === 'form') {

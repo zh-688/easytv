@@ -21,13 +21,12 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry;
 
 /**
  * 按配置标识读取站源清单，且<b>不触碰当前激活配置</b>。
  *
  * <p>{@link VodConfig} 是"当前激活源"的全局单例：它的解析路径会顺带写入 live/wall 配置行、
- * 注册全局 spider 加载器、覆盖 WebHomeExtensionRegistry 与配置行上的 logo/notice。
+ * 注册全局 spider 加载器与配置行上的 logo/notice。
  * PC 端桥接需要一次拿到某一配置的全部站源并逐个切换，因此这里只做纯解析：
  * 当前激活配置仍归 VodConfig，非激活配置归本类。
  */
@@ -253,7 +252,7 @@ public final class VodSiteCatalog {
         List<Site> sites = new ArrayList<>();
         for (JsonElement element : Json.safeListElement(object, "sites")) {
             Site site = Site.objectFrom(element, spider);
-            if (site == null || site.getKey().isEmpty()) continue;
+            if (site == null || site.getKey().isEmpty() || "csp_Builtin".equalsIgnoreCase(site.getApi())) continue; // 纯 WebHome 站点，WebHome 已删除
             sites.add(site);
         }
         // 与 VodConfig.initSite 对齐的两步，都只读、不写库、不切全局状态：

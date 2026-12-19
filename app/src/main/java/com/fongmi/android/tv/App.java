@@ -18,7 +18,6 @@ import androidx.core.os.HandlerCompat;
 
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.server.Server;
-import com.fongmi.android.tv.server.proxy.MultiThreadProxy;
 import com.fongmi.android.tv.cache.CacheScheduler;
 import com.fongmi.android.tv.player.MediaBadgeCatalog;
 import com.fongmi.android.tv.player.PlaybackMemoryMonitor;
@@ -192,11 +191,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         com.fongmi.android.tv.core.CacheHooks.install(new com.fongmi.android.tv.core.CacheHooks.Impl() {
             @Override public boolean isUpdating() { return com.fongmi.android.tv.Updater.isDownloading(); }
             @Override public java.util.Set<String> activePluginKeys() { return com.fongmi.android.tv.api.loader.BaseLoader.get().activePluginKeys(); }
-            @Override public boolean clearWebHomeExtensions() {
-                com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry.get().clear();
-                return true;
-            }
-            @Override public boolean clearWebHomeRawCache() { return com.fongmi.android.tv.web.WebHomeRawAdapter.clearCache(); }
             @Override public boolean clearEpgCache() { return com.fongmi.android.tv.api.parser.EpgParser.clearCache(); }
             @Override public boolean clearMpvHlsCache() {
                 return androidx.media3.mpvplayer.MpvHlsCacheCoordinator
@@ -405,7 +399,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         if (!backgroundServicesWanted) return;
         SpiderDebug.log("startup", "background services start cost=%sms", System.currentTimeMillis() - time);
         Server.get().start();
-        startMultiThreadProxy();
         cleanupRemoteTrustLegacy();
         com.fongmi.android.tv.lab.LabAutoStart.start(this);
         SpiderDebug.log("startup", "background services ready cost=%sms", System.currentTimeMillis() - time);
@@ -424,19 +417,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         }
     }
 
-    private void startMultiThreadProxy() {
-        try {
-            var snapshot = MultiThreadProxy.applyStored();
-            SpiderDebug.log("proxy",
-                    "multi-thread proxy enabled=%s ready=%s port=%s revision=%s",
-                    snapshot.config().enabled(),
-                    snapshot.ready(),
-                    snapshot.actualPort(),
-                    snapshot.configRevision());
-        } catch (Exception e) {
-            SpiderDebug.log("proxy", "multi-thread proxy start failed error=%s", e.getMessage());
-        }
-    }
 
     public static void resumeBackgroundServices() {
         if (com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) return;
@@ -450,7 +430,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         get().backgroundServicesWanted = false;
         removeCallbacks(get().backgroundServicesStarter);
         DanmakuSearchListFocusFixer.stop();
-        MultiThreadProxy.stop();
     }
 
     @Override

@@ -116,13 +116,8 @@ public final class CspWarmup {
     }
 
     private static Site pickSite() {
-        Site fallback = null;
-        for (Site site : VodConfig.get().getSites()) {
-            if (!isWarmable(site)) continue;
-            if (fallback == null) fallback = site;
-            if (!site.hasHomePage()) return site;
-        }
-        return fallback;
+        for (Site site : VodConfig.get().getSites()) if (isWarmable(site)) return site;
+        return null;
     }
 
     public static boolean isWarmable(Site site) {

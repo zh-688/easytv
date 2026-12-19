@@ -30,7 +30,7 @@ import fi.iki.elonen.NanoHTTPD.IHTTPSession;
  * <p><b>哪些端点不加。</b>播放与爬虫兼容路径保持原样（/proxy、/file、/spider、
  * /vod/api、/m3u8、/webResource、/parse、/cache、/msg、/media、/device、
  * /pan/check、观影记录 API 与静态资源）：它们被播放器、Spider、外部 T4 客户端
- * 或 WebHome 直接依赖，没有带令牌的通道，加了会断播放。分类见
+ * 直接依赖，没有带令牌的通道，加了会断播放。分类见
  * {@link #requiresToken(String)}，改动前先想清楚调用方是谁。
  */
 public final class ServerToken {
@@ -125,7 +125,7 @@ public final class ServerToken {
         // 管理页与推送/文件页本体（静态 JS/CSS 不含数据，不加）
         if (url.equals("/") || url.equals("/index.html")
                 || url.equals("/m") || url.equals("/manage.html")) return true;
-        // 管理 API 全量（含配置 use/delete、登录态导出、同步、远端转发）
+        // 管理 API 全量（含配置 use/delete、登录态导出；设备转发/同步视图已删除）
         if (url.equals("/manage") || url.startsWith("/manage/")) return true;
         // 动作：同步恢复、推送/投屏、装 APK、改配置、控制播放等
         if (url.startsWith("/action")) return true;

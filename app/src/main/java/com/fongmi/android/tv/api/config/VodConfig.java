@@ -28,7 +28,6 @@ import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.UrlUtil;
-import com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.bean.Doh;
 import com.github.catvod.bean.Header;
@@ -161,7 +160,6 @@ public class VodConfig extends BaseConfig {
         rules = null;
         hlsRules = null;
         parses = null;
-        WebHomeExtensionRegistry.get().setGlobalSources(null, "");
         BaseLoader.get().clear(reason);
         RuleConfig.get().invalidate();
         HlsRuleConfig.invalidate();
@@ -287,7 +285,6 @@ public class VodConfig extends BaseConfig {
         initWall(config, object);
         initSite(config, object);
         initParse(config, object);
-        WebHomeExtensionRegistry.get().setGlobalSources(object.get("webHomeExtensions"), config.getUrl());
         config.setLogo(Json.safeString(object, "logo"));
         config.setNotice(Json.safeString(object, "notice"));
         config.setDanmaku(Json.safeString(object, "danmaku"));
@@ -682,7 +679,8 @@ public class VodConfig extends BaseConfig {
     private void initSite(Config config, JsonObject object) {
         String spider = Json.safeString(object, "spider");
         BaseLoader.get().parseJar(spider, true);
-        setSites(Json.safeListElement(object, "sites").stream().map(e -> Site.objectFrom(e, spider)).distinct().collect(Collectors.toCollection(ArrayList::new)));
+        // WebHome 已删除：csp_Builtin 是纯 WebHome 站点的内置 api，无原生内容，整站过滤。
+        setSites(Json.safeListElement(object, "sites").stream().map(e -> Site.objectFrom(e, spider)).filter(site -> !"csp_Builtin".equalsIgnoreCase(site.getApi())).distinct().collect(Collectors.toCollection(ArrayList::new)));
         Map<String, Site> items = Site.findAll().stream().collect(Collectors.toMap(Site::getKey, Function.identity()));
         getSites().forEach(site -> site.sync(items.get(site.getKey())));
         CustomCspSetting.Result custom = CustomCspSetting.inject(getSites());

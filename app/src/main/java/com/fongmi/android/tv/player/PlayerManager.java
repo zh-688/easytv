@@ -107,15 +107,10 @@ import com.fongmi.android.tv.player.mpv.MpvPreloadPolicy;
 import com.fongmi.android.tv.player.mpv.MpvResourcePressureController;
 import com.fongmi.android.tv.player.mpv.MpvResourcePressurePolicy;
 import com.fongmi.android.tv.player.mpv.MpvVulkanBackendPolicy;
-import com.fongmi.android.tv.server.proxy.MultiThreadProxy;
-import com.fongmi.android.tv.server.proxy.ProxyPlaybackPolicy;
-import com.fongmi.android.tv.server.proxy.ProxyRuntimeConfig;
-import com.fongmi.android.tv.server.proxy.ProxyStreamRegistration;
 import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.IjkPerformanceSetting;
 import com.fongmi.android.tv.setting.MpvPerformanceSetting;
-import com.fongmi.android.tv.setting.MultiThreadProxySetting;
 import com.fongmi.android.tv.setting.PlaybackExperimentSetting;
 import com.fongmi.android.tv.setting.PlaybackLightweightAssessmentSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceCatalog;
@@ -257,7 +252,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private VideoSize videoSize;
     private ParseJob parseJob;
     private PlaySpec spec;
-    private ProxyStreamRegistration multiThreadProxyRegistration;
     private Player player;
     private LongSupplier durationFallback;
     private TrackSelectionParameters realtimeSubtitleTrackSelection;
@@ -459,7 +453,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         ijkRuntimeTemporaryFallback = false;
         ijkRuntimeManualOverride = false;
         pendingIjkRuntimeFallbackReparse = false;
-        closeMultiThreadProxyRegistration();
         mpvAutoGpuPinnedForSession = false;
         mpvAutoVulkanPinnedForItem = false;
         mpvAutoVulkanDisabledForItem = false;
@@ -2140,7 +2133,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         clearExoDecoderResourceRecovery(true);
         resetNetworkProtectionSession("clear");
         resetMpvOutputRuntime();
-        closeMultiThreadProxyRegistration();
         spec = null;
         // 待恢复字幕是绑定「下一次起播」的一次性登记。若那次起播被提前拦下
         // （DRM 不支持、阅读器路由、地址为空），登记会留在这里；不清掉的话
@@ -2206,7 +2198,7 @@ public void resetTrack(int type) {
         initTrack = false;
         waitingLutBeforePlay = false;
         applySubtitleStyle();
-        startWithProxy(target, position, wasPlayWhenReady);
+        startDirect(target, position, wasPlayWhenReady);
         if (speed != 1f) setSpeed(speed);
         setRepeatOne(repeat);
         App.post(runnable, Constant.TIMEOUT_PLAY);
@@ -3459,7 +3451,7 @@ public void resetTrack(int type) {
                     position == C.TIME_UNSET ? 0 : position,
                     wasPlayWhenReady,
                     decision.reason().label());
-            restartWithProxy(spec, position, wasPlayWhenReady);
+            restartDirect(spec, position, wasPlayWhenReady);
         } catch (Throwable error) {
             PlaybackTrace.log("ijk-buffer", playbackTrace.current(),
                     "action=reload result=failed errorType=%s",
@@ -3501,7 +3493,7 @@ public void resetTrack(int type) {
                     recovery.queue().totalPackets(),
                     wasPlayWhenReady,
                     reloadGate.reason().label());
-            restartWithProxy(spec, C.TIME_UNSET, wasPlayWhenReady);
+            restartDirect(spec, C.TIME_UNSET, wasPlayWhenReady);
         } catch (Throwable error) {
             PlaybackTrace.log("ijk-realtime", playbackTrace.current(),
                     "action=rebuild-session result=failed errorType=%s",
@@ -3550,7 +3542,7 @@ public void resetTrack(int type) {
                     Math.round(metrics.outputFps() * 1_000f),
                     wasPlayWhenReady,
                     reloadGate.reason().label());
-            restartWithProxy(spec, position, wasPlayWhenReady);
+            restartDirect(spec, position, wasPlayWhenReady);
         } catch (Throwable error) {
             PlaybackTrace.log("ijk-decode", playbackTrace.current(),
                     "action=reload result=failed errorType=%s",
@@ -5768,7 +5760,7 @@ public void resetTrack(int type) {
         playbackTrace.mark(PlaybackTrace.Stage.PREPARE,
                 "player=" + playerType + " decode=" + engine.getDecode()
                         + " exo=" + reason);
-        startWithProxy(spec, position, wasPlayWhenReady);
+        startDirect(spec, position, wasPlayWhenReady);
         startNativeAudioSession(wasPlayWhenReady);
         if (speed != 1f) setSpeed(speed);
         setRepeatOne(repeat);
@@ -5800,7 +5792,7 @@ public void resetTrack(int type) {
         applyMpvAutoInitialControl();
         playbackTrace.mark(PlaybackTrace.Stage.PREPARE, "player=" + playerType + " decode=" + engine.getDecode() + " mpv-output=" + reason);
         if (SpiderDebug.isEnabled()) SpiderDebug.log("mpv-output", "rebuild reason=%s directOverride=%s position=%d play=%s speed=%s repeat=%s spec=%s", reason, effectiveSurfaceDirectOverride, position, wasPlayWhenReady, speed, repeat, debugSpec());
-        startWithProxy(spec, position, wasPlayWhenReady);
+        startDirect(spec, position, wasPlayWhenReady);
         scheduleMpvAutoOutputEvaluation();
         startNativeAudioSession(wasPlayWhenReady);
         if (speed != 1f) setSpeed(speed);
@@ -6528,7 +6520,7 @@ public void resetTrack(int type) {
         setDanmakus(spec.getDanmakus());
         initTrack = false;
         waitingLutBeforePlay = false;
-        restartWithProxy(spec, position, playWhenReady);
+        restartDirect(spec, position, playWhenReady);
         App.post(runnable, Constant.TIMEOUT_PLAY);
     }
 
@@ -6570,25 +6562,13 @@ public void resetTrack(int type) {
         playbackTrace.mark(PlaybackTrace.Stage.PREPARE, "player=" + playerType + " decode=" + engine.getDecode());
         long initialPositionMs = pendingInitialStartPositionMs;
         pendingInitialStartPositionMs = C.TIME_UNSET;
-        startWithProxy(spec, initialPositionMs, playWhenReady);
+        startDirect(spec, initialPositionMs, playWhenReady);
         publishPlaybackTelemetry();
         schedulePlaybackTelemetry();
         scheduleMpvAutoOutputEvaluation();
         startNativeAudioSession(playWhenReady);
         App.post(runnable, timeout);
         if (notifyPrepare) callback.onPrepare();
-    }
-
-    private void startWithProxy(PlaySpec source, boolean playWhenReady) {
-        runWithProxy(source, playbackSpec -> engine.start(playbackSpec, playWhenReady));
-    }
-
-    private void startWithProxy(PlaySpec source, long position, boolean playWhenReady) {
-        runWithProxy(source, playbackSpec -> engine.start(playbackSpec, position, playWhenReady));
-    }
-
-    private void restartWithProxy(PlaySpec source, long position, boolean playWhenReady) {
-        runWithProxy(source, playbackSpec -> engine.restart(playbackSpec, position, playWhenReady));
     }
 
     private void beginPlaybackAttempt() {
@@ -6606,56 +6586,20 @@ public void resetTrack(int type) {
                 playbackAutoSession, isIjk() && !ijkRuntimeCoversFirstFrame);
     }
 
-    private void runWithProxy(PlaySpec source, ProxyPlaybackAction action) {
-        ProxyStreamRegistration previousProxyRegistration = multiThreadProxyRegistration;
-        PreparedProxyPlayback prepared = prepareProxyPlayback(source);
-        try {
-            beginPlaybackAttempt();
-            action.run(prepared.spec());
-            commitProxyPlayback(previousProxyRegistration, prepared.registration());
-        } catch (RuntimeException | Error failure) {
-            if (prepared.registration() != null) prepared.registration().close();
-            throw failure;
-        }
+    // 多线程代理已删除：播放恒直连，不再每播读取代理配置。
+    private void startDirect(PlaySpec source, boolean playWhenReady) {
+        beginPlaybackAttempt();
+        engine.start(source.checkUa(), playWhenReady);
     }
 
-    private PreparedProxyPlayback prepareProxyPlayback(PlaySpec source) {
-        PlaySpec playbackSpec = source.checkUa();
-        ProxyStreamRegistration nextProxyRegistration = null;
-        ProxyRuntimeConfig proxyConfig = MultiThreadProxySetting.get();
-        try {
-            MultiThreadProxy.apply(proxyConfig, MultiThreadProxySetting.getDomainRules());
-            if (ProxyPlaybackPolicy.shouldProxy(proxyConfig.enabled(), source.getUrl(), source.getFormat())) {
-                nextProxyRegistration = MultiThreadProxy.register(source.getUrl(), source.getHeaders());
-                playbackSpec = source.copyForPlayback(nextProxyRegistration.url(), Map.of());
-            }
-        } catch (IOException | RuntimeException e) {
-            if (nextProxyRegistration != null) nextProxyRegistration.close();
-            nextProxyRegistration = null;
-            if (SpiderDebug.isEnabled()) {
-                SpiderDebug.log("player", "multi-thread proxy bypass cause=%s", e.getClass().getSimpleName());
-            }
-        }
-        return new PreparedProxyPlayback(playbackSpec, nextProxyRegistration);
+    private void startDirect(PlaySpec source, long position, boolean playWhenReady) {
+        beginPlaybackAttempt();
+        engine.start(source.checkUa(), position, playWhenReady);
     }
 
-    private void commitProxyPlayback(ProxyStreamRegistration previous, ProxyStreamRegistration next) {
-        multiThreadProxyRegistration = next;
-        if (previous != null) previous.close();
-    }
-
-    @FunctionalInterface
-    private interface ProxyPlaybackAction {
-        void run(PlaySpec playbackSpec);
-    }
-
-    private record PreparedProxyPlayback(PlaySpec spec, ProxyStreamRegistration registration) {
-    }
-
-    private void closeMultiThreadProxyRegistration() {
-        ProxyStreamRegistration registration = multiThreadProxyRegistration;
-        multiThreadProxyRegistration = null;
-        if (registration != null) registration.close();
+    private void restartDirect(PlaySpec source, long position, boolean playWhenReady) {
+        beginPlaybackAttempt();
+        engine.restart(source.checkUa(), position, playWhenReady);
     }
 
     private void prepareExoFrameSchedulingForNewPlayback() {
@@ -7088,7 +7032,7 @@ public void resetTrack(int type) {
         if (lutPipelineReadyForItem) return true;
         if (lutPipelinePrepareInProgress) return false;
         // 首帧前绝不为 LUT 整集重启：管线未预装就推迟到首帧后再 apply，
-        // 否则 tracks 后 restartWithProxy 把首分片整轮重下，起播多等秒级。
+        // 否则 tracks 后 restartDirect 把首分片整轮重下，起播多等秒级。
         if ("auto".equals(reason)
                 && !playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)) return false;
         if (!canWarmLutPipeline()) return true;
@@ -7117,7 +7061,7 @@ public void resetTrack(int type) {
         lutPipelineReadyForItem = true;
         if (SpiderDebug.isEnabled()) SpiderDebug.log("lut", "prepare current item with effects reason=%s position=%d play=%s spec=%s", reason, position, playWhenReady, debugSpec());
         startLutWarmupRecovery();
-        restartWithProxy(spec, position, playWhenReady);
+        restartDirect(spec, position, playWhenReady);
         if (speed != 1f) setSpeed(speed);
         lutPipelinePrepareInProgress = false;
         return false;
@@ -8019,7 +7963,7 @@ public void resetTrack(int type) {
                     decision.targetBitsPerSecond(),
                     position == C.TIME_UNSET ? 0 : position,
                     wasPlayWhenReady);
-            restartWithProxy(spec, position, wasPlayWhenReady);
+            restartDirect(spec, position, wasPlayWhenReady);
             if (speed != 1f) setSpeed(speed);
             setRepeatOne(repeat);
             App.post(runnable, Constant.TIMEOUT_PLAY);
@@ -8357,7 +8301,7 @@ public void resetTrack(int type) {
         PlaybackTrace.log("exo-rtsp-live", playbackTrace.current(),
                 "action=rebuild-session play=%s speed=%.3f repeat=%s",
                 wasPlayWhenReady, speed, repeat);
-        restartWithProxy(spec, C.TIME_UNSET, wasPlayWhenReady);
+        restartDirect(spec, C.TIME_UNSET, wasPlayWhenReady);
         if (speed != 1f) setSpeed(speed);
         setRepeatOne(repeat);
         App.post(runnable, Constant.TIMEOUT_PLAY);
@@ -9409,7 +9353,7 @@ public void resetTrack(int type) {
                 setDanmakus(recovery.target().getDanmakus());
                 waitingLutBeforePlay = false;
                 applySubtitleStyle();
-                startWithProxy(
+                startDirect(
                         recovery.target(),
                         recovery.positionMs(),
                         recovery.playWhenReady());
@@ -9466,7 +9410,7 @@ public void resetTrack(int type) {
             initTrack = false;
             waitingLutBeforePlay = false;
             applySubtitleStyle();
-            startWithProxy(target, position, wasPlayWhenReady);
+            startDirect(target, position, wasPlayWhenReady);
             scheduleMpvAutoOutputEvaluation();
             if (speed != 1f) setSpeed(speed);
             setRepeatOne(repeat);
@@ -9497,7 +9441,7 @@ public void resetTrack(int type) {
             setDanmakus(target.getDanmakus());
             waitingLutBeforePlay = false;
             applySubtitleStyle();
-            startWithProxy(target, position, wasPlayWhenReady);
+            startDirect(target, position, wasPlayWhenReady);
             if (speed != 1f) setSpeed(speed);
             setRepeatOne(repeat);
             App.post(runnable, Constant.TIMEOUT_PLAY);
@@ -9552,7 +9496,7 @@ public void resetTrack(int type) {
             setDanmakus(target.getDanmakus());
             waitingLutBeforePlay = false;
             applySubtitleStyle();
-            startWithProxy(target, position, wasPlayWhenReady);
+            startDirect(target, position, wasPlayWhenReady);
             if (speed != 1f) setSpeed(speed);
             setRepeatOne(repeat);
             App.post(runnable, Constant.TIMEOUT_PLAY);
@@ -9590,7 +9534,7 @@ public void resetTrack(int type) {
             setDanmakus(target.getDanmakus());
             waitingLutBeforePlay = false;
             applySubtitleStyle();
-            startWithProxy(target, position, wasPlayWhenReady);
+            startDirect(target, position, wasPlayWhenReady);
             if (speed != 1f) setSpeed(speed);
             setRepeatOne(repeat);
             App.post(runnable, Constant.TIMEOUT_PLAY);

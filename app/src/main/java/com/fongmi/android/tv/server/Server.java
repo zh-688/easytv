@@ -144,7 +144,7 @@ public class Server {
     public synchronized void start() {
         if (nano != null) {
             // 自愈：设置经备份恢复/导入等路径被改掉而没人调 applyBindSetting 时，
-            // 下一次任何 start()（管理页保活、配置加载、WebHome…）都会对齐绑定。
+            // 下一次任何 start()（管理页保活、配置加载…）都会对齐绑定。
             if (lan != isLanEnabled()) restartLocked();
             return;
         }

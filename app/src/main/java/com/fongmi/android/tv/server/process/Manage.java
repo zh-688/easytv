@@ -76,7 +76,6 @@ public class Manage implements Process {
                 case "/manage/proxy" -> proxy(session.getParms());
                 case "/manage/proxy/suggest/sites" -> proxySuggestSites();
                 case "/manage/proxy/suggest" -> proxySuggest(session.getParms());
-                case "/manage/csp/page" -> cspPage(session.getParms());
                 case "/manage/csp" -> csp(session.getParms());
                 default -> Nano.error(Status.NOT_FOUND, "Not found");
             };
@@ -461,25 +460,6 @@ public class Manage implements Process {
         object.addProperty("active", count.active());
         object.addProperty("enabledCount", count.enabled());
         object.addProperty("itemsCount", registry.getItems().size());
-        return json(object);
-    }
-
-    private Response cspPage(Map<String, String> params) {
-        String id = params.get("id");
-        if (TextUtils.isEmpty(id)) return Nano.error(Status.BAD_REQUEST, "Missing id");
-        String safeId = id.replaceAll("[^A-Za-z0-9_.-]", "_");
-        String link = params.get("link");
-        String code = params.get("code");
-        String homePage;
-        if (!TextUtils.isEmpty(link)) {
-            homePage = link.trim();
-        } else {
-            CustomCspSetting.writePage(safeId, code);
-            homePage = CustomCspSetting.localUrl(safeId, "index.html");
-        }
-        JsonObject object = new JsonObject();
-        object.addProperty("id", safeId);
-        object.addProperty("homePage", homePage);
         return json(object);
     }
 
