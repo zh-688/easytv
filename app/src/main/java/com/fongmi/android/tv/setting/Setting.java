@@ -20,8 +20,6 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.DanmakuMatchCache;
-import com.fongmi.android.tv.update.OciMirror;
-import com.fongmi.android.tv.update.UpdateSource;
 import com.fongmi.android.tv.utils.GithubProxy;
 import com.fongmi.android.tv.utils.WebViewUtil;
 import com.fongmi.android.tv.core.AppContext;
@@ -640,33 +638,6 @@ public class Setting {
         return Prefers.getString("shell_proxy_hosts", "*");
     }
 
-    public static boolean getUpdate() {
-        return Prefers.getBoolean("update", false); // 定制版默认关自动更新检查（已手动开启的用户不受影响）
-    }
-
-    public static String getUpdateSource() {
-        return UpdateSource.normalize(Prefers.getString("update_source", UpdateSource.OCI));
-    }
-
-    public static void putUpdateSource(String source) {
-        Prefers.put("update_source", UpdateSource.normalize(source));
-    }
-
-    public static String getUpdateOciMirror() {
-        return OciMirror.find(Prefers.getString("update_oci_mirror", OciMirror.DEFAULT)).id;
-    }
-
-    public static void putUpdateOciMirror(String mirror) {
-        Prefers.put("update_oci_mirror", OciMirror.find(mirror).id);
-    }
-
-    public static String getUpdateOciMirrorUrl() {
-        return Prefers.getString("update_oci_mirror_url");
-    }
-
-    public static void putUpdateOciMirrorUrl(String url) {
-        Prefers.put("update_oci_mirror_url", url == null ? "" : url.trim());
-    }
 
     public static String getGithubProxy() {
         migrateLegacyGithubProxy();

@@ -20,7 +20,6 @@ import com.fongmi.android.tv.setting.ProxySetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.setting.SettingSource;
-import com.fongmi.android.tv.utils.LoginStateSync;
 import com.fongmi.android.tv.utils.SyncFiles;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.utils.Path;
@@ -47,7 +46,6 @@ import fi.iki.elonen.NanoHTTPD.Response.Status;
 public class Manage implements Process {
 
     private static final int TREE_LIMIT = 300;
-    private static final int LOGIN_STATE_FINDINGS_LIMIT = 300;
 
     @Override
     public boolean isRequest(IHTTPSession session, String url) {
@@ -67,12 +65,6 @@ public class Manage implements Process {
                 case "/manage/configs" -> configs(session.getParms());
                 case "/manage/config/use" -> configUse(session.getParms());
                 case "/manage/config/delete" -> configDelete(session.getParms());
-                case "/manage/login-state" -> loginState();
-                case "/manage/login-state/file" -> loginStateFile(session.getParms());
-                case "/manage/login-state/learn" -> loginStateLearn(session.getParms());
-                case "/manage/login-state/paths" -> loginStatePaths(session.getParms());
-                case "/manage/login-state/confirm" -> loginStateConfirm();
-                case "/manage/login-state/tree" -> loginStateTree(session.getParms());
                 case "/manage/proxy" -> proxy(session.getParms());
                 case "/manage/proxy/suggest/sites" -> proxySuggestSites();
                 case "/manage/proxy/suggest" -> proxySuggest(session.getParms());
@@ -307,85 +299,6 @@ public class Manage implements Process {
         return path;
     }
 
-    private Response loginState() {
-        return json(loginStateObject());
-    }
-
-    private Response loginStateLearn(Map<String, String> params) {
-        String action = params.getOrDefault("action", "begin");
-        JsonObject object;
-        if ("finish".equalsIgnoreCase(action)) {
-            LoginStateSync.LearnResult result = LoginStateSync.finishLearning();
-            object = loginStateObject();
-            object.add("selectedNow", array(result.getSelected()));
-            object.add("pendingNow", array(result.getPending()));
-            object.addProperty("finished", result.isLearned());
-        } else {
-            LoginStateSync.beginLearning();
-            object = loginStateObject();
-            object.addProperty("started", true);
-        }
-        return json(object);
-    }
-
-    private Response loginStateFile(Map<String, String> params) throws IOException {
-        String path = params.get("path");
-        if (TextUtils.isEmpty(path)) return Nano.error(Status.BAD_REQUEST, "Missing path");
-        if (params.containsKey("content")) LoginStateSync.write(path, params.get("content"));
-        LoginStateSync.TextPreview preview = LoginStateSync.preview(path);
-        JsonObject object = new JsonObject();
-        object.addProperty("path", preview.getPath());
-        object.addProperty("displayPath", preview.getDisplayPath());
-        object.addProperty("content", preview.getContent());
-        object.addProperty("size", preview.getSize());
-        object.addProperty("truncated", preview.isTruncated());
-        object.addProperty("editable", preview.isEditable());
-        object.addProperty("text", preview.isText());
-        object.addProperty("encoding", preview.getEncoding());
-        return json(object);
-    }
-
-    private Response loginStatePaths(Map<String, String> params) {
-        if (params.containsKey("paths")) LoginStateSync.savePaths(Arrays.asList(params.get("paths").split("[\\r\\n]+")));
-        return loginState();
-    }
-
-    private Response loginStateTree(Map<String, String> params) {
-        LoginStateSync.Tree tree = LoginStateSync.tree(params.getOrDefault("path", ""));
-        JsonObject object = new JsonObject();
-        object.addProperty("path", tree.getPath());
-        object.addProperty("parent", tree.getParent());
-        object.addProperty("valid", tree.isValid());
-        object.add("items", App.gson().toJsonTree(tree.getItems()));
-        object.addProperty("total", tree.getTotal());
-        object.addProperty("truncated", tree.isTruncated());
-        return json(object);
-    }
-
-    private Response loginStateConfirm() {
-        LoginStateSync.confirmPending();
-        return loginState();
-    }
-
-    private JsonObject loginStateObject() {
-        List<String> learned = LoginStateSync.learnedPaths();
-        List<String> pending = LoginStateSync.pendingPaths();
-        List<LoginStateSync.Candidate> findings = LoginStateSync.findings();
-        int findingsTotal = findings.size();
-        if (findingsTotal > LOGIN_STATE_FINDINGS_LIMIT) findings = findings.subList(0, LOGIN_STATE_FINDINGS_LIMIT);
-        JsonObject object = new JsonObject();
-        object.addProperty("learning", LoginStateSync.hasLearningSnapshot());
-        object.addProperty("learnedCount", learned.size());
-        object.addProperty("pendingCount", pending.size());
-        object.add("learned", array(learned));
-        object.add("pending", array(pending));
-        object.add("states", App.gson().toJsonTree(LoginStateSync.pathStates(learned)));
-        object.add("findings", App.gson().toJsonTree(findings));
-        object.addProperty("findingsTotal", findingsTotal);
-        object.addProperty("findingsTruncated", findingsTotal > findings.size());
-        object.addProperty("pathsText", LoginStateSync.pathsText(learned));
-        return object;
-    }
 
     private Response proxy(Map<String, String> params) {
         if (params.containsKey("enabled") || params.containsKey("url") || params.containsKey("rules")) {

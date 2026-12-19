@@ -28,7 +28,6 @@ import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,10 +50,10 @@ public class Backup {
             "doh", "ua", "wall", "wall_type", "reset",
             "site_block_keys", "site_names", "search_column", "sync_paths", "incognito",
             "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title",
-            "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
+            "user_ad_rules", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
             "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
-            "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "update", "adblock",
+            "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "adblock",
             "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
             "wall_color", "crash", "render", "pad_live_mode", "size", "scale",
             "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
@@ -70,11 +69,9 @@ public class Backup {
             "player_stats_show_memory", "player_stats_show_frame_timing", "player_stats_show_playback", "player_stats_show_config", "player_stats_show_startup", "player_stats_show_conclusion",
             "player_stats_show_device", "player_stats_show_system", "player_stats_show_chip", "player_stats_show_screen", "player_stats_show_webview", "player_stats_show_network_env",
             "player_stats_font_sp", "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
-            "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "update_source",
-            "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "update_oci_mirror", "update_oci_mirror_url", "playback_bluray_menu",
+            "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "playback_bluray_menu",
             "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
-            "ai_group_rules", "app_branding_icon",
             "audio_pass_through",
             "auto_backup", "csp_warmup", "csp_warmup_mode",
             "csp_warmup_sites", "episode_column", "fullscreen_menu_key",
@@ -107,6 +104,9 @@ public class Backup {
             // AI 服务已删除（AiConfig/SettingAi/Ai*Service 等）
             "ai_config", "ai_ad_detection", "ai_recommendation", "ai_title_extraction",
             "ai_group_rule_privacy_ack_v1",
+            // 登录态学习/更新检查/分组规则/图标更换已删除
+            "user_group_rules", "disabled_group_rule_ids", "ai_group_rules", "app_branding_icon",
+            "update", "update_source", "update_oci_mirror", "update_oci_mirror_url",
             // AI 字幕翻译/实时字幕（sherpa-onnx）已删除
             "subtitle_ai_chunk_count", "subtitle_ai_max_concurrency", "subtitle_realtime_model",
             // gitcloud 已删除（账号与收藏仓库；token 在独立 prefs 文件里，不走默认 prefs）

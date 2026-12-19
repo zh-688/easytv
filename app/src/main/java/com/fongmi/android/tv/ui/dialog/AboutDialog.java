@@ -44,7 +44,7 @@ public final class AboutDialog {
     private AboutDialog() {
     }
 
-    public static void show(FragmentActivity activity, Runnable updateAction) {
+    public static void show(FragmentActivity activity) {
         DialogAboutBinding binding = DialogAboutBinding.inflate(LayoutInflater.from(activity));
         binding.version.setText(activity.getString(R.string.about_version, AppVersion.fullName(), "mobile", BuildConfig.FLAVOR));
 
@@ -52,14 +52,6 @@ public final class AboutDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(binding.getRoot());
         binding.confirm.setOnClickListener(v -> dialog.dismiss());
-        binding.updateSettings.setOnClickListener(v -> {
-            dialog.dismiss();
-            UpdateSettingsDialog.show(activity);
-        });
-        binding.checkUpdate.setOnClickListener(v -> {
-            dialog.dismiss();
-            if (updateAction != null) updateAction.run();
-        });
         binding.githubProxy.setOnClickListener(v -> showGithubProxy(activity));
         dialog.setCanceledOnTouchOutside(false);
         // 尺寸/动画在 show() 前配好，避免上屏后 resize（见 LightDialog.applyWindowAnimation）。

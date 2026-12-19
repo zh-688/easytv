@@ -181,11 +181,6 @@
             android:exported="false"
             android:name=".receiver.ShortcutReceiver"
             />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.AppBrandingActivity"
-            android:screenOrientation="fullUser"
-            />
 
         <!--
           4.6-c6 转发壳的真身。壳（HomeActivity / LiveActivity / VideoActivity）在
@@ -262,19 +257,6 @@
             </intent-filter>
         </activity-alias>
 
-        <activity-alias
-            android:name=".ui.activity.HomeActivityHistory"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@drawable/ic_launcher_history"
-            android:label="@string/app_name"
-            android:roundIcon="@drawable/ic_launcher_history"
-            android:targetActivity=".ui.activity.HomeActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.CollectActivity"

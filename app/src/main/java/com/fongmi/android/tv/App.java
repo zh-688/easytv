@@ -183,7 +183,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         });
         // 其余 8 个能力调用走这里。实现在此注册，cache 只依赖 :core。
         com.fongmi.android.tv.core.CacheHooks.install(new com.fongmi.android.tv.core.CacheHooks.Impl() {
-            @Override public boolean isUpdating() { return com.fongmi.android.tv.Updater.isDownloading(); }
+            @Override public boolean isUpdating() { return false; }
             @Override public java.util.Set<String> activePluginKeys() { return com.fongmi.android.tv.api.loader.BaseLoader.get().activePluginKeys(); }
             @Override public boolean clearEpgCache() { return com.fongmi.android.tv.api.parser.EpgParser.clearCache(); }
             @Override public boolean clearMpvHlsCache() {
@@ -323,7 +323,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Setting.applyLanguage();
         ThemeController.applyNightModeToApp();
         // Launcher-alias sync is two PackageManager IPCs; defer it past first frame.
-        post(() -> AppBranding.applyLauncherIcon(this), 1500L);
         DebugLogStore.restoreEnabled();
         if (DebugLogStore.isEnabled()) {
             PlaybackRecoveryMonitor.logPreviousResult(this);
