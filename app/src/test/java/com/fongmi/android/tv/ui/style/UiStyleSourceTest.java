@@ -96,7 +96,7 @@ public class UiStyleSourceTest {
      * for any file whose only hex sits in a comment - and the fix an author is pressured into is
      * deleting the evidence. Stripping comments first keeps the guard aimed at what actually
      * renders, and matches how the other source guards in this repository read their inputs
-     * ({@code TvFocusScaleContractTest}, {@code LabSettingsDialogThemeTest}).
+     * ({@code TvFocusScaleContractTest}).
      */
     private static String withoutComments(String source) {
         return source.replaceAll("(?s)<!--.*?-->", " ");

@@ -507,8 +507,7 @@ public class BackupPreferenceFilterTest {
             Map.entry("CachePolicyStore.java", "cache_mgmt_limit_<module>"),
             Map.entry("KernelPerformanceSetting.java", "perf_kernel_*"),
             Map.entry("LoginStateSync.java", "login_state_*"),
-            Map.entry("OriginStorageContext.java", "独立 prefs 文件名，非默认 prefs 键"),
-            Map.entry("PluginFloatingDock.java", "plugin_chip_pos:<id> 位置"));
+            Map.entry("OriginStorageContext.java", "独立 prefs 文件名，非默认 prefs 键"));
 
     @Test
     public void dynamicKeyShapesAreClassified() {

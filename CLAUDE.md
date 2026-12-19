@@ -53,7 +53,6 @@ Robolectric（`testImplementation 'org.robolectric:robolectric:4.16'`）支撑�
 - `catvod`（`com.github.catvod.crawler`）—— CatVod 抽象层：`Spider` 接口、`Site`/`Result` 数据类、OkHttp/网络/代理工具。所有播放源运行时最终都实现或桥接到 `Spider`。
 - `quickjs` —— 基于 QuickJS 的 JavaScript Spider 运行时（依赖 `catvod`）。
 - `chaquo` —— 基于 Chaquopy 的 Python Spider 运行时（固定 Python 3.10；构建期 Python 可通过 `chaquopyBuildPython` 单独配置）。
-- `nodejs` —— 为插件提供 Node.js 运行时支持；`libnode.so` 是运行时下载后用 `dlopen`/`dlsym` 载入的，编译期不链接。其极小的原生 shim 静态链接所需的 C++ 运行时符号，目的是避免抢占 `libc++_shared.so` 的 soname（会导致 NDK 29 版本被挤掉，进而让 `libmpv.so` 因缺符号而加载失败）——修改该模块的 `ANDROID_STL` 前必须先重读 `nodejs/build.gradle` 里的注释。
 - 重构拆出的模块（2026-11/12，从 `app` 里逐包切出，`settings.gradle` 里有完整清单）：
   - `core` —— `AppContext`/`AppHooks`/`ThreadingHooks`/`ConfigHooks`/`CacheHooks`/`SettingSource` 等**反向依赖契约**。`app` 不再被下层包 import，下层通过这里的 hook 回调。
   - `device` —— `DeviceModePolicy` / `DeviceModeResolver`：全仓**唯一**判定 TV/手机/平板的地方。
@@ -72,7 +71,6 @@ Robolectric（`testImplementation 'org.robolectric:robolectric:4.16'`）支撑�
 ### `app/src/main/java/com/fongmi/android/tv/` 下其他关键包
 
 - `api/` —— `SiteApi`/`LiveApi`/`CatSource`/`CatAction`：已配置站点/解析与 Spider 运行时之间的粘合层。
-- `plugin/` —— WebHome “App Native SDK” 插件宿主：manifest/bundle 加载、能力注册表、运行时工厂（`QuickJsPluginRuntime`）、审计日志，以及暴露给被注入网页的悬浮窗/UI 呈现层。
 - `server/` —— 内置的 NanoHTTPD 服务（`Server`、`Nano`、`process/*`），提供局域网管理页、VOD/Spider HTTP API、播放历史/进度 API，以及 `proxy/*`（用于播放流和资源代理的多线程分段代理）。
 - `web/` —— WebView 侧桥接与 WebHome/WebTheme 体系：`HomeWebBridge`/`HomeWebController` 负责自定义首页，`WebTheme*` 负责 WebHome V2 manifest/能力/会话契约（对照 `webhome-devkit/schemas/webtheme-v2.schema.json` 校验）。
 - `ui/`、`setting/` —— Activity/Fragment/Presenter；设备差异按下文「设备形态」的两种方式表达。

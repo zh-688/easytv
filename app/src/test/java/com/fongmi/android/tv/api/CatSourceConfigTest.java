@@ -33,29 +33,6 @@ public class CatSourceConfigTest {
     }
 
     @Test
-    public void rejectsBlankAndNonJsonAsConfig() {
-        assertFalse(CatSource.isConfig(null));
-        assertFalse(CatSource.isConfig(""));
-        assertFalse(CatSource.isConfig("   "));
-        assertFalse(CatSource.isConfig("Not found"));
-        assertFalse(CatSource.isConfig("<html><body>502</body></html>"));
-    }
-
-    @Test
-    public void acceptsGroupedBundleConfig() {
-        assertTrue("本机 bundle 的分组形态要认得",
-                CatSource.isConfig("{\"video\":{\"sites\":[{\"key\":\"nodejs_douban\",\"api\":\"/spider/douban/3\"}]}}"));
-    }
-
-    @Test
-    public void acceptsFlatSitesConfig() {
-        assertTrue("远端猫源的扁平数组要认得",
-                CatSource.isConfig("[{\"key\":\"nodejs_muou\",\"api\":\"/spider/muou/3\"}]"));
-        assertTrue("标准 TVBox 配置也要认得",
-                CatSource.isConfig("{\"sites\":[{\"key\":\"csp_Demo\"}]}"));
-    }
-
-    @Test
     public void bundleSuffixDetectionIsLocaleIndependent() {
         Locale previous = Locale.getDefault();
         try {

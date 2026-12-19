@@ -3,8 +3,8 @@
 `OriginIsolationPlaybackTest` 将 AndroidTest APK 的资源复制到 target Context 的
 `noBackup/origin-isolation-test/<UUID>`，用测试自身的 `127.0.0.1:0` NanoHTTPD 只读服务。
 A/B 配置真实加载；同站 key `origin_fixture`，A=`alice`，B=`bob`，不同 ext。
-JS/Py/Jar 均使用真实生产 loader；Node 使用两份本地 bundle 与独立进程。
-主当前配置、配置/Site/非 B History 行、偏好与当前 Node PID/Proxy 都在原源租约前后比较。
+JS/Py/Jar 均使用真实生产 loader。
+主当前配置、配置/Site/非 B History 行、偏好与当前 Proxy 都在原源租约前后比较。
 用户当前配置及其原始配置行/偏好在 finally 精确恢复；不删除用户配置/历史。
 
 ## 文件与真实性
@@ -13,7 +13,6 @@ JS/Py/Jar 均使用真实生产 loader；Node 使用两份本地 bundle 与独�
 - `runtime/js-spider.js` 为有效 `export default` QuickJS spider；模块变量记录账号/初始化次数。
 - `runtime/py-spider.py` 为真实单文件 Python spider，模块全局状态可拒绝同解释器伪隔离。
 - `runtime/OriginFixture.java` 为本任务自行编写的原生 Jar spider；static 账号使 namespace-only 必红。
-- `runtime/node/` 为有效 CatPawOpen `start(config)` bundle，支持 DEV_HTTP_PORT，真实提供 T4 与 PID/root/proxy 身份。
 - `generate-media.mjs` 仅用 Node 内置 fs/crypto：读取已有跟踪的
   `app/src/debug/assets/exo-ass/sample-embedded.mkv`，取实际 AVC 压缩帧和 avcC，
   无转码地封装 fMP4，再 AES-128 加密为 HLS。输出只在 ignored `app/build/origin-isolation/`。

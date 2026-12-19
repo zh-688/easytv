@@ -34,7 +34,6 @@ import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.impl.Callback;
-import com.fongmi.android.tv.node.NodeRuntime;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.api.TmdbSitePolicy;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
@@ -151,10 +150,10 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
         assertTrue("prepare-fixtures command must supply the locally compiled Dex Jar", new File(root, "runtime/origin-fixture.jar").isFile());
         assertTrue("prepare-fixtures command must supply real AVC HLS, not the old WAV/map placeholder", new File(root, "media-fixture/preview.mp4").isFile());
         verifyRealVideo();
-        List<String> runtimes = Arrays.asList("jar", "js", "py", "node");
+        List<String> runtimes = Arrays.asList("jar", "js", "py");
         String selectedRuntime = InstrumentationRegistry.getArguments().getString("originRuntime");
         if (selectedRuntime != null) {
-            assertTrue("requested runtime must be one of the four covered source types", runtimes.contains(selectedRuntime));
+            assertTrue("requested runtime must be one of the three covered source types", runtimes.contains(selectedRuntime));
             runtimes = Collections.singletonList(selectedRuntime);
         }
         for (String runtime : runtimes) {
@@ -189,7 +188,6 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
             assertEquals("the current same-key runtime instance must survive", currentInstance, identity(runtime));
             baseline.assertUnchanged(h);
             assertHlsThroughRelay(play.getRealUrl());
-            if (runtime.equals("node")) assertOriginNode(events.envelope, baseline.nodePid, client.leaseId());
             client.close();
             awaitWorkerGone();
             assertUnreachable(play.getRealUrl());
@@ -781,14 +779,12 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
         client.play(h.getEpisodeUrl(), "第2集", "0");
         assertEquals("stale close must not kill an active newer generation", "PLAY_READY", events.take());
         int worker = processId(context.getPackageName() + ":origin");
-        int node = processId(context.getPackageName() + ":node");
         assertTrue(worker > 0 && worker != android.os.Process.myPid());
         android.os.Process.killProcess(worker);
         awaitWorkerGone();
         assertEquals("worker death is infrastructure, never UNAVAILABLE", "BLOCKED", events.take());
         assertEquals(OriginSessionContract.WORKER_DIED, events.reason);
         assertEquals(0, events.unavailable.get());
-        assertEquals("current Node must not be stopped by origin death", node, processId(context.getPackageName() + ":node"));
     }
 
     public void testOriginProgressKeepsCidAndCannotResurrectMissingHistory() throws Exception {
@@ -843,7 +839,6 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
         History saved = History.find(h.getCid(), h.getKey()); assertNotNull(saved);
         assertEquals(h.getCid(), saved.getCid()); assertTrue("origin progress must be saved", saved.getPosition()>0);
         assertNull(History.find(VodConfig.getCid(), h.getKey()));
-        assertEquals("main Node survives exit", baseline.nodePid, processId(context.getPackageName()+":node"));
         activity = null;
         System.out.println("ORIGIN_FIRST_FRAME " + runtime + " position=" + position.get() + " frameCallbacks=" + frames.get());
     }
@@ -919,24 +914,11 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
         upstream.assertNoAliceOnBobResources();
     }
 
-    private void assertOriginNode(Bundle reply,int currentPid,String lease) throws Exception {
-        int[] ports=reply.getIntArray("nodePorts"); assertNotNull(ports); assertTrue("Node READY must report a real owned port",ports.length>0);
-        int worker=processId(context.getPackageName()+":origin_node"); assertTrue(worker>0 && worker!=currentPid);
-        assertEquals(currentPid,processId(context.getPackageName()+":node"));
-        JSONObject identity=new JSONObject(fetch("http://127.0.0.1:"+ports[0]+"/identity",Map.of()).text());
-        assertEquals("bob",identity.getString("account")); assertEquals(reply.getInt("proxyPort"),identity.getInt("proxyPort"));
-        assertTrue(identity.getString("root").contains("/origin/"+lease+"/"));
-    }
-
     private Config config(String runtime,String account) throws Exception {
         JSONObject options=new JSONObject().put("account",account).put("base",upstream.base()).put("headers",new JSONObject(headers(account)));
         File directory=new File(root, runtime+"-"+account); assertTrue(directory.mkdirs());
         String url;
-        if(runtime.equals("node")) {
-            for(String file:new String[]{"index.js","index.js.md5"}) Files.copy(new File(root,"runtime/node/"+file).toPath(),new File(directory,file).toPath());
-            Files.write(new File(directory,"index.config.js").toPath(),("module.exports="+options+";").getBytes(StandardCharsets.UTF_8));
-            url=directory.getAbsolutePath();
-        } else {
+        {
             JSONObject site=new JSONObject().put("key",KEY).put("name","origin-"+account).put("type",3)
                     .put("api",runtime.equals("jar")?"csp_OriginFixture":upstream.base()+"/runtime/"+(runtime.equals("js")?"js-spider.js":"py-spider.py"))
                     .put("ext",options.toString()).put("header",new JSONObject(headers(account))).put("searchable",1).put("quickSearch",1);
@@ -956,7 +938,6 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
     }
 
     private String identity(String runtime) throws Exception {
-        if (runtime.equals("node")) return fetch(NodeRuntime.baseUrl() + "/identity", Map.of()).text();
         return VodConfig.get().getSite(KEY).spider().homeContent(false);
     }
     private void load(Config config) throws Exception {
@@ -1006,10 +987,10 @@ public class OriginIsolationPlaybackTest extends junit.framework.TestCase {
     private static void restorePreferences(SharedPreferences prefs,Map<String,Object> before){SharedPreferences.Editor e=prefs.edit();for(String key:prefs.getAll().keySet())if(!before.containsKey(key))e.remove(key);for(Map.Entry<String,Object> value:before.entrySet()){Object v=value.getValue();String k=value.getKey();if(v instanceof String)e.putString(k,(String)v);else if(v instanceof Boolean)e.putBoolean(k,(Boolean)v);else if(v instanceof Integer)e.putInt(k,(Integer)v);else if(v instanceof Long)e.putLong(k,(Long)v);else if(v instanceof Float)e.putFloat(k,(Float)v);else if(v instanceof Set)e.putStringSet(k,(Set<String>)v);}assertTrue(e.commit());}
 
     private final class MainState {
-        final int cid,proxyPort,nodePid;final String configRows,siteRows,historyRows,preferencesDigest,fixturePreferencesDigest;final Map<String,Object> preferences,fixturePreferences,preferencesRaw;
-        MainState(History origin){cid=VodConfig.getCid();proxyPort=Proxy.getPort();nodePid=processId(context.getPackageName()+":node");configRows=App.gson().toJson(AppDatabase.get().getConfigDao().findAll());siteRows=App.gson().toJson(AppDatabase.get().getSiteDao().findAll());historyRows=nonOriginHistory(origin);preferencesRaw=copyPreferences(Prefers.getPrefers());preferences=stablePreferences(Prefers.getPrefers());preferencesDigest=digest(preferences);fixturePreferences=copyPreferences(context.getSharedPreferences(FIXTURE_PREFS, Context.MODE_PRIVATE));fixturePreferencesDigest=digest(fixturePreferences);}
+        final int cid,proxyPort;final String configRows,siteRows,historyRows,preferencesDigest,fixturePreferencesDigest;final Map<String,Object> preferences,fixturePreferences,preferencesRaw;
+        MainState(History origin){cid=VodConfig.getCid();proxyPort=Proxy.getPort();configRows=App.gson().toJson(AppDatabase.get().getConfigDao().findAll());siteRows=App.gson().toJson(AppDatabase.get().getSiteDao().findAll());historyRows=nonOriginHistory(origin);preferencesRaw=copyPreferences(Prefers.getPrefers());preferences=stablePreferences(Prefers.getPrefers());preferencesDigest=digest(preferences);fixturePreferences=copyPreferences(context.getSharedPreferences(FIXTURE_PREFS, Context.MODE_PRIVATE));fixturePreferencesDigest=digest(fixturePreferences);}
         /** 断言只报告差异键名与摘要，绝不把含账号/密钥的偏好值写进日志。 */
-        void assertUnchanged(History origin){assertEquals(cid,VodConfig.getCid());assertEquals(proxyPort,Proxy.getPort());assertEquals(nodePid,processId(context.getPackageName()+":node"));assertEquals("main config DB rows must stay byte-for-byte unchanged",configRows,App.gson().toJson(AppDatabase.get().getConfigDao().findAll()));assertEquals(siteRows,App.gson().toJson(AppDatabase.get().getSiteDao().findAll()));assertEquals("only the original history may progress",historyRows,nonOriginHistory(origin));Map<String,Object> prefs=stablePreferences(Prefers.getPrefers());Map<String,Object> prefsRaw=copyPreferences(Prefers.getPrefers());assertEquals("main default preferences changed outside the playback-owned keys, keys="+changedKeys(preferencesRaw,prefsRaw),preferencesDigest,digest(prefs));Map<String,Object> fixture=copyPreferences(context.getSharedPreferences(FIXTURE_PREFS, Context.MODE_PRIVATE));assertEquals("main task fixture-private preferences changed, keys="+changedKeys(fixturePreferences,fixture),fixturePreferencesDigest,digest(fixture));}
+        void assertUnchanged(History origin){assertEquals(cid,VodConfig.getCid());assertEquals(proxyPort,Proxy.getPort());assertEquals("main config DB rows must stay byte-for-byte unchanged",configRows,App.gson().toJson(AppDatabase.get().getConfigDao().findAll()));assertEquals(siteRows,App.gson().toJson(AppDatabase.get().getSiteDao().findAll()));assertEquals("only the original history may progress",historyRows,nonOriginHistory(origin));Map<String,Object> prefs=stablePreferences(Prefers.getPrefers());Map<String,Object> prefsRaw=copyPreferences(Prefers.getPrefers());assertEquals("main default preferences changed outside the playback-owned keys, keys="+changedKeys(preferencesRaw,prefsRaw),preferencesDigest,digest(prefs));Map<String,Object> fixture=copyPreferences(context.getSharedPreferences(FIXTURE_PREFS, Context.MODE_PRIVATE));assertEquals("main task fixture-private preferences changed, keys="+changedKeys(fixturePreferences,fixture),fixturePreferencesDigest,digest(fixture));}
     }
     private String nonOriginHistory(History h){List<History> rows=new ArrayList<>();for(History row:AppDatabase.get().getHistoryDao().findAll())if(row.getCid()!=h.getCid()||!row.getKey().equals(h.getKey()))rows.add(row);return App.gson().toJson(rows);}
     /**

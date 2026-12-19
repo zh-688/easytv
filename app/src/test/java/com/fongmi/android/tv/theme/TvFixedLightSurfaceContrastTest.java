@@ -65,16 +65,6 @@ public class TvFixedLightSurfaceContrastTest {
      */
     private static final String[] EXEMPT_LAYOUTS = {};
 
-    /**
-     * Layouts owned by the Lab module, which pins {@code colorOnSurface} to
-     * {@code #FFFFFFFF} in its own {@code Theme.App.Lab} styles. Its roles do not follow the
-     * app tables, and the module is hard-coded dark by design, so nothing here applies.
-     */
-    private static final String[] LAB_LAYOUTS = {
-            "adapter_lab_command_compact.xml", "adapter_lab_package.xml",
-            "activity_lab_output.xml", "dialog_lab_command_sheet.xml",
-    };
-
     private static final Pattern TAG = Pattern.compile("<(/?)([A-Za-z0-9_.]+)((?:\"[^\"]*\"|[^>\"])*?)(/?)>", Pattern.DOTALL);
     private static final Pattern BACKGROUND = Pattern.compile("(?:android:background|app:cardBackgroundColor|android:cardBackgroundColor)=\"([^\"]+)\"");
     /**
@@ -532,7 +522,6 @@ public class TvFixedLightSurfaceContrastTest {
 
     private static boolean isExcluded(String name) {
         for (String exempt : EXEMPT_LAYOUTS) if (exempt.equals(name)) return true;
-        for (String lab : LAB_LAYOUTS) if (lab.equals(name)) return true;
         return false;
     }
 

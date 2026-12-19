@@ -1,6 +1,5 @@
 package com.fongmi.android.tv.playback.origin;
 
-import android.app.Notification;
 import android.os.Looper;
 
 import androidx.media3.common.Player;
@@ -9,7 +8,6 @@ import androidx.room.Room;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.db.AppDatabase;
-import com.fongmi.android.tv.node.OriginNodeService;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.Setting;
@@ -32,7 +30,6 @@ import java.lang.reflect.Proxy;
 
 import static org.junit.Assert.*;
 import org.robolectric.shadow.api.Shadow;
-import org.robolectric.shadows.ShadowService;
 import org.robolectric.shadows.ShadowLooper;
 
 @RunWith(RobolectricTestRunner.class)
@@ -57,21 +54,6 @@ public class OriginPostMergeRegressionTest {
         Setting.putIncognito(false);
         database.close();
         ReflectionHelpers.setStaticField(AppDatabase.class, "instance", null);
-    }
-
-    @Test @Config(sdk = {24, 25})
-    public void nodeForegroundNotificationWorksBeforeAndroid26WithoutLoadingNode() throws Exception {
-        OriginNodeService service = Robolectric.buildService(OriginNodeService.class).get();
-        Method foreground = OriginNodeService.class.getDeclaredMethod("foreground", String.class);
-        foreground.setAccessible(true);
-        foreground.invoke(service, "SDK fixture");
-        ShadowService shadow = Shadow.extract(service);
-        Notification notification = shadow.getLastForegroundNotification();
-        assertNotNull("foreground must publish a real notification before any libnode load", notification);
-        assertEquals(9533, shadow.getLastForegroundNotificationId());
-        assertEquals("原源 Node", notification.extras.getString(Notification.EXTRA_TITLE));
-        assertEquals("SDK fixture", notification.extras.getString(Notification.EXTRA_TEXT));
-        assertTrue((notification.flags & Notification.FLAG_ONGOING_EVENT) != 0);
     }
 
     @Test
