@@ -852,6 +852,7 @@ private int mNavigationRightInset;
         if (season >= 0) return season;
         season = resolveSourceEpisodeSeason(item);
         if (season >= 0) return season;
+        return -1;
     }
 
     private int resolveSourceEpisodeSeason(Flag flag) {
