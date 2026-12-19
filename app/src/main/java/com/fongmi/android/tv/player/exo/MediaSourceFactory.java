@@ -485,6 +485,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
         StartupTiming.setGatingNote(keepExtraAudio ? "门控:开(多音轨保留)" : "门控:开");
         return new HlsMediaSource.Factory(getDataSourceFactory(headers))
                 .setExtractorFactory(new HlsGatingExtractorFactory(remembered, keepExtraAudio))
+                .setLoadOnlySelectedTracks(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled())
                 .setLoadErrorHandlingPolicy(LIVE_LOAD_ERROR_POLICY)
                 .createMediaSource(mediaItem);
     }
@@ -595,7 +596,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     private OkHttpDataSource.Factory getHttpDataSourceFactory() {
-        if (httpDataSourceFactory == null) httpDataSourceFactory = new OkHttpDataSource.Factory(stripOpenEndedRange(OkHttp.player()));
+        if (httpDataSourceFactory == null) httpDataSourceFactory = new OkHttpDataSource.Factory(OkHttp.player());
         return httpDataSourceFactory;
     }
 
@@ -608,7 +609,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
     static OkHttpDataSource.Factory createHttpDataSourceFactory(
             Call.Factory client, Map<String, String> headers) {
         // Keep the player's CookieJar, redirect policy, proxy and connection pool unchanged.
-        OkHttpDataSource.Factory factory = new OkHttpDataSource.Factory(stripOpenEndedRange(client));
+        OkHttpDataSource.Factory factory = new OkHttpDataSource.Factory(client);
         applyHeaders(factory, headers);
         return factory;
     }

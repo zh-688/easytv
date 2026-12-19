@@ -104,7 +104,9 @@ public final class StartupTiming {
     }
 
     public static synchronized void countSegmentOpen() {
-        if (startedAtMs >= 0) segmentOpens++;
+        // 首帧后冻结：否则前向缓冲的后续分片会不断抬高计数，
+        // open=6/12 只是正常分片数，不是失败重试次数。
+        if (startedAtMs >= 0 && !TIMES.containsKey(Stage.FIRST_FRAME)) segmentOpens++;
     }
 
     public static synchronized boolean hasFirstFrame() {

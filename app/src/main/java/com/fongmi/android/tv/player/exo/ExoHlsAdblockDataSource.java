@@ -102,8 +102,13 @@ final class ExoHlsAdblockDataSource implements DataSource {
         // 会被误判成分片：去广告、CODECS 注入/包装、清单注记全不触发（实测本地包
         // jar 源起播行无「首清单」段）。这类请求探头看正文，#EXTM3U 即按清单处理；
         // 不是清单则探头字节走 prefix 流式透传，不整段缓冲。
+        // 首份清单已清洗后，后续 position=0 请求是分片/key，不再探头：
+        // 探头在 open 阶段先读分片头，把首字节失败提前计入 load error，
+        // webhtv 无此层。仅 .m3u8 后缀的 variant 清单仍探。
         boolean probe = !manifestRequest && shouldProbeForManifest(dataSpec, requestUrl,
-                upstream.getResponseHeaders());
+                upstream.getResponseHeaders())
+                && (!StartupTiming.hasStage(StartupTiming.Stage.MANIFEST_CLEAN)
+                || isManifestUrl(requestUrl));
         if (!manifestRequest && !probe) {
             StartupTiming.mark(StartupTiming.Stage.SEGMENT);
             return upstreamLength;
