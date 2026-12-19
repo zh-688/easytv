@@ -22,7 +22,6 @@ viewpager2 = "1.1.0"
 webkit = "1.16.0"
 
 androidautosize = "1.2.1"
-brotli = "0.1.2"
 customactivityoncrash = "2.4.0"
 flexbox = "3.0.0"
 glide = "5.0.7"
@@ -70,7 +69,6 @@ viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref =
 webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 
 androidautosize = { group = "com.github.JessYanCoding", name = "AndroidAutoSize", version.ref = "androidautosize" }
-brotli = { group = "org.brotli", name = "dec", version.ref = "brotli" }
 customactivityoncrash = { group = "cat.ereza", name = "customactivityoncrash", version.ref = "customactivityoncrash" }
 eventbus = { group = "org.greenrobot", name = "eventbus", version.ref = "greenrobot" }
 eventbus-annotation-processor = { group = "org.greenrobot", name = "eventbus-annotation-processor", version.ref = "greenrobot" }

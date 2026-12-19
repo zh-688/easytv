@@ -205,8 +205,8 @@ public class SearchResultLayoutTest {
         Path layoutPath = findLeanbackResPath().resolve(Path.of("layout", "activity_setting_personal.xml"));
         String layout = read(layoutPath);
         int searchUi = layout.indexOf("android:id=\"@+id/searchUi\"");
-        int searchColumn = layout.indexOf("android:id=\"@+id/searchColumn\"");
-        String searchUiSection = layout.substring(searchUi, searchColumn);
+        int searchResultSort = layout.indexOf("android:id=\"@+id/searchResultSort\"");
+        String searchUiSection = layout.substring(searchUi, searchResultSort);
 
         assertTrue("TV personal settings must bind the search layout switch",
                 source.contains("mBinding.searchUi.setOnClickListener(this::setSearchUi);"));

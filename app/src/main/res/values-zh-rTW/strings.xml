@@ -485,7 +485,7 @@
     <string name="setting_long_press_clear">長按清除</string>
     <string name="setting_long_press_history">長按重新整理看歷史</string>
     <string name="setting_long_press_system_caption">長按開啟系統設定</string>
-    <string name="player_subtitle_style_entry">字幕大小與位置</string>
+    <string name="player_subtitle_style_entry">系統字幕設定</string>
     <string name="player_subtitle_style_summary">播放時在字幕面板調整</string>
     <string name="setting_cache">暫存</string>
     <string name="cache_management_title">暫存管理</string>
@@ -645,7 +645,6 @@
     <string name="player_button_up">上移</string>
     <string name="player_button_down">下移</string>
     <string name="play_episodes">選集</string>
-    <string name="player_exo_4k_compat">播放效能</string>
     <string name="player_performance">播放效能</string>
     <string name="player_performance_auto">自動預設</string>
     <string name="player_performance_lightweight">輕量預設</string>
@@ -829,6 +828,11 @@
     <string name="player_subtitle_source_assrt_key">assrt API Key</string>
     <string name="player_subtitle_source_assrt_helper">直接貼上 assrt 的 API Key，無需填寫 JSON。留空可清除 API Key。</string>
     <string name="player_subtitle_source_assrt_invalid">請直接貼上 API Key；若填寫 JSON，請使用 {\"ASSRT_TOKEN\":\"你的 API Key\"}。</string>
+    <string name="player_subtitle_source">字幕源</string>
+    <string name="player_subtitle_source_count">已載入 %1$d 個</string>
+    <string name="subtitle_source_loading">載入中…</string>
+    <string name="subtitle_source_tap_to_load">點擊載入</string>
+    <string name="player_subtitle_source_empty">暫無可用字幕源</string>
     <string name="subtitle_auto_match_hit">已自動匹配字幕：%1$s</string>
     <string name="subtitle_auto_match_hit_not_applied">已找到字幕但未套用：%1$s</string>
     <string name="subtitle_auto_match_empty">未找到匹配字幕</string>
