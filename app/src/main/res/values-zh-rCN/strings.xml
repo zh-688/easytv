@@ -750,6 +750,14 @@
     <string name="player_preload_pause_always">始终</string>
     <string name="player_auto_play">点播自动播放</string>
     <string name="player_kernel_prewarm">播放内核预热</string>
+    <string name="player_audio_eq">音频均衡</string>
+    <string name="player_voice_enhance">人声增强</string>
+    <string-array name="select_audio_eq">
+        <item>关闭</item>
+        <item>人声</item>
+        <item>低音</item>
+        <item>夜间</item>
+    </string-array>
     <string name="player_live_source_fallback">直播源失效自动切换</string>
     <string name="player_auto_change">自动换源</string>
     <string name="player_defer_flag_switch">切换线路不自动播放</string>

@@ -755,6 +755,14 @@
     <string name="player_preload_pause_always">Always</string>
     <string name="player_auto_play">Auto play VOD</string>
     <string name="player_kernel_prewarm">Playback kernel prewarm</string>
+    <string name="player_audio_eq">Audio equalizer</string>
+    <string name="player_voice_enhance">Voice enhance</string>
+    <string-array name="select_audio_eq">
+        <item>Off</item>
+        <item>Voice</item>
+        <item>Bass</item>
+        <item>Night</item>
+    </string-array>
     <string name="player_live_source_fallback">Switch live source on failure</string>
     <string name="player_auto_change">Auto source change</string>
     <string name="player_defer_flag_switch">Don\'t auto-play on line switch</string>

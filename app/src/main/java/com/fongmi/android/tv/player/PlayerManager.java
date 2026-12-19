@@ -412,6 +412,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     }
 
     public void release() {
+        AudioEffectController.release();
         resetKnownDuration();
         PlayerSetting.clearActivePlayer();
         prepareSeq++;
@@ -6178,6 +6179,7 @@ public void resetTrack(int type) {
             case PlayerSetting.MPV -> new MpvPlayerEngine(decode, lutAllowed, listener, this::onMpvVideoSizeProbed);
             default -> new ExoPlayerEngine(decode, listener);
         };
+        AudioEffectController.attach(next.getAudioSessionId());
         return next;
     }
 

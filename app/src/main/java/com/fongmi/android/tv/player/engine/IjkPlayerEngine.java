@@ -44,6 +44,15 @@ public class IjkPlayerEngine implements PlayerEngine {
     }
 
     @Override
+    public int getAudioSessionId() {
+        try {
+            return player == null ? 0 : player.getAudioSessionId();
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    @Override
     public void release() {
         player.release();
     }

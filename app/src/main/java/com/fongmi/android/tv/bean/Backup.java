@@ -79,7 +79,7 @@ public class Backup {
             "language", "live_list_style",
             "live_source_fallback", "mpv_render",
             "night_mode_level", "player",
-            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness",
+            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "audio_eq_preset", "audio_voice_enhance", "player_remember_brightness",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
             "theme_profile_json",

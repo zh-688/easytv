@@ -21,6 +21,8 @@ import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.LiveSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
+import com.fongmi.android.tv.player.AudioEffectController;
+import com.fongmi.android.tv.setting.AudioEffectSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
@@ -78,6 +80,8 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
         mBinding.autoPlayText.setText(getSwitch(PlayerSetting.isAutoPlay()));
         mBinding.kernelPrewarmText.setText(getSwitch(PlayerSetting.isKernelPrewarm()));
+        mBinding.audioEqText.setText(ResUtil.getStringArray(R.array.select_audio_eq)[AudioEffectSetting.getEqPreset()]);
+        mBinding.voiceEnhanceText.setText(getSwitch(AudioEffectSetting.isVoiceEnhance()));
         mBinding.autoChangeText.setText(getSwitch(PlayerSetting.isAutoChange()));
         mBinding.deferFlagSwitchText.setText(getSwitch(PlayerSetting.isDeferFlagSwitchPlayback()));
         mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
@@ -116,6 +120,8 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.autoPlay.setOnClickListener(this::setAutoPlay);
         mBinding.kernelPrewarm.setOnClickListener(this::setKernelPrewarm);
+        mBinding.audioEq.setOnClickListener(this::setAudioEq);
+        mBinding.voiceEnhance.setOnClickListener(this::setVoiceEnhance);
         mBinding.autoChange.setOnClickListener(this::setAutoChange);
         mBinding.deferFlagSwitch.setOnClickListener(this::setDeferFlagSwitch);
         mBinding.liveSourceFallback.setOnClickListener(view -> {
@@ -252,6 +258,21 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         PlayerSetting.putKernelPrewarm(!PlayerSetting.isKernelPrewarm());
         mBinding.kernelPrewarmText.setText(getSwitch(PlayerSetting.isKernelPrewarm()));
         PlaybackService.onPrewarmSettingChanged(requireContext());
+    }
+
+    private void setAudioEq(View view) {
+        String[] items = ResUtil.getStringArray(R.array.select_audio_eq);
+        ChoiceDialog.showSingle(this, R.string.player_audio_eq, items, AudioEffectSetting.getEqPreset(), which -> {
+            AudioEffectSetting.putEqPreset(which);
+            mBinding.audioEqText.setText(items[which]);
+            AudioEffectController.refresh();
+        });
+    }
+
+    private void setVoiceEnhance(View view) {
+        AudioEffectSetting.putVoiceEnhance(!AudioEffectSetting.isVoiceEnhance());
+        mBinding.voiceEnhanceText.setText(getSwitch(AudioEffectSetting.isVoiceEnhance()));
+        AudioEffectController.refresh();
     }
 
     private void setAutoChange(View view) {

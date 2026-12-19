@@ -88,6 +88,14 @@ class IjkSimplePlayer extends SimpleBasePlayer implements IMediaPlayer.Listener 
             .build();
 
     private final IjkMediaPlayer ijk;
+
+    int getAudioSessionId() {
+        try {
+            return ijk == null ? 0 : ijk.getAudioSessionId();
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
     private final MpvHlsProxy hlsProxy;
     private final Runnable stateRefreshRunnable;
     private MediaItem mediaItem;

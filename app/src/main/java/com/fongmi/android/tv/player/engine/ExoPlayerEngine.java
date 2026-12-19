@@ -222,6 +222,15 @@ public class ExoPlayerEngine implements PlayerEngine {
         return player;
     }
 
+    @Override
+    public int getAudioSessionId() {
+        try {
+            return player == null ? 0 : player.getAudioSessionId();
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     public ExoAssSession getAssSession() {
         return assSession;
     }

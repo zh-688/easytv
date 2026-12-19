@@ -708,6 +708,14 @@
     <string name="player_preload_pause_always">始終</string>
     <string name="player_auto_play">點播自動播放</string>
     <string name="player_kernel_prewarm">播放內核預熱</string>
+    <string name="player_audio_eq">音頻均衡</string>
+    <string name="player_voice_enhance">人聲增強</string>
+    <string-array name="select_audio_eq">
+        <item>關閉</item>
+        <item>人聲</item>
+        <item>低音</item>
+        <item>夜間</item>
+    </string-array>
     <string name="player_live_source_fallback">直播源失效自動切換</string>
     <string name="player_auto_change">自動換源</string>
     <string name="player_defer_flag_switch">切換線路不自動播放</string>

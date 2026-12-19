@@ -27,6 +27,11 @@ public interface PlayerEngine {
 
     Player getPlayer();
 
+    /** Audio session id for AudioEffect; 0 when unavailable (e.g. MPV). */
+    default int getAudioSessionId() {
+        return 0;
+    }
+
     void release();
 
     Player rebuild(Player.Listener listener);
