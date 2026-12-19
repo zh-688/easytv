@@ -21,7 +21,7 @@ public final class CacheModuleRegistry {
 
     private static final Set<String> MANAGED_ROOTS = Set.of(
             "exo", "mpv_hls", "mpv-demuxer-cache", "mpv_lut_shaders", "fontconfig",
-            "webhome_ext", "webhome_raw", "epg",
+            "epg",
             "image_manager_disk_cache", "js", "py", "jar", "plugin-http-cache",
             com.github.catvod.net.OkHttp.HTTP_CACHE_DIRECTORY
     );
@@ -98,8 +98,6 @@ public final class CacheModuleRegistry {
                         CacheRoot.tree(new File(cache, "mpv_lut_shaders")),
                         CacheRoot.tree(new File(cache, "fontconfig"))
                 ), CacheCleanability.DEFER_UNTIL_IDLE, CacheEvictionPolicy.TTL, false, true, true, true),
-                module(CacheModuleId.WEBHOME_EXT, CacheGroup.NETWORK, List.of(CacheRoot.tree(new File(cache, "webhome_ext"))), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.LRU_WITH_TTL, true, true, false, false),
-                module(CacheModuleId.WEBHOME_RAW, CacheGroup.NETWORK, List.of(CacheRoot.tree(new File(cache, "webhome_raw"))), CacheCleanability.OWNER_MANAGED, CacheEvictionPolicy.LRU, false, true, true, false),
                 module(CacheModuleId.EPG, CacheGroup.NETWORK, List.of(CacheRoot.tree(new File(cache, "epg"))), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.TTL, true, true, false, false),
                 module(CacheModuleId.GLIDE, CacheGroup.MEDIA, List.of(CacheRoot.tree(new File(cache, "image_manager_disk_cache"))), CacheCleanability.OWNER_MANAGED, CacheEvictionPolicy.OWNER_MANAGED, false, true, true, false),
                 module(CacheModuleId.PLUGIN_SCRIPTS, CacheGroup.PLUGIN, List.of(

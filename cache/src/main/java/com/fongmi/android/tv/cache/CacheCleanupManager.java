@@ -110,8 +110,6 @@ public final class CacheCleanupManager {
         File cache = AppContext.current().context().getCacheDir();
         long retention = CachePolicyStore.getRetentionDays() * 24L * 60L * 60L * 1000L;
         long now = System.currentTimeMillis();
-        CacheRetentionManager.applyLimit(new File(cache, "webhome_ext"),
-                CachePolicyStore.getLimit(CacheModuleId.WEBHOME_EXT), retention, () -> now, Set.of());
         CacheRetentionManager.applyLimit(new File(cache, "epg"),
                 CachePolicyStore.getLimit(CacheModuleId.EPG), Math.min(retention, 6L * 60L * 60L * 1000L),
                 () -> now, Set.of());
@@ -363,11 +361,6 @@ public final class CacheCleanupManager {
             case MPV_HLS -> outcome(CacheHooks.clearMpvHlsCache());
             case MPV_DEMUXER -> clearTree(new File(cache, "mpv-demuxer-cache"));
             case MPV_RUNTIME -> clearTrees(new File(cache, "mpv_lut_shaders"), new File(cache, "fontconfig"));
-            case WEBHOME_EXT -> {
-                CacheHooks.clearWebHomeExtensions();
-                yield new Outcome(true, List.of());
-            }
-            case WEBHOME_RAW -> outcome(CacheHooks.clearWebHomeRawCache());
             case EPG -> now ? outcome(CacheHooks.clearEpgCache())
                     : outcome(CacheRetentionManager.applyLimit(new File(cache, "epg"), limit,
                     Math.min(retention, 6L * 60L * 60L * 1000L), System::currentTimeMillis, Set.of()));

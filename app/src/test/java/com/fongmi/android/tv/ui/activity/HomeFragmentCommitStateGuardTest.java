@@ -113,19 +113,17 @@ public class HomeFragmentCommitStateGuardTest {
     public void homeContentRefreshStopsBeforeReshapingASavedStateHost() throws Exception {
         String home = read(HOME);
         String getVideo = between(home,
-                "private void getVideo(boolean forceNative) {",
-                "private void showWebOverlay()");
+                "private void getVideo() {",
+                "private void setTypes(Result result) {");
 
         int sync = getVideo.indexOf("syncCategorySite();");
         int guard = getVideo.indexOf("if (!canCommitFragmentTransaction()) {");
-        int webLoad = getVideo.indexOf("WebHomeTarget.canLoad(getHome())");
+        int load = getVideo.indexOf("mViewModel.homeContent();");
 
         assertTrue("the site key must still be committed before the guard", sync >= 0);
         assertTrue("a delayed refresh must stop when the host state is already saved", guard > sync);
-        assertTrue("the guarded refresh must not start web or native content work", webLoad > guard);
+        assertTrue("the guarded refresh must not start native content work", load > guard);
         assertTrue("a live host must not lose the refresh", getVideo.contains("mPendingContentRefresh = true;"));
-        assertTrue("a web-triggered refresh must keep its forceNative intent",
-                getVideo.contains("mPendingContentRefreshForceNative |= forceNative;"));
     }
 
     @Test

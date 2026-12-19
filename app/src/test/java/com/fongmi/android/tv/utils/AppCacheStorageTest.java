@@ -26,15 +26,8 @@ public class AppCacheStorageTest {
 
     @Test
     public void exposedCacheApisUseAppCacheFiles() throws Exception {
-        String bridge = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "web", "HomeWebBridge.java")));
         String process = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "server", "process", "Cache.java")));
 
-        assertTrue(bridge.contains("case \"cache.get\" -> quote(AppCache.get(cacheKey(payload)))"));
-        assertTrue(bridge.contains("AppCache.put(cacheKey(payload), Json.safeString(payload, \"value\"))"));
-        assertTrue(bridge.contains("AppCache.remove(cacheKey(payload))"));
-        assertFalse(bridge.contains("Prefers.getString(cacheKey(payload))"));
-        assertFalse(bridge.contains("Prefers.put(cacheKey(payload)"));
-        assertFalse(bridge.contains("Prefers.remove(cacheKey(payload))"));
 
         assertTrue(process.contains("Nano.ok(AppCache.get(getKey(rule, key)))"));
         assertTrue(process.contains("AppCache.put(getKey(rule, key), params.get(\"value\"))"));

@@ -16,9 +16,7 @@ public final class CachePolicyEngine {
             CacheModuleId.EPG,
             CacheModuleId.TEMP_FILES,
             CacheModuleId.LEGACY_FILES,
-            CacheModuleId.GLIDE,
-            CacheModuleId.WEBHOME_EXT,
-            CacheModuleId.WEBHOME_RAW
+            CacheModuleId.GLIDE
     );
 
     private static final Set<CacheModuleId> DEEP = deepModules();
@@ -100,7 +98,7 @@ public final class CachePolicyEngine {
 
     public static boolean allowsAutomatic(CacheModuleId id) {
         return id != null && switch (id) {
-            case WEBHOME_EXT, EPG, TEMP_FILES, LEGACY_FILES -> true;
+            case EPG, TEMP_FILES, LEGACY_FILES -> true;
             default -> false;
         };
     }

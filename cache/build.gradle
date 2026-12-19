@@ -26,8 +26,6 @@ dependencies {
     //   RefreshEvent.cache()    -> CacheHooks.publishCacheChanged()
     //   Updater.isDownloading() -> CacheHooks.isUpdating()
     //   BaseLoader.get()...     -> CacheHooks.activePluginKeys()
-    //   WebHomeExtensionRegistry-> CacheHooks.clearWebHomeExtensions()
-    //   WebHomeRawAdapter       -> CacheHooks.clearWebHomeRawCache()
     //   EpgParser.clearCache()  -> CacheHooks.clearEpgCache()
     //   PluginAuditLog/Store    -> CacheHooks.clearPluginAuditLog / PLUGIN_AUDIT_FILE_NAME
     //   PluginHttpCache.DIRECTORY -> CacheHooks.PLUGIN_HTTP_CACHE_DIRECTORY

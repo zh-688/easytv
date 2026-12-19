@@ -14,22 +14,15 @@ import static org.junit.Assert.assertTrue;
 public class SyncFilesOptionsTest {
 
     @Test
-    public void webHomeOnlyIncludesCustomCspFiles() {
-        SyncOptions options = new SyncOptions().config(false).spider(false).webHome(true);
-
-        assertEquals(List.of(SyncFiles.CUSTOM_CSP_PATH), SyncFiles.getPaths(options));
-    }
-
-    @Test
     public void configOnlyIncludesCustomCspFiles() {
-        SyncOptions options = new SyncOptions().config(true).spider(false).webHome(false);
+        SyncOptions options = new SyncOptions().config(true).spider(false);
 
         assertEquals(List.of(SyncFiles.CUSTOM_CSP_PATH), SyncFiles.getPaths(options));
     }
 
     @Test
     public void noFileBackedFeatureProducesNoArchivePaths() {
-        SyncOptions options = new SyncOptions().config(false).spider(false).webHome(false);
+        SyncOptions options = new SyncOptions().config(false).spider(false);
 
         assertTrue(SyncFiles.getPaths(options).isEmpty());
     }
@@ -43,7 +36,6 @@ public class SyncFilesOptionsTest {
             assertFalse(options.isSearch());
             assertFalse(options.isHistory());
             assertFalse(options.isKeep());
-            assertFalse(options.isWebHome());
             assertFalse(options.isSettings());
             assertFalse(options.isLoginState());
             assertFalse(options.isMpvConfig());

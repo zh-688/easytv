@@ -57,14 +57,6 @@ public class ThemeResolverTest {
         assertTrue(ThemeResolver.lastDiagnostic().contains("seed-contrast"));
     }
 
-    @Test
-    public void webBridgeSnapshotIsBoundedAndReadOnly() {
-        String json = ThemeWebBridge.snapshotJson(ThemeTokens.dark());
-        assertTrue(json.contains("\"primary\":"));
-        assertTrue(json.contains("\"focusScale\":1.1"));
-        assertTrue(!json.contains("seed") && !json.contains("wallpaper"));
-    }
-
     private static ThemeTokens replacePrimary(ThemeTokens source, int primary) throws Exception {
         RecordComponent[] components = ThemeTokens.class.getRecordComponents();
         Class<?>[] types = new Class<?>[components.length];

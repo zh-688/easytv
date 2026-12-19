@@ -37,12 +37,6 @@ public final class CacheHooks {
         /** 当前已加载的插件 key，它们的缓存必须保住。 */
         Set<String> activePluginKeys();
 
-        /** 清掉 WebHome 注入扩展的注册表，返回是否真的清了东西。 */
-        boolean clearWebHomeExtensions();
-
-        /** 清掉 WebHome 原始响应缓存，返回是否真的清了东西。 */
-        boolean clearWebHomeRawCache();
-
         /** 清掉 EPG 缓存，返回是否真的清了东西。 */
         boolean clearEpgCache();
 
@@ -77,16 +71,6 @@ public final class CacheHooks {
     public static Set<String> activePluginKeys() {
         Impl value = impl;
         return value == null ? Collections.emptySet() : value.activePluginKeys();
-    }
-
-    public static boolean clearWebHomeExtensions() {
-        Impl value = impl;
-        return value != null && value.clearWebHomeExtensions();
-    }
-
-    public static boolean clearWebHomeRawCache() {
-        Impl value = impl;
-        return value != null && value.clearWebHomeRawCache();
     }
 
     public static boolean clearEpgCache() {

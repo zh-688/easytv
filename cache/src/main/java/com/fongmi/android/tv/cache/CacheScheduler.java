@@ -321,7 +321,7 @@ public final class CacheScheduler {
      * <p>The tiered sets describe what a user may clean when pressing L1/L2/L3. An automatic run is
      * narrower by design (§13.2: "只对 allowAutomaticCleanup 模块生成 plan"): it keeps only the
      * modules the registry declares automatically cleanable. That drops the report-only diagnostic
-     * log module and also {@link CacheModuleId#GLIDE}/{@link CacheModuleId#WEBHOME_RAW}, which the
+     * log module and also {@link CacheModuleId#GLIDE}, which the
      * STANDARD tier includes for manual cleanup but whose registry entries declare
      * {@code allowAutomaticCleanup=false}.</p>
      */

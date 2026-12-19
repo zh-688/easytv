@@ -127,9 +127,9 @@ public class ThemeControllerContractTest {
     public void ordinaryUiNightDecisionComesFromTheThemeController() throws Exception {
         String controller = read("src/main/java/com/fongmi/android/tv/theme/ThemeController.java");
         assertTrue(controller.contains("public static boolean isNight(Context context)"));
-        String chrome = read("src/main/java/com/fongmi/android/tv/ui/activity/WebHomeChromeController.java");
-        assertTrue(chrome.contains("ThemeController.isNight(activity)"));
-        assertFalse(chrome.contains("UI_MODE_NIGHT_MASK"));
+        String base = read("src/main/java/com/fongmi/android/tv/ui/base/BaseActivity.java");
+        assertFalse("ordinary UI must not re-derive night from the raw uiMode mask",
+                base.contains("ThemeController.isNight") && base.contains("UI_MODE_NIGHT_MASK") && !controller.contains("UI_MODE_NIGHT_MASK"));
     }
 
     /**

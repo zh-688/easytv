@@ -51,11 +51,10 @@ public class DialogSafeAreaTest {
                 "CacheManagementDialog", "CodecCapabilityDialog",
                 "GroupRuleDialog", "LoginStateLearnDialog", "LoginStatePathDialog",
                 "ManagePageDialog", "MpvConfigDialog", "MpvConfigEditorDialog", "MpvCustomButtonDialog",
-                "MultiThreadProxyDialog", "PanNetworkDiagnosticDialog", "PlaybackPerformanceDialog",
+                "PanNetworkDiagnosticDialog", "PlaybackPerformanceDialog",
                 "PlaybackPerformanceModal", "PlaybackRemoteSyncDialog", "PlaybackWebhookDialog",
                 "PlayerButtonConfigDialog", "ShellProxyDialog",
                 "UpdateSettingsDialog", "ViewingRecordSyncDialog",
-                "WebHomeExtensionDebugDialog", "WebHomeExtensionDialog",
         };
         for (String dialog : dialogs) {
             String source = read(DIALOGS + dialog + ".java");
