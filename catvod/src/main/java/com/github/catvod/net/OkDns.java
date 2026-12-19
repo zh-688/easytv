@@ -5,8 +5,10 @@ import androidx.annotation.NonNull;
 import com.github.catvod.bean.Doh;
 import com.github.catvod.utils.Util;
 
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,8 +24,15 @@ import okhttp3.dnsoverhttps.DnsOverHttps;
 public class OkDns implements Dns {
 
     private final ConcurrentHashMap<String, String> map;
+    // DoH 传输 client 无磁盘缓存，DnsOverHttps 每次 lookup 都发 HTTPS 查询；
+    // 分片 CDN host 每次起播都是新 host 时，这次查询串行挡在首分片 TTFB 前。
+    // 本地缓存 5 分钟，重复 host 直接命中。
+    private final ConcurrentHashMap<String, CachedLookup> lookupCache = new ConcurrentHashMap<>();
     private volatile Supplier<Doh> supplier;
     private volatile DnsOverHttps doh;
+
+    private record CachedLookup(List<InetAddress> addresses, long atMs) {
+    }
 
     public OkDns() {
         this.map = new ConcurrentHashMap<>();
@@ -41,6 +50,7 @@ public class OkDns implements Dns {
 
     public void clear() {
         map.clear();
+        lookupCache.clear();
     }
 
     public void addAll(List<String> hosts) {
@@ -59,7 +69,34 @@ public class OkDns implements Dns {
     public List<InetAddress> lookup(@NonNull String hostname) throws UnknownHostException {
         Supplier<Doh> supplier = this.supplier;
         if (supplier != null) initDoh(supplier);
-        return (doh != null ? doh : Dns.SYSTEM).lookup(get(hostname));
+        String target = get(hostname);
+        long now = System.currentTimeMillis();
+        CachedLookup cached = lookupCache.get(target);
+        if (cached != null && now - cached.atMs() <= 300_000) return cached.addresses();
+        List<InetAddress> addresses = ipv4First((doh != null ? doh : Dns.SYSTEM).lookup(target));
+        if (!addresses.isEmpty()) lookupCache.put(target, new CachedLookup(addresses, now));
+        return addresses;
+    }
+
+    /**
+     * IPv4 地址排前：DoH 返回的 AAAA 在部分网络 v6 路由黑洞时，OkHttp 先试 v6
+     * 要等 SYN 重传（恒定数秒）才回落 v4，表现为首分片 TTFB 恒定多等约 3.5 秒；
+     * 系统 DNS 在 Android 上通常已偏好 v4，DoH 结果没有这个偏好。v6-only
+     * host 不受影响（无 v4 时顺序不变）。
+     */
+    static List<InetAddress> ipv4First(List<InetAddress> addresses) {
+        if (addresses == null || addresses.size() < 2) return addresses;
+        boolean hasV4 = false;
+        boolean hasV6 = false;
+        for (InetAddress address : addresses) {
+            if (address instanceof Inet4Address) hasV4 = true;
+            else hasV6 = true;
+        }
+        if (!hasV4 || !hasV6) return addresses;
+        List<InetAddress> sorted = new ArrayList<>(addresses.size());
+        for (InetAddress address : addresses) if (address instanceof Inet4Address) sorted.add(address);
+        for (InetAddress address : addresses) if (!(address instanceof Inet4Address)) sorted.add(address);
+        return sorted;
     }
 
     private synchronized void initDoh(Supplier<Doh> supplier) {

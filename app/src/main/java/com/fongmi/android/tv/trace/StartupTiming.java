@@ -104,6 +104,10 @@ public final class StartupTiming {
         return TIMES.containsKey(Stage.FIRST_FRAME);
     }
 
+    public static synchronized boolean hasStage(Stage stage) {
+        return stage != null && TIMES.containsKey(stage);
+    }
+
     /** OSD 用：各段累计耗时与段间增量，如 进详情0 详情请求120(+120) … 首帧1800(+300)。 */
     public static synchronized String summary() {
         return startedAtMs < 0 ? "" : summaryLocked();
