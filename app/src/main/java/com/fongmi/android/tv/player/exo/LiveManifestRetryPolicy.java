@@ -42,7 +42,7 @@ public final class LiveManifestRetryPolicy implements LoadErrorHandlingPolicy {
     public long getRetryDelayMsFor(@NonNull LoadErrorInfo loadErrorInfo) {
         // 只对清单生效（与 webhtv 默认策略对齐）：此前分片解析失败也走
         // 400/800/1600 退避重试，首分片窗口恒定多等约 3 秒。
-        if (loadErrorInfo.dataType != C.DATA_TYPE_MANIFEST) return delegate.getRetryDelayMsFor(loadErrorInfo);
+        if (loadErrorInfo.mediaLoadData.dataType != C.DATA_TYPE_MANIFEST) return delegate.getRetryDelayMsFor(loadErrorInfo);
         if (!isTransientManifestFailure(loadErrorInfo.exception)) return delegate.getRetryDelayMsFor(loadErrorInfo);
         if (loadErrorInfo.errorCount > MAX_MANIFEST_RETRIES) {
             if (SpiderDebug.isEnabled()) SpiderDebug.log(TAG, "give-up attempts=%d error=%s", loadErrorInfo.errorCount, loadErrorInfo.exception.getClass().getSimpleName());

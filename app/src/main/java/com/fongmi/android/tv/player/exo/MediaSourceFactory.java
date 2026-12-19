@@ -485,7 +485,8 @@ public class MediaSourceFactory implements MediaSource.Factory {
         StartupTiming.setGatingNote(keepExtraAudio ? "门控:开(多音轨保留)" : "门控:开");
         return new HlsMediaSource.Factory(getDataSourceFactory(headers))
                 .setExtractorFactory(new HlsGatingExtractorFactory(remembered, keepExtraAudio))
-                .setLoadOnlySelectedTracks(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled())
+                // fork 的 HlsMediaSource.Factory 无 setLoadOnlySelectedTracks
+                // （该方法只在 DefaultMediaSourceFactory 上），门控 HLS 不设。
                 .setLoadErrorHandlingPolicy(LIVE_LOAD_ERROR_POLICY)
                 .createMediaSource(mediaItem);
     }
