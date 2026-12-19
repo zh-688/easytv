@@ -361,6 +361,7 @@
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.App.Detail"
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|uiMode"
@@ -513,6 +514,7 @@
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.App.Detail"
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
@@ -527,6 +529,7 @@
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.App.Detail"
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

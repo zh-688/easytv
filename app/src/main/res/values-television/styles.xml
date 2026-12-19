@@ -80,6 +80,9 @@
         <item name="android:paddingBottom">6dp</item>
     </style>
     <style name="Theme.App" parent="Theme.Base" />
+    <!-- 详情页主题的 TV 版：不覆盖 windowAnimationStyle，保持 Theme.Base 的
+         NoAnim（手机版在 values/styles.xml 里换成系统默认整页滑动，TV 不跟随）。 -->
+    <style name="Theme.App.Detail" parent="Theme.App" />
     <style name="ShapeAppearance.WebHTV.AudioCover" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>

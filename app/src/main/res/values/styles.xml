@@ -51,6 +51,17 @@
         <item name="android:windowBackground">@color/tab_window_bg</item>
     </style>
 
+    <!-- 详情页（VideoActivity 壳 / VideoActivityPhone / TmdbDetailActivity）专用：
+         转场对齐 webhtv——它没设 windowAnimationStyle，播系统默认整页滑入/滑出；
+         这里把 Theme.WebHTV 绑的自定义 120ms 轻移+淡入换回系统
+         @android:style/Animation.Activity，其余属性全部继承 Theme.App 不动
+         （状态栏/壁纸/深浅模式与其它页面一致）。TV 侧同名主题在
+         values-television/ 里不覆盖动画，保持 NoAnim。不喜欢删掉 manifest 里
+         三处 android:theme 即可回退。 -->
+    <style name="Theme.App.Detail" parent="Theme.App">
+        <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
+    </style>
+
     <style name="Theme.Crash" parent="Theme.Base">
         <item name="android:windowDisablePreview">true</item>
         <item name="android:windowBackground">@color/tab_window_bg</item>
