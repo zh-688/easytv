@@ -823,8 +823,13 @@
     <string name="play_episodes">Episodes</string>
     <string name="player_exo_4k_compat">Playback performance</string>
     <string name="player_performance">Playback performance</string>
-    <string name="player_performance_auto">Auto</string>
-    <string name="player_performance_lightweight">Light</string>
+    <string name="player_performance_auto">Auto preset</string>
+    <string name="player_performance_lightweight">Light preset</string>
+    <string name="player_performance_custom">Custom</string>
+    <string name="player_performance_preset_hint">Current: %1$s. Changes below become Custom; tap a preset to restore.</string>
+    <string name="player_performance_custom_hint">Current: Custom (based on %1$s, %2$d changed). Tapping a preset above restores preset values.</string>
+    <string name="player_performance_preset_confirm_title">Restore preset?</string>
+    <string name="player_performance_preset_confirm_message">This restores %1$s. Your %2$d manual changes will be lost.</string>
     <string name="player_performance_help">Guide</string>
     <string name="player_performance_help_title">Playback performance guide</string>
     <string name="player_performance_help_close">Close</string>

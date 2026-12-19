@@ -819,8 +819,13 @@
     <string name="play_episodes">选集</string>
     <string name="player_exo_4k_compat">播放性能</string>
     <string name="player_performance">播放性能</string>
-    <string name="player_performance_auto">自动</string>
-    <string name="player_performance_lightweight">轻量</string>
+    <string name="player_performance_auto">自动预设</string>
+    <string name="player_performance_lightweight">轻量预设</string>
+    <string name="player_performance_custom">自定义</string>
+    <string name="player_performance_preset_hint">当前：%1$s。下方改动后变为自定义，点预设可恢复。</string>
+    <string name="player_performance_custom_hint">当前：自定义（基于%1$s，已改 %2$d 项）。点上方预设将恢复预设值。</string>
+    <string name="player_performance_preset_confirm_title">恢复预设？</string>
+    <string name="player_performance_preset_confirm_message">将恢复为%1$s，你手动改的 %2$d 项会丢失。</string>
     <string name="player_performance_help">说明</string>
     <string name="player_performance_help_title">播放性能参数说明</string>
     <string name="player_performance_help_close">关闭</string>

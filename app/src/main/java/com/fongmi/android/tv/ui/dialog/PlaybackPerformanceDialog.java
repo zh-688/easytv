@@ -57,6 +57,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
     private Dialog modalDialog;
     private LinearLayout list;
     private TabLayout profileTabs;
+    private MaterialTextView profileHint;
     private boolean syncingProfileTabs;
 
     public static void show(Fragment fragment, Runnable callback) {
@@ -131,6 +132,15 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         LinearLayout.LayoutParams tabLayout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
         tabLayout.topMargin = dp(12);
         root.addView(profileTabs, tabLayout);
+
+        profileHint = new MaterialTextView(requireContext());
+        profileHint.setTextColor(ThemeController.current().colorOnSurfaceVariant());
+        profileHint.setTextSize(12);
+        profileHint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hintParams.topMargin = dp(6);
+        root.addView(profileHint, hintParams);
+        updateProfileHint();
 
         ScrollView scroll = new ScrollView(requireContext());
         scroll.setVerticalScrollBarEnabled(false);
@@ -364,8 +374,53 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
     }
 
     private void reset() {
-        PlaybackPerformanceSetting.applyAuto();
-        refresh();
+        confirmApply(PlaybackPerformanceSetting.PROFILE_AUTO);
+    }
+
+    /** 点预设会恢复预设值并清掉手动改动；已改过先确认，取消则页签回到当前状态。 */
+    private void confirmApply(int profile) {
+        int overrideCount = PlaybackPerformanceSetting.getOverrideCount(
+                PlayerSetting.getPlayer());
+        if (overrideCount == 0) {
+            apply(profile);
+            return;
+        }
+        android.content.Context context = requireContext();
+        MaterialTextView message = new MaterialTextView(context);
+        message.setText(getString(R.string.player_performance_preset_confirm_message,
+                profileName(profile), overrideCount));
+        message.setTextColor(LightDialog.text(context));
+        message.setTextSize(16);
+        Dialog[] holder = new Dialog[1];
+        holder[0] = LightDialog.create(context,
+                getString(R.string.player_performance_preset_confirm_title), message,
+                getString(R.string.dialog_positive), view -> {
+                    holder[0].dismiss();
+                    apply(profile);
+                },
+                getString(R.string.dialog_negative), view -> {
+                    holder[0].dismiss();
+                    syncProfileTabs();
+                });
+        holder[0].setOnCancelListener(dialog -> syncProfileTabs());
+        holder[0].show();
+    }
+
+    private String profileName(int profile) {
+        return getString(profile == PlaybackPerformanceSetting.PROFILE_LIGHTWEIGHT
+                ? R.string.player_performance_lightweight
+                : R.string.player_performance_auto);
+    }
+
+    private void updateProfileHint() {
+        if (profileHint == null) return;
+        int overrideCount = PlaybackPerformanceSetting.getOverrideCount(
+                PlayerSetting.getPlayer());
+        profileHint.setText(overrideCount == 0
+                ? getString(R.string.player_performance_preset_hint,
+                        profileName(PlaybackPerformanceSetting.getProfile()))
+                : getString(R.string.player_performance_custom_hint,
+                        profileName(PlaybackPerformanceSetting.getProfile()), overrideCount));
     }
 
     private TabLayout createProfileTabs() {
@@ -382,17 +437,14 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
                 if (syncingProfileTabs) return;
-                apply(profileAt(tab.getPosition()));
+                confirmApply(profileAt(tab.getPosition()));
             }
 
             @Override public void onTabUnselected(TabLayout.Tab tab) { }
             @Override
             public void onTabReselected(TabLayout.Tab tab) {
                 if (syncingProfileTabs) return;
-                if (profileAt(tab.getPosition())
-                        == PlaybackPerformanceSetting.PROFILE_AUTO) {
-                    apply(PlaybackPerformanceSetting.PROFILE_AUTO);
-                }
+                confirmApply(profileAt(tab.getPosition()));
             }
         });
         syncProfileTabs(tabs);
@@ -435,6 +487,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         int position = profilePosition(PlaybackPerformanceSetting.getProfile());
         tabs.selectTab(position < 0 ? null : tabs.getTabAt(position));
         syncingProfileTabs = false;
+        updateProfileHint();
         if (rebuilt) tabs.post(() -> configureProfileTabFocus(tabs));
     }
 
@@ -473,7 +526,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                         PlayerSetting.getPlayer());
                 yield overrideCount == 0
                         ? getString(R.string.player_performance_auto)
-                        : getString(R.string.player_performance_auto)
+                        : getString(R.string.player_performance_custom)
                         + " · 已改" + overrideCount + "项";
             }
         };
