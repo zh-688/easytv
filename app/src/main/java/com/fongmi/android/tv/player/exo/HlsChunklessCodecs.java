@@ -162,7 +162,9 @@ public final class HlsChunklessCodecs {
         if (host == null || tracks == null) return;
         String videoCodecs = null;
         String audioCodecs = null;
+        int audioGroupCount = 0;
         for (Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() == C.TRACK_TYPE_AUDIO && group.length > 0) audioGroupCount++;
             for (int i = 0; i < group.length; i++) {
                 Format format = group.getTrackFormat(i);
                 if (format.codecs == null || format.codecs.isEmpty()) continue;
@@ -173,7 +175,8 @@ public final class HlsChunklessCodecs {
                 }
             }
         }
-        if (videoCodecs == null) return;
+        // 多音轨源不学习：注入/门控会丢弃备用音轨，宁可保持原起播路径。
+        if (videoCodecs == null || audioGroupCount > 1) return;
         String combined = videoCodecs.contains(",") || audioCodecs == null
                 ? videoCodecs : videoCodecs + "," + audioCodecs;
         if (!isValidCodecs(combined)) return;
@@ -188,6 +191,30 @@ public final class HlsChunklessCodecs {
         if (host == null) return;
         Map<String, Entry> entries = load();
         if (entries.remove(host) != null) save(entries);
+    }
+
+    static boolean hasVideoCodec(@Nullable String codecs) {
+        if (codecs == null) return false;
+        for (String part : codecs.split(",", -1)) {
+            String value = part.trim().toLowerCase(Locale.ROOT);
+            for (String prefix : VIDEO_CODEC_PREFIXES) {
+                if (value.startsWith(prefix)) return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean hasAudioCodec(@Nullable String codecs) {
+        if (codecs == null) return false;
+        for (String part : codecs.split(",", -1)) {
+            String value = part.trim().toLowerCase(Locale.ROOT);
+            if (value.startsWith("mp4a") || value.startsWith("ac-3") || value.startsWith("ec-3")
+                    || value.startsWith("ac-4") || value.startsWith("dts") || value.startsWith("opus")
+                    || value.startsWith("flac") || value.startsWith("mp3") || value.startsWith("alac")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean isValidCodecs(String codecs) {

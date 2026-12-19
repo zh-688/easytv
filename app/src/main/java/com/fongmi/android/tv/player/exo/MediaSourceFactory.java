@@ -22,6 +22,8 @@ import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
 import androidx.media3.datasource.cache.SimpleCache;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.exoplayer.source.ConcatenatingMediaSource2;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
@@ -444,7 +446,34 @@ public class MediaSourceFactory implements MediaSource.Factory {
             itemFactory = createItemMediaSourceFactory(headers, fonts, mediaItem);
         }
         if (isConcatenatingUrl(url)) return createConcatenatingMediaSource(mediaItem, url, itemFactory);
+        MediaSource gated = createGatedHlsMediaSource(mediaItem, url, headers, fonts);
+        if (gated != null) return gated;
         return itemFactory.createMediaSource(mediaItem);
+    }
+
+    /**
+     * 已学习 codecs 的 host 走带门控 extractor 的 HLS 源：丢弃幻影/额外音视频
+     * 队列，解除首帧 sample queue format 门控（见 HlsGatingExtractorFactory）。
+     * 绕过 DefaultMediaSourceFactory 会丢字幕合并/裁剪/广告包装，故仅在无外挂
+     * 字幕、无裁剪、无广告配置、无 ASS 字体时启用，其余走原路径。
+     */
+    @Nullable
+    private MediaSource createGatedHlsMediaSource(
+            MediaItem mediaItem, String url, Map<String, String> headers, @Nullable AssFontSet fonts) {
+        if (fonts != null || mediaItem.localConfiguration == null) return null;
+        if (!mediaItem.localConfiguration.subtitleConfigurations.isEmpty()) return null;
+        if (mediaItem.localConfiguration.adsConfiguration != null) return null;
+        if (mediaItem.clippingConfiguration.startPositionUs != 0
+                || mediaItem.clippingConfiguration.endPositionUs != C.TIME_END_OF_SOURCE) return null;
+        boolean isHls = MimeTypes.APPLICATION_M3U8.equals(mediaItem.localConfiguration.mimeType)
+                || ExoHlsAdblockDataSource.isManifestUrl(url);
+        if (!isHls) return null;
+        String remembered = HlsChunklessCodecs.rememberedCodecs(HlsChunklessCodecs.hostOf(url));
+        if (remembered == null) return null;
+        return new HlsMediaSource.Factory(getDataSourceFactory(headers))
+                .setExtractorFactory(new HlsGatingExtractorFactory(remembered))
+                .setLoadErrorHandlingPolicy(LIVE_LOAD_ERROR_POLICY)
+                .createMediaSource(mediaItem);
     }
 
     private MediaSource createConcatenatingMediaSource(
