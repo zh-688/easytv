@@ -6,6 +6,7 @@ import androidx.media3.common.C;
 
 import com.fongmi.android.tv.player.PlaybackAutoContext;
 import com.fongmi.android.tv.player.PlaybackAutoContextStore;
+import com.fongmi.android.tv.player.PlaybackHostIdentityPolicy;
 import com.fongmi.android.tv.player.PlaybackSystemConditionMonitor;
 import com.fongmi.android.tv.trace.PlaybackTrace;
 import com.fongmi.android.tv.player.exo.ExoNetworkProtectionPolicy;
@@ -86,6 +87,16 @@ public final class ExoPerformanceSetting {
 
     public static int getStartBufferMs() {
         return normalizeStart(Prefers.getInt(KEY_START_BUFFER_MS, startBufferForPreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED)));
+    }
+
+    public static boolean isStartBufferAuto() {
+        return PlaybackPerformanceSetting.isAuto(
+                PlayerSetting.EXO, PlaybackPerformanceCatalog.EXO_START_BUFFER);
+    }
+
+    public static void putStartBufferAuto() {
+        PlaybackPerformanceSetting.setOverride(
+                PlaybackPerformanceCatalog.EXO_START_BUFFER, false);
     }
 
     public static void putStartBufferMs(int value) {
@@ -244,7 +255,7 @@ public final class ExoPerformanceSetting {
                 bandwidthEstimate).rebufferMs();
     }
 
-    public static void beginAutoSession() {
+    public static void beginAutoSession(String url) {
         PlaybackAutoContext context = PlaybackAutoContextStore.process().snapshot();
         if (!PlaybackPerformanceSetting.isAuto(
                 PlayerSetting.EXO,
@@ -254,14 +265,18 @@ public final class ExoPerformanceSetting {
         }
         clearLegacyAutoLearning();
         long nowElapsedMs = SystemClock.elapsedRealtime();
+        String hostDigest = PlaybackHostIdentityPolicy.digest(
+                PlaybackHostIdentityPolicy.identityOf(url));
         ExoRebufferLearningKey.Key key = ExoRebufferLearningKey.resolve(
                 context,
                 currentNetworkDigest(),
+                hostDigest,
                 nowElapsedMs);
         ExoRebufferLearningCoordinator.BeginResult result =
                 REBUFFER_LEARNING.begin(
                         context.session().traceId(),
                         key,
+                        hostDigest,
                         System.currentTimeMillis());
         logLearning(
                 result.action(),
@@ -292,6 +307,7 @@ public final class ExoPerformanceSetting {
                         ExoRebufferLearningKey.resolve(
                                 context,
                                 networkDigest,
+                                REBUFFER_LEARNING.sessionHostDigest(traceId),
                                 SystemClock.elapsedRealtime()),
                         System.currentTimeMillis());
         if (result.action()
@@ -350,6 +366,16 @@ public final class ExoPerformanceSetting {
     private static void clearLegacyAutoLearning() {
         Prefers.remove(KEY_AUTO_REBUFFER_MS);
         Prefers.remove(KEY_AUTO_CLEAN_STREAK);
+        Prefers.remove(ExoRebufferLearningPreferences.LEGACY_KEY);
+    }
+
+    public static int getAutoLearningEntryCount() {
+        return REBUFFER_LEARNING.entryCount(System.currentTimeMillis());
+    }
+
+    public static void resetAutoLearning() {
+        clearLegacyAutoLearning();
+        REBUFFER_LEARNING.clear();
     }
 
     private static void logLearning(
@@ -360,8 +386,9 @@ public final class ExoPerformanceSetting {
         if (!SpiderDebug.isEnabled()) return;
         SpiderDebug.log(
                 "exo-buffer",
-                "learning action=%s network=%s path=%s protocol=%s stream=%s rebufferMs=%d samples=%d",
+                "learning action=%s network=%s host=%s path=%s protocol=%s stream=%s rebufferMs=%d samples=%d",
                 action == null ? "unknown" : action.label(),
+                key == null ? "unknown" : "known",
                 key == null ? "unknown" : "known",
                 key == null ? "unknown" : key.pathKind().label(),
                 key == null ? "unknown" : key.protocol().label(),

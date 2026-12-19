@@ -64,6 +64,7 @@ public final class PlaybackPerformanceCatalog {
     public static final String EXO_REBUFFER = "exo_rebuffer";
     public static final String EXO_PRIORITIZE_TIME = "exo_prioritize_time";
     public static final String EXO_NETWORK_PROTECTION = "exo_network_protection";
+    public static final String EXO_LEARNING_RESET = "exo_learning_reset";
 
     private static final String BASIC = "基础性能";
     private static final String BUFFER = "内存缓冲与磁盘缓存";
@@ -104,7 +105,8 @@ public final class PlaybackPerformanceCatalog {
         options.add(option(EXO_FRAME_RATE, BASIC, "帧率匹配", "作用：请求显示刷新率贴合视频帧率。默认“仅无缝”只接受系统无黑屏的切换；电影模式允许长片切换到精确刷新率；“分辨率+刷新率”还会匹配1080p/4K输出。遇到黑屏或刷新率异常选关闭。代价：强制模式可能黑屏1～2秒，系统也可能拒绝请求。"));
         addSharedBuffer(options, true, false);
         options.add(option(EXO_START_BUFFER, BUFFER, "起播阈值", "作用：开始播放前至少准备多少秒。自动档会按协议、分片边界、可信吞吐和缓冲趋势为每次起播锁定门槛；手动固定值可按弱网/4K用2～3秒，追求秒开用0.5～1秒。代价：阈值越高首帧越慢。"));
-        options.add(option(EXO_REBUFFER, BUFFER, "重缓冲恢复", "作用：卡住后积累多少缓冲才恢复。自动档会按协议、分片边界、可信吞吐、time-to-empty和重缓冲历史为每次恢复锁定1～15秒门槛；历史只在相同网络、路径、协议和资源类型中复用，并会自动过期。轻量档固定3秒，在低内存设备上兼顾恢复稳定与容量上限。代价：数值越高越不易再次卡，但单次等待更久。"));
+        options.add(option(EXO_REBUFFER, BUFFER, "重缓冲恢复", "作用：卡住后积累多少缓冲才恢复。自动档会按协议、分片边界、可信吞吐、time-to-empty和重缓冲历史为每次恢复锁定1～15秒门槛；历史只在相同网络、站点/主机、路径、协议和资源类型中复用，并会自动过期；可在下方清除起播学习记录。轻量档固定3秒，在低内存设备上兼顾恢复稳定与容量上限。代价：数值越高越不易再次卡，但单次等待更久。"));
+        options.add(option(EXO_LEARNING_RESET, BUFFER, "清除起播学习记录", "作用：删除自动档按站点/主机记住的重缓冲阈值，全部回到默认（起播约1.5秒、最高3秒）。某个源曾经很卡、之后起播一直偏慢，或换了网络环境时用它。代价：坏站点需要重新学习，期间可能多卡一两次。只清学习记录，不改任何手动设置。"));
         options.add(option(EXO_PRIORITIZE_TIME, BUFFER, "时间优先", "作用：优先满足“缓冲秒数”，不因目标字节容量已达到就停止加载。网络波动或长视频建议开启；内存紧张设备保持关闭。代价：可能超过目标容量并暂时占用更多内存，不能突破系统可用内存。"));
         options.add(option(EXO_NETWORK_PROTECTION, BUFFER, "动态网络保护", "作用：EXO自动档默认开启，不区分单码率、多码率或资源证据是否完整。多码率HLS/DASH仍由Media3 ABR选择轨道，动态网络保护同时根据实际缓冲趋势、安全线、缓冲耗尽前剩余时间和可信吞吐兜底。优先使用0.97～1.00x轻量保护；只有持续缺口确实需要且可在缓冲耗尽前稳定时，才按计算目标进入0.85～0.97x，不会异常后直接跳到0.85x。恢复后自动回到1.00x；暂停、Seek、切资源或手动改速会立即退出。代价：介入期间片长会暂时延长，低于0.85x仍不可持续时仍可能重缓冲。"));
         options.add(option(LOAD_SELECTED_TRACKS, BUFFER, "只加载选中轨道", "作用：只请求当前音视频轨道，减少带宽和内存。网速/内存紧张建议开启；经常切换清晰度、音轨时可关闭以减少重新请求。代价：切换轨道可能需要重新缓冲。"));

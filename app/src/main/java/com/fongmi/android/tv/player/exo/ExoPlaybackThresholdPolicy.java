@@ -6,7 +6,7 @@ import com.fongmi.android.tv.player.PlaybackAutoContext;
 final class ExoPlaybackThresholdPolicy {
 
     static final int MIN_STREAMING_START_MS = 500;
-    static final int MAX_STREAMING_START_MS = 8_000;
+    static final int MAX_STREAMING_START_MS = 3_000;
     static final int MIN_STREAMING_REBUFFER_MS = 1_000;
     static final int MAX_STREAMING_REBUFFER_MS = 15_000;
     static final long THROUGHPUT_MAX_AGE_MS = 65_000L;
@@ -77,7 +77,7 @@ final class ExoPlaybackThresholdPolicy {
                         MAX_STREAMING_REBUFFER_MS));
         boolean conservativePath = conservativePath(safe, now);
         if (conservativePath) {
-            baseline = baseline.max(new ThresholdPair(3_000, 5_000));
+            baseline = baseline.max(new ThresholdPair(2_000, 5_000));
         }
 
         ThroughputAssessment throughput = assessThroughput(safe, now);

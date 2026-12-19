@@ -588,6 +588,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.EXO_FRAME_RATE -> ExoPerformanceSetting.getFrameRateText();
             case PlaybackPerformanceCatalog.EXO_START_BUFFER -> PlaybackPerformanceSetting.getExoStartBufferText();
             case PlaybackPerformanceCatalog.EXO_REBUFFER -> PlaybackPerformanceSetting.getExoRebufferText();
+            case PlaybackPerformanceCatalog.EXO_LEARNING_RESET -> learningResetText();
             case PlaybackPerformanceCatalog.EXO_PRIORITIZE_TIME -> PlaybackPerformanceSetting.getExoPrioritizeTimeText();
             case PlaybackPerformanceCatalog.EXO_NETWORK_PROTECTION -> ExoPerformanceSetting.getNetworkProtectionText();
             default -> "";
@@ -706,6 +707,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.EXO_FRAME_RATE -> () -> showChoice(title, new String[]{"关闭","仅无缝","电影强制","分辨率+刷新率"}, ExoPerformanceSetting.getFrameRateMode(), ExoPerformanceSetting::putFrameRateMode);
             case PlaybackPerformanceCatalog.EXO_START_BUFFER -> () -> showSecondsChoice(title, new int[]{500,1000,1500,2000,3000}, ExoPerformanceSetting.getStartBufferMs(), ExoPerformanceSetting::putStartBufferMs);
             case PlaybackPerformanceCatalog.EXO_REBUFFER -> () -> showSecondsChoice(title, new int[]{1000,2000,3000,5000,8000,10000,15000}, ExoPerformanceSetting.getRebufferMs(), ExoPerformanceSetting::putRebufferMs);
+            case PlaybackPerformanceCatalog.EXO_LEARNING_RESET -> this::confirmResetLearning;
             case PlaybackPerformanceCatalog.EXO_PRIORITIZE_TIME -> () -> {
                 ExoPerformanceSetting.putPrioritizeTime(!ExoPerformanceSetting.isPrioritizeTime());
                 refresh();
@@ -716,6 +718,31 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             };
             default -> null;
         };
+    }
+
+    private String learningResetText() {
+        int count = ExoPerformanceSetting.getAutoLearningEntryCount();
+        return count <= 0 ? getString(R.string.player_performance_exo_learning_empty)
+                : getString(R.string.player_performance_exo_learning_count, count);
+    }
+
+    private void confirmResetLearning() {
+        android.content.Context context = requireContext();
+        MaterialTextView message = new MaterialTextView(context);
+        message.setText(R.string.player_performance_exo_learning_reset_message);
+        message.setTextColor(LightDialog.text(context));
+        message.setTextSize(16);
+        Dialog[] holder = new Dialog[1];
+        holder[0] = LightDialog.create(context,
+                getString(R.string.player_performance_exo_learning_reset_title), message,
+                getString(R.string.dialog_positive), view -> {
+                    ExoPerformanceSetting.resetAutoLearning();
+                    holder[0].dismiss();
+                    Notify.show(getString(R.string.player_performance_exo_learning_reset_done));
+                    refreshRows();
+                },
+                getString(R.string.dialog_negative), null);
+        holder[0].show();
     }
 
     private void toggle(java.util.function.BooleanSupplier getter, java.util.function.Consumer<Boolean> setter) {

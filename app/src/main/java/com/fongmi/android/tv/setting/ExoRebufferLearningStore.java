@@ -13,11 +13,11 @@ import java.util.concurrent.TimeUnit;
 /** Bounded, versioned and expiring persistent learning for EXO rebuffer thresholds. */
 final class ExoRebufferLearningStore {
 
-    static final int STORE_VERSION = 1;
-    static final int ENTRY_VERSION = 1;
-    static final long ENTRY_TTL_MS = TimeUnit.DAYS.toMillis(14);
+    static final int STORE_VERSION = 2;
+    static final int ENTRY_VERSION = 2;
+    static final long ENTRY_TTL_MS = TimeUnit.DAYS.toMillis(7);
     static final long MAX_FUTURE_SKEW_MS = TimeUnit.MINUTES.toMillis(5);
-    static final int MAX_ENTRIES = 32;
+    static final int MAX_ENTRIES = 64;
 
     private static final String HEADER = "store-version=" + STORE_VERSION;
 
@@ -77,6 +77,10 @@ final class ExoRebufferLearningStore {
                 bandwidthEstimate);
         int sampleCount = previous == null
                 ? 1 : saturatingIncrement(previous.sampleCount());
+        long updatedAt = previous != null
+                && resolved.rebufferMs() == previous.rebufferMs()
+                && resolved.cleanStreak() == previous.cleanStreak()
+                ? previous.updatedAtEpochMs() : nowEpochMs;
         Entry updated = new Entry(
                 ENTRY_VERSION,
                 key,
@@ -84,7 +88,7 @@ final class ExoRebufferLearningStore {
                 resolved.cleanStreak(),
                 sampleCount,
                 Severity.fromThreshold(resolved.rebufferMs()),
-                nowEpochMs);
+                updatedAt);
         entries.put(key, updated);
         trimToCapacity();
         save();
@@ -204,21 +208,22 @@ final class ExoRebufferLearningStore {
     private static Entry decodeEntry(String line) {
         try {
             String[] values = line.split("\\|", -1);
-            if (values.length != 10) return null;
+            if (values.length != 11) return null;
             int version = Integer.parseInt(values[0]);
             ExoRebufferLearningKey.Key key = new ExoRebufferLearningKey.Key(
                     values[1],
-                    PlaybackAutoContext.PathKind.valueOf(values[2]),
-                    PlaybackAutoContext.Protocol.valueOf(values[3]),
-                    PlaybackAutoContext.StreamKind.valueOf(values[4]));
+                    values[2],
+                    PlaybackAutoContext.PathKind.valueOf(values[3]),
+                    PlaybackAutoContext.Protocol.valueOf(values[4]),
+                    PlaybackAutoContext.StreamKind.valueOf(values[5]));
             Entry entry = new Entry(
                     version,
                     key,
-                    Integer.parseInt(values[5]),
                     Integer.parseInt(values[6]),
                     Integer.parseInt(values[7]),
-                    Severity.valueOf(values[8]),
-                    Long.parseLong(values[9]));
+                    Integer.parseInt(values[8]),
+                    Severity.valueOf(values[9]),
+                    Long.parseLong(values[10]));
             return entry.valid() ? entry : null;
         } catch (Throwable ignored) {
             return null;
@@ -232,6 +237,7 @@ final class ExoRebufferLearningStore {
                 .comparingLong(Entry::updatedAtEpochMs)
                 .reversed()
                 .thenComparing(entry -> entry.key().networkDigest())
+                .thenComparing(entry -> entry.key().hostDigest())
                 .thenComparing(entry -> entry.key().pathKind().name())
                 .thenComparing(entry -> entry.key().protocol().name())
                 .thenComparing(entry -> entry.key().streamKind().name()));
@@ -240,6 +246,7 @@ final class ExoRebufferLearningStore {
             result.append('\n')
                     .append(entry.version()).append('|')
                     .append(entry.key().networkDigest()).append('|')
+                    .append(entry.key().hostDigest()).append('|')
                     .append(entry.key().pathKind().name()).append('|')
                     .append(entry.key().protocol().name()).append('|')
                     .append(entry.key().streamKind().name()).append('|')

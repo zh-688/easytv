@@ -5,7 +5,8 @@ import com.github.catvod.utils.Prefers;
 /** SharedPreferences adapter kept outside the pure learning store. */
 final class ExoRebufferLearningPreferences implements ExoRebufferLearningStore.Backend {
 
-    static final String KEY = "perf_exo_rebuffer_learning_v1";
+    static final String KEY = "perf_exo_rebuffer_learning_v2";
+    static final String LEGACY_KEY = "perf_exo_rebuffer_learning_v1";
 
     @Override
     public String read() {

@@ -27,6 +27,7 @@ final class ExoRebufferLearningCoordinator {
     synchronized BeginResult begin(
             String rawTraceId,
             ExoRebufferLearningKey.Key key,
+            String hostDigest,
             long nowEpochMs) {
         String traceId = PlaybackTrace.normalize(rawTraceId);
         if (PlaybackTrace.NONE.equals(traceId)) {
@@ -41,7 +42,7 @@ final class ExoRebufferLearningCoordinator {
         ExoRebufferLearningStore.Lookup lookup = store.lookup(key, nowEpochMs);
         int rebufferMs = lookup.hit()
                 ? lookup.rebufferMs() : AutoRebufferPolicy.DEFAULT_REBUFFER_MS;
-        Session session = new Session(key, false, rebufferMs);
+        Session session = new Session(key, hostDigest, false, rebufferMs);
         sessions.remove(traceId);
         sessions.put(traceId, session);
         trimPendingSessions();
@@ -197,6 +198,15 @@ final class ExoRebufferLearningCoordinator {
         return session != null && session.key == null && !session.unstable;
     }
 
+    synchronized String sessionHostDigest(String rawTraceId) {
+        Session session = sessions.get(PlaybackTrace.normalize(rawTraceId));
+        return session == null || session.hostDigest == null ? "" : session.hostDigest;
+    }
+
+    synchronized int entryCount(long nowEpochMs) {
+        return store.entryCount(nowEpochMs);
+    }
+
     synchronized boolean hasSession(String rawTraceId) {
         return sessions.containsKey(PlaybackTrace.normalize(rawTraceId));
     }
@@ -280,15 +290,18 @@ final class ExoRebufferLearningCoordinator {
     private static final class Session {
 
         private ExoRebufferLearningKey.Key key;
+        private final String hostDigest;
         private boolean unstable;
         private boolean runtimeUpdated;
         private int rebufferMs;
 
         private Session(
                 ExoRebufferLearningKey.Key key,
+                String hostDigest,
                 boolean unstable,
                 int rebufferMs) {
             this.key = key;
+            this.hostDigest = hostDigest;
             this.unstable = unstable;
             this.runtimeUpdated = false;
             this.rebufferMs = AutoRebufferPolicy.normalize(rebufferMs);

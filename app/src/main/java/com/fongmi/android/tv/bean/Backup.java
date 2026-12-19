@@ -93,7 +93,7 @@ public class Backup {
             "language", "live_list_style",
             "live_source_fallback", "mpv_render",
             "night_mode_default", "night_mode_level", "playback_artwork_wall", "player",
-            "player_auto_play", "player_defer_flag_switch", "player_remember_brightness", "plugin_source_config", "recommendation_not_interested", "search_detail_page",
+            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness", "plugin_source_config", "recommendation_not_interested", "search_detail_page",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
             "theme_profile_json", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog",
@@ -117,6 +117,8 @@ public class Backup {
             "site_mode",
             // 远程托管已删除（含中转令牌，旧备份恢复不复活）
             "remote_trust_store",
+            // v1 起播学习格式已废弃（无 host 聚合），旧备份恢复不复活
+            "perf_exo_rebuffer_learning_v1",
             // 同步/观影同步/NSD/站点健康/卡拉OK/音乐有声书/小说漫画听书/短剧已删除
             "audio_config",
             "short_drama_config",
@@ -182,7 +184,9 @@ public class Backup {
      */
     private static final Set<String> SECURITY_LOCAL_PREFS = Set.of(
             "server_lan", "server_access_token",
-            "subtitle_assrt_token", "subtitle_source_environment", "plugin_environment");
+            "subtitle_assrt_token", "subtitle_source_environment", "plugin_environment",
+            // EXO 起播学习：本机/本网络派生状态，含主机哈希；永不备份/同步/恢复
+            "perf_exo_rebuffer_learning_v2");
 
     /**
      * 设备本地状态：不同步（同步恢复不写），但全量备份保留，

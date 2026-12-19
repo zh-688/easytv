@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.setting;
 
 import com.fongmi.android.tv.player.PlaybackAutoContext;
+import com.fongmi.android.tv.player.PlaybackHostIdentityPolicy;
 import com.fongmi.android.tv.player.PlaybackNetworkIdentityPolicy;
 
 /** Privacy-safe dimensions for persistent EXO rebuffer learning. */
@@ -12,6 +13,7 @@ final class ExoRebufferLearningKey {
     static Key resolve(
             PlaybackAutoContext context,
             String currentNetworkDigest,
+            String hostDigest,
             long nowElapsedMs) {
         if (context == null || !context.active()) return null;
         PlaybackAutoContext.Fact<PlaybackAutoContext.Kernel> kernel = context.kernel();
@@ -27,7 +29,7 @@ final class ExoRebufferLearningKey {
         PlaybackAutoContext.PathKind pathKind = effectivePath(context.path(), nowElapsedMs);
         String networkDigest = networkDigest(
                 context.device().networkSnapshot(), currentNetworkDigest, nowElapsedMs);
-        Key key = new Key(networkDigest, pathKind, protocol, streamKind);
+        Key key = new Key(networkDigest, hostDigest, pathKind, protocol, streamKind);
         return key.valid() ? key : null;
     }
 
@@ -44,9 +46,13 @@ final class ExoRebufferLearningKey {
                 path.upstreamState(), PlaybackAutoContext.UpstreamState.UNKNOWN, nowElapsedMs);
         PlaybackAutoContext.PathKind upstreamPath = usableValue(
                 path.upstreamPath(), PlaybackAutoContext.PathKind.UNKNOWN, nowElapsedMs);
-        return upstreamState == PlaybackAutoContext.UpstreamState.VISIBLE
-                && upstreamPath != PlaybackAutoContext.PathKind.UNKNOWN
-                ? upstreamPath : PlaybackAutoContext.PathKind.UNKNOWN;
+        if (upstreamState == PlaybackAutoContext.UpstreamState.VISIBLE
+                && (upstreamPath == PlaybackAutoContext.PathKind.LAN_PRIVATE
+                || upstreamPath == PlaybackAutoContext.PathKind.REMOTE)) {
+            return upstreamPath;
+        }
+        // App proxy upstream is opaque; the site/host digest is the bucket dimension.
+        return PlaybackAutoContext.PathKind.APP_INTERNAL_SERVICE;
     }
 
     private static String networkDigest(
@@ -76,12 +82,14 @@ final class ExoRebufferLearningKey {
 
     record Key(
             String networkDigest,
+            String hostDigest,
             PlaybackAutoContext.PathKind pathKind,
             PlaybackAutoContext.Protocol protocol,
             PlaybackAutoContext.StreamKind streamKind) {
 
         Key {
             networkDigest = networkDigest == null ? "" : networkDigest;
+            hostDigest = hostDigest == null ? "" : hostDigest;
             pathKind = pathKind == null
                     ? PlaybackAutoContext.PathKind.UNKNOWN : pathKind;
             protocol = protocol == null
@@ -92,8 +100,10 @@ final class ExoRebufferLearningKey {
 
         boolean valid() {
             return PlaybackNetworkIdentityPolicy.isValidDigest(networkDigest)
+                    && PlaybackHostIdentityPolicy.isValidDigest(hostDigest)
                     && (pathKind == PlaybackAutoContext.PathKind.LAN_PRIVATE
-                    || pathKind == PlaybackAutoContext.PathKind.REMOTE)
+                    || pathKind == PlaybackAutoContext.PathKind.REMOTE
+                    || pathKind == PlaybackAutoContext.PathKind.APP_INTERNAL_SERVICE)
                     && protocol != PlaybackAutoContext.Protocol.UNKNOWN
                     && protocol != PlaybackAutoContext.Protocol.OTHER
                     && protocol != PlaybackAutoContext.Protocol.LOCAL

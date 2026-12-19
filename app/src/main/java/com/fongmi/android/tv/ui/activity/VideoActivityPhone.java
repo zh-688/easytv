@@ -263,6 +263,7 @@ private boolean runtimeSourceOnly;
 private String mArtworkRequestUrl;
 private String mArtworkRequestOwner;
 private Vod mPendingDetailVod;
+    private boolean detailRequested;
 private java.util.ArrayList<String> episodeTitleValues;
 private boolean episodeTitleValuesReady;
 private java.util.Map<Integer, String> episodeTitles;
@@ -1546,6 +1547,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         invalidatePlayerContent();
         mPendingDetailVod = null;
         mPendingPlayerResult = null;
+        detailRequested = false;
         mAppliedPlayerResult = null;
         if (service() != null) {
             subtitlePlaybackSession.stop(this);
@@ -1616,6 +1618,12 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         setAnimator();
         initNightModeOverlay();
         setupIntroSkipConfirmListener();
+        // 详情请求与播放服务绑定并行：bind 延后到首帧、服务构建还要数百 ms，
+        // 详情网络没必要串行等它。结果先到走 pending 槽，onServiceConnected
+        // 的 consumePendingPlaybackResult 衔接自动播放。旋转重建时 observeForever
+        // 同步重放的 Result 已进 pending，此时跳过新请求避免二次 setDetail 重启取流。
+        if (mPendingDetailVod == null && mPendingPlayerResult == null) checkId();
+        else detailRequested = true;
     }
 
     private void setupIntroSkipConfirmListener() {
@@ -2322,6 +2330,8 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
     }
 
     private void checkId() {
+        if (detailRequested) return;
+        detailRequested = true;
         if (getId().startsWith("push://")) getIntent().putExtra("key", SiteApi.PUSH).putExtra("id", getId().substring(7));
         if (getId().isEmpty() || getId().startsWith("msearch:")) setEmpty(false);
         else if (!setCachedTmdbDetail()) getDetail();
@@ -2334,8 +2344,11 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         detailStartTime = System.currentTimeMillis();
         if (!shouldRevealShellWhileLoading()) mBinding.progressLayout.showProgress();
         SpiderDebug.log("video-flow", "detail cache hit queued key=%s id=%s name=%s", getKey(), getId(), cached.getName());
+        String cachedKey = getKey();
+        String cachedId = getId();
         mBinding.getRoot().postDelayed(() -> {
             if (isFinishing() || isDestroyed()) return;
+            if (!cachedKey.equals(getKey()) || !cachedId.equals(getId())) return;
             long start = System.currentTimeMillis();
             setDetail(Result.vod(cached));
             SpiderDebug.log("video-flow", "detail cache apply cost=%dms key=%s id=%s name=%s", System.currentTimeMillis() - start, getKey(), getId(), cached.getName());
@@ -2355,6 +2368,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         if (isOriginSession()) { mOrigin.requestDetail(); return; }
         invalidateAutoDanmaku();
         mPendingPlayerResult = null;
+        mPendingDetailVod = null;
         detailStartTime = System.currentTimeMillis();
         cancelTmdbDetailFallback();
         SpiderDebug.log("video-flow", "detail start key=%s id=%s name=%s refresh=%s", getKey(), getId(), getName(), refresh);

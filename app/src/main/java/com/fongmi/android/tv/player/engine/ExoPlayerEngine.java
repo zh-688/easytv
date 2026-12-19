@@ -1225,7 +1225,7 @@ public class ExoPlayerEngine implements PlayerEngine {
         }
         byteSessionSequence = PlaybackBytePositionDataSource.resourceSessionSequence();
         PlaybackTrace.log("player-engine", getPlaybackTraceId(), "prepare position=%d decode=%d format=%s originalFormat=%s play=%s", position, decode, activeFormat, spec.getFormat(), playWhenReady);
-        ExoPerformanceSetting.beginAutoSession();
+        ExoPerformanceSetting.beginAutoSession(spec.getUrl());
         if (!playWhenReady) player.pause();
         MediaItem item = ExoUtil.getMediaItem(spec.copyWithFormat(activeFormat), decode);
         item = com.fongmi.android.tv.player.exo.ExoDiagnosticCollector.prepare(player, item, spec.getPlaybackTraceId());

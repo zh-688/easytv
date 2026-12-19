@@ -380,6 +380,15 @@ public class PlayerSetting {
         Prefers.put("player_auto_play", autoPlay);
     }
 
+    /** 播放内核预热：主页空闲时提前建好 EXO 内核并常驻待命。默认关，手动开。 */
+    public static boolean isKernelPrewarm() {
+        return Prefers.getBoolean("player_kernel_prewarm", false);
+    }
+
+    public static void putKernelPrewarm(boolean prewarm) {
+        Prefers.put("player_kernel_prewarm", prewarm);
+    }
+
     /** Whether MPV should enter the HDMV Blu-ray menu instead of the main title. */
     public static boolean isBlurayMenu() {
         return Prefers.getBoolean("playback_bluray_menu", false);

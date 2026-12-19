@@ -5,8 +5,10 @@ final class AutoRebufferPolicy {
     static final int DEFAULT_REBUFFER_MS = 3_000;
     static final int DEFAULT_START_BUFFER_MS = 1_500;
     static final int MAX_REBUFFER_MS = 15_000;
-    private static final long CLEAN_SESSION_MIN_POSITION_MS = 180_000;
-    private static final int CLEAN_SESSIONS_TO_LOWER = 2;
+    static final int MAX_START_BUFFER_MS = 3_000;
+    private static final long CLEAN_SESSION_MIN_POSITION_MS = 60_000;
+    private static final int CLEAN_SESSIONS_TO_LOWER = 1;
+    private static final double CLEAN_MIN_RATIO = 1.50;
 
     private AutoRebufferPolicy() {
     }
@@ -14,15 +16,24 @@ final class AutoRebufferPolicy {
     static Result resolve(int currentMs, int cleanStreak, int rebufferCount, long rebufferTotalMs, long positionMs, long mediaBitrate, long bandwidthEstimate) {
         int current = normalize(currentMs);
         double ratio = ratio(bandwidthEstimate, mediaBitrate);
-        if (rebufferCount >= 5 || rebufferTotalMs >= 30_000 || (ratio > 0 && ratio < 1.00)) return new Result(MAX_REBUFFER_MS, 0);
-        if (rebufferCount >= 3 || rebufferTotalMs >= 15_000 || (ratio > 0 && ratio < 1.15)) return new Result(8_000, 0);
-        if (rebufferCount >= 2 || rebufferTotalMs >= 8_000 || (ratio > 0 && ratio < 1.35)) return new Result(Math.max(current, 5_000), 0);
-        if (rebufferCount >= 1 || (ratio > 0 && ratio < 2.00)) return new Result(Math.max(current, 3_000), 0);
-        boolean clean = positionMs >= CLEAN_SESSION_MIN_POSITION_MS && ratio >= 2.00;
-        if (!clean) return new Result(current, 0);
-        int nextStreak = cleanStreak + 1;
-        if (nextStreak < CLEAN_SESSIONS_TO_LOWER) return new Result(current, nextStreak);
-        return new Result(lower(current), 0);
+        boolean observed = rebufferCount > 0 || rebufferTotalMs > 0;
+        if (observed) {
+            if (rebufferCount >= 5 || rebufferTotalMs >= 30_000) return new Result(MAX_REBUFFER_MS, 0);
+            if (rebufferCount >= 3 || rebufferTotalMs >= 15_000) return new Result(8_000, 0);
+            if (rebufferCount >= 2 || rebufferTotalMs >= 8_000) return new Result(Math.max(current, 5_000), 0);
+            return new Result(Math.max(current, 3_000), 0);
+        }
+        boolean clean = positionMs >= CLEAN_SESSION_MIN_POSITION_MS
+                && (ratio == 0 || ratio >= CLEAN_MIN_RATIO);
+        if (clean) {
+            int nextStreak = cleanStreak + 1;
+            return nextStreak < CLEAN_SESSIONS_TO_LOWER
+                    ? new Result(current, nextStreak)
+                    : new Result(lower(current), 0);
+        }
+        if (ratio > 0 && ratio < 1.15) return new Result(Math.max(current, 5_000), cleanStreak);
+        if (ratio > 0 && ratio < 1.35) return new Result(Math.max(current, 3_000), cleanStreak);
+        return new Result(current, cleanStreak);
     }
 
     static int normalize(int value) {
@@ -35,9 +46,8 @@ final class AutoRebufferPolicy {
 
     static int startBufferMs(int rebufferMs) {
         return switch (normalize(rebufferMs)) {
-            case MAX_REBUFFER_MS -> 8_000;
-            case 8_000 -> 5_000;
-            case 5_000 -> 3_000;
+            case MAX_REBUFFER_MS, 8_000 -> MAX_START_BUFFER_MS;
+            case 5_000 -> 2_000;
             default -> DEFAULT_START_BUFFER_MS;
         };
     }

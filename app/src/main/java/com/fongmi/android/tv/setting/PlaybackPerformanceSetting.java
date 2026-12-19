@@ -508,7 +508,7 @@ public class PlaybackPerformanceSetting {
     public static String getExoStartBufferText() {
         ensureInitialized();
         return isAuto(PlayerSetting.EXO, PlaybackPerformanceCatalog.EXO_START_BUFFER)
-                ? "自动 · 0.5～8秒"
+                ? "自动 · 0.5～3秒"
                 : secondsText(ExoPerformanceSetting.getStartBufferMs());
     }
 
