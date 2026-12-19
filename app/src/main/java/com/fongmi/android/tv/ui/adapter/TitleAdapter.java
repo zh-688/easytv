@@ -9,9 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.media3.common.MediaEdition;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.fongmi.android.tv.databinding.AdapterTitleTvBinding;
 import com.fongmi.android.tv.databinding.AdapterTitlePhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.utils.Util;
 
 import java.util.ArrayList;
@@ -85,10 +83,7 @@ public class TitleAdapter extends RecyclerView.Adapter<TitleAdapter.ViewHolder> 
     }
     private ViewHolder inflate(@NonNull ViewGroup parent) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterTitleTvBinding b = AdapterTitleTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(b.getRoot(), b.text);
-        }
+        
         AdapterTitlePhoneBinding b = AdapterTitlePhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(b.getRoot(), b.text);
     }

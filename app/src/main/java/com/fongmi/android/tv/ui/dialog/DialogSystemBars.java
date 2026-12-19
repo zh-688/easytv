@@ -14,7 +14,6 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.Util;
 
@@ -74,10 +73,7 @@ public final class DialogSystemBars {
     public void capture(Activity activity) {
         if (activity != null) hostRef = new WeakReference<>(activity);
         if (hostBarsVisible != null || activity == null || activity.getWindow() == null) return;
-        if (DeviceModePolicy.current().isTv()) {
-            hostBarsVisible = false;
-            return;
-        }
+        
         Window host = activity.getWindow();
         WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(host.getDecorView());
         boolean fullscreenFlag = (host.getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
@@ -228,7 +224,7 @@ public final class DialogSystemBars {
         if (activity == null || activity.getWindow() == null) return;
         boolean hostFullscreen = (activity.getWindow().getAttributes().flags
                 & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
-        if (DeviceModePolicy.current().isTv() || hostFullscreen) Util.hideSystemUI(activity);
+        if (hostFullscreen) Util.hideSystemUI(activity);
         else Util.showSystemUI(activity);
     }
 }

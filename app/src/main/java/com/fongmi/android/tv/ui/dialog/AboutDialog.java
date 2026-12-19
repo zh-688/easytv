@@ -28,7 +28,6 @@ import com.fongmi.android.tv.utils.GithubProxy;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.github.catvod.net.OkHttp;
@@ -47,7 +46,7 @@ public final class AboutDialog {
 
     public static void show(FragmentActivity activity, Runnable updateAction) {
         DialogAboutBinding binding = DialogAboutBinding.inflate(LayoutInflater.from(activity));
-        binding.version.setText(activity.getString(R.string.about_version, AppVersion.fullName(), com.fongmi.android.tv.device.DeviceModePolicy.current().flavorName(), BuildConfig.FLAVOR));
+        binding.version.setText(activity.getString(R.string.about_version, AppVersion.fullName(), "mobile", BuildConfig.FLAVOR));
 
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -186,7 +185,6 @@ public final class AboutDialog {
     }
 
     private static void configureGithubProxyWindow(FragmentActivity activity, AlertDialog dialog, DialogGithubProxyBinding binding) {
-        boolean leanback = DeviceModePolicy.current().isTv();
         Window window = dialog.getWindow();
         if (window == null) return;
         // 手机与电视都铺满全屏：不再按屏幕比例手算宽高，列表改为吃掉剩余空间。
@@ -199,8 +197,7 @@ public final class AboutDialog {
         // 弹窗有 URL 输入框。小窗居中时系统还能上推窗口避让键盘，铺满全屏后没有余量，
         // 必须显式 ADJUST_RESIZE 让窗口自身缩小，否则输入框会被屏幕键盘盖住。
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        if (leanback) binding.list.requestFocus();
-        else binding.list.post(() -> {
+        binding.list.post(() -> {
             for (int i = 0; i < binding.list.getChildCount(); i++) {
                 View child = binding.list.getChildAt(i);
                 child.findViewById(R.id.text).setFocusable(false);
@@ -264,7 +261,7 @@ public final class AboutDialog {
     private static boolean configureWindow(FragmentActivity activity, Dialog dialog, DialogAboutBinding binding) {
         Window window = dialog.getWindow();
         if (window == null) return false;
-        if (DeviceModePolicy.current().isTv()) return configureFullscreenWindow(window, binding);
+        
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = LightDialog.contentWidthPx(activity);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;

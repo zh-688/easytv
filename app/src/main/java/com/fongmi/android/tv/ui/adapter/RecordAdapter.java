@@ -9,9 +9,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.App;
 import com.google.android.material.textview.MaterialTextView;
-import com.fongmi.android.tv.databinding.AdapterSearchRecordTvBinding;
 import com.fongmi.android.tv.databinding.AdapterSearchRecordPhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.github.catvod.utils.Prefers;
 import com.google.gson.reflect.TypeToken;
 
@@ -102,10 +100,7 @@ public class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.ViewHolder
     }
     private ViewHolder inflate(@NonNull ViewGroup parent) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterSearchRecordTvBinding b = AdapterSearchRecordTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(b.getRoot(), b.text);
-        }
+        
         AdapterSearchRecordPhoneBinding b = AdapterSearchRecordPhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(b.getRoot(), b.text);
     }

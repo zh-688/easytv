@@ -24,11 +24,9 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogDanmakuSettingPhoneBinding;
-import com.fongmi.android.tv.databinding.DialogDanmakuSettingTvBinding;
 import com.fongmi.android.tv.danmakuapi.DanmakuPlayer;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Util;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -54,7 +52,7 @@ public final class DanmakuSettingDialog {
     public void show(FragmentActivity activity) {
         FragmentManager manager = activity.getSupportFragmentManager();
         for (Fragment fragment : manager.getFragments()) if (fragment instanceof BottomSheet || fragment instanceof SideSheet) return;
-        if (Util.isFullscreenLand(activity) || DeviceModePolicy.current().isTv()) new SideSheet(player, restoreParent).show(manager, null);
+        if (Util.isFullscreenLand(activity)) new SideSheet(player, restoreParent).show(manager, null);
         else new BottomSheet(player, restoreParent).show(manager, null);
     }
 
@@ -65,7 +63,7 @@ public final class DanmakuSettingDialog {
      * 由调用方把需要的子 binding 传进去。
      */
     private static ViewBinding inflate(LayoutInflater inflater, ViewGroup container) {
-        if (DeviceModePolicy.current().isTv()) return DialogDanmakuSettingTvBinding.inflate(inflater, container, false);
+        
         return DialogDanmakuSettingPhoneBinding.inflate(inflater, container, false);
     }
 

@@ -21,7 +21,6 @@ import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -33,8 +32,6 @@ import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.theme.ThemeEditorUi;
 import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 
 import java.util.ArrayList;
@@ -413,7 +410,7 @@ public final class ChoiceDialog extends DialogFragment {
         systemBars.applyPosted(window);
         // 高度与选中定位都在 show() 前配好（prefitListHeight），这里不再 post 改尺寸，
         // 否则打开动画中途二次 resize 会弹一下。只剩 TV 焦点需要上屏后落点。
-        if (DeviceModePolicy.current().isTv()) window.getDecorView().post(this::focusInitialItem);
+        
     }
 
     @Override
@@ -557,7 +554,7 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     private void ensureItemVisible(ViewGroup list, View child) {
-        if (!(list.getParent() instanceof ScrollView scroll)) return;
+        if (!list.getParent() instanceof ScrollView scroll) return;
         int target = calculateItemScrollY(scroll.getScrollY(), scroll.getHeight(), list.getHeight(), child.getTop(), child.getBottom());
         if (target != scroll.getScrollY()) scroll.scrollTo(0, target);
     }
@@ -695,15 +692,10 @@ public final class ChoiceDialog extends DialogFragment {
         button.setTextColor(new ColorStateList(states,
                 new int[]{Color.WHITE, Color.WHITE, LightDialog.text(requireContext())}));
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         button.setOnClickListener(view -> onHeaderAction(which));
         button.setOnKeyListener((view, keyCode, event) -> {
-            if (!DeviceModePolicy.current().isTv() || event == null || event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                focusSelectedItem();
-                return true;
-            }
-            return keyCode == KeyEvent.KEYCODE_DPAD_UP;
+            return false;
         });
         return button;
     }
@@ -770,13 +762,10 @@ public final class ChoiceDialog extends DialogFragment {
         styleItem(button, position);
         button.setOnFocusChangeListener((view, hasFocus) -> {
             styleItem(button, position);
-            if (hasFocus && DeviceModePolicy.current().isTv()) button.post(() -> ensureItemVisible(button));
+            
         });
         button.setOnClickListener(view -> onItemClick(position));
         button.setOnKeyListener((view, keyCode, event) -> {
-            if (!DeviceModePolicy.current().isTv() || event == null || event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return focusAdjacentItem(position, 1);
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return focusAdjacentItem(position, -1);
             return false;
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -805,7 +794,7 @@ public final class ChoiceDialog extends DialogFragment {
         boolean enabled = itemEnabled(position);
         button.setEnabled(enabled);
         button.setFocusable(enabled);
-        button.setFocusableInTouchMode(enabled && DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
     }
 
     private void styleItem(MaterialButton button, int position) {
@@ -949,7 +938,7 @@ public final class ChoiceDialog extends DialogFragment {
         button.setInsetBottom(0);
         button.setCornerRadius(dp(20));
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         if (playerStyle) {
             button.setTextSize(14);
             button.setBackgroundTintList(ColorStateList.valueOf(primary ? 0xFF4E4E57 : 0xFF3A3A40));

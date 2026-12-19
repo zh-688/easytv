@@ -11,9 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.bean.Live;
 import com.google.android.material.textview.MaterialTextView;
-import com.fongmi.android.tv.databinding.AdapterLiveTvBinding;
 import com.fongmi.android.tv.databinding.AdapterLivePhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 import java.util.List;
 
@@ -87,10 +85,7 @@ public class LiveAdapter extends RecyclerView.Adapter<LiveAdapter.ViewHolder> {
     }
     private ViewHolder inflate(@NonNull ViewGroup parent) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterLiveTvBinding b = AdapterLiveTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(b.getRoot(), b.boot, b.pass, b.text);
-        }
+        
         AdapterLivePhoneBinding b = AdapterLivePhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(b.getRoot(), b.boot, b.pass, b.text);
     }

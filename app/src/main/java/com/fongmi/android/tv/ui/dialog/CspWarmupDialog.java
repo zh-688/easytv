@@ -22,7 +22,6 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 
@@ -186,7 +185,7 @@ public final class CspWarmupDialog {
         button.setPadding(dp(context, 10), 0, dp(context, 10), 0);
         button.setCornerRadius(dp(context, 18));
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         styleTopSwitch(button);
         return button;
     }
@@ -215,7 +214,7 @@ public final class CspWarmupDialog {
         button.setPadding(dp(context, 8), 0, dp(context, 8), 0);
         button.setCornerRadius(dp(context, 14));
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         styleModeButton(button, selected);
         return button;
     }

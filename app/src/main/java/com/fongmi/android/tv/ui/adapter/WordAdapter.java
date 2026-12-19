@@ -8,9 +8,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Word;
 import com.google.android.material.textview.MaterialTextView;
-import com.fongmi.android.tv.databinding.AdapterSearchWordTvBinding;
 import com.fongmi.android.tv.databinding.AdapterSearchWordPhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 public class WordAdapter extends BaseDiffAdapter<Word.Data, WordAdapter.ViewHolder> {
 
@@ -49,10 +47,7 @@ public class WordAdapter extends BaseDiffAdapter<Word.Data, WordAdapter.ViewHold
     }
     private ViewHolder inflate(@NonNull ViewGroup parent) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterSearchWordTvBinding b = AdapterSearchWordTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(b.getRoot(), b.text);
-        }
+        
         AdapterSearchWordPhoneBinding b = AdapterSearchWordPhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(b.getRoot(), b.text);
     }

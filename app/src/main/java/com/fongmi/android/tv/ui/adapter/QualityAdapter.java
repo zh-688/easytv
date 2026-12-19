@@ -10,8 +10,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.databinding.AdapterQualityPhoneBinding;
-import com.fongmi.android.tv.databinding.AdapterQualityTvBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 public class QualityAdapter extends RecyclerView.Adapter<QualityAdapter.ViewHolder> {
 
@@ -55,10 +53,7 @@ public class QualityAdapter extends RecyclerView.Adapter<QualityAdapter.ViewHold
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterQualityTvBinding tv = AdapterQualityTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(tv.getRoot(), tv.text);
-        }
+        
         AdapterQualityPhoneBinding phone = AdapterQualityPhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(phone.getRoot(), phone.text);
     }

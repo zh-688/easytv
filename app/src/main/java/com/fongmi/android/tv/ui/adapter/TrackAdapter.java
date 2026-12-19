@@ -9,9 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Track;
-import com.fongmi.android.tv.databinding.AdapterTrackTvBinding;
 import com.fongmi.android.tv.databinding.AdapterTrackPhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,10 +85,7 @@ public class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.ViewHolder> 
     }
     private ViewHolder inflate(@NonNull ViewGroup parent) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterTrackTvBinding b = AdapterTrackTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(b.getRoot(), b.text);
-        }
+        
         AdapterTrackPhoneBinding b = AdapterTrackPhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(b.getRoot(), b.text);
     }

@@ -26,7 +26,6 @@ import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.textfield.TextInputEditText;
@@ -138,50 +137,12 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
             return true;
         });
         binding.name.setOnEditorActionListener((view, actionId, event) -> {
-            if (!DeviceModePolicy.current().isTv()) return false;
-            binding.textOption.requestFocus();
-            return true;
+            return false;
         });
     }
 
     private void setupTvFocus() {
-        if (!DeviceModePolicy.current().isTv()) return;
-        tvFocusable(binding.close);
-        tvFocusable(binding.name);
-        tvFocusable(binding.textOption);
-        tvFocusable(binding.urlOption);
-        tvFocusable(binding.importOption);
-        tvFocusable(binding.url);
-        tvFocusable(binding.urlBack);
-        tvFocusable(binding.urlImport);
-        binding.close.setNextFocusDownId(R.id.name);
-        binding.name.setNextFocusUpId(R.id.close);
-        if (MpvConfigStore.TARGET_SCRIPTS.equals(target)) {
-            tvFocusable(binding.buttonEnabled);
-            tvFocusable(binding.triggerClick);
-            tvFocusable(binding.triggerLong);
-            tvFocusable(binding.triggerStartup);
-            binding.name.setNextFocusDownId(R.id.buttonEnabled);
-            binding.buttonEnabled.setNextFocusUpId(R.id.name);
-            binding.buttonEnabled.setNextFocusDownId(R.id.triggerClick);
-            binding.triggerClick.setNextFocusUpId(R.id.buttonEnabled);
-            binding.triggerClick.setNextFocusDownId(R.id.textOption);
-            binding.triggerLong.setNextFocusDownId(R.id.textOption);
-            binding.triggerStartup.setNextFocusDownId(R.id.textOption);
-        } else {
-            binding.name.setNextFocusDownId(R.id.textOption);
-        }
-        binding.textOption.setNextFocusUpId(MpvConfigStore.TARGET_SCRIPTS.equals(target) ? R.id.triggerClick : R.id.name);
-        binding.textOption.setNextFocusDownId(R.id.urlOption);
-        binding.urlOption.setNextFocusUpId(R.id.textOption);
-        binding.urlOption.setNextFocusDownId(R.id.importOption);
-        binding.importOption.setNextFocusUpId(R.id.urlOption);
-        binding.url.setNextFocusUpId(R.id.close);
-        binding.url.setNextFocusDownId(R.id.urlBack);
-        binding.urlBack.setNextFocusUpId(R.id.url);
-        binding.urlBack.setNextFocusRightId(R.id.urlImport);
-        binding.urlImport.setNextFocusUpId(R.id.url);
-        binding.urlImport.setNextFocusLeftId(R.id.urlBack);
+        return;
     }
 
     private void setupScriptButton() {
@@ -207,31 +168,7 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
         binding.scriptCode.setText(shortCode);
         binding.scriptCode.setSelection(binding.scriptCode.length());
         updateScriptStats(shortCode);
-        if (DeviceModePolicy.current().isTv()) {
-            tvFocusable(binding.close);
-            tvFocusable(binding.name);
-            tvFocusable(binding.buttonEnabled);
-            tvFocusable(binding.triggerClick);
-            tvFocusable(binding.triggerLong);
-            tvFocusable(binding.triggerStartup);
-            tvFocusable(binding.scriptCode);
-            tvFocusable(binding.buttonCancel);
-            tvFocusable(binding.buttonSave);
-            binding.close.setNextFocusDownId(R.id.name);
-            binding.name.setNextFocusUpId(R.id.close);
-            binding.name.setNextFocusDownId(R.id.buttonEnabled);
-            binding.buttonEnabled.setNextFocusUpId(R.id.name);
-            binding.buttonEnabled.setNextFocusDownId(R.id.triggerClick);
-            binding.triggerClick.setNextFocusUpId(R.id.buttonEnabled);
-            binding.triggerClick.setNextFocusDownId(R.id.scriptCode);
-            binding.triggerLong.setNextFocusDownId(R.id.scriptCode);
-            binding.triggerStartup.setNextFocusDownId(R.id.scriptCode);
-            binding.scriptCode.setNextFocusUpId(R.id.triggerClick);
-            binding.scriptCode.setNextFocusDownId(R.id.buttonCancel);
-            binding.buttonCancel.setNextFocusUpId(R.id.scriptCode);
-            binding.buttonCancel.setNextFocusRightId(R.id.buttonSave);
-            binding.buttonSave.setNextFocusLeftId(R.id.buttonCancel);
-        }
+        
     }
 
     private void setupScriptSettings() {
@@ -257,34 +194,7 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
         triggerId = triggerIdFor(MpvConfigStore.normalizeScriptTrigger(binding.buttonEnabled.isChecked(),
                 sourceButton == null ? null : sourceButton.trigger));
         binding.triggerGroup.check(triggerId);
-        if (DeviceModePolicy.current().isTv()) {
-            tvFocusable(binding.close);
-            tvFocusable(binding.name);
-            tvFocusable(binding.scriptEnabled);
-            tvFocusable(binding.buttonEnabled);
-            tvFocusable(binding.triggerClick);
-            tvFocusable(binding.triggerLong);
-            tvFocusable(binding.triggerStartup);
-            tvFocusable(binding.scriptEdit);
-            tvFocusable(binding.buttonCancel);
-            tvFocusable(binding.buttonSave);
-            binding.close.setNextFocusDownId(R.id.name);
-            binding.name.setNextFocusUpId(R.id.close);
-            binding.name.setNextFocusDownId(R.id.scriptEnabled);
-            binding.scriptEnabled.setNextFocusUpId(R.id.name);
-            binding.scriptEnabled.setNextFocusDownId(R.id.buttonEnabled);
-            binding.buttonEnabled.setNextFocusUpId(R.id.scriptEnabled);
-            binding.buttonEnabled.setNextFocusDownId(R.id.triggerClick);
-            binding.triggerClick.setNextFocusUpId(R.id.buttonEnabled);
-            binding.triggerClick.setNextFocusDownId(R.id.scriptEdit);
-            binding.triggerLong.setNextFocusDownId(R.id.scriptEdit);
-            binding.triggerStartup.setNextFocusDownId(R.id.scriptEdit);
-            binding.scriptEdit.setNextFocusUpId(R.id.triggerClick);
-            binding.scriptEdit.setNextFocusDownId(R.id.buttonCancel);
-            binding.buttonCancel.setNextFocusUpId(R.id.scriptEdit);
-            binding.buttonCancel.setNextFocusRightId(R.id.buttonSave);
-            binding.buttonSave.setNextFocusLeftId(R.id.buttonCancel);
-        }
+        
     }
 
     private void setupScriptCreation() {
@@ -310,8 +220,7 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
 
     private static String scriptButtonDefaultName(String scriptId) {
         if (TextUtils.isEmpty(scriptId)) return "";
-        if (scriptId.regionMatches(true, scriptId.length() - 4, ".lua", 0, 4)
-                || scriptId.regionMatches(true, scriptId.length() - 3, ".js", 0, 3)) {
+        if (scriptId.regionMatches(true, scriptId.length() - 4, ".lua", 0, 4) || scriptId.regionMatches(true, scriptId.length() - 3, ".js", 0, 3)) {
             return scriptId.substring(0, scriptId.lastIndexOf('.'));
         }
         return scriptId;
@@ -359,17 +268,7 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
     }
 
     private void updateScriptTriggerFocus() {
-        if (!DeviceModePolicy.current().isTv()) return;
-        boolean enabled = binding.buttonEnabled.isChecked();
-        binding.triggerClick.setFocusable(enabled);
-        binding.triggerLong.setFocusable(enabled);
-        binding.buttonEnabled.setNextFocusDownId(triggerId);
-        binding.triggerClick.setNextFocusUpId(R.id.buttonEnabled);
-        binding.triggerLong.setNextFocusUpId(R.id.buttonEnabled);
-        binding.triggerStartup.setNextFocusUpId(R.id.buttonEnabled);
-        binding.textOption.setNextFocusUpId(triggerId);
-        binding.scriptCode.setNextFocusUpId(triggerId);
-        binding.scriptEdit.setNextFocusUpId(triggerId);
+        return;
     }
 
     private void saveCurrentCode() {
@@ -535,10 +434,7 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         window.setAttributes(params);
         window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
-        if (DeviceModePolicy.current().isTv()) {
-            if (scriptButtonMode || scriptSettingsMode) binding.name.post(() -> binding.name.requestFocus());
-            else binding.textOption.post(() -> binding.textOption.requestFocus());
-        }
+        
     }
 
     private static String value(String value) {

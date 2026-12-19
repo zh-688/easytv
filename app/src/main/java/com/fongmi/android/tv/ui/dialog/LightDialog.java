@@ -23,7 +23,6 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
 import androidx.core.widget.TextViewCompat;
 
 import com.fongmi.android.tv.R;
@@ -31,10 +30,7 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.theme.ThemeEditorUi;
-import com.fongmi.android.tv.ui.helper.TouchOptimizationHelper;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textview.MaterialTextView;
 
@@ -109,7 +105,6 @@ public final class LightDialog {
         Window window = dialog.getWindow();
         if (window == null) return;
         applyWindowAnimation(dialog);
-        TouchOptimizationHelper.sync(dialog);
         // The shell keeps the opaque semantic fill on purpose: dialogOpacity is applied by
         // bindWindowBackground below, which is the one documented owner of that slot. Baking
         // the alpha in here scaled it twice (0.70 -> 0.49) and, because a translucent fill no
@@ -118,7 +113,7 @@ public final class LightDialog {
         Drawable background = shell(dialog.getContext());
         int verticalInset = (int) (dialog.getContext().getResources().getDisplayMetrics().density * 24);
         window.setBackgroundDrawable(new InsetDrawable(background, 0, verticalInset, 0, verticalInset));
-        if (DeviceModePolicy.current().isTv()) applyAlertWindow(dialog, window);
+        
         // AlertController installs the message and button views during show(), so the
         // binder root is registered here and re-walked by descendant-count changes.
         ThemeController.bindDialog(dialog);
@@ -435,7 +430,6 @@ public final class LightDialog {
         applyWindowAnimation(dialog);
         applyWindow(dialog, context, landFactor, portFactor, maxDp, heightPx);
         ThemeController.bindDialog(dialog);
-        dialog.setOnShowListener(d -> TouchOptimizationHelper.sync(dialog));
         return dialog;
     }
 
@@ -515,7 +509,7 @@ public final class LightDialog {
         button.setInsetBottom(0);
         button.setCornerRadius(ResUtil.dp2px(20));
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         applyButtonColors(button, primary);
         if (!primary) button.setStrokeWidth(ResUtil.dp2px(1));
         button.setOnClickListener(listener);

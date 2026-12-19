@@ -12,9 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.setting.InterfaceOrderStore;
-import com.fongmi.android.tv.databinding.AdapterConfigTvBinding;
 import com.fongmi.android.tv.databinding.AdapterConfigPhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 import java.util.List;
 
@@ -138,10 +136,7 @@ public class ConfigAdapter extends RecyclerView.Adapter<ConfigAdapter.ViewHolder
     }
     private ViewHolder inflate(@NonNull ViewGroup parent) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterConfigTvBinding b = AdapterConfigTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(b.getRoot(), b.delete, b.edit, b.text);
-        }
+        
         AdapterConfigPhoneBinding b = AdapterConfigPhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(b.getRoot(), b.delete, b.edit, b.text);
     }

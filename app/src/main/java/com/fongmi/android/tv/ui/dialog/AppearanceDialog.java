@@ -71,8 +71,8 @@ public final class AppearanceDialog extends DialogFragment {
         uiScaleValue = addRow(content, R.string.setting_ui_scale, uiScales[uiScaleIndex], this::chooseUiScale);
         themeModeValue = addRow(content, R.string.setting_theme_mode, getThemeModeText(), this::chooseThemeMode);
         themeValue = addRow(content, R.string.setting_theme_color, getThemeText(), view -> {
-            if (com.fongmi.android.tv.device.DeviceModePolicy.current().isTv()) com.fongmi.android.tv.ui.dialog.tv.ThemeDialog.show(this);
-            else com.fongmi.android.tv.ui.dialog.phone.ThemeDialog.show(this);
+            com.fongmi.android.tv.ui.dialog.phone.ThemeDialog.show(this);
+
         });
         imageSizeValue = addRow(content, R.string.setting_size, imageSizes[PlayerSetting.getSize()], this::chooseImageSize);
         languageValue = addRow(content, R.string.setting_language, languages[Setting.getLanguageIndex()], this::chooseLanguage);
