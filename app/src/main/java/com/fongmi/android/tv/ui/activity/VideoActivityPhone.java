@@ -350,6 +350,7 @@ private int mNavigationRightInset;
     private final String mDanmakuOwnerTag = "auto-danmaku-" + java.util.UUID.randomUUID();
     private AutoDanmakuToken mAutoDanmaku;
     private DanmakuApi.OwnedSearch mAutoDanmakuCall;
+    private Runnable mPendingAutoDanmaku;
     private AutoDanmakuToken mDecodeRestoreToken;
     private Object mDecodeRestoreOwner;
     private boolean mDanmakuRetired;
@@ -376,6 +377,8 @@ private int mNavigationRightInset;
     }
 
     private void invalidateAutoDanmaku() {
+        if (mPendingAutoDanmaku != null) App.removeCallbacks(mPendingAutoDanmaku);
+        mPendingAutoDanmaku = null;
         DanmakuApi.cancel(mDanmakuOwnerTag);
         mAutoDanmaku = null;
         mDecodeRestoreToken = null;
@@ -398,6 +401,17 @@ private int mNavigationRightInset;
     }
 
     private void searchAutoDanmaku(Result result, PlayerManager manager, String beforeTrace) {
+        // 延后到起播窗口之后：自动搜索与首分片同瞬间发出会抢连接/RTT，
+        // 弹幕晚 2.5 秒到无感知，守卫在真正执行时照常复核。
+        if (mPendingAutoDanmaku != null) App.removeCallbacks(mPendingAutoDanmaku);
+        mPendingAutoDanmaku = () -> {
+            mPendingAutoDanmaku = null;
+            searchAutoDanmakuNow(result, manager, beforeTrace);
+        };
+        App.post(mPendingAutoDanmaku, 2_500);
+    }
+
+    private void searchAutoDanmakuNow(Result result, PlayerManager manager, String beforeTrace) {
         if (mAutoDanmakuCall != null) invalidateAutoDanmaku();
         if (service() == null || player() != manager || mDanmakuRetired || isRedirect() || isPlaybackExiting()
                 || !isOwner() || isFinishing() || isDestroyed()) return;

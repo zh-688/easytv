@@ -275,6 +275,10 @@ public class TrackUtil {
             }
             TrackInfo info = find(player, track);
             if (info == null) continue;
+            // 单档视频组下发 override 毫无意义，却会把 Adaptive 选择换成 Fixed，
+            // HLS wrapper 判 dirty 后丢弃已缓冲分片整轮重下，起播白等一轮传输。
+            if (info.trackGroup.getType() == C.TRACK_TYPE_VIDEO
+                    && track.isSelected() && info.trackGroup.length == 1) continue;
             int type = info.trackGroup.getType();
             mediaGroupMapByType.put(type, info.trackGroup.getMediaTrackGroup());
             if (track.isSelected()) selectedIndexMapByType.put(type, info.trackIndex);

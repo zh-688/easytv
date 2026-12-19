@@ -34,7 +34,8 @@ public final class SubtitleAutoController {
     }
 
     public void onPlaybackStarted(SubtitleRequest request) {
-        schedule(request, 0L);
+        // 延后到起播窗口之后，避免自动匹配与首分片同瞬间抢连接/RTT。
+        schedule(request, 2_500L);
     }
 
     public void onEpisodeChanged(SubtitleRequest request) {

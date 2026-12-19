@@ -7086,6 +7086,10 @@ public void resetTrack(int type) {
     private boolean ensureLutPipelineReadyForCurrentItem(String reason) {
         if (lutPipelineReadyForItem) return true;
         if (lutPipelinePrepareInProgress) return false;
+        // 首帧前绝不为 LUT 整集重启：管线未预装就推迟到首帧后再 apply，
+        // 否则 tracks 后 restartWithProxy 把首分片整轮重下，起播多等秒级。
+        if ("auto".equals(reason)
+                && !playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)) return false;
         if (!canWarmLutPipeline()) return true;
         if (shouldWaitForVideoFormat()) {
             if (SpiderDebug.isEnabled()) SpiderDebug.log("lut", "wait video format before pipeline warmup reason=%s state=%s spec=%s", reason, stateName(player.getPlaybackState()), debugSpec());
@@ -9028,6 +9032,7 @@ public void resetTrack(int type) {
                 callback.onPlayerOutputReady();
             }
             publishPlaybackAutoContext(true);
+            applyLutForCurrentItem();
             onIjkRuntimeFirstFrame(SystemClock.elapsedRealtime());
             ijkFirstFrameWatchdog.onFirstFrame(playbackAutoSession);
             publishPlaybackTelemetry();
