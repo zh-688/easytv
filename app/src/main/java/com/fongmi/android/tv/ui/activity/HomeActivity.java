@@ -6,7 +6,6 @@ import android.os.Bundle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.utils.Util;
 
 /**

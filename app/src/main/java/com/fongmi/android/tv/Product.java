@@ -5,7 +5,6 @@ import android.os.Build;
 import android.view.DisplayCutout;
 
 import com.fongmi.android.tv.bean.Style;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.MobileWindow;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -55,7 +54,7 @@ public class Product {
      * 触屏 -> {@code 1} 的映射不能改（{@code Device.java:79} 是唯一调用点）。
      */
     public static int getDeviceType() {
-        return DeviceModePolicy.current().isTv() ? 0 : 1;
+        return 1;
     }
 
     // ------------------------------------------------------------------ TV 路径
@@ -125,7 +124,7 @@ public class Product {
      */
     public static int gridColumnCount(Context context) {
         if (context == null) return getColumn();
-        return DeviceModePolicy.current().isTv() ? getColumn() : getColumn(context);
+        return getColumn(context);
     }
 
     /** {@link #gridColumnCount(Context)} 的样式重载：横屏少一列。 */

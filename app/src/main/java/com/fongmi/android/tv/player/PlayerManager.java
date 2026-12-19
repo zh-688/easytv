@@ -118,7 +118,6 @@ import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.Util;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
@@ -1187,14 +1186,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
      * otherwise the picture would stay hidden for the rest of the item.
      */
     public boolean shouldKeepVideoShutterClosed() {
-        return isMpv()
-                && MpvPerformanceSetting.isAutoSurfaceDirectEnabled()
-                && DeviceModePolicy.current().isTv()
-                && engine != null && engine.isHard()
-                && MpvPerformanceSetting.getOutputMode() == MpvPerformanceSetting.OUTPUT_AUTO
-                && !mpvAutoOutputEvaluated
-                && !mpvAutoOutputProbeGaveUp
-                && !mpvAutoOutputFrameReady;
+        return false;
     }
 
     public boolean isExo() {
@@ -1651,13 +1643,9 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private void prepareExoAudioForSpeed(float speed, float current, String reason) {
         if (!(engine instanceof ExoPlayerEngine exo)) return;
         exo.setPlaybackSpeed(speed);
-        if (speedChangeAudioRebuildInProgress
-                || Math.abs(speed - 1f) < 0.001f
-                || Math.abs(current - 1f) >= 0.001f
-                || player.getPlaybackState() != Player.STATE_READY) return;
+        if (speedChangeAudioRebuildInProgress || Math.abs(speed - 1f) < 0.001f || Math.abs(current - 1f) >= 0.001f || player.getPlaybackState() != Player.STATE_READY) return;
         AudioPlaybackDiagnostics.OutputMode mode = getAudioPlaybackDiagnostics().outputMode();
-        if (mode != AudioPlaybackDiagnostics.OutputMode.PASSTHROUGH
-                && mode != AudioPlaybackDiagnostics.OutputMode.COMPRESSED_DIRECT) return;
+        if (mode != AudioPlaybackDiagnostics.OutputMode.PASSTHROUGH && mode != AudioPlaybackDiagnostics.OutputMode.COMPRESSED_DIRECT) return;
         speedChangeAudioRebuildInProgress = true;
         try {
             PlaybackTrace.log("exo-audio-direct", playbackTrace.current(),
@@ -1731,8 +1719,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private void evaluateNetworkProtection() {
         if (player == null) return;
         if (!playbackExperimentCoordinator.isCurrent(
-                networkProtectionExperimentToken)
-                || !experimentAllowed(
+                networkProtectionExperimentToken) || !experimentAllowed(
                 PlaybackExperimentPolicy.Action.EXO_NETWORK_SPEED)) {
             resetNetworkProtectionSession("experiment-disabled");
             return;
@@ -1985,8 +1972,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     }
 
     public void setSecondarySubtitleTrack(Track track) {
-        if (track != null && !track.isDisabled()
-                && engine instanceof MpvPlayerEngine mpv) {
+        if (track != null && !track.isDisabled() && engine instanceof MpvPlayerEngine mpv) {
             mpv.retainSubtitleSurfaceForCurrentItem();
         }
         if (engine != null) engine.setSecondarySubtitleTrack(track);
@@ -2328,7 +2314,7 @@ public void resetTrack(int type) {
     public void preparePlayer(int type, boolean force) {
         int next = resolveAvailablePlayer(PlayerSetting.sanitizePlayer(type));
         PlayerSetting.putActivePlayer(next);
-        if (engine == null || player == null || (next == playerType && !force)) return;
+        if (engine == null || player == null || next == playerType && !force) return;
         int decode = engine.getDecode();
         int previousType = playerType;
         resetPlayerFallback();
@@ -2568,8 +2554,7 @@ public void resetTrack(int type) {
         } else if (decision.reason()
                 != MpvHlsVariantController.Reason.ACTION_PENDING) {
             mpv.clearAutoHlsBitrate();
-            if (!automatic
-                    || assessment.reason()
+            if (!automatic || assessment.reason()
                     == MpvHlsVariantPolicy.Reason.CONFIG_PRIORITY) {
                 mpvHlsVariantController.suppress(playbackAutoSession);
             }
@@ -2879,8 +2864,7 @@ public void resetTrack(int type) {
     }
 
     private void applyIjkAutoInitialControl() {
-        if (!(engine instanceof IjkPlayerEngine ijk)
-                || !playbackAutoSession.active()) return;
+        if (!(engine instanceof IjkPlayerEngine ijk) || !playbackAutoSession.active()) return;
         long now = SystemClock.elapsedRealtime();
         PlaybackAutoContext context = playbackAutoContextStore.snapshot();
         IjkBufferPolicy.Request request = buildIjkBufferRequest(
@@ -2914,14 +2898,12 @@ public void resetTrack(int type) {
     }
 
     private void restoreIjkStagedBufferConfig() {
-        if (!(engine instanceof IjkPlayerEngine ijk)
-                || !PlaybackPerformanceSetting.hasAutomaticOptions(
+        if (!(engine instanceof IjkPlayerEngine ijk) || !PlaybackPerformanceSetting.hasAutomaticOptions(
                 PlayerSetting.IJK,
                 PlaybackPerformanceCatalog.IJK_BUFFER,
                 PlaybackPerformanceCatalog.IJK_WATER,
                 PlaybackPerformanceCatalog.IJK_PICTURE_QUEUE,
-                PlaybackPerformanceCatalog.IJK_SOFT_TUNE)
-                || !playbackAutoSession.active()) return;
+                PlaybackPerformanceCatalog.IJK_SOFT_TUNE) || !playbackAutoSession.active()) return;
         IjkBufferController.Snapshot snapshot = ijkBufferController.snapshot();
         if (!playbackAutoSession.equals(snapshot.session())) return;
         ijk.stageAutomaticInputBufferConfig(
@@ -2936,8 +2918,7 @@ public void resetTrack(int type) {
 
     private void onIjkBufferMemoryUpdate(
             PlaybackMemoryCoordinator.Update update) {
-        if (update == null || !playbackAutoSession.active()
-                || !playbackAutoSession.equals(update.session())) return;
+        if (update == null || !playbackAutoSession.active() || !playbackAutoSession.equals(update.session())) return;
         evaluateIjkBuffer(IjkBufferController.Trigger.MEMORY,
                 SystemClock.elapsedRealtime());
     }
@@ -2945,8 +2926,7 @@ public void resetTrack(int type) {
     private void evaluateIjkBuffer(
             IjkBufferController.Trigger trigger,
             long nowElapsedMs) {
-        if (!(engine instanceof IjkPlayerEngine ijk)
-                || !playbackAutoSession.active()) return;
+        if (!(engine instanceof IjkPlayerEngine ijk) || !playbackAutoSession.active()) return;
         long now = Math.max(0, nowElapsedMs);
         PlaybackAutoContext context = playbackAutoContextStore.snapshot();
         IjkBufferPolicy.Request request = buildIjkBufferRequest(
@@ -3056,8 +3036,7 @@ public void resetTrack(int type) {
         }
         boolean segmented = protocol == PlaybackAutoContext.Protocol.HLS
                 || protocol == PlaybackAutoContext.Protocol.DASH;
-        if (!streamUsable && allowEngineScene && !segmented
-                && engine instanceof IjkPlayerEngine ijk) {
+        if (!streamUsable && allowEngineScene && !segmented && engine instanceof IjkPlayerEngine ijk) {
             if (ijk.isVod()) {
                 stream = PlaybackAutoContext.StreamKind.VOD;
                 streamUsable = true;
@@ -3131,8 +3110,7 @@ public void resetTrack(int type) {
     }
 
     private void evaluateIjkRealtimeRecovery(long nowElapsedMs) {
-        if (!(engine instanceof IjkPlayerEngine ijk)
-                || !playbackAutoSession.active()) return;
+        if (!(engine instanceof IjkPlayerEngine ijk) || !playbackAutoSession.active()) return;
         long now = Math.max(0, nowElapsedMs);
         PlaybackAutoContext context = playbackAutoContextStore.snapshot();
         PlaybackAutoContext.Fact<PlaybackAutoContext.Protocol> protocolFact =
@@ -3220,8 +3198,7 @@ public void resetTrack(int type) {
     }
 
     private void evaluateIjkDecodePressure(long nowElapsedMs) {
-        if (!(engine instanceof IjkPlayerEngine ijk)
-                || !playbackAutoSession.active()) return;
+        if (!(engine instanceof IjkPlayerEngine ijk) || !playbackAutoSession.active()) return;
         long now = Math.max(0, nowElapsedMs);
         PlaybackAutoContext context = playbackAutoContextStore.snapshot();
         PlaybackAutoContext.DecoderFacts decoder = context.media().decoder();
@@ -3373,8 +3350,7 @@ public void resetTrack(int type) {
     }
 
     private boolean isIjkPlaybackActive() {
-        if (player == null || !player.getPlayWhenReady()
-                || player.getPlaybackState() != Player.STATE_READY) {
+        if (player == null || !player.getPlayWhenReady() || player.getPlaybackState() != Player.STATE_READY) {
             return false;
         }
         try {
@@ -3387,8 +3363,7 @@ public void resetTrack(int type) {
     private boolean restartIjkBuffer(
             IjkPlayerEngine ijk,
             IjkBufferController.Decision decision) {
-        if (spec == null || TextUtils.isEmpty(spec.getUrl())
-                || player == null) return false;
+        if (spec == null || TextUtils.isEmpty(spec.getUrl()) || player == null) return false;
         boolean wasPlayWhenReady = player.getPlayWhenReady();
         float speed = getSpeed();
         boolean repeat = isRepeatOne();
@@ -3430,8 +3405,7 @@ public void resetTrack(int type) {
             IjkPlayerEngine ijk,
             IjkBufferController.Decision reloadGate,
             IjkRealtimeRecoveryPolicy.Decision recovery) {
-        if (spec == null || TextUtils.isEmpty(spec.getUrl())
-                || player == null) return false;
+        if (spec == null || TextUtils.isEmpty(spec.getUrl()) || player == null) return false;
         boolean wasPlayWhenReady = player.getPlayWhenReady();
         float speed = getSpeed();
         boolean repeat = isRepeatOne();
@@ -3472,8 +3446,7 @@ public void resetTrack(int type) {
             IjkPlayerEngine ijk,
             IjkBufferController.Decision reloadGate,
             IjkDecodePressureController.Decision decision) {
-        if (spec == null || TextUtils.isEmpty(spec.getUrl())
-                || player == null) return false;
+        if (spec == null || TextUtils.isEmpty(spec.getUrl()) || player == null) return false;
         boolean wasPlayWhenReady = player.getPlayWhenReady();
         float speed = getSpeed();
         boolean repeat = isRepeatOne();
@@ -3544,14 +3517,12 @@ public void resetTrack(int type) {
                 ijkDecodePressureController.completeAction(
                         playbackAutoSession, succeeded);
             }
-            if (engine instanceof IjkPlayerEngine ijk
-                    && PlaybackPerformanceSetting.hasAutomaticOptions(
+            if (engine instanceof IjkPlayerEngine ijk && PlaybackPerformanceSetting.hasAutomaticOptions(
                     PlayerSetting.IJK,
                     PlaybackPerformanceCatalog.IJK_BUFFER,
                     PlaybackPerformanceCatalog.IJK_WATER,
                     PlaybackPerformanceCatalog.IJK_PICTURE_QUEUE,
-                    PlaybackPerformanceCatalog.IJK_SOFT_TUNE)
-                    && playbackAutoSession.active()) {
+                    PlaybackPerformanceCatalog.IJK_SOFT_TUNE) && playbackAutoSession.active()) {
                 ijk.stageAutomaticInputBufferConfig(
                         mergeIjkBufferConfig(
                                 ijkBufferController.snapshot().stagedConfig()));
@@ -3885,10 +3856,7 @@ public void resetTrack(int type) {
                         suppression,
                         inputs),
                 now);
-        if (decision.action() != IjkDecodePressureController.Action.HOLD
-                || state.consecutiveRiskSamples() > 0
-                || state.consecutiveRecoverySamples() > 0
-                || reloadGate != null) {
+        if (decision.action() != IjkDecodePressureController.Action.HOLD || state.consecutiveRiskSamples() > 0 || state.consecutiveRecoverySamples() > 0 || reloadGate != null) {
             PlaybackTrace.log("ijk-decode", playbackTrace.current(),
                     "action=%s reason=%s pressure=%s targetFps=%d decodeFps=%d outputFps=%d outputRatio=%d outputDecodeRatio=%d riskSamples=%d recoverySamples=%d reloadGate=%s result=%s",
                     decision.action().label(),
@@ -4030,8 +3998,7 @@ public void resetTrack(int type) {
                         suppression,
                         inputs),
                 nowElapsedMs);
-        if (decision.trigger() != IjkRealtimeRecoveryPolicy.Trigger.NONE
-                || reloadGate != null) {
+        if (decision.trigger() != IjkRealtimeRecoveryPolicy.Trigger.NONE || reloadGate != null) {
             PlaybackTrace.log("ijk-realtime", playbackTrace.current(),
                     "action=%s reason=%s trigger=%s bufferedMs=%d bytes=%d packets=%d durationGrowth=%d byteGrowth=%d packetGrowth=%d samples=%d reloadGate=%s result=%s",
                     decision.action().label(),
@@ -4102,11 +4069,7 @@ public void resetTrack(int type) {
     }
 
     private void activateIjkRuntimeProfileIfEligible(long nowElapsedMs) {
-        if (ijkRuntimeManualOverride
-                || !playbackAutoSession.active()
-                || playerType != PlayerSetting.IJK
-                || !PlaybackPerformanceSetting.isAuto(PlayerSetting.IJK)
-                || PlayerSetting.getActivePlayer() != PlayerSetting.IJK) return;
+        if (ijkRuntimeManualOverride || !playbackAutoSession.active() || playerType != PlayerSetting.IJK || !PlaybackPerformanceSetting.isAuto(PlayerSetting.IJK) || PlayerSetting.getActivePlayer() != PlayerSetting.IJK) return;
         long now = Math.max(0, nowElapsedMs);
         IjkRuntimeProfileController.Facts facts = currentIjkRuntimeFacts(now);
         IjkRuntimeProfileController.RuntimeSample sample =
@@ -4166,9 +4129,7 @@ public void resetTrack(int type) {
                     ijk.getDropRateSnapshot();
             dropRateUsable = drop.available();
             dropRatePermille = drop.permille();
-        } else if (observation != null
-                && observation.renderedFrameRate().known()
-                && observation.renderedFrameRate().value() > 0) {
+        } else if (observation != null && observation.renderedFrameRate().known() && observation.renderedFrameRate().value() > 0) {
             outputFpsUsable = true;
             outputFps = observation.renderedFrameRate().value();
         }
@@ -4187,8 +4148,7 @@ public void resetTrack(int type) {
         if (playbackAutoSession.equals(context.session())) {
             PlaybackAutoContext.Fact<PlaybackAutoContext.MemorySnapshot>
                     memory = context.device().memorySnapshot();
-            if (memory.isUsable(now)
-                    && memory.value().nativeHeapAllocatedBytes() != null) {
+            if (memory.isUsable(now) && memory.value().nativeHeapAllocatedBytes() != null) {
                 nativeHeapBytes = memory.value().nativeHeapAllocatedBytes();
             }
             PlaybackAutoContext.Fact<Long> pss =
@@ -4352,12 +4312,8 @@ public void resetTrack(int type) {
             PlaybackException error,
             PlaybackErrorClassifier.Failure failure,
             PlayerEngine.ErrorAction engineAction) {
-        if (engineAction == PlayerEngine.ErrorAction.RECOVERED
-                || error == null
-                || failure == null
-                || !experimentAllowed(
-                PlaybackExperimentPolicy.Action.IJK_RUNTIME_KERNEL_FALLBACK)
-                || !playbackAutoSession.active()) return false;
+        if (engineAction == PlayerEngine.ErrorAction.RECOVERED || error == null || failure == null || !experimentAllowed(
+                PlaybackExperimentPolicy.Action.IJK_RUNTIME_KERNEL_FALLBACK) || !playbackAutoSession.active()) return false;
         long now = SystemClock.elapsedRealtime();
         IjkPlayerEngine.ErrorSnapshot ijkError =
                 engine instanceof IjkPlayerEngine ijk
@@ -4393,12 +4349,7 @@ public void resetTrack(int type) {
 
     private boolean switchIjkRuntimeFallback(
             IjkRuntimeProfileController.Decision decision) {
-        if (decision == null
-                || !decision.requestsSwitch()
-                || engine == null
-                || player == null
-                || spec == null
-                || TextUtils.isEmpty(spec.getUrl())) return false;
+        if (decision == null || !decision.requestsSwitch() || engine == null || player == null || spec == null || TextUtils.isEmpty(spec.getUrl())) return false;
         IjkRuntimeProfilePolicy.Path targetPath = decision.targetPath();
         int targetPlayer = playerTypeForIjkRuntimePath(targetPath);
         int targetDecode = targetPath == IjkRuntimeProfilePolicy.Path.IJK_SOFT
@@ -4477,9 +4428,7 @@ public void resetTrack(int type) {
         PlaybackAutoContext context = playbackAutoContextStore.snapshot();
         PlaybackAutoContext.Fact<PlaybackAutoContext.StreamKind> stream =
                 context.resource().streamKind();
-        if (!playbackAutoSession.equals(context.session())
-                || !stream.isUsable(Math.max(0, nowElapsedMs))
-                || stream.value() != PlaybackAutoContext.StreamKind.VOD) {
+        if (!playbackAutoSession.equals(context.session()) || !stream.isUsable(Math.max(0, nowElapsedMs)) || stream.value() != PlaybackAutoContext.StreamKind.VOD) {
             return C.TIME_UNSET;
         }
         return Math.max(0, getPosition());
@@ -4500,8 +4449,7 @@ public void resetTrack(int type) {
         ijkRuntimeManualOverride = false;
         pendingIjkRuntimeFallbackReparse = false;
         if (!ijkRuntimeTemporaryFallback) return;
-        if (PlayerSetting.getActivePlayer() != PlayerSetting.IJK
-                || !PlaybackPerformanceSetting.isAuto(PlayerSetting.IJK)) {
+        if (PlayerSetting.getActivePlayer() != PlayerSetting.IJK || !PlaybackPerformanceSetting.isAuto(PlayerSetting.IJK)) {
             ijkRuntimeTemporaryFallback = false;
             return;
         }
@@ -4618,8 +4566,7 @@ public void resetTrack(int type) {
     private void publishIjkRuntimeFailureDecision(
             IjkRuntimeProfileController.Decision decision,
             long nowElapsedMs) {
-        if (decision == null
-                || decision.reason()
+        if (decision == null || decision.reason()
                 == IjkRuntimeProfileController.Reason.NOT_MANAGED) return;
         List<PlaybackTelemetry.DecisionInput> inputs = new ArrayList<>();
         inputs.add(PlaybackTelemetry.DecisionInput.text(
@@ -4701,8 +4648,7 @@ public void resetTrack(int type) {
     }
 
     private void onMpvResourceMemoryUpdate(PlaybackMemoryCoordinator.Update update) {
-        if (update == null || !playbackAutoSession.active()
-                || !playbackAutoSession.equals(update.session())) return;
+        if (update == null || !playbackAutoSession.active() || !playbackAutoSession.equals(update.session())) return;
         evaluateMpvCaches(
                 MpvForwardCacheController.Trigger.MEMORY,
                 MpvBackCacheController.Trigger.MEMORY,
@@ -4712,8 +4658,7 @@ public void resetTrack(int type) {
 
     private void onMpvResourceSystemUpdate(
             PlaybackSystemConditionCoordinator.Update update) {
-        if (update == null || !playbackAutoSession.active()
-                || !playbackAutoSession.equals(update.session())) return;
+        if (update == null || !playbackAutoSession.active() || !playbackAutoSession.equals(update.session())) return;
         evaluateMpvCaches(
                 MpvForwardCacheController.Trigger.RESOURCE,
                 MpvBackCacheController.Trigger.RESOURCE,
@@ -4828,8 +4773,7 @@ public void resetTrack(int type) {
                 ? backDecision.targetBytes() : currentBack;
         if (automaticForward && !automaticBack && targetBack > targetForward) {
             targetForward = targetBack;
-        } else if (!automaticForward && automaticBack
-                && targetBack > targetForward) {
+        } else if (!automaticForward && automaticBack && targetBack > targetForward) {
             targetBack = targetForward;
         }
 
@@ -4887,8 +4831,7 @@ public void resetTrack(int type) {
                     mpvCacheTargetCoordinator.completeApply(
                             playbackAutoSession, combinedDecision, accepted, staged);
                 }
-            } else if (controllersStarted
-                    && combinedDecision.reason()
+            } else if (controllersStarted && combinedDecision.reason()
                     == MpvCacheTargetCoordinator.Reason.TARGET_STABLE) {
                 adopted = true;
                 accepted = true;
@@ -5062,9 +5005,7 @@ public void resetTrack(int type) {
                 experimentalAutomatic && resourceDecision.preloadAllowed(),
                 experimentalAutomatic && decision.preloadAllowed());
         boolean scheduled = false;
-        if (experimentalAutomatic && automaticPreloadManaged
-                && decision.preloadAllowed()
-                && positionFact.isUsable(now)) {
+        if (experimentalAutomatic && automaticPreloadManaged && decision.preloadAllowed() && positionFact.isUsable(now)) {
             mpv.requestAutomaticHlsPreload(Math.max(0, positionFact.value()));
             scheduled = true;
         }
@@ -5081,11 +5022,9 @@ public void resetTrack(int type) {
             boolean scheduled,
             long now) {
         PlaybackTelemetry.DecisionOutcome outcome;
-        if (decision.policyReason() == MpvPreloadPolicy.Reason.CONFIG_PRIORITY
-                || decision.policyReason() == MpvPreloadPolicy.Reason.NOT_AUTOMATIC) {
+        if (decision.policyReason() == MpvPreloadPolicy.Reason.CONFIG_PRIORITY || decision.policyReason() == MpvPreloadPolicy.Reason.NOT_AUTOMATIC) {
             outcome = PlaybackTelemetry.DecisionOutcome.SUPPRESSED;
-        } else if (gateChanged || decision.cancellationRequested()
-                || decision.action() == MpvPreloadController.Action.ALLOW) {
+        } else if (gateChanged || decision.cancellationRequested() || decision.action() == MpvPreloadController.Action.ALLOW) {
             outcome = PlaybackTelemetry.DecisionOutcome.REQUESTED;
         } else if (decision.changed()) {
             outcome = PlaybackTelemetry.DecisionOutcome.OBSERVED;
@@ -5191,20 +5130,16 @@ public void resetTrack(int type) {
     private static MpvResourcePressureController.Trigger mpvResourceTrigger(
             MpvForwardCacheController.Trigger forwardTrigger,
             MpvBackCacheController.Trigger backTrigger) {
-        if (forwardTrigger == MpvForwardCacheController.Trigger.RESOURCE
-                || backTrigger == MpvBackCacheController.Trigger.RESOURCE) {
+        if (forwardTrigger == MpvForwardCacheController.Trigger.RESOURCE || backTrigger == MpvBackCacheController.Trigger.RESOURCE) {
             return MpvResourcePressureController.Trigger.SYSTEM;
         }
-        if (forwardTrigger == MpvForwardCacheController.Trigger.MEMORY
-                || backTrigger == MpvBackCacheController.Trigger.MEMORY) {
+        if (forwardTrigger == MpvForwardCacheController.Trigger.MEMORY || backTrigger == MpvBackCacheController.Trigger.MEMORY) {
             return MpvResourcePressureController.Trigger.MEMORY;
         }
-        if (forwardTrigger == MpvForwardCacheController.Trigger.REBUILD
-                || backTrigger == MpvBackCacheController.Trigger.REBUILD) {
+        if (forwardTrigger == MpvForwardCacheController.Trigger.REBUILD || backTrigger == MpvBackCacheController.Trigger.REBUILD) {
             return MpvResourcePressureController.Trigger.REBUILD;
         }
-        if (forwardTrigger == MpvForwardCacheController.Trigger.BASELINE
-                || backTrigger == MpvBackCacheController.Trigger.BASELINE) {
+        if (forwardTrigger == MpvForwardCacheController.Trigger.BASELINE || backTrigger == MpvBackCacheController.Trigger.BASELINE) {
             return MpvResourcePressureController.Trigger.BASELINE;
         }
         return MpvResourcePressureController.Trigger.RUNTIME;
@@ -5350,8 +5285,7 @@ public void resetTrack(int type) {
             boolean staged,
             String applyResult) {
         PlaybackTelemetry.DecisionOutcome outcome;
-        if (!assessment.active()
-                && assessment.inactiveReason() == MpvForwardCachePolicy.Reason.CONFIG_PRIORITY) {
+        if (!assessment.active() && assessment.inactiveReason() == MpvForwardCachePolicy.Reason.CONFIG_PRIORITY) {
             outcome = PlaybackTelemetry.DecisionOutcome.SUPPRESSED;
         } else if ("experiment-disabled".equals(applyResult)) {
             outcome = PlaybackTelemetry.DecisionOutcome.SUPPRESSED;
@@ -5455,8 +5389,7 @@ public void resetTrack(int type) {
             boolean staged,
             String applyResult) {
         PlaybackTelemetry.DecisionOutcome outcome;
-        if (!assessment.active()
-                && assessment.reason() == MpvBackCachePolicy.Reason.CONFIG_PRIORITY) {
+        if (!assessment.active() && assessment.reason() == MpvBackCachePolicy.Reason.CONFIG_PRIORITY) {
             outcome = PlaybackTelemetry.DecisionOutcome.SUPPRESSED;
         } else if ("experiment-disabled".equals(applyResult)) {
             outcome = PlaybackTelemetry.DecisionOutcome.SUPPRESSED;
@@ -5552,8 +5485,7 @@ public void resetTrack(int type) {
     }
 
     private boolean isCurrentMpvMediaSeekable() {
-        if (player == null
-                || !player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) {
+        if (player == null || !player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) {
             return false;
         }
         try {
@@ -5603,8 +5535,7 @@ public void resetTrack(int type) {
             long value,
             PlaybackAutoContext.ValueSource source,
             PlaybackAutoContext.Confidence confidence) {
-        if (value < 0 || source == PlaybackAutoContext.ValueSource.UNKNOWN
-                || confidence == PlaybackAutoContext.Confidence.UNKNOWN) {
+        if (value < 0 || source == PlaybackAutoContext.ValueSource.UNKNOWN || confidence == PlaybackAutoContext.Confidence.UNKNOWN) {
             inputs.add(PlaybackTelemetry.DecisionInput.unknown(name));
         } else {
             inputs.add(PlaybackTelemetry.DecisionInput.number(name, value, source, confidence));
@@ -5637,8 +5568,7 @@ public void resetTrack(int type) {
     private static String hlsOptionLabel(String option) {
         if (TextUtils.isEmpty(option)) return "unset";
         String value = option.trim();
-        if ("min".equals(value) || "max".equals(value)
-                || "no".equals(value)) return value;
+        if ("min".equals(value) || "max".equals(value) || "no".equals(value)) return value;
         long bits = optionBits(value);
         return bits > 0 ? "bps-" + bits : "invalid";
     }
@@ -5678,8 +5608,7 @@ public void resetTrack(int type) {
         if (isExo()) {
             resetNetworkProtectionSession("performance-settings-changed");
             scheduleNetworkProtection(0);
-            if (engine instanceof ExoPlayerEngine exo
-                    && exo.requiresDv7Hdr10FallbackRebuild()) {
+            if (engine instanceof ExoPlayerEngine exo && exo.requiresDv7Hdr10FallbackRebuild()) {
                 rebuildAndRestartExo("dv7-fallback-setting-changed");
             }
             return;
@@ -5734,9 +5663,7 @@ public void resetTrack(int type) {
         resetMpvOutputEvaluationState();
         App.removeCallbacks(runnable);
         Boolean effectiveSurfaceDirectOverride = surfaceDirectOverride;
-        if (effectiveSurfaceDirectOverride == null
-                && (mpvAutoGpuPinnedForSession || mpvSurfaceFallbackTried)
-                && MpvPerformanceSetting.getOutputMode() == MpvPerformanceSetting.OUTPUT_AUTO) {
+        if (effectiveSurfaceDirectOverride == null && (mpvAutoGpuPinnedForSession || mpvSurfaceFallbackTried) && MpvPerformanceSetting.getOutputMode() == MpvPerformanceSetting.OUTPUT_AUTO) {
             effectiveSurfaceDirectOverride = false;
         }
         mpv.setSurfaceDirectOverride(effectiveSurfaceDirectOverride);
@@ -5782,28 +5709,24 @@ public void resetTrack(int type) {
         mpv.setSurfaceDirectOverride(null);
         boolean autoDirectEligible = MpvAutoOutputPolicy.canStartSurfaceDirect(
                 engine.isHard(),
-                DeviceModePolicy.current().isTv(),
+                false,
                 videoEffectsActive || videoEffectsDirty || MpvPerformanceSetting.isInterpolation()
                         || lutAllowed && LutSetting.isEnabled(),
                 MpvConfigStore.hasGpuVideoProcessing());
-        if (mpvAutoGpuPinnedForSession
-                && MpvPerformanceSetting.getOutputMode() == MpvPerformanceSetting.OUTPUT_AUTO) {
+        if (mpvAutoGpuPinnedForSession && MpvPerformanceSetting.getOutputMode() == MpvPerformanceSetting.OUTPUT_AUTO) {
             autoDirectEligible = false;
         }
         boolean shouldStartDirect = MpvPerformanceSetting.shouldUseSurfaceDirect(
-                autoDirectEligible, DeviceModePolicy.current().isTv(), engine.isHard());
+                autoDirectEligible, false, engine.isHard());
         boolean externalSubtitleActive = spec != null && spec.getSubs() != null && !spec.getSubs().isEmpty();
         boolean leaveForSubtitle = MpvAutoOutputPolicy.shouldLeaveSurfaceDirectForSubtitle(
                 automaticOutput, mpv.isSurfaceDirect(), externalSubtitleActive, mpvExplicitSubtitlePreference);
         if (leaveForSubtitle) shouldStartDirect = false;
-        if (automaticOutput && MpvPerformanceSetting.isAutoSurfaceDirectEnabled()
-                && mpv.isConfiguredSurfaceDirect() && shouldStartDirect) {
+        if (automaticOutput && MpvPerformanceSetting.isAutoSurfaceDirectEnabled() && mpv.isConfiguredSurfaceDirect() && shouldStartDirect) {
             if (SpiderDebug.isEnabled()) SpiderDebug.log("mpv-output", "preserve direct output for new item reason=auto-sticky");
             return;
         }
-        if (mpv.isConfiguredSurfaceDirect() == shouldStartDirect
-                && !hwdecOverrideCleared
-                && !clearAutoVulkanRenderer && !dv7HandlingChanged && !dv8HandlingChanged) return;
+        if (mpv.isConfiguredSurfaceDirect() == shouldStartDirect && !hwdecOverrideCleared && !clearAutoVulkanRenderer && !dv7HandlingChanged && !dv8HandlingChanged) return;
         if (SpiderDebug.isEnabled()) SpiderDebug.log("mpv-output", "prepare new item rebuild currentDirect=%s desiredDirect=%s mode=%s hwdecOverrideCleared=%s clearAutoVulkan=%s dv7HandlingChanged=%s dv8HandlingChanged=%s", mpv.isSurfaceDirect(), shouldStartDirect, MpvPerformanceSetting.getOutputModeText(), hwdecOverrideCleared, clearAutoVulkanRenderer, dv7HandlingChanged, dv8HandlingChanged);
         mpv.setSurfaceDirectOverride(shouldStartDirect);
         rebuildPlayer();
@@ -5851,8 +5774,7 @@ public void resetTrack(int type) {
     }
 
     private void scheduleMpvAutoOutputEvaluation() {
-        if (!isMpv()
-                || !shouldEvaluateMpvOutput()) return;
+        if (!isMpv() || !shouldEvaluateMpvOutput()) return;
         if (mpvAutoOutputEvaluated || mpvAutoOutputEvaluationScheduled) return;
         mpvAutoOutputEvaluationScheduled = true;
         int seq = ++mpvOutputEvaluationSeq;
@@ -5883,8 +5805,7 @@ public void resetTrack(int type) {
     }
 
     private boolean evaluateMpvAutoOutput() {
-        if (!isMpv() || mpvAutoOutputEvaluated
-                || !(engine instanceof MpvPlayerEngine mpv)) return true;
+        if (!isMpv() || mpvAutoOutputEvaluated || !(engine instanceof MpvPlayerEngine mpv)) return true;
         if (mpvHlsManagedReload) return false;
         if (mpv.isDv7FelRequested() && !mpv.isNativeOutputSelectionReady()) return false;
         prepareMpvFelOutput(mpv);
@@ -5905,8 +5826,7 @@ public void resetTrack(int type) {
                 && videoDetails.hasDolbyVisionSource();
         // P8 HDR10 compatibility is also required with an explicit output
         // backend. Leave other explicit-mode content on its existing path.
-        if (!automaticOutput && (!mpv.isHard() || !dolbyVision
-                || videoDetails.dolbyVisionProfile() != 8)) {
+        if (!automaticOutput && (!mpv.isHard() || !dolbyVision || videoDetails.dolbyVisionProfile() != 8)) {
             mpvAutoOutputEvaluated = true;
             return true;
         }
@@ -5962,7 +5882,7 @@ public void resetTrack(int type) {
                 && mpv.isDv7Hdr10Active();
         MpvAutoOutputPolicy.Decision decision = MpvAutoOutputPolicy.evaluate(
                 width, height, engine.isHard(),
-                DeviceModePolicy.current().isTv(), lutOrFilterActive, customGpuProcessing,
+                false, lutOrFilterActive, customGpuProcessing,
                 dolbyVisionSupport,
                 dolbyVision ? videoDetails.dolbyVisionProfile() : C.INDEX_UNSET,
                 dv7Hdr10FallbackEnabled,
@@ -6037,7 +5957,7 @@ public void resetTrack(int type) {
                                 PlaybackTelemetry.DecisionInput.number("width", width, PlaybackAutoContext.ValueSource.PLAYER_CALLBACK, PlaybackAutoContext.Confidence.HIGH),
                                 PlaybackTelemetry.DecisionInput.number("height", height, PlaybackAutoContext.ValueSource.PLAYER_CALLBACK, PlaybackAutoContext.Confidence.HIGH),
                                 PlaybackTelemetry.DecisionInput.bool("hard_decode", engine.isHard(), PlaybackAutoContext.ValueSource.PLAYBACK_REQUEST, PlaybackAutoContext.Confidence.HIGH),
-                                PlaybackTelemetry.DecisionInput.bool("leanback", DeviceModePolicy.current().isTv(), PlaybackAutoContext.ValueSource.SYSTEM_API, PlaybackAutoContext.Confidence.HIGH),
+                                PlaybackTelemetry.DecisionInput.bool("leanback", false, PlaybackAutoContext.ValueSource.SYSTEM_API, PlaybackAutoContext.Confidence.HIGH),
                                 PlaybackTelemetry.DecisionInput.bool("tracks_ready", tracksReady, PlaybackAutoContext.ValueSource.PLAYER_CALLBACK, PlaybackAutoContext.Confidence.HIGH),
                                 PlaybackTelemetry.DecisionInput.bool("early_evaluation", earlyEvaluation, PlaybackAutoContext.ValueSource.PLAYER_MANAGER, PlaybackAutoContext.Confidence.HIGH),
                                 PlaybackTelemetry.DecisionInput.bool("subtitle_active", subtitleActive, PlaybackAutoContext.ValueSource.PLAYBACK_REQUEST, PlaybackAutoContext.Confidence.HIGH),
@@ -6061,8 +5981,7 @@ public void resetTrack(int type) {
     private Track findRequestedSubtitle(List<Track> tracks) {
         if (tracks == null || tracks.isEmpty()) return null;
         for (Track track : tracks) {
-            if (track.getType() == C.TRACK_TYPE_TEXT
-                    && track.isSelected() && !track.isDisabled()) return track;
+            if (track.getType() == C.TRACK_TYPE_TEXT && track.isSelected() && !track.isDisabled()) return track;
         }
         return null;
     }
@@ -6073,9 +5992,7 @@ public void resetTrack(int type) {
 
     private void onMpvVideoSizeProbed(Integer width, Integer height) {
         if (width == null || height == null || width <= 0 || height <= 0) return;
-        if (!isMpv()
-                || !shouldEvaluateMpvOutput()
-                || mpvAutoOutputEvaluated) return;
+        if (!isMpv() || !shouldEvaluateMpvOutput() || mpvAutoOutputEvaluated) return;
         if (SpiderDebug.isEnabled()) SpiderDebug.log("mpv-output", "auto size probe size=%dx%d attempts=%d", width, height, mpvAutoOutputProbeAttempts);
         mpvAutoOutputEvaluationScheduled = false;
         mpvOutputEvaluationSeq++;
@@ -6090,8 +6007,7 @@ public void resetTrack(int type) {
 
     private boolean prepareMpvFelOutput(MpvPlayerEngine mpv) {
         if (!mpv.updateDv7FelOutputForCurrentItem()) return false;
-        if (mpv.isDv7FelOutputEnabled() && mpv.isVulkanRenderer()
-                && engine.isHard() && PlaybackPerformanceSetting.isAuto(
+        if (mpv.isDv7FelOutputEnabled() && mpv.isVulkanRenderer() && engine.isHard() && PlaybackPerformanceSetting.isAuto(
                         PlayerSetting.MPV, PlaybackPerformanceCatalog.MPV_RENDER)) {
             // Retain runtime failure recovery without changing the configured
             // renderer: native owns this per-source automatic choice.
@@ -6104,8 +6020,7 @@ public void resetTrack(int type) {
     }
 
     private boolean retryMpvDv7P81Failure(PlaybackException error) {
-        if (error == null || !(engine instanceof MpvPlayerEngine mpv)
-                || !mpv.isDv7P81Active()) return false;
+        if (error == null || !(engine instanceof MpvPlayerEngine mpv) || !mpv.isDv7P81Active()) return false;
         String message = error.getMessage();
         boolean conversionOrDecodeFailure = error.errorCode
                 == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
@@ -6121,11 +6036,7 @@ public void resetTrack(int type) {
     }
 
     private boolean retryMpvDv7P81FirstFrameTimeout() {
-        if (!(engine instanceof MpvPlayerEngine mpv)
-                || player == null
-                || !mpv.isDv7P81Active()
-                || playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)
-                || !mpv.prepareDv7P81Hdr10Fallback()) {
+        if (!(engine instanceof MpvPlayerEngine mpv) || player == null || !mpv.isDv7P81Active() || playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME) || !mpv.prepareDv7P81Hdr10Fallback()) {
             return false;
         }
         long position = Math.max(0, player.getCurrentPosition());
@@ -6152,10 +6063,7 @@ public void resetTrack(int type) {
     }
 
     private boolean retryMpvGpuCopyFailure(PlaybackException error) {
-        if (!(engine instanceof MpvPlayerEngine mpv)
-                || spec == null
-                || TextUtils.isEmpty(spec.getUrl())
-                || error == null) return false;
+        if (!(engine instanceof MpvPlayerEngine mpv) || spec == null || TextUtils.isEmpty(spec.getUrl()) || error == null) return false;
         boolean automaticHwdec = MpvPerformanceSetting.getHwdecMode()
                 == MpvPerformanceSetting.HWDEC_AUTO;
         if (!shouldRetryMpvCopy(
@@ -6188,9 +6096,7 @@ public void resetTrack(int type) {
             int errorCode,
             String message) {
         if (!automaticHwdec || !hardDecode || surfaceDirect || copyOnly || alreadyTried) return false;
-        if (message != null
-                && (message.startsWith(MpvPlayer.ERROR_VIDEO_OUTPUT_FAILED)
-                || message.startsWith(MpvPlayer.ERROR_DECODE_FAILED))) return true;
+        if (message != null && (message.startsWith(MpvPlayer.ERROR_VIDEO_OUTPUT_FAILED) || message.startsWith(MpvPlayer.ERROR_DECODE_FAILED))) return true;
         return switch (errorCode) {
             case PlaybackException.ERROR_CODE_TIMEOUT,
                     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
@@ -6205,9 +6111,7 @@ public void resetTrack(int type) {
     }
 
     private boolean retryMpvVulkanBackendFailure(PlaybackException error) {
-        if (mpvVulkanFallbackTried || error == null
-                || !(engine instanceof MpvPlayerEngine mpv)
-                || !mpv.shouldFallbackVulkanToStable()) return false;
+        if (mpvVulkanFallbackTried || error == null || !(engine instanceof MpvPlayerEngine mpv) || !mpv.shouldFallbackVulkanToStable()) return false;
         String message = error.getMessage();
         boolean outputFailure = error.errorCode
                 == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED
@@ -6218,11 +6122,9 @@ public void resetTrack(int type) {
     }
 
     private boolean retryMpvVulkanBackendTimeout() {
-        if (mpvVulkanFallbackTried || !(engine instanceof MpvPlayerEngine mpv)
-                || !mpv.shouldFallbackVulkanToStable()) return false;
+        if (mpvVulkanFallbackTried || !(engine instanceof MpvPlayerEngine mpv) || !mpv.shouldFallbackVulkanToStable()) return false;
         VideoSize size = mpv.getVideoSizeSnapshot();
-        if ((size == null || size.width <= 0 || size.height <= 0)
-                && getVideoWidth() <= 0 && getVideoHeight() <= 0) return false;
+        if ((size == null || size.width <= 0 || size.height <= 0) && getVideoWidth() <= 0 && getVideoHeight() <= 0) return false;
         return retryMpvVulkanBackendToStable(mpv, "direct-first-frame-timeout");
     }
 
@@ -6237,9 +6139,7 @@ public void resetTrack(int type) {
     }
 
     private boolean retryMpvAutoVulkanFailure(PlaybackException error) {
-        if (error == null || !mpvAutoVulkanPinnedForItem
-                || !(engine instanceof MpvPlayerEngine mpv)
-                || !mpv.isVulkanRenderer()) return false;
+        if (error == null || !mpvAutoVulkanPinnedForItem || !(engine instanceof MpvPlayerEngine mpv) || !mpv.isVulkanRenderer()) return false;
         String message = error.getMessage();
         boolean outputFailure = error.errorCode
                 == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED
@@ -6250,9 +6150,7 @@ public void resetTrack(int type) {
     }
 
     private boolean retryMpvAutoVulkanToOpenGl(String reason) {
-        if (!mpvAutoVulkanPinnedForItem
-                || !(engine instanceof MpvPlayerEngine mpv)
-                || !mpv.isVulkanRenderer()) return false;
+        if (!mpvAutoVulkanPinnedForItem || !(engine instanceof MpvPlayerEngine mpv) || !mpv.isVulkanRenderer()) return false;
         mpvAutoVulkanPinnedForItem = false;
         mpvAutoVulkanDisabledForItem = true;
         mpv.setVulkanRenderOverride(false);
@@ -6264,8 +6162,7 @@ public void resetTrack(int type) {
     }
 
     private boolean isDv7NativeAttemptRequested() {
-        if (!isMpv() || !(engine instanceof MpvPlayerEngine mpv)
-                || !engine.isHard() || !mpv.isDv7NativeActive()) return false;
+        if (!isMpv() || !(engine instanceof MpvPlayerEngine mpv) || !engine.isHard() || !mpv.isDv7NativeActive()) return false;
         PlayerEngine.VideoPlaybackDetails details =
                 engine.getVideoPlaybackDetails();
         return details != null && details.dolbyVisionProfile() == 7;
@@ -6713,8 +6610,7 @@ public void resetTrack(int type) {
             if (SpiderDebug.isEnabled()) SpiderDebug.log("lut", "rebuild clean player before media item reason=prepare spec=%s", debugSpec());
             rebuildPlayer();
         }
-        if (shouldPreinstallDynamicLutPipeline()
-                && safeSetVideoEffects(dynamicLutEffect.effects(), "prepare_dynamic_passthrough")) {
+        if (shouldPreinstallDynamicLutPipeline() && safeSetVideoEffects(dynamicLutEffect.effects(), "prepare_dynamic_passthrough")) {
             lutPipelineReadyForItem = true;
             if (SpiderDebug.isEnabled()) SpiderDebug.log("lut", "preinstalled dynamic pipeline before playback spec=%s", debugSpec());
             return;
@@ -6986,8 +6882,7 @@ public void resetTrack(int type) {
         if (lutPipelinePrepareInProgress) return false;
         // 首帧前绝不为 LUT 整集重启：管线未预装就推迟到首帧后再 apply，
         // 否则 tracks 后 restartDirect 把首分片整轮重下，起播多等秒级。
-        if ("auto".equals(reason)
-                && !playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)) return false;
+        if ("auto".equals(reason) && !playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)) return false;
         if (!canWarmLutPipeline()) return true;
         if (shouldWaitForVideoFormat()) {
             if (SpiderDebug.isEnabled()) SpiderDebug.log("lut", "wait video format before pipeline warmup reason=%s state=%s spec=%s", reason, stateName(player.getPlaybackState()), debugSpec());
@@ -7694,8 +7589,7 @@ public void resetTrack(int type) {
     private void evaluateMpvHlsVariant(
             PlaybackTelemetry.RuntimeObservation telemetry,
             long now) {
-        if (!(engine instanceof MpvPlayerEngine mpv)
-                || !playbackAutoSession.active()) return;
+        if (!(engine instanceof MpvPlayerEngine mpv) || !playbackAutoSession.active()) return;
         PlaybackAutoContext context = playbackAutoContextStore.snapshot();
         MpvPlayer.AutoHlsRuntimeSnapshot runtime =
                 mpv.getAutoHlsRuntimeSnapshot();
@@ -7752,8 +7646,7 @@ public void resetTrack(int type) {
                 : MpvHlsApplyResult.notRequested();
         MpvHlsVariantController.Snapshot snapshot =
                 mpvHlsVariantController.snapshot();
-        if (decision.reason() == MpvHlsVariantController.Reason.ROLLBACK_TIMEOUT
-                || decision.requestsApply() && !apply.succeeded()) {
+        if (decision.reason() == MpvHlsVariantController.Reason.ROLLBACK_TIMEOUT || decision.requestsApply() && !apply.succeeded()) {
             mpvHlsManagedReload = false;
         }
         PlaybackTelemetry.DecisionOutcome outcome =
@@ -7876,11 +7769,7 @@ public void resetTrack(int type) {
 
     private boolean restartMpvHlsVariant(
             MpvHlsVariantController.Decision decision) {
-        if (!decision.reloadsMedia()
-                || spec == null
-                || TextUtils.isEmpty(spec.getUrl())
-                || engine == null
-                || player == null) return false;
+        if (!decision.reloadsMedia() || spec == null || TextUtils.isEmpty(spec.getUrl()) || engine == null || player == null) return false;
         boolean wasPlayWhenReady = player.getPlayWhenReady();
         float speed = getSpeed();
         boolean repeat = isRepeatOne();
@@ -8029,8 +7918,7 @@ public void resetTrack(int type) {
         if (player != null && isIjk()) {
             try {
                 long value = player.getCurrentLiveOffset();
-                if (player.isCurrentMediaItemLive()
-                        && value >= 0 && value != C.TIME_UNSET) {
+                if (player.isCurrentMediaItemLive() && value >= 0 && value != C.TIME_UNSET) {
                     liveLag = PlaybackTelemetry.Metric.of(
                             value,
                             PlaybackAutoContext.ValueSource.PLAYER_CALLBACK,
@@ -8215,10 +8103,7 @@ public void resetTrack(int type) {
     }
 
     private boolean restartExoRtspLiveSession() {
-        if (!(engine instanceof ExoPlayerEngine)
-                || player == null
-                || spec == null
-                || TextUtils.isEmpty(spec.getUrl())) {
+        if (!(engine instanceof ExoPlayerEngine) || player == null || spec == null || TextUtils.isEmpty(spec.getUrl())) {
             return false;
         }
         boolean wasPlayWhenReady = player.getPlayWhenReady();
@@ -8252,8 +8137,7 @@ public void resetTrack(int type) {
         try {
             Timeline timeline = player.getCurrentTimeline();
             int index = player.getCurrentMediaItemIndex();
-            if (timeline == null || timeline.isEmpty()
-                    || index < 0 || index >= timeline.getWindowCount()) {
+            if (timeline == null || timeline.isEmpty() || index < 0 || index >= timeline.getWindowCount()) {
                 return false;
             }
             Timeline.Window window = timeline.getWindow(index, new Timeline.Window());
@@ -8485,9 +8369,7 @@ public void resetTrack(int type) {
 
     private void recordBufferingState(int state) {
         if (player == null) return;
-        if (state == Player.STATE_BUFFERING
-                && !playbackBufferingTracker.isBuffering()
-                && isMpvSeekBuffering()) {
+        if (state == Player.STATE_BUFFERING && !playbackBufferingTracker.isBuffering() && isMpvSeekBuffering()) {
             // A seek is a user-requested discontinuity, not a network stall. Counting it
             // would inflate the rebuffer count that the network guard and the HLS variant
             // policy read, so every scrub would look like degrading throughput.
@@ -8496,17 +8378,12 @@ public void resetTrack(int type) {
                     "action=seek-buffering result=excluded-from-rebuffer");
             return;
         }
-        if (isExo()
-                && state == Player.STATE_BUFFERING
-                && !playbackBufferingTracker.isBuffering()
-                && PlaybackAnalyticsListener.isSeekRecoveryActive()) {
+        if (isExo() && state == Player.STATE_BUFFERING && !playbackBufferingTracker.isBuffering() && PlaybackAnalyticsListener.isSeekRecoveryActive()) {
             PlaybackTrace.log("playback-buffer", playbackTrace.current(),
                     "event=excluded phase=seek outcome=user-action");
             return;
         }
-        if ((mpvHlsManagedReload || ijkBufferManagedReload)
-                && state == Player.STATE_BUFFERING
-                && !playbackBufferingTracker.isBuffering()) {
+        if ((mpvHlsManagedReload || ijkBufferManagedReload) && state == Player.STATE_BUFFERING && !playbackBufferingTracker.isBuffering()) {
             String domain = mpvHlsManagedReload
                     ? "mpv-hls-variant"
                     : pendingIjkDecodePressureDecision != null
@@ -8621,8 +8498,7 @@ public void resetTrack(int type) {
     }
 
     private boolean recoverMpvHlsVariantError() {
-        if (!(engine instanceof MpvPlayerEngine mpv)
-                || !playbackAutoSession.active()) return false;
+        if (!(engine instanceof MpvPlayerEngine mpv) || !playbackAutoSession.active()) return false;
         MpvHlsVariantController.Decision decision =
                 mpvHlsVariantController.requestRollbackOnError(
                         playbackAutoSession);
@@ -8882,8 +8758,7 @@ public void resetTrack(int type) {
                 // 持久化的手动选择是否真的生效，没生效就按当前组重新下发。
                 List<Track> persisted = Track.find(getKey());
                 for (Track track : persisted) {
-                    if (track.getType() == C.TRACK_TYPE_VIDEO && track.isSelected()
-                            && !TrackUtil.hasSelectionInEffect(player, track)) {
+                    if (track.getType() == C.TRACK_TYPE_VIDEO && track.isSelected() && !TrackUtil.hasSelectionInEffect(player, track)) {
                         restoreTrackSelection(persisted);
                         break;
                     }
@@ -9082,9 +8957,7 @@ public void resetTrack(int type) {
         // A standard offload output that accepted payload but never consumed it is only
         // recoverable by changing the output mode. Switching decode mode or kernel cannot help and
         // would cost a second timeout, so this must run before the generic fallback.
-        if (PlayerSetting.getFailureFallback() != PlayerSetting.FALLBACK_DISABLED
-                && engine instanceof ExoPlayerEngine exo
-                && exo.recoverStalledOffloadOutputWithPcm()) {
+        if (PlayerSetting.getFailureFallback() != PlayerSetting.FALLBACK_DISABLED && engine instanceof ExoPlayerEngine exo && exo.recoverStalledOffloadOutputWithPcm()) {
             // The engine restarts the item internally, bypassing setMediaItem, so re-arm the
             // startup guard that path would otherwise have armed on its own.
             App.post(runnable, Constant.TIMEOUT_PLAY);
@@ -9163,8 +9036,7 @@ public void resetTrack(int type) {
                 != PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED) {
             return false;
         }
-        if (pendingExoDecoderResourceRecovery != null
-                || exoDecoderResourceRecoveryInProgress) {
+        if (pendingExoDecoderResourceRecovery != null || exoDecoderResourceRecoveryInProgress) {
             PlaybackTrace.log(
                     "exo-decoder-resource",
                     playbackTrace.current(),
@@ -9212,10 +9084,7 @@ public void resetTrack(int type) {
 
     @Nullable
     private ExoDecoderResourceRecovery captureExoDecoderResourceRecovery() {
-        if (!(engine instanceof ExoPlayerEngine)
-                || player == null
-                || spec == null
-                || spec.getUrl() == null) {
+        if (!(engine instanceof ExoPlayerEngine) || player == null || spec == null || spec.getUrl() == null) {
             return null;
         }
         return new ExoDecoderResourceRecovery(
@@ -9241,9 +9110,7 @@ public void resetTrack(int type) {
                     reason);
             return;
         }
-        if (!(engine instanceof ExoPlayerEngine exo)
-                || player == null
-                || spec != recovery.target()) {
+        if (!(engine instanceof ExoPlayerEngine exo) || player == null || spec != recovery.target()) {
             return;
         }
         exoDecoderResourceRecoveryInProgress = true;
@@ -9264,10 +9131,7 @@ public void resetTrack(int type) {
                 recovery.playWhenReady(),
                 reason);
         App.post(() -> {
-            if (seq != prepareSeq
-                    || spec != recovery.target()
-                    || engine != exo
-                    || player == null) {
+            if (seq != prepareSeq || spec != recovery.target() || engine != exo || player == null) {
                 exoDecoderResourceRecoveryInProgress = false;
                 return;
             }
@@ -9382,15 +9246,12 @@ public void resetTrack(int type) {
     }
 
     private boolean retryExoDecoderRuntimeFailure(PlaybackException e) {
-        if (!(engine instanceof ExoPlayerEngine exo)
-                || player == null
-                || spec == null) {
+        if (!(engine instanceof ExoPlayerEngine exo) || player == null || spec == null) {
             return false;
         }
         boolean dolbyVisionFallback =
                 exo.isDolbyVisionP81RuntimeFailurePending();
-        if (!dolbyVisionFallback
-                && !experimentAllowed(
+        if (!dolbyVisionFallback && !experimentAllowed(
                 PlaybackExperimentPolicy.Action.EXO_DECODER_RUNTIME_REBUILD)) {
             return false;
         }
@@ -9437,10 +9298,7 @@ public void resetTrack(int type) {
     }
 
     private boolean retryExoDv7FirstFrameTimeout() {
-        if (!(engine instanceof ExoPlayerEngine exo)
-                || player == null
-                || spec == null
-                || !exo.prepareDv7Hdr10FallbackForFirstFrameTimeout()) {
+        if (!(engine instanceof ExoPlayerEngine exo) || player == null || spec == null || !exo.prepareDv7Hdr10FallbackForFirstFrameTimeout()) {
             return false;
         }
         int seq = ++prepareSeq;

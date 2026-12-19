@@ -17,9 +17,7 @@ import com.fongmi.android.tv.api.config.DisabledDefaultRuleStore;
 import com.fongmi.android.tv.api.config.HlsRuleConfig;
 import com.fongmi.android.tv.bean.Rule;
 import com.fongmi.android.tv.bean.UserAdRule;
-import com.fongmi.android.tv.databinding.AdapterAdRuleTvBinding;
 import com.fongmi.android.tv.databinding.AdapterAdRulePhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.utils.RuleIdUtil;
 
 import java.util.List;
@@ -278,10 +276,7 @@ public class AdRuleAdapterPhone extends RecyclerView.Adapter<AdRuleAdapterPhone.
     }
     private ViewHolder inflate(@NonNull ViewGroup parent) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterAdRuleTvBinding b = AdapterAdRuleTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(b.getRoot(), b.delete, b.name, b.summary, b.text, b.toggle);
-        }
+        
         AdapterAdRulePhoneBinding b = AdapterAdRulePhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(b.getRoot(), b.delete, b.name, b.summary, b.text, b.toggle);
     }

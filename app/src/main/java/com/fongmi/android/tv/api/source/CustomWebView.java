@@ -29,7 +29,6 @@ import com.fongmi.android.tv.bean.Rule;
 import com.fongmi.android.tv.bean.UserAdRule;
 import com.fongmi.android.tv.impl.ParseCallback;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.utils.RuleIdUtil;
 import com.fongmi.android.tv.utils.WebSniffHeaders;
 import com.fongmi.android.tv.utils.WebViewUtil;
@@ -365,7 +364,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
         if (dialog != null || App.activity() == null) return;
         if (getParent() != null) ((ViewGroup) getParent()).removeView(this);
         // 经 :core 的契约弹窗，避免 ui.custom 反向 import ui.dialog 的两个 WebDialog 实现（ADR-0030）。
-        dialog = com.fongmi.android.tv.core.UiNavigationHooks.showWebSnifferDialog(this, DeviceModePolicy.current().isTv());
+        dialog = com.fongmi.android.tv.core.UiNavigationHooks.showWebSnifferDialog(this);
         App.removeCallbacks(timer);
     }
 
@@ -376,7 +375,6 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
             } catch (ReflectiveOperationException ignored) {
             }
         }
-        dialog = null;
         dialog = null;
     }
 
@@ -465,9 +463,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
         // 查找用户自定义规则
         for (UserAdRule rule : UserAdRuleStore.load()) {
             if (!rule.isEnabled()) continue;
-            if (matchesRule(adPattern, rule.getHosts()) ||
-                matchesRule(adPattern, rule.getRegex()) ||
-                matchesRule(adPattern, rule.getExclude())) {
+            if (matchesRule(adPattern, rule.getHosts()) || matchesRule(adPattern, rule.getRegex()) || matchesRule(adPattern, rule.getExclude())) {
                 return rule.getId();
             }
         }

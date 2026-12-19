@@ -228,7 +228,6 @@ dependencies {
     implementation project(':catvod')
     implementation project(':chaquo')
     implementation project(':core')
-    implementation project(':device')
     implementation project(':exception')
     implementation project(':impl')
     implementation project(':quickjs')
@@ -269,7 +268,6 @@ dependencies {
     // 抛 IllegalArgumentException。验收证据见 docs/tasks/T6-4.6-c2-autosize.md。
     implementation libs.biometric
     implementation libs.zxing.android.embedded
-    implementation libs.androidautosize
     testImplementation libs.junit
     annotationProcessor libs.room.compiler
     annotationProcessor libs.eventbus.annotation.processor

@@ -10,8 +10,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Danmaku;
 import com.fongmi.android.tv.databinding.AdapterDanmakuPhoneBinding;
-import com.fongmi.android.tv.databinding.AdapterDanmakuTvBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,10 +56,7 @@ public class DanmakuAdapter extends RecyclerView.Adapter<DanmakuAdapter.ViewHold
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        if (DeviceModePolicy.current().isTv()) {
-            AdapterDanmakuTvBinding tv = AdapterDanmakuTvBinding.inflate(inflater, parent, false);
-            return new ViewHolder(tv.getRoot(), tv.text);
-        }
+        
         AdapterDanmakuPhoneBinding phone = AdapterDanmakuPhoneBinding.inflate(inflater, parent, false);
         return new ViewHolder(phone.getRoot(), phone.text);
     }

@@ -16,7 +16,6 @@ import android.widget.PopupWindow;
 import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -45,8 +44,7 @@ import com.fongmi.android.tv.ui.adapter.tv.SearchAdapterTv;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.CustomScrollerTv;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
-import com.fongmi.android.tv.ui.helper.TouchOptimizationHelper;
-import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.ui.helpetify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.SearchPageState;
 import com.fongmi.android.tv.utils.SearchResultFilter;

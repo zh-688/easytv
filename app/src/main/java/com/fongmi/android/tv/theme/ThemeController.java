@@ -14,7 +14,6 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.setting.SettingSource;
@@ -56,9 +55,7 @@ public final class ThemeController {
         int delegate = switch (mode) {
             case 0 -> AppCompatDelegate.MODE_NIGHT_NO;
             case 1 -> AppCompatDelegate.MODE_NIGHT_YES;
-            default -> DeviceModePolicy.current().isTv()
-                    ? AppCompatDelegate.MODE_NIGHT_YES
-                    : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+            default -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
         };
         if (AppCompatDelegate.getDefaultNightMode() != delegate) {
             AppCompatDelegate.setDefaultNightMode(delegate);

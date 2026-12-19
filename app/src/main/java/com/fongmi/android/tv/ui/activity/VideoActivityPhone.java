@@ -5,14 +5,11 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
-import android.os.Build;
+import android.graphics.drawable.Gradiens.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -207,7 +204,6 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.graphics.Insets;
 import androidx.palette.graphics.Palette;
 import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.textfield.TextInputEditText;
@@ -361,8 +357,7 @@ private int mNavigationRightInset;
         mPendingAutoDanmaku = new Runnable() {
             @Override
             public void run() {
-                if (!StartupTiming.hasFirstFrame()
-                        && android.os.SystemClock.elapsedRealtime() < deadline) {
+                if (!StartupTiming.hasFirstFrame() && android.os.SystemClock.elapsedRealtime() < deadline) {
                     App.post(this, 500);
                     return;
                 }
@@ -375,13 +370,11 @@ private int mNavigationRightInset;
 
     private void searchAutoDanmakuNow(Result result, PlayerManager manager, String beforeTrace) {
         if (mAutoDanmakuCall != null) invalidateAutoDanmaku();
-        if (service() == null || player() != manager || mDanmakuRetired || isRedirect() || isPlaybackExiting()
-                || !isOwner() || isFinishing() || isDestroyed()) return;
+        if (service() == null || player() != manager || mDanmakuRetired || isRedirect() || isPlaybackExiting() || !isOwner() || isFinishing() || isDestroyed()) return;
         Episode episode = getEpisode();
         if (episode == null) return;
         String trace = manager.getPlaybackTraceId();
-        if (com.fongmi.android.tv.trace.PlaybackTrace.NONE.equals(trace) || TextUtils.equals(beforeTrace, trace)
-                || !DanmakuApi.canAutoSearch(result.getDanmaku())) return;
+        if (com.fongmi.android.tv.trace.PlaybackTrace.NONE.equals(trace) || TextUtils.equals(beforeTrace, trace) || !DanmakuApi.canAutoSearch(result.getDanmaku())) return;
         AutoDanmakuToken token = new AutoDanmakuToken(service(), manager, result, getHistoryKey(), episode,
                 getEpisodePlayFlag(getFlag(), episode), mHistory.getVodName());
         mAutoDanmaku = token;
@@ -1590,10 +1583,7 @@ private int mNavigationRightInset;
                 setR1Callback();
                 return true;
             });
-            if (DeviceModePolicy.current().isTv()) {
-                view.setFocusable(true);
-                view.setFocusableInTouchMode(true);
-            }
+            
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ResUtil.dp2px(40));
             params.setMargins(ResUtil.dp2px(4), ResUtil.dp2px(2), ResUtil.dp2px(4), ResUtil.dp2px(2));
             LinearLayout target = landscape
@@ -2494,7 +2484,7 @@ private int mNavigationRightInset;
         Episode episode = mHistory == null ? null : flag.find(mHistory.getEpisode(), true);
         if (episode == null && !getMark().isEmpty()) episode = flag.find(getMark(), false);
         setQualityVisible(episode != null && episode.isSelected() && mQualityAdapter.getItemCount() > 1);
-        if (episode == null || (isPlaybackFlag(flag) && episode.isSelected())) return false;
+        if (episode == null || isPlaybackFlag(flag) && episode.isSelected()) return false;
         // 防御性守卫：mHistory 在历史创建/恢复之后恒非空（:1379 定位结果、:6010 resumeHistory、:6013 createHistory 兜底），
         // 此处仅防止早期回调路径在历史尚未建立时解引用；返回 false 表示未处理。
         if (mHistory == null) return false;
@@ -3066,9 +3056,7 @@ private int mNavigationRightInset;
                 App.post(() -> switchDecodeWithResult(owner, binding, manager, requestId, generation, key, flag, episode, result, position, speed, repeat, metadata));
             } catch (Throwable e) {
                 App.post(() -> {
-                    if (service() != binding || player() != manager
-                            || mDecodeRestoreOwner != owner || requestId != decodeSwitchRequestId
-                            || !canApplyPlayerContentRequest(requestId, generation, key, flag, episode)) return;
+                    if (service() != binding || player() != manager || mDecodeRestoreOwner != owner || requestId != decodeSwitchRequestId || !canApplyPlayerContentRequest(requestId, generation, key, flag, episode)) return;
                     decodeSwitchRefreshing = false;
                     finishDecodeRestore(owner, true);
                     setDecodeSwitchPending(false);
@@ -3082,9 +3070,7 @@ private int mNavigationRightInset;
 
     private void switchDecodeWithResult(Object owner, PlaybackService binding, PlayerManager manager, int requestId, int generation, String key, String flag, String episode,
                                         Result result, long position, float speed, boolean repeat, MediaMetadata metadata) {
-        if (service() != binding || player() != manager
-                || mDecodeRestoreOwner != owner || requestId != decodeSwitchRequestId
-                || !canApplyPlayerContentRequest(requestId, generation, key, flag, episode)) return;
+        if (service() != binding || player() != manager || mDecodeRestoreOwner != owner || requestId != decodeSwitchRequestId || !canApplyPlayerContentRequest(requestId, generation, key, flag, episode)) return;
         decodeSwitchRefreshing = false;
         setDecodeSwitchPending(false);
         if (result == null || result.hasMsg() || result.getRealUrl().isEmpty()) {
@@ -3227,8 +3213,7 @@ private int mNavigationRightInset;
                 App.post(() -> switchPlayerKernelWithResult(requestId, generation, key, flag, episode, nextType, result, position, speed, repeat, metadata));
             } catch (Throwable e) {
                 App.post(() -> {
-                    if (requestId != playerKernelSwitchRequestId
-                            || !isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;
+                    if (requestId != playerKernelSwitchRequestId || !isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;
                     setPlayerKernel();
                     setDecode();
                     setR1Callback();
@@ -3241,8 +3226,7 @@ private int mNavigationRightInset;
 
     private void switchPlayerKernelWithResult(int requestId, int generation, String key, String flag, String episode,
                                               int type, Result result, long position, float speed, boolean repeat, MediaMetadata metadata) {
-        if (requestId != playerKernelSwitchRequestId
-                || !isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;
+        if (requestId != playerKernelSwitchRequestId || !isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;
         if (!canApplyPlayerContentRequest(requestId, generation, key, flag, episode)) return;
         if (result == null || result.hasMsg() || result.getRealUrl().isEmpty()) {
             Notify.show(result != null && result.hasMsg() ? result.getMsg() : getString(R.string.error_play_url));
@@ -3866,8 +3850,7 @@ private int mNavigationRightInset;
         String playFlagKey = getIntentPlaybackFlagKey();
         String playName = getIntentPlaybackEpisodeName();
         String playUrl = getIntentPlaybackEpisodeUrl();
-        if (TextUtils.isEmpty(playFlag) && TextUtils.isEmpty(playFlagKey)
-                && TextUtils.isEmpty(playName) && TextUtils.isEmpty(playUrl)) {
+        if (TextUtils.isEmpty(playFlag) && TextUtils.isEmpty(playFlagKey) && TextUtils.isEmpty(playName) && TextUtils.isEmpty(playUrl)) {
             Episode folderEpisode = findFolderPlaybackEpisode(item);
             if (folderEpisode == null) return;
             playName = folderEpisode.getName();
@@ -3886,7 +3869,7 @@ private int mNavigationRightInset;
         boolean sameEpisode = episode != null && (shareEpisodeProgress
                 ? historyEpisode.matchesPlayback(mHistory.getEpisode(), versionAware)
                 : episode.matches(mHistory.getEpisode()));
-        if (!compatibleFlag || (episode != null && !sameEpisode)) {
+        if (!compatibleFlag || episode != null && !sameEpisode) {
             mHistory.setPosition(C.TIME_UNSET);
             mHistory.setDuration(C.TIME_UNSET);
         }
@@ -4607,8 +4590,7 @@ private int mNavigationRightInset;
     }
 
     private boolean applyAutoIntroSkip() {
-        if (!Setting.isIntroSkipEnabled() || isFinishing() || isDestroyed()
-                || player() == null || player().isReleased() || !isOwner()) return false;
+        if (!Setting.isIntroSkipEnabled() || isFinishing() || isDestroyed() || player() == null || player().isReleased() || !isOwner()) return false;
         // notify=true：片尾无处可跳（末集/电影）时至少要有提示，不能静默无反应
         return mIntroSkipPlayback.apply(player(), () -> advanceEpisode(true));
     }

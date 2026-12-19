@@ -10,7 +10,6 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityAppBrandingBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
@@ -26,9 +25,8 @@ public class AppBrandingActivity extends BaseActivity {
      * 返回同路。TV 主题本就无转场，保持直开。
      */
     public static void start(Activity activity) {
-        if (!DeviceModePolicy.current().isTv())
-            FloatingNav.startTab(activity, new Intent(activity, AppBrandingActivity.class));
-        else activity.startActivity(new Intent(activity, AppBrandingActivity.class));
+        FloatingNav.startTab(activity, new Intent(activity, AppBrandingActivity.class));
+
     }
 
     @Override

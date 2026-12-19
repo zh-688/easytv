@@ -44,7 +44,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!--
         Do not add <queries> here: Android 9 TV firmware parses the final APK manifest
@@ -68,32 +67,6 @@
         android:theme="@style/Theme.App"
         android:usesCleartextTraffic="true"
         tools:replace="android:allowBackup">
-
-        <!--
-          单包化（4.6-c2）：autosize 的 AAR 内置 InitProvider，会在**每个**变体启动时
-          无条件 init() 并对所有 Activity 注册全局密度缩放回调。手机端没有 TV 的设计尺寸，
-          会被按 1080dp 兜底重算密度，UI 整体缩小——而 assemble/aarMetadata 全部绿灯，
-          构建期发现不了。这里摘掉自动初始化，改由 App 在 isTv() 为真时手动调
-          AutoSize.checkAndInit()（与 InitProvider.onCreate 逐字节等价，见 c2 任务文档）。
-        -->
-        <provider
-            android:name="me.jessyan.autosize.InitProvider"
-            android:authorities="${applicationId}.autosize-init-provider"
-            tools:node="remove" />
-
-        <!--
-          设计尺寸必须与 provider 摘除同批迁到 main：BaseActivity 里的 AutoSizeCompat 一被
-          调用就会读这两项，缺失时抛 IllegalArgumentException（不是降级）。
-          原先只在 leanback 清单里，手机变体缺失正是因为 provider 只在 leanback 生效——
-          现在初始化改为运行期按 isTv() 守卫，两条铁律一起搬到 main 才不会崩。
-        -->
-        <meta-data
-            android:name="design_width_in_dp"
-            android:value="960" />
-
-        <meta-data
-            android:name="design_height_in_dp"
-            android:value="540" />
 
         <meta-data
             android:name="android.max_aspect"
@@ -204,17 +177,6 @@
              banner / supportsPictureInPicture 有则保留。
              HomeActivityCurrent 同时挂 LAUNCHER 与 LEANBACK_LAUNCHER 并保留 TV banner。 -->
 
-        <receiver
-            android:exported="true"
-            android:name=".receiver.BootReceiver"
-            android:priority="999"
-            >
-
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-            </intent-filter>
-        </receiver>
         <receiver
             android:exported="false"
             android:name=".receiver.ShortcutReceiver"

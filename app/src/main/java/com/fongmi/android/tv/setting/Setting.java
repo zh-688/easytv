@@ -20,12 +20,10 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.DanmakuMatchCache;
-import com.fongmi.android.tv.utils.AppCache;
 import com.fongmi.android.tv.update.OciMirror;
 import com.fongmi.android.tv.update.UpdateSource;
 import com.fongmi.android.tv.utils.GithubProxy;
 import com.fongmi.android.tv.utils.WebViewUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.crawler.DebugLogStore;
 import com.github.catvod.crawler.SpiderDebug;
@@ -370,14 +368,6 @@ public class Setting {
         SettingSource.current().put("server_lan", enabled);
     }
 
-    public static boolean isTouchOptimized() {
-        return DeviceModePolicy.current().isTv() && Prefers.getBoolean("touch_optimized");
-    }
-
-    public static void putTouchOptimized(boolean enabled) {
-        Prefers.put("touch_optimized", enabled);
-    }
-
     public static int getLanguage() {
         int language = Prefers.getInt("language", LANGUAGE_SIMPLIFIED);
         return isLanguage(language) ? language : LANGUAGE_SIMPLIFIED;
@@ -593,7 +583,7 @@ public class Setting {
                 .observed("buildTime", BuildConfig.BUILD_TIME).observed("buildTag", BuildConfig.BUILD_TAG)
                 .observed("gitRevision", BuildConfig.GIT_REVISION).observed("state", BuildConfig.GIT_STATE)
                 .observed("fingerprintDigest", com.fongmi.android.tv.player.NativeLibraryDiagnostics.digestText(Build.FINGERPRINT))
-                .observed("media3Version", BuildConfig.MEDIA3_VERSION).observed("flavor", com.fongmi.android.tv.device.DeviceModePolicy.current().flavorName())
+                .observed("media3Version", BuildConfig.MEDIA3_VERSION).observed("flavor", "mobile")
                 .observed("abi", BuildConfig.FLAVOR).observed("process64Bit", android.os.Process.is64Bit())
                 .observed("android", Build.VERSION.RELEASE).observed("api", Build.VERSION.SDK_INT)
                 .observed("targetSdk", AppContext.current().context().getApplicationInfo().targetSdkVersion)
@@ -606,7 +596,7 @@ public class Setting {
                 reason,
                 BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE,
-                com.fongmi.android.tv.device.DeviceModePolicy.current().flavorName(),
+                "mobile",
                 BuildConfig.FLAVOR,
                 BuildConfig.DEBUG,
                 hardwareAccelerated,

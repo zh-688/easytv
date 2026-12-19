@@ -16,7 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.os.HandlerCompat;
 
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.cache.CacheScheduler;
 import com.fongmi.android.tv.player.MediaBadgeCatalog;
@@ -30,7 +29,6 @@ import com.fongmi.android.tv.setting.ProxySetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.utils.CrashReport;
-import com.fongmi.android.tv.utils.DanmakuSearchListFocusFixer;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PreviousProcessCrashRecovery;
 import com.fongmi.android.tv.utils.PreviousProcessExitLogger;
@@ -41,7 +39,6 @@ import com.github.catvod.crawler.DebugLogStore;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.Init;
 import com.google.gson.Gson;
-import me.jessyan.autosize.AutoSize;
 
 import java.io.File;
 
@@ -202,10 +199,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
             @Override public void openPlayback(Activity activity, String url) {
                 com.fongmi.android.tv.ui.activity.VideoActivity.start(activity, url);
             }
-            @Override public Object showWebSnifferDialog(android.view.View parent, boolean tv) {
-                return tv
-                        ? com.fongmi.android.tv.ui.dialog.tv.WebDialog.create(parent).show()
-                        : com.fongmi.android.tv.ui.dialog.phone.WebDialog.create(parent).show();
+            @Override public Object showWebSnifferDialog(android.view.View parent) {
+                return com.fongmi.android.tv.ui.dialog.phone.WebDialog.create(parent).show();
             }
             @Override public void applyDialogShell(androidx.appcompat.app.AlertDialog dialog) {
                 com.fongmi.android.tv.ui.dialog.LightDialog.apply(dialog);
@@ -324,7 +319,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 这里接替它的初始化。checkAndInit 与 InitProvider.onCreate 逐字节等价
         // （setLog(true) -> init(app) -> setUseDeviceSize(false)），且自带"只 init 一次"保护。
         // 必须按 isTv() 守卫：手机端没有设计尺寸语义，全局密度缩放会让整机 UI 缩小。
-        if (DeviceModePolicy.current().isTv()) AutoSize.checkAndInit(this);
+        
         Setting.applyLanguage();
         ThemeController.applyNightModeToApp();
         // Launcher-alias sync is two PackageManager IPCs; defer it past first frame.
@@ -416,14 +411,12 @@ public class App extends Application implements Application.ActivityLifecycleCal
         if (com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) return;
         get().backgroundServicesWanted = true;
         removeCallbacks(get().backgroundServicesStarter);
-        DanmakuSearchListFocusFixer.start();
         post(get().backgroundServicesStarter, 1200);
     }
 
     public static void stopBackgroundServices() {
         get().backgroundServicesWanted = false;
         removeCallbacks(get().backgroundServicesStarter);
-        DanmakuSearchListFocusFixer.stop();
     }
 
     @Override

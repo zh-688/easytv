@@ -38,7 +38,6 @@ import com.fongmi.android.tv.setting.MpvPerformanceSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceCatalog;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.crawler.SpiderDebug;
 
@@ -497,12 +496,10 @@ public class MpvPlayerEngine implements PlayerEngine {
         // retaining the actual video track in track-list. Preserve that source
         // metadata so automatic output can move to GPU instead of treating a
         // failed Dolby Vision stream as ordinary video.
-        if (details == null || (details.dolbyVisionProfile() <= 0
-                && details.sourceCodecs().isEmpty())) {
+        if (details == null || details.dolbyVisionProfile() <= 0 && details.sourceCodecs().isEmpty()) {
             MpvPlayer.VideoTrackDiagnostics available =
                     player.getAvailableVideoTrackDiagnostics();
-            if (available != null && (!available.sourceCodecs().isEmpty()
-                    || available.dolbyVisionProfile() > 0)) {
+            if (available != null && (!available.sourceCodecs().isEmpty() || available.dolbyVisionProfile() > 0)) {
                 details = available;
             }
         }
@@ -555,8 +552,7 @@ public class MpvPlayerEngine implements PlayerEngine {
 
     static boolean isDolbyVisionHdr10Fallback(
             MpvPlayer.VideoTrackDiagnostics details, String currentVo) {
-        if (details == null || sourceDolbyVisionProfile(details) != 7
-                || currentVo == null) return false;
+        if (details == null || sourceDolbyVisionProfile(details) != 7 || currentVo == null) return false;
         String output = currentVo.trim().toLowerCase(java.util.Locale.US);
         return output.equals("gpu") || output.startsWith("gpu-next");
     }
@@ -624,8 +620,7 @@ public class MpvPlayerEngine implements PlayerEngine {
         if (nativeDv7 == MpvAutoOutputPolicy.DolbyVisionSupport.SUPPORTED) {
             return DV7_PRESERVE;
         }
-        if (preferredMode == PlaybackPerformanceSetting.DV7_HANDLING_P81
-                && profile81 == MpvAutoOutputPolicy.DolbyVisionSupport.SUPPORTED) {
+        if (preferredMode == PlaybackPerformanceSetting.DV7_HANDLING_P81 && profile81 == MpvAutoOutputPolicy.DolbyVisionSupport.SUPPORTED) {
             return DV7_P81;
         }
         return DV7_HDR10;
@@ -793,8 +788,7 @@ public class MpvPlayerEngine implements PlayerEngine {
 
     @Nullable
     static Format findPersistedMpvTrack(Track track, List<Format> candidates) {
-        if (track == null || track.getFormat() == null
-                || candidates == null || candidates.isEmpty()) return null;
+        if (track == null || track.getFormat() == null || candidates == null || candidates.isEmpty()) return null;
         List<PersistedTrackCandidate> descriptors = new ArrayList<>();
         for (Format format : candidates) {
             descriptors.add(format == null ? null : new PersistedTrackCandidate(
@@ -832,8 +826,7 @@ public class MpvPlayerEngine implements PlayerEngine {
             String persisted, PersistedTrackCandidate candidate) {
         if (persisted == null || candidate == null) return -1;
         boolean persistedHasMime = hasPersistedMimeToken(persisted);
-        if (persistedHasMime && (candidate.sampleMimeType() == null
-                || !hasPersistedToken(persisted, candidate.sampleMimeType()))) return -1;
+        if (persistedHasMime && (candidate.sampleMimeType() == null || !hasPersistedToken(persisted, candidate.sampleMimeType()))) return -1;
         int score = persistedHasMime ? 100 : 0;
         if (candidate.codecs() != null && hasPersistedToken(persisted, candidate.codecs())) score += 40;
         if (candidate.sampleRate() > 0 && hasPersistedToken(persisted, String.valueOf(candidate.sampleRate()))) score += 10;
@@ -860,8 +853,7 @@ public class MpvPlayerEngine implements PlayerEngine {
     private static boolean hasPersistedMimeToken(String persisted) {
         for (String token : persisted.split(",")) {
             String value = token.trim().toLowerCase(java.util.Locale.US);
-            if (value.startsWith("audio/") || value.startsWith("video/")
-                    || value.startsWith("text/") || value.startsWith("application/")) {
+            if (value.startsWith("audio/") || value.startsWith("video/") || value.startsWith("text/") || value.startsWith("application/")) {
                 return true;
             }
         }
@@ -883,9 +875,7 @@ public class MpvPlayerEngine implements PlayerEngine {
 
     @Nullable
     static String persistedSubtitleTrackId(@Nullable Track track) {
-        if (track == null || track.getType() != C.TRACK_TYPE_TEXT
-                || !track.isSelected() || track.isDisabled()
-                || track.getFormat() == null) return null;
+        if (track == null || track.getType() != C.TRACK_TYPE_TEXT || !track.isSelected() || track.isDisabled() || track.getFormat() == null) return null;
         String token = firstPersistedToken(track.getFormat());
         int separator = token.indexOf(':');
         if (separator <= 0 || separator + 1 >= token.length()) return null;
@@ -999,11 +989,11 @@ public class MpvPlayerEngine implements PlayerEngine {
         boolean zeroCopyBlocked = MpvPerformanceSetting.isZeroCopyBlocked();
         boolean autoDirectEligible = !zeroCopyBlocked && MpvAutoOutputPolicy.canStartSurfaceDirect(
                 decode == HARD,
-                DeviceModePolicy.current().isTv(),
+                false,
                 MpvPerformanceSetting.isInterpolation() || lutAllowed && LutSetting.isEnabled(),
                 MpvConfigStore.hasGpuVideoProcessing());
         surfaceDirect = (surfaceDirectOverride == null
-                ? MpvPerformanceSetting.shouldUseSurfaceDirect(autoDirectEligible, DeviceModePolicy.current().isTv(), decode == HARD)
+                ? MpvPerformanceSetting.shouldUseSurfaceDirect(autoDirectEligible, false, decode == HARD)
                 : surfaceDirectOverride && decode == HARD && !zeroCopyBlocked);
         boolean requestVulkan = vulkanRenderOverride != null
                 ? vulkanRenderOverride
@@ -1159,8 +1149,7 @@ public class MpvPlayerEngine implements PlayerEngine {
 
     private int getCacheTargetSeconds() {
         int bufferLevel = PlayerSetting.getBuffer(PlayerSetting.MPV);
-        if (bufferLevel == com.fongmi.android.tv.setting.KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL
-                && com.fongmi.android.tv.setting.KernelPerformanceSetting.hasCustomBuffer(PlayerSetting.MPV)) {
+        if (bufferLevel == com.fongmi.android.tv.setting.KernelPerformanceSetting.BUFFER_CUSTOM_LEVEL && com.fongmi.android.tv.setting.KernelPerformanceSetting.hasCustomBuffer(PlayerSetting.MPV)) {
             return com.fongmi.android.tv.setting.KernelPerformanceSetting.getCustomBufferMinSeconds(PlayerSetting.MPV);
         }
         return bufferLevel <= 0 ? 8 : Math.min(60, Math.max(15, bufferLevel * 3));
