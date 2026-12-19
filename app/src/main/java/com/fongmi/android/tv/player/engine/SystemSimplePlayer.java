@@ -56,7 +56,7 @@ class SystemSimplePlayer extends SimpleBasePlayer implements MediaPlayer.OnPrepa
 
     private final MediaPlayer mediaPlayer;
 
-    int getAudioSessionId() {
+    public int getAudioSessionId() {
         try {
             return mediaPlayer == null ? 0 : mediaPlayer.getAudioSessionId();
         } catch (Throwable ignored) {
