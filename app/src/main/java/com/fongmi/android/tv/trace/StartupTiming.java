@@ -45,6 +45,8 @@ public final class StartupTiming {
     // 清单类型/CODECS 注入状态（取流层写入），OSD 起播行尾显示，判别 chunkless 是否生效。
     private static String manifestNote;
     private static String gatingNote;
+    // 清单后 position=0 分片 open 次数：>1 说明窗口内藏了 loader 重试退避。
+    private static int segmentOpens;
 
     private StartupTiming() {
     }
@@ -55,6 +57,7 @@ public final class StartupTiming {
         segmentBytesAtTracks = -1;
         manifestNote = null;
         gatingNote = null;
+        segmentOpens = 0;
         startedAtMs = SystemClock.elapsedRealtime();
         TIMES.put(Stage.ENTER, startedAtMs);
         if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "begin reason=%s", reason);
@@ -100,6 +103,10 @@ public final class StartupTiming {
         if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "gating %s", note);
     }
 
+    public static synchronized void countSegmentOpen() {
+        if (startedAtMs >= 0) segmentOpens++;
+    }
+
     public static synchronized boolean hasFirstFrame() {
         return TIMES.containsKey(Stage.FIRST_FRAME);
     }
@@ -133,6 +140,7 @@ public final class StartupTiming {
         }
         if (manifestNote != null) builder.append(' ').append(manifestNote);
         if (gatingNote != null) builder.append(' ').append(gatingNote);
+        if (segmentOpens > 0) builder.append(" 分片open=").append(segmentOpens);
         return builder.toString();
     }
 }

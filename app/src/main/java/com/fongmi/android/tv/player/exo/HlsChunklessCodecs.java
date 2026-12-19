@@ -37,7 +37,7 @@ public final class HlsChunklessCodecs {
     private static final String PREF_KEY = "hls_chunkless_codecs_v1";
     // v2：v1 负记忆在门控恒关/键不一致的旧轮次被毒化（实测 media未记忆+学习已记
     // 反复共存、默认包装永不触发），整表丢弃重来；新负记忆只由真注入后出错写入。
-    private static final String DISABLED_PREF_KEY = "hls_chunkless_generic_disabled_v2";
+    private static final String DISABLED_PREF_KEY = "hls_chunkless_generic_disabled_v3";
     private static final long DISABLED_TTL_MS = 7L * 24 * 60 * 60 * 1000;
     // 首播无记忆时的默认声明：国内 CMS HLS 绝大多数是 H264+AAC。声明只影响
     // chunkless 轨道发布与选轨初判，样本真实 format 到达后渲染器按真实编码

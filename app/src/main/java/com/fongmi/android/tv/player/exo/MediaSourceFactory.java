@@ -595,7 +595,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     private OkHttpDataSource.Factory getHttpDataSourceFactory() {
-        if (httpDataSourceFactory == null) httpDataSourceFactory = new OkHttpDataSource.Factory(OkHttp.player());
+        if (httpDataSourceFactory == null) httpDataSourceFactory = new OkHttpDataSource.Factory(stripOpenEndedRange(OkHttp.player()));
         return httpDataSourceFactory;
     }
 
@@ -608,9 +608,26 @@ public class MediaSourceFactory implements MediaSource.Factory {
     static OkHttpDataSource.Factory createHttpDataSourceFactory(
             Call.Factory client, Map<String, String> headers) {
         // Keep the player's CookieJar, redirect policy, proxy and connection pool unchanged.
-        OkHttpDataSource.Factory factory = new OkHttpDataSource.Factory(client);
+        OkHttpDataSource.Factory factory = new OkHttpDataSource.Factory(stripOpenEndedRange(client));
         applyHeaders(factory, headers);
         return factory;
+    }
+
+    /**
+     * 剥掉 fork OkHttpDataSource 对无后缀分片强制加的 {@code Range: bytes=0-}：
+     * 不少 CDN 对全量 GET 命中边缘缓存、对 open-ended range 回源拉取，首字节
+     * 恒定慢数秒（实测慢源分片无后缀、首分片 TTFB 约 3 秒；快源 .ts 不带
+     * Range 首分片 525ms）。只删 position=0 的 open-ended 形式，有限长度与
+     * position>0 的 Range（seek/EOF 恢复）原样保留。
+     */
+    static Call.Factory stripOpenEndedRange(Call.Factory client) {
+        return request -> {
+            String range = request.header("Range");
+            if ("bytes=0-".equals(range)) {
+                request = request.newBuilder().removeHeader("Range").build();
+            }
+            return client.newCall(request);
+        };
     }
 
     /**

@@ -75,6 +75,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
                 && (isSegmentUrl(requestUrl)
                 || StartupTiming.hasStage(StartupTiming.Stage.MANIFEST_CLEAN))) {
             StartupTiming.mark(StartupTiming.Stage.SEGMENT_REQ);
+            StartupTiming.countSegmentOpen();
         }
         if (hasChunklessMarker) {
             String cacheKey = HlsChunklessCodecs.stripMarker(requestUrl);
@@ -172,7 +173,6 @@ final class ExoHlsAdblockDataSource implements DataSource {
             }
             manifest = chunkless.manifest().getBytes(StandardCharsets.UTF_8);
             position = 0;
-            prewarmFirstSegmentHost(requestUrl, outcome.manifest());
             recordAndNotify(dataSpec.uri, outcome);
             if (SpiderDebug.isEnabled()) {
                 SpiderDebug.log(TAG, "manifest bytes=%d rewritten=%d removed=%d structured=%s legacy=%s chunkless=%s url=%s",
@@ -364,57 +364,6 @@ final class ExoHlsAdblockDataSource implements DataSource {
             output.write(buffer, 0, count);
         }
         return output.toByteArray();
-    }
-
-    // 首分片 host 连接预热：分片常在与清单不同的 CDN host，首分片请求要付
-    // DNS+TCP+TLS 全程（v6 黑洞时数秒）。清洗完清单立刻在后台对分片 host
-    // 发 HEAD / 把连接建进播放连接池，与清单解析/选轨/prepare 重叠；
-    // 只碰 host 根路径，不碰签名分片 URL 本身。60 秒内同 host 只预热一次。
-    private static final Map<String, Long> PREWARMED_HOSTS =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static void prewarmFirstSegmentHost(String manifestUrl, String manifestText) {
-        try {
-            String segmentUrl = firstSegmentUrl(manifestUrl, manifestText);
-            if (segmentUrl == null) return;
-            Uri segment = Uri.parse(segmentUrl);
-            String scheme = segment.getScheme();
-            String host = segment.getHost();
-            if (host == null || !("http".equals(scheme) || "https".equals(scheme))) return;
-            if (host.equalsIgnoreCase(Uri.parse(manifestUrl).getHost())) return;
-            long now = System.currentTimeMillis();
-            Long last = PREWARMED_HOSTS.put(host, now);
-            if (last != null && now - last <= 60_000) return;
-            String root = scheme + "://" + segment.getAuthority() + "/";
-            Thread thread = new Thread(() -> {
-                try (okhttp3.Response response = com.github.catvod.net.OkHttp.player()
-                        .newCall(new okhttp3.Request.Builder().url(root).head().build())
-                        .execute()) {
-                    // 连接已进池即可，状态码无关。
-                } catch (Exception ignored) {
-                }
-            }, "hls-segment-prewarm");
-            thread.setDaemon(true);
-            thread.start();
-        } catch (RuntimeException ignored) {
-        }
-    }
-
-    private static String firstSegmentUrl(String manifestUrl, String manifestText) {
-        if (manifestText == null) return null;
-        for (String line : manifestText.split("\n", -1)) {
-            String trimmed = line.trim();
-            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
-            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
-            try {
-                return Uri.parse(manifestUrl).buildUpon().path(null).query(null).fragment(null)
-                        .build().toString().replaceAll("/$", "")
-                        + "/" + trimmed.replaceFirst("^/", "");
-            } catch (RuntimeException e) {
-                return null;
-            }
-        }
-        return null;
     }
 
     private static void recordAndNotify(Uri uri, HlsAdblockPipeline.Outcome outcome) {

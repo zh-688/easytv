@@ -28,6 +28,7 @@ public class OkDns implements Dns {
     // 分片 CDN host 每次起播都是新 host 时，这次查询串行挡在首分片 TTFB 前。
     // 本地缓存 5 分钟，重复 host 直接命中。
     private final ConcurrentHashMap<String, CachedLookup> lookupCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Object> lookupLocks = new ConcurrentHashMap<>();
     private volatile Supplier<Doh> supplier;
     private volatile DnsOverHttps doh;
 
@@ -73,9 +74,19 @@ public class OkDns implements Dns {
         long now = System.currentTimeMillis();
         CachedLookup cached = lookupCache.get(target);
         if (cached != null && now - cached.atMs() <= 300_000) return cached.addresses();
-        List<InetAddress> addresses = ipv4First((doh != null ? doh : Dns.SYSTEM).lookup(target));
-        if (!addresses.isEmpty()) lookupCache.put(target, new CachedLookup(addresses, now));
-        return addresses;
+        // single-flight：HEAD 预热/清单/分片对同一新 host 并发 lookup 时只发一次
+        // 解析（DoH 时每次都是 HTTPS 查询），其余等缓存，避免重复查询串行挡 TTFB。
+        synchronized (lookupLocks.computeIfAbsent(target, k -> new Object())) {
+            CachedLookup again = lookupCache.get(target);
+            if (again != null && System.currentTimeMillis() - again.atMs() <= 300_000) {
+                return again.addresses();
+            }
+            List<InetAddress> addresses = ipv4First((doh != null ? doh : Dns.SYSTEM).lookup(target));
+            if (!addresses.isEmpty()) {
+                lookupCache.put(target, new CachedLookup(addresses, System.currentTimeMillis()));
+            }
+            return addresses;
+        }
     }
 
     /**
