@@ -114,8 +114,7 @@ public final class OriginHistoryResolver {
                 throw failure(OriginSessionContract.ORIGIN_AUTH_REQUIRED, "origin detail authentication failed");
             if (!response.isSuccessful()) throw failure(OriginSessionContract.DETAIL_FAILED, "origin detail HTTP " + response.code());
             String raw = response.body() == null ? "" : response.body().string();
-            com.fongmi.android.tv.api.TmdbSourceCredentialIngress.Ingress ingress = com.fongmi.android.tv.api.TmdbSourceCredentialIngress.extractRootAndStrip(raw);
-            Result result = Result.fromType(site.getType(), ingress.getSanitizedJson());
+            Result result = Result.fromType(site.getType(), raw);
             com.fongmi.android.tv.api.source.Source.get().parse(result.getVod().setFlags());
             return result;
         }

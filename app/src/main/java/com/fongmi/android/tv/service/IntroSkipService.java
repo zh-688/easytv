@@ -4,7 +4,6 @@ import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 
-import com.fongmi.android.tv.utils.Task;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
 import com.google.gson.JsonArray;
@@ -19,9 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorCompletionService;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 
 import okhttp3.HttpUrl;
 import okhttp3.Request;
@@ -30,9 +26,7 @@ import okhttp3.Response;
 public class IntroSkipService {
 
     private static final String PROVIDER_INTRO_DB = "IntroDB";
-    private static final String PROVIDER_THE_INTRO_DB = "TheIntroDB";
     private static final String INTRO_DB_SEGMENTS = "https://api.introdb.app/segments";
-    private static final String THE_INTRO_DB_MEDIA = "https://api.theintrodb.org/v3/media";
     private static final long TIMEOUT_MS = TimeUnit.SECONDS.toMillis(5);
     private static final int MAX_CACHE = 128;
     /** 参考时长与本集时长的差值超过该值才做时间轴折算，避免为几百毫秒的抖动挪动片尾。 */
@@ -54,7 +48,7 @@ public class IntroSkipService {
     /**
      * 缓存未折算的原始段，键只含剧集身份、不含时长。
      *
-     * <p>时长不是查询条件（IntroDB 压根不收，TheIntroDB 可选），只是解读结果的参数，所以不该
+     * <p>时长不是查询条件（IntroDB 不收），只是解读结果的参数，所以不该
      * 进键：进了键就意味着同一集在 onPrepare（时长还是 0）和 STATE_READY（时长已知）会各发
      * 一轮请求，HLS 时长抖动 1 秒也会穿透缓存，更没法预载还没开播、时长未知的邻集。
      */
@@ -95,7 +89,7 @@ public class IntroSkipService {
                 return new LoadResult(plan, true);
             }
             if (cached != null) SpiderDebug.log("intro-skip", "cache refresh key=%s cachedDurationMs=%d durationMs=%d", key, cached.durationMs, query.durationMs);
-            SpiderDebug.log("intro-skip", "query start tmdbId=%d imdbId=%s mediaType=%s season=%d episode=%d durationMs=%d", query.tmdbId, query.imdbId, query.mediaType, query.season, query.episode, query.durationMs);
+            SpiderDebug.log("intro-skip", "query start imdbId=%s mediaType=%s season=%d episode=%d durationMs=%d", query.imdbId, query.mediaType, query.season, query.episode, query.durationMs);
             RemoteResult result = loadRemote(query);
             // 部分 provider 失败时不写入缓存，下一次请求仍能重试失败的一方。
             if (result.cacheable && (cached == null || shouldReplaceCachedResponse(cached.durationMs, query.durationMs))) {
@@ -150,47 +144,13 @@ public class IntroSkipService {
     }
 
     private RemoteResult loadRemote(Query query) {
-        List<Future<List<RawSegment>>> futures = new ArrayList<>();
-        ExecutorCompletionService<List<RawSegment>> completion = new ExecutorCompletionService<>(Task.largeExecutor());
-        if (!isEmpty(query.imdbId) && query.season > 0 && query.episode > 0) {
-            futures.add(completion.submit(() -> fetchIntroDb(query)));
+        if (isEmpty(query.imdbId) || query.season <= 0 || query.episode <= 0) {
+            // 没有可用的查询条件不是失败，是确定的「查不了」，可以缓存以免反复进来
+            return new RemoteResult(Collections.emptyList(), true);
         }
-        if (query.tmdbId > 0) {
-            futures.add(completion.submit(() -> fetchTheIntroDb(query)));
-        }
-        // 没有可用的查询条件不是失败，是确定的「查不了」，可以缓存以免反复进来
-        if (futures.isEmpty()) return new RemoteResult(Collections.emptyList(), true);
-
-        long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
-        List<RawSegment> segments = new ArrayList<>();
-        int completed = 0;
-        boolean failed = false;
-        for (int i = 0; i < futures.size(); i++) {
-            long waitMs = deadline - SystemClock.elapsedRealtime();
-            if (waitMs <= 0) {
-                failed = true;
-                break;
-            }
-            try {
-                Future<List<RawSegment>> future = completion.poll(waitMs, TimeUnit.MILLISECONDS);
-                if (future == null) {
-                    failed = true; // 超时，剩下的也别等了
-                    break;
-                }
-                List<RawSegment> part = future.get();
-                completed++;
-                if (part == null) {
-                    failed = true; // 该家失败
-                    continue;
-                }
-                segments.addAll(part);
-            } catch (Throwable e) {
-                failed = true;
-                SpiderDebug.log("intro-skip", "provider failed error=%s", e.getMessage());
-            }
-        }
-        for (Future<List<RawSegment>> future : futures) if (!future.isDone()) future.cancel(true);
-        return new RemoteResult(segments, isCacheableResponse(futures.size(), completed, failed));
+        List<RawSegment> segments = fetchIntroDb(query);
+        if (segments == null) return new RemoteResult(Collections.emptyList(), false);
+        return new RemoteResult(segments, true);
     }
 
     private List<RawSegment> fetchIntroDb(Query query) {
@@ -202,52 +162,8 @@ public class IntroSkipService {
         return fetch(url, PROVIDER_INTRO_DB);
     }
 
-    /**
-     * duration_ms 有就带、没有就不带：带上它服务端能挑更贴近本地片源的那一版标定，
-     * 预载时（还没开播、时长未知）省掉即可，不因此放弃预载。
-     */
-    private List<RawSegment> fetchTheIntroDb(Query query) {
-        HttpUrl.Builder builder = HttpUrl.parse(THE_INTRO_DB_MEDIA).newBuilder()
-                .addQueryParameter("tmdb_id", String.valueOf(query.tmdbId));
-        if (query.isTv() && query.season > 0 && query.episode > 0) {
-            builder.addQueryParameter("season", String.valueOf(query.season));
-            builder.addQueryParameter("episode", String.valueOf(query.episode));
-        }
-        if (query.durationMs > 0) builder.addQueryParameter("duration_ms", String.valueOf(query.durationMs));
-        return fetch(builder.build(), PROVIDER_THE_INTRO_DB);
-    }
-
-    /** @return null 表示这家没答上来（超时/报错/非 2xx），调用方据此决定要不要缓存。 */
-    private List<RawSegment> fetch(HttpUrl url, String provider) {
-        long start = SystemClock.elapsedRealtime();
-        SpiderDebug.log("intro-skip", "%s request url=%s", provider, url.toString());
-        Request request = new Request.Builder().url(url).get().build();
-        try (Response response = OkHttp.client(TIMEOUT_MS).newCall(request).execute()) {
-            if (response.body() == null || !response.isSuccessful()) {
-                SpiderDebug.log("intro-skip", "%s http=%d empty=%s url=%s", provider, response.code(), response.body() == null, url.toString());
-                // 404 是明确的「这一集没有数据」，可以缓存；其余状态码都可能是暂时的
-                return response.code() == 404 ? Collections.emptyList() : null;
-            }
-            String body = response.body().string();
-            if (parseObject(body) == null) {
-                SpiderDebug.log("intro-skip", "%s invalid json url=%s", provider, url.toString());
-                return null;
-            }
-            List<RawSegment> raw = PROVIDER_INTRO_DB.equals(provider) ? parseIntroDbRaw(body) : parseTheIntroDbRaw(body);
-            SpiderDebug.log("intro-skip", "%s loaded segments=%d cost=%dms url=%s", provider, raw.size(), SystemClock.elapsedRealtime() - start, url.toString());
-            return raw;
-        } catch (Throwable e) {
-            SpiderDebug.log("intro-skip", "%s failed error=%s cost=%dms url=%s", provider, e.getMessage(), SystemClock.elapsedRealtime() - start, url.toString());
-            return null;
-        }
-    }
-
     public static IntroSkipPlan parseIntroDb(String body, long durationMs) {
         return IntroSkipPlan.from(parseIntroDbRaw(body), durationMs);
-    }
-
-    public static IntroSkipPlan parseTheIntroDb(String body, long durationMs) {
-        return IntroSkipPlan.from(parseTheIntroDbRaw(body), durationMs);
     }
 
     static List<RawSegment> parseIntroDbRaw(String body) {
@@ -262,23 +178,11 @@ public class IntroSkipService {
         return segments;
     }
 
-    static List<RawSegment> parseTheIntroDbRaw(String body) {
-        JsonObject object = parseObject(body);
-        if (object == null) return Collections.emptyList();
-        long reference = referenceDuration(object);
-        List<RawSegment> segments = new ArrayList<>();
-        addTheIntroDbSegments(segments, object, "recap", Segment.Kind.RECAP, reference);
-        addTheIntroDbSegments(segments, object, "intro", Segment.Kind.INTRO, reference);
-        addTheIntroDbSegments(segments, object, "credits", Segment.Kind.OUTRO, reference);
-        for (String key : PREVIEW_KEYS) addTheIntroDbSegments(segments, object, key, Segment.Kind.PREVIEW, reference);
-        return segments;
-    }
-
     /**
      * 数据源标定所用版本的总时长，用于把尾部段折算到本地片源的时间轴上。
      *
      * <p>字段名两家不统一、也可能整个缺失（返回 0 表示无从折算）。刻意不认裸 {@code duration}
-     * 之类无单位后缀的键：TMDB 系接口用它表示「分钟」，当成秒会算出天量偏移，把所有尾部段
+     * 之类无单位后缀的键：部分接口用它表示「分钟」，当成秒会算出天量偏移，把所有尾部段
      * 静默抹掉，比拿不到基准更糟。解析时还不知道本集时长，量级校验推迟到折算时做，
      * 见 {@link Segment#plausibleReference}。
      */
@@ -307,18 +211,6 @@ public class IntroSkipService {
         Long start = millis(object, "start_ms", "start_sec");
         Long end = millis(object, "end_ms", "end_sec");
         segments.add(new RawSegment(kind, PROVIDER_INTRO_DB, key, start, end, referenceDurationMs, number(object, "confidence", 0.5), integer(object, "submission_count", 0)));
-    }
-
-    private static void addTheIntroDbSegments(List<RawSegment> segments, JsonObject root, String key, Segment.Kind kind, long referenceDurationMs) {
-        JsonArray array = array(root, key);
-        for (int index = 0; index < array.size(); index++) {
-            JsonElement element = array.get(index);
-            if (!element.isJsonObject()) continue;
-            JsonObject object = element.getAsJsonObject();
-            Long start = millis(object, "start_ms", null);
-            Long end = millis(object, "end_ms", null);
-            segments.add(new RawSegment(kind, PROVIDER_THE_INTRO_DB, key + "#" + index, start, end, referenceDurationMs, 0.5, 0));
-        }
     }
 
     private static JsonObject object(JsonObject root, String key) {
@@ -399,15 +291,13 @@ public class IntroSkipService {
 
     public static final class Query {
 
-        private final int tmdbId;
         private final String imdbId;
         private final String mediaType;
         private final int season;
         private final int episode;
         private final long durationMs;
 
-        public Query(int tmdbId, String imdbId, String mediaType, int season, int episode, long durationMs) {
-            this.tmdbId = tmdbId;
+        public Query(String imdbId, String mediaType, int season, int episode, long durationMs) {
             this.imdbId = imdbId == null ? "" : imdbId.trim();
             this.mediaType = mediaType == null ? "" : mediaType.trim().toLowerCase(Locale.ROOT);
             this.season = season;
@@ -416,7 +306,7 @@ public class IntroSkipService {
         }
 
         public boolean hasLookupKey() {
-            return tmdbId > 0 || (!isEmpty(imdbId) && season > 0 && episode > 0);
+            return !isEmpty(imdbId) && season > 0 && episode > 0;
         }
 
         public boolean isTv() {
@@ -426,14 +316,14 @@ public class IntroSkipService {
         /**
          * 只含剧集身份，不含时长。
          *
-         * <p>时长不是查询条件（IntroDB 不收，TheIntroDB 可选），把它写进键会让同一集在
+         * <p>时长不是查询条件（IntroDB 不收），把它写进键会让同一集在
          * onPrepare（时长还是 0）和 STATE_READY（时长已知）落到两个桶各发一轮请求，也让预载
          * 永远命中不了——预载时那一集还没开播，时长无从得知。代价是首次请求若发生在预载阶段
          * 就没带上 duration_ms，拿不到服务端按本地片源挑的那一版标定；折算在客户端本来就要做
          * 一遍，这个损失可以接受，换来的是每集一次请求加预载真正生效。
          */
         public String cacheKey() {
-            return tmdbId + "|" + imdbId + "|" + mediaType + "|" + season + "|" + episode;
+            return imdbId + "|" + mediaType + "|" + season + "|" + episode;
         }
 
         public long getDurationMs() {

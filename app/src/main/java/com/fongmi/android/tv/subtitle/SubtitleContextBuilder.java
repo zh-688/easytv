@@ -13,15 +13,13 @@ import java.util.Locale;
 
 public final class SubtitleContextBuilder {
 
-    private final SubtitleTmdbResolver resolver;
     private final SubtitleTitleParser parser;
 
     public SubtitleContextBuilder() {
-        this(new SubtitleTmdbResolver(), new SubtitleTitleParser());
+        this(new SubtitleTitleParser());
     }
 
-    SubtitleContextBuilder(SubtitleTmdbResolver resolver, SubtitleTitleParser parser) {
-        this.resolver = resolver;
+    SubtitleContextBuilder(SubtitleTitleParser parser) {
         this.parser = parser;
     }
 
@@ -34,7 +32,7 @@ public final class SubtitleContextBuilder {
     }
 
     private SubtitleContext build(SubtitleRequest request, boolean fallback) {
-        ResolvedMediaIdentity identity = resolver.resolve(request);
+        ResolvedMediaIdentity identity = resolveIdentity(request);
         MediaTitleRequest titleRequest = MediaTitleRequest.builder()
                 .siteKey(request.getSiteKey())
                 .vodId(request.getVodId())
@@ -46,14 +44,14 @@ public final class SubtitleContextBuilder {
                 .build();
         MediaTitleResolver titleResolver = new MediaTitleResolver();
         MediaTitleResolution titleResolution = fallback ? titleResolver.resolveFallback(titleRequest) : titleResolver.resolve(titleRequest);
-        String canonicalTitle = fallback && !identity.hasTmdbIdentity() && !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : !SubtitleStrings.isEmpty(identity.getCanonicalTitle()) ? identity.getCanonicalTitle() : !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : parser.cleanTitle(request.getVodName());
+        String canonicalTitle = fallback && !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : !SubtitleStrings.isEmpty(identity.getCanonicalTitle()) ? identity.getCanonicalTitle() : !SubtitleStrings.isEmpty(titleResolution.getCanonicalTitle()) ? titleResolution.getCanonicalTitle() : parser.cleanTitle(request.getVodName());
         String originalTitle = identity.getOriginalTitle();
         int year = identity.getYear() > 0 ? identity.getYear() : parser.firstYear(request.getVodYear());
         int seasonNumber = identity.getSeasonNumber() > 0 ? identity.getSeasonNumber() : request.getSeasonNumber();
         int episodeNumber = identity.getEpisodeNumber() > 0 ? identity.getEpisodeNumber() : request.getEpisodeNumber();
         String episodeTitle = !SubtitleStrings.isEmpty(identity.getEpisodeTitle()) ? identity.getEpisodeTitle() : parser.cleanTitle(request.getEpisodeName());
-        String originalLanguage = request.getTmdbItem() == null ? "" : request.getTmdbItem().getOriginalLanguage();
-        String originCountry = request.getTmdbItem() == null ? "" : request.getTmdbItem().getOriginCountry();
+        String originalLanguage = "";
+        String originCountry = "";
         String mediaPath = localMediaPath(request.getPlayUrl());
 
         SubtitleContext.Builder builder = SubtitleContext.builder()
@@ -79,6 +77,24 @@ public final class SubtitleContextBuilder {
         for (String alias : parser.aliases(request.getVodName(), request.getVodRemarks(), request.getEpisodeName())) builder.addAlias(alias);
         for (String alias : titleResolution.queryTitles()) builder.addAlias(alias);
         return builder.build();
+    }
+
+    private ResolvedMediaIdentity resolveIdentity(SubtitleRequest request) {
+        int year = parser.firstYear(request.getVodYear());
+        if (year <= 0) year = parser.firstYear(request.getVodName());
+        if (year <= 0) year = parser.firstYear(request.getVodRemarks());
+        int seasonNumber = request.getSeasonNumber() > 0 ? request.getSeasonNumber() : parser.seasonNumber(request.getVodName());
+        if (seasonNumber <= 0) seasonNumber = parser.seasonNumber(request.getEpisodeName());
+        int episodeNumber = request.getEpisodeNumber() > 0 ? request.getEpisodeNumber() : parser.episodeNumber(request.getEpisodeName());
+        String mediaType = seasonNumber > 0 || episodeNumber > 0 ? "tv" : "movie";
+        return ResolvedMediaIdentity.builder()
+                .mediaType(mediaType)
+                .canonicalTitle(parser.cleanTitle(request.getVodName()))
+                .year(year)
+                .seasonNumber(seasonNumber)
+                .episodeNumber(episodeNumber)
+                .episodeTitle(parser.cleanTitle(request.getEpisodeName()))
+                .build();
     }
 
     private String localMediaPath(String value) {

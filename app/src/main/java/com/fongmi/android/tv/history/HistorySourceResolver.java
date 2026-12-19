@@ -10,8 +10,6 @@ import com.fongmi.android.tv.bean.Flag;
 import com.fongmi.android.tv.bean.HistoryView;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
-import com.fongmi.android.tv.bean.TmdbItem;
-import com.fongmi.android.tv.bean.TmdbMatchCache;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.setting.Setting;
@@ -24,7 +22,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Future;
@@ -33,7 +30,6 @@ import java.util.concurrent.TimeUnit;
 public final class HistorySourceResolver {
 
     public static final int REJECTED = Integer.MIN_VALUE;
-    public static final int TMDB_MATCH_SCORE = 1000;
     private static final int EXACT_TITLE_SCORE = 300;
     private static final int MAX_CANDIDATES = 8;
 
@@ -47,7 +43,7 @@ public final class HistorySourceResolver {
         candidates.sort(Comparator.comparingInt(Candidate::score).reversed().thenComparingInt(Candidate::siteOrder));
         for (int i = 0; i < Math.min(MAX_CANDIDATES, candidates.size()); i++) {
             Candidate candidate = candidates.get(i);
-            Resolved resolved = resolveCandidateBefore(history, candidate.vod(), candidate.tmdb(), true, deadline);
+            Resolved resolved = resolveCandidateBefore(history, candidate.vod(), true, deadline);
             if (resolved != null) return resolved;
         }
         return null;
@@ -55,10 +51,9 @@ public final class HistorySourceResolver {
 
     public static Resolved resolveSelected(HistoryView history, Vod selected) {
         if (history == null || selected == null || selected.isFolder() || selected.isAction() || selected.getSite() == null || selected.getSite().isEmpty()) return null;
-        TmdbItem tmdb = cachedTmdb(selected);
-        if (hasIdentityConflict(history, tmdb) || (!isSameIdentity(history, tmdb) && hasYearConflict(history, selected))) return null;
+        if (hasYearConflict(history, selected)) return null;
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Constant.TIMEOUT_VOD);
-        return resolveCandidateBefore(history, selected, tmdb, false, deadline);
+        return resolveCandidateBefore(history, selected, false, deadline);
     }
 
     private static List<Candidate> searchCandidates(HistoryView history, long deadline) {
@@ -93,10 +88,10 @@ public final class HistorySourceResolver {
         return result;
     }
 
-    private static Resolved resolveCandidateBefore(HistoryView history, Vod candidate, TmdbItem candidateTmdb, boolean automatic, long deadline) {
+    private static Resolved resolveCandidateBefore(HistoryView history, Vod candidate, boolean automatic, long deadline) {
         long remaining = deadline - System.nanoTime();
         if (remaining <= 0) return null;
-        Future<Resolved> future = Task.searchPoolExecutor().submit(() -> resolveCandidate(history, candidate, candidateTmdb, automatic));
+        Future<Resolved> future = Task.searchPoolExecutor().submit(() -> resolveCandidate(history, candidate, automatic));
         try {
             return future.get(remaining, TimeUnit.NANOSECONDS);
         } catch (InterruptedException e) {
@@ -116,9 +111,8 @@ public final class HistorySourceResolver {
             for (Vod vod : result == null ? List.<Vod>of() : result.getList()) {
                 if (vod == null || vod.isFolder() || vod.isAction()) continue;
                 vod.setSite(site);
-                TmdbItem tmdb = cachedTmdb(vod);
-                int score = scoreCandidate(history, vod, tmdb, true);
-                if (isAutomaticScore(score)) candidates.add(new Candidate(vod, score, siteOrder, tmdb));
+                int score = scoreCandidate(history, vod, true);
+                if (isAutomaticScore(score)) candidates.add(new Candidate(vod, score, siteOrder));
             }
             candidates.sort(Comparator.comparingInt(Candidate::score).reversed());
             return candidates.size() <= 3 ? candidates : new ArrayList<>(candidates.subList(0, 3));
@@ -130,7 +124,7 @@ public final class HistorySourceResolver {
         }
     }
 
-    private static Resolved resolveCandidate(HistoryView history, Vod candidate, TmdbItem candidateTmdb, boolean automatic) {
+    private static Resolved resolveCandidate(HistoryView history, Vod candidate, boolean automatic) {
         Site site = candidate.getSite();
         if (site == null || site.isEmpty() || candidate.getId().isEmpty()) return null;
         try {
@@ -141,15 +135,12 @@ public final class HistorySourceResolver {
             if (detail.getId().isEmpty()) detail.setId(candidate.getId());
             detail.checkName(candidate.getName());
             detail.checkPic(candidate.getPic());
-            TmdbItem detailTmdb = cachedTmdb(detail);
-            TmdbItem resolvedTmdb = detailTmdb == null ? candidateTmdb : detailTmdb;
             int candidateSeason = EpisodeSeasonPolicy.resolveSourceSeason(candidate.getName(), candidate.getRemarks());
             int detailSeason = EpisodeSeasonPolicy.resolveSourceSeason(detail.getName(), detail.getRemarks());
             if (candidateSeason >= 0 && detailSeason >= 0 && candidateSeason != detailSeason) return null;
             int resolvedSeason = detailSeason >= 0 ? detailSeason : candidateSeason;
-            if (automatic && !canAutoReuseSeason(
-                    history, resolvedSeason, candidateKey(detail), isSameIdentity(history, resolvedTmdb))) return null;
-            int score = scoreCandidate(history, detail.getName(), detail.getYear(), resolvedTmdb);
+            if (automatic && !canAutoReuseSeason(history, resolvedSeason, candidateKey(detail))) return null;
+            int score = scoreCandidate(history, detail.getName(), detail.getYear());
             if (score == REJECTED || (automatic && !isAutomaticScore(score))) return null;
             EpisodeMatch match = automatic
                     ? findAutomaticEpisode(detail.getFlags(), history, candidateKey(detail), resolvedSeason)
@@ -163,54 +154,40 @@ public final class HistorySourceResolver {
         }
     }
 
-    private static TmdbItem cachedTmdb(Vod candidate) {
-        if (!Setting.isHistoryAggregationEffective() || candidate == null || candidate.getSite() == null) return null;
-        TmdbMatchCache cache = Setting.getTmdbMatchCache();
-        return cache.find(candidate.getSiteKey(), candidate.getId(), candidate.getName());
+    public static int scoreCandidate(HistoryView history, Vod candidate) {
+        return scoreCandidate(history, candidate, false);
     }
 
-    public static int scoreCandidate(HistoryView history, Vod candidate, TmdbItem candidateTmdb) {
-        return scoreCandidate(history, candidate, candidateTmdb, false);
-    }
-
-    private static int scoreCandidate(HistoryView history, Vod candidate, TmdbItem candidateTmdb, boolean automatic) {
+    private static int scoreCandidate(HistoryView history, Vod candidate, boolean automatic) {
         if (candidate == null) return REJECTED;
         if (automatic) {
             int candidateSeason = EpisodeSeasonPolicy.resolveSourceSeason(candidate.getName(), candidate.getRemarks());
-            if (!canAutoReuseSeason(history, candidateSeason, candidateKey(candidate),
-                    isSameIdentity(history, candidateTmdb))) return REJECTED;
+            if (!canAutoReuseSeason(history, candidateSeason, candidateKey(candidate))) return REJECTED;
         }
-        return scoreCandidate(history, candidate.getName(), candidate.getYear(), candidateTmdb);
+        return scoreCandidate(history, candidate.getName(), candidate.getYear());
     }
 
     static int scoreAutomaticCandidate(
             HistoryView history,
             String candidateKey,
             String candidateTitle,
-            String candidateYear,
-            TmdbItem candidateTmdb) {
+            String candidateYear) {
         int candidateSeason = EpisodeSeasonPolicy.resolveSourceSeason(candidateTitle);
-        if (!canAutoReuseSeason(history, candidateSeason, candidateKey,
-                isSameIdentity(history, candidateTmdb))) return REJECTED;
-        return scoreCandidate(history, candidateTitle, candidateYear, candidateTmdb);
+        if (!canAutoReuseSeason(history, candidateSeason, candidateKey)) return REJECTED;
+        return scoreCandidate(history, candidateTitle, candidateYear);
     }
 
     static boolean canAutoReuseSeason(HistoryView history, int candidateSeason, String candidateKey) {
-        return canAutoReuseSeason(history, candidateSeason, candidateKey, false);
+        if (history == null) return false;
+        int savedSeason = savedSeason(history);
+        if (savedSeason < 0) return true;
+        if (candidateSeason < 0) return sameSource(history, candidateKey);
+        return savedSeason == candidateSeason;
     }
 
-    private static boolean canAutoReuseSeason(
-            HistoryView history,
-            int candidateSeason,
-            String candidateKey,
-            boolean sameTmdbIdentity) {
-        if (history == null) return false;
-        if (!"tv".equals(normalizeMediaType(history.getMediaType()))) return true;
-        int savedSeason = history.getTmdbSeasonNumber();
-        boolean savedKnown = savedSeason > 0 || (savedSeason == 0 && history.getTmdbEpisodeNumber() > 0);
-        if (!savedKnown) return sameSource(history, candidateKey);
-        if (candidateSeason < 0) return sameTmdbIdentity || sameSource(history, candidateKey);
-        return savedSeason == candidateSeason;
+    private static int savedSeason(HistoryView history) {
+        if (history == null) return -1;
+        return EpisodeSeasonPolicy.resolveSourceSeason(history.getVodName(), history.getVodRemarks());
     }
 
     private static boolean sameSource(HistoryView history, String candidateKey) {
@@ -226,23 +203,19 @@ public final class HistorySourceResolver {
         return candidate.getSiteKey() + AppDatabase.SYMBOL + candidate.getId();
     }
 
-    static int scoreCandidate(HistoryView history, String candidateTitle, String candidateYearValue, TmdbItem candidateTmdb) {
+    static int scoreCandidate(HistoryView history, String candidateTitle, String candidateYearValue) {
         if (history == null) return REJECTED;
         String historyTitle = history.getVodName();
         if (historyTitle.isEmpty() || candidateTitle == null || candidateTitle.isEmpty()) return REJECTED;
 
-        boolean tmdbConfirmed = isSameIdentity(history, candidateTmdb);
-        if (hasIdentityConflict(history, candidateTmdb)) return REJECTED;
-
         int score;
-        if (tmdbConfirmed) score = TMDB_MATCH_SCORE + EXACT_TITLE_SCORE;
-        else if (SearchResultFilter.matches(historyTitle, candidateTitle, 100)) score = EXACT_TITLE_SCORE;
+        if (SearchResultFilter.matches(historyTitle, candidateTitle, 100)) score = EXACT_TITLE_SCORE;
         else if (SearchResultFilter.matches(historyTitle, candidateTitle, 70)) score = 180;
         else return REJECTED;
 
         String historyYear = normalizeYear(history.getYear());
         String candidateYear = normalizeYear(candidateYearValue);
-        if (!tmdbConfirmed && !historyYear.isEmpty() && !candidateYear.isEmpty()) {
+        if (!historyYear.isEmpty() && !candidateYear.isEmpty()) {
             if (!historyYear.equals(candidateYear)) return REJECTED;
             score += 100;
         }
@@ -288,8 +261,7 @@ public final class HistorySourceResolver {
         for (Flag flag : compatible) if (!containsIdentity(ordered, flag)) ordered.add(flag);
 
         Episode saved = history.getEpisode();
-        int episodeNumber = history.getTmdbEpisodeNumber();
-        if (episodeNumber <= 0) episodeNumber = Util.getEpisodeNumber(history.getVodRemarks());
+        int episodeNumber = Util.getEpisodeNumber(history.getVodRemarks());
         for (Flag flag : ordered) {
             List<Episode> episodes = seasonCompatibleEpisodes(flag, history);
             if (episodes.isEmpty()) continue;
@@ -317,9 +289,8 @@ public final class HistorySourceResolver {
         if (flag == null || flag.getEpisodes() == null) {
             return flag == null || flag.getEpisodes() == null ? List.of() : flag.getEpisodes();
         }
-        int savedSeason = history == null ? -1 : history.getTmdbSeasonNumber();
-        boolean savedKnown = history != null && "tv".equals(normalizeMediaType(history.getMediaType()))
-                && (savedSeason > 0 || savedSeason == 0 && history.getTmdbEpisodeNumber() > 0);
+        int savedSeason = savedSeason(history);
+        boolean savedKnown = savedSeason >= 0;
         Set<Integer> flagSeasons = explicitFlagSeasons(flag);
         if (!savedKnown || flagSeasons.size() <= 1) return flag.getEpisodes();
         List<Episode> result = new ArrayList<>();
@@ -337,9 +308,8 @@ public final class HistorySourceResolver {
             boolean automatic,
             String candidateKey,
             int candidateSeason) {
-        int savedSeason = history.getTmdbSeasonNumber();
-        boolean savedKnown = "tv".equals(normalizeMediaType(history.getMediaType()))
-                && (savedSeason > 0 || savedSeason == 0 && history.getTmdbEpisodeNumber() > 0);
+        int savedSeason = savedSeason(history);
+        boolean savedKnown = savedSeason >= 0;
         List<Flag> usable = new ArrayList<>();
         List<Flag> exact = new ArrayList<>();
         List<Flag> unknown = new ArrayList<>();
@@ -380,34 +350,6 @@ public final class HistorySourceResolver {
         return !historyYear.isEmpty() && !candidateYear.isEmpty() && !historyYear.equals(candidateYear);
     }
 
-    private static boolean isSameIdentity(HistoryView history, TmdbItem candidateTmdb) {
-        return hasTmdbIdentity(history)
-                && candidateTmdb != null
-                && candidateTmdb.getTmdbId() > 0
-                && history.getTmdbId() == candidateTmdb.getTmdbId()
-                && sameMediaType(history.getMediaType(), candidateTmdb.getMediaType());
-    }
-    private static boolean hasIdentityConflict(HistoryView history, TmdbItem candidateTmdb) {
-        if (!hasTmdbIdentity(history) || candidateTmdb == null || candidateTmdb.getTmdbId() <= 0) return false;
-        return history.getTmdbId() != candidateTmdb.getTmdbId() || !sameMediaType(history.getMediaType(), candidateTmdb.getMediaType());
-    }
-
-    private static boolean hasTmdbIdentity(HistoryView history) {
-        return history.getTmdbId() > 0 && !normalizeMediaType(history.getMediaType()).isEmpty();
-    }
-
-    private static boolean sameMediaType(String first, String second) {
-        String left = normalizeMediaType(first);
-        String right = normalizeMediaType(second);
-        return !left.isEmpty() && left.equals(right);
-    }
-
-    private static String normalizeMediaType(String value) {
-        if (value == null) return "";
-        String normalized = value.trim().toLowerCase(Locale.ROOT);
-        return normalized.equals("movie") || normalized.equals("tv") ? normalized : "";
-    }
-
     private static String normalizeYear(String value) {
         if (value == null) return "";
         String trimmed = value.trim();
@@ -418,7 +360,7 @@ public final class HistorySourceResolver {
         return "";
     }
 
-    private record Candidate(Vod vod, int score, int siteOrder, TmdbItem tmdb) {
+    private record Candidate(Vod vod, int score, int siteOrder) {
     }
 
     public record EpisodeMatch(Flag flag, Episode episode) {

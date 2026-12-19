@@ -267,7 +267,6 @@ public final class OriginHistoryPlayback {
         if (selected != null) {
             history.setEpisodeUrl(selected.getUrl());
             history.setVodRemarks(selected.getName());
-            history.setTmdbEpisodePosition(selected);
         }
         if (playback.positionMs > 0) history.setPosition(playback.positionMs);
         if (playback.durationMs > 0) history.setDuration(playback.durationMs);

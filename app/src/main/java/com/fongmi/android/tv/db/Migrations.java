@@ -268,6 +268,22 @@ public class Migrations {
         }
     };
 
+
+    public static final Migration MIGRATION_50_51 = new Migration(50, 51) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // TMDB 删除：季进度表整表下线，History 去掉 TMDB 身份列
+            // （tmdbId/tmdbSeasonNumber/tmdbEpisodeNumber/legacyKey）。
+            // mediaType 保留——阅读器历史用它作标记。重建表而非 DROP COLUMN，
+            // 兼容旧 SQLite；列声明与实体逐字一致，否则 validateMigration 失败。
+            database.execSQL("DROP TABLE IF EXISTS `TmdbSeasonProgress`");
+            database.execSQL("CREATE TABLE History_New (`key` TEXT NOT NULL, `vodPic` TEXT, `wallPic` TEXT, `vodName` TEXT, `vodFlag` TEXT, `vodRemarks` TEXT, `episodeUrl` TEXT, `revSort` INTEGER NOT NULL, `revPlay` INTEGER NOT NULL, `createTime` INTEGER NOT NULL, `opening` INTEGER NOT NULL, `ending` INTEGER NOT NULL, `position` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `speed` REAL NOT NULL, `speedOverride` INTEGER NOT NULL DEFAULT 0, `scale` INTEGER NOT NULL, `cid` INTEGER NOT NULL, `typeName` TEXT, `area` TEXT, `actor` TEXT, `director` TEXT, `year` TEXT, `mediaType` TEXT DEFAULT '', `player` INTEGER NOT NULL DEFAULT -1, `kernelByFlag` TEXT DEFAULT '', `subtitleSource` TEXT DEFAULT '', `sourceBindingKey` TEXT DEFAULT '', PRIMARY KEY(`key`))");
+            database.execSQL("INSERT INTO History_New (`key`, `vodPic`, `wallPic`, `vodName`, `vodFlag`, `vodRemarks`, `episodeUrl`, `revSort`, `revPlay`, `createTime`, `opening`, `ending`, `position`, `duration`, `speed`, `speedOverride`, `scale`, `cid`, `typeName`, `area`, `actor`, `director`, `year`, `mediaType`, `player`, `kernelByFlag`, `subtitleSource`, `sourceBindingKey`) SELECT `key`, `vodPic`, `wallPic`, `vodName`, `vodFlag`, `vodRemarks`, `episodeUrl`, `revSort`, `revPlay`, `createTime`, `opening`, `ending`, `position`, `duration`, `speed`, `speedOverride`, `scale`, `cid`, `typeName`, `area`, `actor`, `director`, `year`, `mediaType`, `player`, `kernelByFlag`, `subtitleSource`, `sourceBindingKey` FROM History");
+            database.execSQL("DROP TABLE History");
+            database.execSQL("ALTER TABLE History_New RENAME TO History");
+        }
+    };
+
     private static void addColumnIfMissing(
             SupportSQLiteDatabase database,
             String table,

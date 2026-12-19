@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 外挂字幕来源在 History 与播放器之间的搬运工。
  *
- * <p>三个宿主（mobile / leanback VideoActivity、TmdbDetailActivity）各自持有
+ * <p>三个宿主（mobile / leanback VideoActivity、VideoActivity）各自持有
  * 自己的 History，但记录和恢复的规则是同一套，放这里避免写三遍。
  */
 public final class SubtitleRestoreCoordinator {

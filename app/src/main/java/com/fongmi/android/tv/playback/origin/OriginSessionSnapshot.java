@@ -112,7 +112,7 @@ public final class OriginSessionSnapshot {
         return digest(App.gson().toJson(config));
     }
     public static String resumeVersion(HistoryView history) {
-        return history == null ? "missing" : digest(history.getCid() + "\n" + history.identity() + "\n" + history.getCreateTime() + "\n" + history.getPosition() + "\n" + history.getDuration() + "\n" + history.getEpisodeUrl() + "\n" + history.getSourceBindingKey() + "\n" + history.getTmdbId() + "\n" + history.getTmdbSeasonNumber() + "\n" + history.getTmdbEpisodeNumber());
+        return history == null ? "missing" : digest(history.getCid() + "\n" + history.identity() + "\n" + history.getCreateTime() + "\n" + history.getPosition() + "\n" + history.getDuration() + "\n" + history.getEpisodeUrl() + "\n" + history.getSourceBindingKey());
     }
     private static String digest(String value) {
         try { byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)); StringBuilder out = new StringBuilder(); for (byte item : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", item & 255)); return out.toString(); }

@@ -20,9 +20,6 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.DanmakuMatchCache;
-import com.fongmi.android.tv.bean.TmdbConfig;
-import com.fongmi.android.tv.bean.TmdbMatchCache;
-import com.fongmi.android.tv.bean.TmdbSeasonMatchCache;
 import com.fongmi.android.tv.utils.AppCache;
 import com.fongmi.android.tv.update.OciMirror;
 import com.fongmi.android.tv.update.UpdateSource;
@@ -66,21 +63,6 @@ public class Setting {
             default -> "unknown";
         };
     }
-
-    public static final int TMDB_MODEL_NATIVE = 0;
-    public static final int DETAIL_OPEN_FUSION = 0;
-    public static final int DETAIL_OPEN_ENHANCED = 1;
-    public static final int DETAIL_OPEN_DIRECT = 2;
-    public static final int DETAIL_OPEN_CINEMA = 3;
-    public static final int DETAIL_OPEN_PLAYER = 4;
-    public static final int DETAIL_OPEN_ORIGINAL_ENHANCED = 5;
-    public static final int DETAIL_STYLE_PROFILE = 0;
-    public static final int DETAIL_STYLE_CINEMA = 1;
-    public static final int DETAIL_STYLE_NATIVE = 2;
-    public static final int TMDB_MATCH_STRICT = 0;
-    public static final int TMDB_MATCH_SMART = 1;
-    public static final int TMDB_MATCH_STRICT_DIALOG = 2;
-    public static final int TMDB_MATCH_SMART_DIALOG = 3;
     public static final int GLOBAL_HISTORY_OFF = 0;
     public static final int GLOBAL_HISTORY_AUTO = 1;
     public static final int GLOBAL_HISTORY_SEARCH = 2;
@@ -88,7 +70,6 @@ public class Setting {
     public static final int FULLSCREEN_MENU_KEY_CONTROL = 0;
     public static final int FULLSCREEN_MENU_KEY_EPISODES = 1;
     public static final int FULLSCREEN_MENU_KEY_NEXT_EPISODE = 2;
-    public static final int DETAIL_INTERACTION_SYSTEM = 0;
     public static final int INTRO_SKIP_OFF = 0;
     public static final int INTRO_SKIP_AUTO = 1;
     public static final int INTRO_SKIP_KIND_RECAP = 1;
@@ -97,8 +78,6 @@ public class Setting {
     public static final int INTRO_SKIP_KIND_PREVIEW = 1 << 3;
     public static final int INTRO_SKIP_KIND_ALL = INTRO_SKIP_KIND_RECAP | INTRO_SKIP_KIND_INTRO | INTRO_SKIP_KIND_OUTRO | INTRO_SKIP_KIND_PREVIEW;
     public static final int INTRO_SKIP_KIND_DEFAULT = INTRO_SKIP_KIND_RECAP | INTRO_SKIP_KIND_INTRO | INTRO_SKIP_KIND_OUTRO;
-    public static final int DETAIL_INTERACTION_ORIGINAL = 1;
-    public static final int DETAIL_THEME_CURRENT = DETAIL_STYLE_NATIVE;
     private static final Type STRING_LIST = new TypeToken<List<String>>() {}.getType();
 
     public static final int LANGUAGE_FOLLOW_SYSTEM = 0;
@@ -543,6 +522,14 @@ public class Setting {
         Prefers.put("compact_episode_title", compact);
     }
 
+    public static boolean getEpisodeGridMode() {
+        return Prefers.getBoolean("episode_grid_mode", true);
+    }
+
+    public static void putEpisodeGridMode(boolean grid) {
+        Prefers.put("episode_grid_mode", grid);
+    }
+
 
 
 
@@ -590,14 +577,6 @@ public class Setting {
 
     public static void putWebHomeFullscreen(boolean fullscreen) {
         Prefers.put("web_home_fullscreen", fullscreen);
-    }
-
-    public static boolean isPlaybackArtworkWall() {
-        return Prefers.getBoolean("playback_artwork_wall", true);
-    }
-
-    public static void putPlaybackArtworkWall(boolean artworkWall) {
-        Prefers.put("playback_artwork_wall", artworkWall);
     }
 
     public static boolean isCspWarmup() {
@@ -906,51 +885,6 @@ public class Setting {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false;
         return new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + AppContext.current().context().getPackageName())).resolveActivity(AppContext.current().context().getPackageManager()) != null || new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).resolveActivity(AppContext.current().context().getPackageManager()) != null;
     }
-
-
-
-
-
-
-
-    public static String getTmdbConfig() {
-        return Prefers.getString("tmdb_config");
-    }
-
-    public static void putTmdbConfig(String value) {
-        Prefers.put("tmdb_config", value);
-    }
-
-    public static boolean isTmdbReady() {
-        return com.fongmi.android.tv.bean.TmdbConfig.objectFrom(getTmdbConfig()).isReady();
-    }
-
-    public static boolean isTmdbSiteEnabled(String key, String name) {
-        return com.fongmi.android.tv.bean.TmdbConfig.objectFrom(getTmdbConfig()).isSiteEnabled(key, name);
-    }
-
-
-
-
-
-
-
-
-    public static synchronized TmdbMatchCache getTmdbMatchCache() {
-        return TmdbMatchCache.objectFrom(AppCache.get(AppCache.KEY_TMDB_MATCH));
-    }
-
-    public static synchronized void putTmdbMatchCache(TmdbMatchCache cache) {
-        AppCache.put(AppCache.KEY_TMDB_MATCH, App.gson().toJson(cache));
-    }
-
-    public static synchronized TmdbSeasonMatchCache getTmdbSeasonMatchCache() {
-        return TmdbSeasonMatchCache.objectFrom(AppCache.get(AppCache.KEY_TMDB_SEASON_MATCH));
-    }
-
-    public static synchronized void putTmdbSeasonMatchCache(TmdbSeasonMatchCache cache) {
-        AppCache.put(AppCache.KEY_TMDB_SEASON_MATCH, App.gson().toJson(cache));
-    }
     public static DanmakuMatchCache getDanmakuMatchCache() {
         return DanmakuMatchCache.objectFrom(Prefers.getString("danmaku_match_cache"));
     }
@@ -959,253 +893,12 @@ public class Setting {
         Prefers.put("danmaku_match_cache", App.gson().toJson(cache));
     }
 
-    public static boolean isTmdbEnabled() {
-        if (!Prefers.getPrefers().contains("tmdb_enabled")) {
-            if (Prefers.getPrefers().contains("detail_open_mode")) return isTmdbMode(clampDetailOpenMode(Prefers.getInt("detail_open_mode", DETAIL_OPEN_ENHANCED)));
-            if (Prefers.getPrefers().contains("search_detail_page")) return Prefers.getBoolean("search_detail_page", true);
-        }
-        return Prefers.getBoolean("tmdb_enabled", false);
-    }
-
-    public static void putTmdbEnabled(boolean enabled) {
-        Prefers.put("tmdb_enabled", enabled);
-    }
-
-    public static int getTmdbModel() {
-        return clampTmdbModel(Prefers.getInt("tmdb_model", TMDB_MODEL_NATIVE));
-    }
-
-    private static int clampTmdbModel(int model) {
-        return model == TMDB_MODEL_NATIVE ? TMDB_MODEL_NATIVE : TMDB_MODEL_NATIVE;
-    }
-
-    public static int getDetailInteractionMode() {
-        if (Prefers.getPrefers().contains("detail_open_mode")) {
-            return isTmdbMode(getDetailOpenMode()) ? DETAIL_INTERACTION_SYSTEM : DETAIL_INTERACTION_ORIGINAL;
-        }
-        if (!Prefers.getPrefers().contains("detail_interaction_mode")) {
-            return isTmdbEnabled() ? DETAIL_INTERACTION_SYSTEM : DETAIL_INTERACTION_ORIGINAL;
-        }
-        int mode = clampDetailInteractionMode(Prefers.getInt("detail_interaction_mode", DETAIL_INTERACTION_ORIGINAL));
-        return mode == DETAIL_INTERACTION_SYSTEM && !isTmdbEnabled() ? DETAIL_INTERACTION_ORIGINAL : mode;
-    }
-
-    private static int clampDetailInteractionMode(int mode) {
-        return mode == DETAIL_INTERACTION_SYSTEM ? DETAIL_INTERACTION_SYSTEM : DETAIL_INTERACTION_ORIGINAL;
-    }
-
-    public static int getDetailThemeMode() {
-        if (Prefers.getPrefers().contains("detail_theme_mode")) {
-            int theme = Prefers.getInt("detail_theme_mode", DETAIL_THEME_CURRENT);
-            if (theme == DETAIL_STYLE_PROFILE && isCurrentThemePreference()) return DETAIL_STYLE_NATIVE;
-            return clampDetailThemeMode(theme);
-        }
-        if (Prefers.getPrefers().contains("tmdb_detail_style")) return clampDetailThemeMode(Prefers.getInt("tmdb_detail_style", DETAIL_STYLE_PROFILE));
-        return getDetailOpenMode() == DETAIL_OPEN_ORIGINAL_ENHANCED ? DETAIL_STYLE_NATIVE : DETAIL_STYLE_PROFILE;
-    }
-
-    public static void putDetailThemeMode(int mode) {
-        int value = clampDetailThemeMode(mode);
-        Prefers.put("detail_theme_mode", value);
-        Prefers.put("tmdb_detail_style", value);
-    }
-
-    private static int clampDetailThemeMode(int mode) {
-        if (mode == DETAIL_STYLE_PROFILE || mode == DETAIL_STYLE_CINEMA || mode == DETAIL_STYLE_NATIVE) return mode;
-        return DETAIL_STYLE_NATIVE;
-    }
-
-    private static boolean isCurrentThemePreference() {
-        if (Prefers.getPrefers().contains("detail_open_mode")) return false;
-        if (Prefers.getPrefers().contains("tmdb_detail_style")) return false;
-        return Prefers.getPrefers().contains("detail_interaction_mode") && Prefers.getInt("detail_interaction_mode", DETAIL_INTERACTION_ORIGINAL) == DETAIL_INTERACTION_SYSTEM && isTmdbEnabled();
-    }
-
-    public static int getTmdbMatchMode() {
-        if (Prefers.getPrefers().contains("tmdb_match_mode")) return clampTmdbMatchMode(Prefers.getInt("tmdb_match_mode", TMDB_MATCH_SMART));
-        if (Prefers.getPrefers().contains("tmdb_match_dialog")) return Prefers.getBoolean("tmdb_match_dialog", true) ? TMDB_MATCH_STRICT_DIALOG : TMDB_MATCH_STRICT;
-        return TMDB_MATCH_SMART;
-    }
-
-    public static void putTmdbMatchMode(int mode) {
-        Prefers.put("tmdb_match_mode", clampTmdbMatchMode(mode));
-    }
-
-    public static boolean isTmdbSmartMatch() {
-        int mode = getTmdbMatchMode();
-        return mode == TMDB_MATCH_SMART || mode == TMDB_MATCH_SMART_DIALOG;
-    }
-
-    public static boolean isTmdbMatchDialog() {
-        int mode = getTmdbMatchMode();
-        return mode == TMDB_MATCH_STRICT_DIALOG || mode == TMDB_MATCH_SMART_DIALOG;
-    }
-
     public static boolean isPersonalRecommendation() {
         return Prefers.getBoolean("personal_recommendation", false);
     }
 
     public static void putPersonalRecommendation(boolean enabled) {
         Prefers.put("personal_recommendation", enabled);
-    }
-
-    private static int clampTmdbMatchMode(int mode) {
-        if (mode == TMDB_MATCH_STRICT || mode == TMDB_MATCH_SMART || mode == TMDB_MATCH_STRICT_DIALOG || mode == TMDB_MATCH_SMART_DIALOG) return mode;
-        return TMDB_MATCH_SMART;
-    }
-
-    public static boolean isTmdbDetailBackdropSlide() {
-        return Prefers.getBoolean("tmdb_detail_backdrop_slide", true);
-    }
-
-    public static boolean isTmdbDetailPage() {
-        return isTmdbMode(getDetailOpenMode()) && getTmdbModel() == TMDB_MODEL_NATIVE && TmdbConfig.objectFrom(getTmdbConfig()).isReady();
-    }
-
-    public static boolean isTmdbDetailModeConfigured() {
-        return isTmdbMode(getDetailOpenMode()) && getTmdbModel() == TMDB_MODEL_NATIVE;
-    }
-
-    public static int getDetailOpenMode() {
-        int mode;
-        if (Prefers.getPrefers().contains("detail_open_mode")) {
-            int stored = Prefers.getInt("detail_open_mode", DETAIL_OPEN_ENHANCED);
-            if (stored == DETAIL_OPEN_CINEMA) {
-                if (!Prefers.getPrefers().contains("detail_theme_mode") && !Prefers.getPrefers().contains("tmdb_detail_style")) putDetailThemeMode(DETAIL_STYLE_CINEMA);
-                mode = DETAIL_OPEN_ENHANCED;
-                Prefers.put("detail_open_mode", mode);
-            } else {
-                mode = clampDetailOpenMode(stored);
-            }
-        } else if (Prefers.getPrefers().contains("detail_interaction_mode")) {
-            mode = getDetailInteractionMode() == DETAIL_INTERACTION_SYSTEM ? DETAIL_OPEN_ORIGINAL_ENHANCED : DETAIL_OPEN_DIRECT;
-            Prefers.put("detail_open_mode", mode);
-            migrateCurrentDetailTheme(mode);
-        } else if (Prefers.getPrefers().contains("search_detail_page")) {
-            mode = Prefers.getBoolean("search_detail_page") ? DETAIL_OPEN_ENHANCED : DETAIL_OPEN_DIRECT;
-        } else {
-            mode = isTmdbEnabled() ? DETAIL_OPEN_ORIGINAL_ENHANCED : DETAIL_OPEN_DIRECT;
-            migrateCurrentDetailTheme(mode);
-        }
-        return mode;
-    }
-
-    public static void putDetailOpenMode(int mode) {
-        if (mode == DETAIL_OPEN_CINEMA) {
-            putDetailThemeMode(DETAIL_STYLE_CINEMA);
-            mode = DETAIL_OPEN_ENHANCED;
-        }
-        // 详情模式与详情主题解耦：选模式不再覆盖用户单独选的主题（detail_theme_mode/tmdb_detail_style）。
-        // 上面的 CINEMA 是旧版把主题编码进模式的遗留值，转换时保留其主题语义，不属于界面上的模式选择。
-        int value = clampDetailOpenMode(mode);
-        Prefers.put("detail_open_mode", value);
-        Prefers.put("detail_interaction_mode", isTmdbMode(value) ? DETAIL_INTERACTION_SYSTEM : DETAIL_INTERACTION_ORIGINAL);
-        putTmdbEnabled(isTmdbMode(value));
-    }
-
-    public static boolean isTmdbMode(int mode) {
-        return mode == DETAIL_OPEN_FUSION || mode == DETAIL_OPEN_ENHANCED || mode == DETAIL_OPEN_PLAYER || mode == DETAIL_OPEN_ORIGINAL_ENHANCED;
-    }
-
-    public static boolean isStandaloneTmdbDetailMode(int mode) {
-        return mode == DETAIL_OPEN_FUSION || mode == DETAIL_OPEN_ENHANCED || mode == DETAIL_OPEN_PLAYER;
-    }
-
-    public static boolean isFusionDetailPage() {
-        return getDetailOpenMode() == DETAIL_OPEN_FUSION;
-    }
-
-    public static boolean isPlayerDetailPage() {
-        return getDetailOpenMode() == DETAIL_OPEN_PLAYER;
-    }
-
-    public static boolean isDirectDetailPage() {
-        return getDetailOpenMode() == DETAIL_OPEN_DIRECT;
-    }
-
-    public static boolean isSearchDetailPage() {
-        return getDetailOpenMode() == DETAIL_OPEN_ENHANCED;
-    }
-
-    public static boolean isOriginalEnhancedDetailPage() {
-        return getDetailOpenMode() == DETAIL_OPEN_ORIGINAL_ENHANCED;
-    }
-
-    public static boolean isCinemaDetailPage() {
-        return isTmdbDetailPage() && isTmdbCinemaStyle();
-    }
-
-    private static int clampDetailOpenMode(int mode) {
-        if (mode == DETAIL_OPEN_CINEMA) return DETAIL_OPEN_ENHANCED;
-        if (mode == DETAIL_OPEN_FUSION || mode == DETAIL_OPEN_ENHANCED || mode == DETAIL_OPEN_DIRECT || mode == DETAIL_OPEN_PLAYER || mode == DETAIL_OPEN_ORIGINAL_ENHANCED) return mode;
-        return DETAIL_OPEN_ORIGINAL_ENHANCED;
-    }
-
-    private static void migrateCurrentDetailTheme(int mode) {
-        if (mode != DETAIL_OPEN_ORIGINAL_ENHANCED) return;
-        if (Prefers.getPrefers().contains("tmdb_detail_style")) return;
-        if (!Prefers.getPrefers().contains("detail_theme_mode") || Prefers.getInt("detail_theme_mode", DETAIL_STYLE_PROFILE) == DETAIL_STYLE_PROFILE) putDetailThemeMode(DETAIL_STYLE_NATIVE);
-    }
-
-    public static int getTmdbDetailStyle() {
-        return getDetailThemeMode();
-    }
-
-    public static void putTmdbDetailStyle(int style) {
-        putDetailThemeMode(style);
-    }
-
-    public static boolean isTmdbCinemaStyle() {
-        return getTmdbDetailStyle() == DETAIL_STYLE_CINEMA;
-    }
-
-    public static boolean isTmdbNativeStyle() {
-        return getTmdbDetailStyle() == DETAIL_STYLE_NATIVE;
-    }
-
-    public static int getTmdbDetailTheme() {
-        return clampTmdbDetailTheme(Prefers.getInt("tmdb_detail_theme", 1));
-    }
-
-    public static void putTmdbDetailTheme(int theme) {
-        Prefers.put("tmdb_detail_theme", clampTmdbDetailTheme(theme));
-    }
-
-    public static boolean getTmdbEpisodeGridMode() {
-        return Prefers.getBoolean("tmdb_episode_grid_mode", !!com.fongmi.android.tv.device.DeviceModePolicy.current().isTv());
-    }
-
-    public static void putTmdbEpisodeGridMode(boolean gridMode) {
-        Prefers.put("tmdb_episode_grid_mode", gridMode);
-    }
-
-    public static boolean isTmdbEpisodeFileSize() {
-        return Prefers.getBoolean("tmdb_episode_file_size", false);
-    }
-
-    public static void putTmdbEpisodeFileSize(boolean enabled) {
-        Prefers.put("tmdb_episode_file_size", enabled);
-    }
-
-    public static boolean getTmdbEpisodeShowScrapedName() {
-        return Prefers.getBoolean("tmdb_episode_show_scraped_name", true);
-    }
-
-    public static void putTmdbEpisodeShowScrapedName(boolean showScraped) {
-        Prefers.put("tmdb_episode_show_scraped_name", showScraped);
-    }
-
-    public static int nextTmdbDetailTheme(int theme) {
-        return clampTmdbDetailTheme(theme) == 2 ? 1 : 2;
-    }
-
-    public static boolean resolveTmdbDetailLightTheme(int theme, boolean systemNight) {
-        int value = clampTmdbDetailTheme(theme);
-        return value != 1;
-    }
-
-    static int clampTmdbDetailTheme(int theme) {
-        return theme == 1 ? 1 : 2;
     }
 
     public static boolean isHomeHistory() {
@@ -1357,18 +1050,6 @@ public class Setting {
 
     private static int clampGlobalHistoryMode(int mode) {
         return mode == GLOBAL_HISTORY_AUTO || mode == GLOBAL_HISTORY_SEARCH ? mode : GLOBAL_HISTORY_OFF;
-    }
-
-    public static boolean isHistoryAggregationByTmdb() {
-        return isTmdbReady() && Prefers.getBoolean("history_aggregation_by_tmdb", true);
-    }
-
-    public static void putHistoryAggregationByTmdb(boolean value) {
-        Prefers.put("history_aggregation_by_tmdb", value);
-    }
-
-    public static boolean isHistoryAggregationEffective() {
-        return isHistoryAggregationByTmdb();
     }
 
     public static boolean isHomeVodAutoLoad() {
