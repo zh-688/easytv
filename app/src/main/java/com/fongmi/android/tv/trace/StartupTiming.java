@@ -39,6 +39,8 @@ public final class StartupTiming {
     // 区分「数据被单连接限速 pacing」与「数据早到、某个 format 队列迟到」。
     private static long segmentBytes;
     private static long segmentBytesAtTracks = -1;
+    // 清单类型/CODECS 注入状态（取流层写入），OSD 起播行尾显示，判别 chunkless 是否生效。
+    private static String manifestNote;
 
     private StartupTiming() {
     }
@@ -47,6 +49,7 @@ public final class StartupTiming {
         TIMES.clear();
         segmentBytes = 0;
         segmentBytesAtTracks = -1;
+        manifestNote = null;
         startedAtMs = SystemClock.elapsedRealtime();
         TIMES.put(Stage.ENTER, startedAtMs);
         if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "begin reason=%s", reason);
@@ -70,6 +73,12 @@ public final class StartupTiming {
         if (startedAtMs < 0 || count <= 0 || segmentBytesAtTracks >= 0) return;
         segmentBytes += count;
         mark(Stage.SEGMENT_DATA);
+    }
+
+    public static synchronized void setManifestNote(String note) {
+        if (startedAtMs < 0 || note == null || note.isEmpty()) return;
+        manifestNote = note;
+        if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "manifest %s", note);
     }
 
     public static synchronized boolean hasFirstFrame() {
@@ -99,6 +108,7 @@ public final class StartupTiming {
             // 就绪/首帧顺序可能互换，增量不为负、基准只前进不后退。
             previous = Math.max(previous, elapsed);
         }
+        if (manifestNote != null) builder.append(' ').append(manifestNote);
         return builder.toString();
     }
 }

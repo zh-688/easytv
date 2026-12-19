@@ -1,0 +1,92 @@
+package com.fongmi.android.tv.player.exo;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public class HlsChunklessCodecsTest {
+
+    private static final String CODECS = "avc1.640029,mp4a.40.2";
+
+    @Test
+    public void masterWithoutCodecsGetsInjected() {
+        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1920x800\nindex.m3u8\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/master.m3u8", master, CODECS);
+        assertTrue(result.injected());
+        assertTrue(result.manifest().contains("CODECS=\"" + CODECS + "\""));
+        assertTrue(result.manifest().contains("RESOLUTION=1920x800"));
+    }
+
+    @Test
+    public void masterWithCodecsUnchanged() {
+        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"hev1.1.6.L120\"\nindex.m3u8\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/master.m3u8", master, CODECS);
+        assertFalse(result.injected());
+        assertEquals(master, result.manifest());
+    }
+
+    @Test
+    public void masterWithoutMemoryUnchanged() {
+        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nindex.m3u8\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/master.m3u8", master, null);
+        assertFalse(result.injected());
+        assertEquals(master, result.manifest());
+        assertTrue(result.note().contains("未记忆"));
+    }
+
+    @Test
+    public void mediaPlaylistWrappedInSyntheticMaster() {
+        String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/v/index.m3u8?token=abc", media, CODECS);
+        assertTrue(result.injected());
+        assertTrue(result.manifest().contains("#EXT-X-STREAM-INF:BANDWIDTH=1000000,CODECS=\"" + CODECS + "\""));
+        assertTrue(result.manifest().contains(
+                "https://cdn.example.test/v/index.m3u8?token=abc&" + HlsChunklessCodecs.MARKER_PARAM + "=1"));
+    }
+
+    @Test
+    public void liveMediaPlaylistNotWrapped() {
+        String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/live.m3u8", media, CODECS);
+        assertFalse(result.injected());
+        assertEquals(media, result.manifest());
+    }
+
+    @Test
+    public void markerStrippedBeforeUpstream() {
+        assertEquals("https://cdn.example.test/v/index.m3u8?token=abc",
+                HlsChunklessCodecs.stripMarker(
+                        "https://cdn.example.test/v/index.m3u8?token=abc&" + HlsChunklessCodecs.MARKER_PARAM + "=1"));
+        assertEquals("https://cdn.example.test/v/index.m3u8",
+                HlsChunklessCodecs.stripMarker(
+                        "https://cdn.example.test/v/index.m3u8?" + HlsChunklessCodecs.MARKER_PARAM + "=1"));
+        assertEquals("https://cdn.example.test/v/index.m3u8?token=abc",
+                HlsChunklessCodecs.stripMarker("https://cdn.example.test/v/index.m3u8?token=abc"));
+    }
+
+    @Test
+    public void innerMarkerRequestNotWrappedAgain() {
+        String media = "#EXTM3U\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://cdn.example.test/v/index.m3u8?" + HlsChunklessCodecs.MARKER_PARAM + "=1",
+                media, CODECS);
+        assertFalse(result.injected());
+        assertEquals(media, result.manifest());
+    }
+
+    @Test
+    public void codecsValidationRequiresVideoCodec() {
+        assertTrue(HlsChunklessCodecs.isValidCodecs(CODECS));
+        assertTrue(HlsChunklessCodecs.isValidCodecs("hev1.1.6.L120.B0"));
+        assertFalse(HlsChunklessCodecs.isValidCodecs("mp4a.40.2"));
+        assertFalse(HlsChunklessCodecs.isValidCodecs("avc1.640029\";evil"));
+        assertFalse(HlsChunklessCodecs.isValidCodecs(""));
+    }
+}

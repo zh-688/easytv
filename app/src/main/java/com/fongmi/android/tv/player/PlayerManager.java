@@ -63,6 +63,7 @@ import com.fongmi.android.tv.player.exo.ExoRtspLiveLagController;
 import com.fongmi.android.tv.player.exo.ExoRtspLiveLagPolicy;
 import com.fongmi.android.tv.player.exo.ExoUtil;
 import com.fongmi.android.tv.player.exo.ForwardBufferTrend;
+import com.fongmi.android.tv.player.exo.HlsChunklessCodecs;
 import com.fongmi.android.tv.player.exo.PlaybackAnalyticsListener;
 import com.fongmi.android.tv.player.ijk.IjkBufferController;
 import com.fongmi.android.tv.player.ijk.IjkBufferPolicy;
@@ -8988,6 +8989,9 @@ public void resetTrack(int type) {
             if (!tracks.isEmpty() && !initTrack) {
                 playbackTrace.mark(PlaybackTrace.Stage.TRACKS, trackSummary(tracks));
                 StartupTiming.mark(StartupTiming.Stage.TRACKS);
+                // 记住该 host 真实 codecs，下次同 host 无 CODECS 清单可注入走
+                // chunkless 准备，不等首分片 format 门控。
+                if (isExo() && spec != null) HlsChunklessCodecs.learnFromTracks(spec.getUrl(), tracks);
                 restoreTrackSelection(Track.find(getKey()));
                 if (engine instanceof MpvPlayerEngine mpv) {
                     mpv.completeInitialSubtitleTrackRestore();
@@ -9048,6 +9052,11 @@ public void resetTrack(int type) {
         public void onPlayerError(@NonNull PlaybackException e) {
             App.removeCallbacks(runnable);
             App.removeCallbacks(networkProtectionRunnable);
+            // 轨道发布前就出错：注入的记忆 codecs 可能与真实编码不符，忘掉后
+            // 下次回原路径重新学习，避免错误声明反复拖死起播。
+            if (isExo() && !initTrack && spec != null) {
+                HlsChunklessCodecs.forget(HlsChunklessCodecs.hostOf(spec.getUrl()));
+            }
             if (handleExoDecoderResourcesReclaimed(e)) return;
             completeIjkBufferManagedReload(
                     false, "playback-error",

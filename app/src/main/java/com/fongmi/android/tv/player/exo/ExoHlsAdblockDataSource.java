@@ -30,6 +30,7 @@ import java.util.Map;
 final class ExoHlsAdblockDataSource implements DataSource {
 
     private static final String TAG = "exo-hls-adblock";
+    private static final long MAX_BUFFERED_MANIFEST_BYTES = 4L * 1024 * 1024;
     private final DataSource upstream;
     private byte[] manifest;
     private int position;
@@ -41,6 +42,8 @@ final class ExoHlsAdblockDataSource implements DataSource {
     // 本次 open 的请求分类（响应头判定）：计时标记与分片字节只认非清单请求，
     // 避免无后缀清单被标成首分片、清单字节被标成首数据。
     private boolean manifestRequest;
+    // 本次请求是 chunkless 合成 master 的内层 variant（标记已剥给源站）。
+    private boolean hasChunklessMarker;
 
     ExoHlsAdblockDataSource(DataSource upstream) {
         this.upstream = upstream;
@@ -53,19 +56,30 @@ final class ExoHlsAdblockDataSource implements DataSource {
 
     @Override
     public long open(DataSpec dataSpec) throws IOException {
+        // chunkless 合成 master 的 variant 带标记参数：剥掉再请求源站，签名 URL
+        // 看到的仍是原地址；内层 media 清单也不再二次包装。
+        String requestUrl = dataSpec.uri.toString();
+        hasChunklessMarker = HlsChunklessCodecs.hasMarker(requestUrl);
+        if (hasChunklessMarker) {
+            dataSpec = dataSpec.buildUpon()
+                    .setUri(Uri.parse(HlsChunklessCodecs.stripMarker(requestUrl)))
+                    .build();
+            requestUrl = dataSpec.uri.toString();
+        }
         long upstreamLength = upstream.open(dataSpec);
-        manifestRequest = isManifestRequest(dataSpec.uri.toString(), upstream.getResponseHeaders());
+        manifestRequest = isManifestRequest(requestUrl, upstream.getResponseHeaders());
         StartupTiming.mark(manifestRequest ? StartupTiming.Stage.MANIFEST : StartupTiming.Stage.SEGMENT);
         if (!manifestRequest) return upstreamLength;
-        // 去广告关（或无规则且 legacy 兜底也关）时管线结果必然是原样清单：直接流式透传，
-        // 不整表缓冲 + 解码/重编码，起播少等一次全量读取。manifest 保持 null，read 走上游。
         List<HlsManifestCleaner.Rule> rules = List.of();
         boolean legacyFallback = false;
         if (SettingSource.current().getBoolean(SettingKeys.ADBLOCK, true)) {
             rules = HlsRuleConfig.getRules();
             legacyFallback = HlsRuleConfig.isLegacyFallbackEnabled();
         }
-        if (rules.isEmpty() && !legacyFallback) return upstreamLength;
+        // 清单统一整表缓冲：去广告清洗之外还要做 chunkless CODECS 注入/合成包装
+        // 并给起播 OSD 标注清单类型。清单体积小，解析器本就要读全表；超大清单
+        // （异常源）仍流式透传，避免整表读入拖慢起播。
+        if (upstreamLength > MAX_BUFFERED_MANIFEST_BYTES) return upstreamLength;
         try {
             // 先探头：分片地址会顶着 .m3u8 后缀返回 TS 字节（实测 2026-10 本地包直播，
             // 形如 /xxx.m3u8?ts=<base64 的 .ts>）。探明不是播放列表就流式透传，
@@ -84,14 +98,24 @@ final class ExoHlsAdblockDataSource implements DataSource {
             byte[] original = readRest(head);
             String text = new String(original, StandardCharsets.UTF_8);
             HlsAdblockPipeline.Outcome outcome = HlsAdblockPipeline.apply(
-                    dataSpec.uri.toString(), text, rules, legacyFallback);
-            manifest = outcome.manifest().getBytes(StandardCharsets.UTF_8);
+                    requestUrl, text, rules, legacyFallback);
+            // 去广告之后再做 chunkless 变换：master 缺 CODECS 时注入同 host
+            // 实测记忆值，media 清单合成带 CODECS 的 master 包装。标记内层
+            // 请求（requestUrl 已剥标记）靠原始 dataSpec 判定不二次包装。
+            String host = HlsChunklessCodecs.hostOf(requestUrl);
+            String remembered = HlsChunklessCodecs.rememberedCodecs(host);
+            HlsChunklessCodecs.Result chunkless = HlsChunklessCodecs.transform(
+                    hasChunklessMarker ? requestUrl + "?" + HlsChunklessCodecs.MARKER_PARAM + "=1" : requestUrl,
+                    outcome.manifest(), remembered);
+            // 内层 media 请求不覆盖外层合成 master 的注记，OSD 保留「已包装」。
+            if (!hasChunklessMarker) StartupTiming.setManifestNote(chunkless.note());
+            manifest = chunkless.manifest().getBytes(StandardCharsets.UTF_8);
             position = 0;
             recordAndNotify(dataSpec.uri, outcome);
             if (SpiderDebug.isEnabled()) {
-                SpiderDebug.log(TAG, "manifest bytes=%d rewritten=%d removed=%d structured=%s legacy=%s url=%s",
+                SpiderDebug.log(TAG, "manifest bytes=%d rewritten=%d removed=%d structured=%s legacy=%s chunkless=%s url=%s",
                         original.length, manifest.length, outcome.removedSegments(), outcome.structured(),
-                        outcome.legacy(), dataSpec.uri);
+                        outcome.legacy(), chunkless.note(), dataSpec.uri);
             }
             return manifest.length;
         } catch (RuntimeException e) {
@@ -141,6 +165,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
         prefixLength = 0;
         prefixPosition = 0;
         manifestRequest = false;
+        hasChunklessMarker = false;
         upstream.close();
     }
 
