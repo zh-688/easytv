@@ -705,7 +705,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                 refresh();
             };
             case PlaybackPerformanceCatalog.EXO_FRAME_RATE -> () -> showChoice(title, new String[]{"关闭","仅无缝","电影强制","分辨率+刷新率"}, ExoPerformanceSetting.getFrameRateMode(), ExoPerformanceSetting::putFrameRateMode);
-            case PlaybackPerformanceCatalog.EXO_START_BUFFER -> () -> showSecondsChoice(title, new int[]{500,1000,1500,2000,3000}, ExoPerformanceSetting.getStartBufferMs(), ExoPerformanceSetting::putStartBufferMs);
+            case PlaybackPerformanceCatalog.EXO_START_BUFFER -> () -> showStartBufferChoice(title);
             case PlaybackPerformanceCatalog.EXO_REBUFFER -> () -> showSecondsChoice(title, new int[]{1000,2000,3000,5000,8000,10000,15000}, ExoPerformanceSetting.getRebufferMs(), ExoPerformanceSetting::putRebufferMs);
             case PlaybackPerformanceCatalog.EXO_LEARNING_RESET -> this::confirmResetLearning;
             case PlaybackPerformanceCatalog.EXO_PRIORITIZE_TIME -> () -> {
@@ -835,6 +835,24 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             if (valuesMs[i] == currentMs) selected = i;
         }
         showChoice(title, labels, selected, i -> apply.accept(valuesMs[i]));
+    }
+
+    /** 起播阈值：自动学习（按站点学习、封顶3秒）与固定秒数互斥，选自动清 override。 */
+    private void showStartBufferChoice(String title) {
+        int[] valuesMs = {500, 1000, 1500, 2000, 3000};
+        String[] labels = new String[valuesMs.length + 1];
+        labels[0] = "自动学习（最高3秒）";
+        int selected = ExoPerformanceSetting.isStartBufferAuto() ? 0 : -1;
+        for (int i = 0; i < valuesMs.length; i++) {
+            labels[i + 1] = formatSeconds(valuesMs[i]);
+            if (selected < 0 && valuesMs[i] == ExoPerformanceSetting.getStartBufferMs()) {
+                selected = i + 1;
+            }
+        }
+        showChoice(title, labels, selected, i -> {
+            if (i == 0) ExoPerformanceSetting.putStartBufferAuto();
+            else ExoPerformanceSetting.putStartBufferMs(valuesMs[i - 1]);
+        });
     }
 
     private void showBufferChoice(String title) {

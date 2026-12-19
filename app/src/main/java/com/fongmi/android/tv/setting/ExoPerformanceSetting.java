@@ -94,6 +94,18 @@ public final class ExoPerformanceSetting {
         PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.EXO_START_BUFFER);
     }
 
+    /** 回到自动学习：清掉该项 override，固定值保留作下次手动选择的起点。 */
+    public static void putStartBufferAuto() {
+        PlaybackPerformanceSetting.setOverride(
+                PlaybackPerformanceCatalog.EXO_START_BUFFER, false);
+    }
+
+    public static boolean isStartBufferAuto() {
+        return PlaybackPerformanceSetting.isAuto(
+                PlayerSetting.EXO,
+                PlaybackPerformanceCatalog.EXO_START_BUFFER);
+    }
+
     public static int nextStartBufferMs() {
         return switch (getStartBufferMs()) {
             case 500 -> 1_000;
