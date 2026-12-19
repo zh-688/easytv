@@ -11,10 +11,8 @@ import androidx.fragment.app.FragmentManager;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.databinding.DialogOffsetPhoneBinding;
-import com.fongmi.android.tv.databinding.DialogOffsetTvBinding;
 import com.fongmi.android.tv.playstate.MediaTuning;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 public final class OffsetDialog {
 
@@ -38,13 +36,13 @@ public final class OffsetDialog {
     public void show(FragmentActivity activity) {
         FragmentManager manager = activity.getSupportFragmentManager();
         for (Fragment f : manager.getFragments()) if (f instanceof BottomSheet || f instanceof SideSheet) return;
-        if (DeviceModePolicy.current().isTv()) new SideSheet(player, type).show(manager, null);
-        else new BottomSheet(player, type).show(manager, null);
+        new BottomSheet(player, type).show(manager, null);
+
     }
 
     /** 单包化（4.6-c6）：两份布局 id 集合相同，由运行期形态在选择点决定用哪份。 */
     private static ViewBinding inflate(LayoutInflater inflater, ViewGroup container) {
-        if (DeviceModePolicy.current().isTv()) return DialogOffsetTvBinding.inflate(inflater, container, false);
+        
         return DialogOffsetPhoneBinding.inflate(inflater, container, false);
     }
 

@@ -42,7 +42,6 @@ import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.tabs.TabLayout;
@@ -315,7 +314,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         button.setCornerRadius(dp(18));
         button.setTextColor(ColorStateList.valueOf(ThemeController.current().colorPrimary()));
         button.setBackgroundTintList(ColorStateList.valueOf(ThemeController.current().colorSurfaceContainerLowest()));
@@ -341,7 +340,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         button.setCornerRadius(dp(21));
         button.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_bg));
         button.setTextColor(ThemeController.current().colorOnSurfaceVariant());
@@ -452,15 +451,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
     }
 
     private void configureProfileTabFocus(TabLayout tabs) {
-        if (!DeviceModePolicy.current().isTv() || tabs.getChildCount() == 0) return;
-        View strip = tabs.getChildAt(0);
-        if (!(strip instanceof ViewGroup tabStrip)) return;
-        for (int i = 0; i < tabStrip.getChildCount(); i++) {
-            View tab = tabStrip.getChildAt(i);
-            tab.setFocusable(true);
-            tab.setFocusableInTouchMode(true);
-            tab.setBackgroundResource(R.drawable.selector_mpv_tab_focus);
-        }
+        return;
     }
 
     private void syncProfileTabs() {
@@ -495,8 +486,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         if (tabs.getTabCount() != profiles.length) return false;
         for (int index = 0; index < profiles.length; index++) {
             TabLayout.Tab tab = tabs.getTabAt(index);
-            if (tab == null
-                    || !Integer.valueOf(profiles[index]).equals(tab.getTag())) {
+            if (tab == null || !Integer.valueOf(profiles[index]).equals(tab.getTag())) {
                 return false;
             }
         }
@@ -814,7 +804,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                 ? ThemeController.current().colorPrimary() : ThemeController.current().colorOutlineVariant()));
         button.setStrokeWidth(dp(1));
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         button.setEnabled(action != null);
         button.setOnFocusChangeListener((view, hasFocus) ->
                 styleRow(button, action != null, overridden, hasFocus));

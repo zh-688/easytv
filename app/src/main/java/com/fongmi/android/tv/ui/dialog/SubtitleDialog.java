@@ -13,9 +13,7 @@ import androidx.media3.ui.SubtitleView;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.databinding.DialogSubtitleTvBinding;
 import com.fongmi.android.tv.databinding.DialogSubtitlePhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.playstate.MediaTuning;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -76,10 +74,7 @@ public final class SubtitleDialog extends BaseBottomSheetDialog {
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        if (DeviceModePolicy.current().isTv()) {
-            DialogSubtitleTvBinding tv = DialogSubtitleTvBinding.inflate(inflater, container, false);
-            down = tv.down; large = tv.large; reset = tv.reset; search = tv.search; small = tv.small; up = tv.up; root = tv.getRoot(); return binding = tv;
-        }
+        
         DialogSubtitlePhoneBinding phone = DialogSubtitlePhoneBinding.inflate(inflater, container, false);
         down = phone.down; large = phone.large; reset = phone.reset; search = phone.search; small = phone.small; up = phone.up; root = phone.getRoot(); return binding = phone;
     }

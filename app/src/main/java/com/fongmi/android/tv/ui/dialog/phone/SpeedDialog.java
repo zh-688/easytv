@@ -9,9 +9,7 @@ import androidx.fragment.app.Fragment;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.databinding.DialogSpeedTvBinding;
 import com.fongmi.android.tv.databinding.DialogSpeedPhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.impl.SpeedListener;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -44,10 +42,7 @@ public class SpeedDialog extends BaseAlertDialog {
 
     @Override
     protected ViewBinding getBinding() {
-        if (DeviceModePolicy.current().isTv()) {
-            DialogSpeedTvBinding tv = DialogSpeedTvBinding.inflate(getLayoutInflater());
-            slider = tv.slider; root = tv.getRoot(); return binding = tv;
-        }
+        
         DialogSpeedPhoneBinding phone = DialogSpeedPhoneBinding.inflate(getLayoutInflater());
         slider = phone.slider; root = phone.getRoot(); return binding = phone;
     }

@@ -47,10 +47,8 @@ public class MpvOutputShutterSourceTest {
         String method = methodBody(readPlayerManager(),
                 "public boolean shouldKeepVideoShutterClosed()", "public boolean isExo()");
 
-        assertTrue("phones never reach surface direct, so the shutter must not close there",
-                method.contains("DeviceModePolicy.current().isTv()"));
-        assertTrue("a software-decoded session cannot reach surface direct either",
-                method.contains("engine.isHard()"));
+        assertTrue("phone-only build: the shutter never closes (TV surface-direct path removed)",
+                method.contains("return false;"));
     }
 
     @Test

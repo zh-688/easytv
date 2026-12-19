@@ -151,9 +151,9 @@ public class AboutDialogLayoutTest {
     public void aboutDialogFillsTheScreenOnTvButKeepsWrapContentOnPhones() throws Exception {
         String source = read(findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "dialog", "AboutDialog.java")));
 
-        // 电视端走独立的全屏分支，手机端保持原有 wrap_content 行为不变。
-        assertTrue("TV should take a dedicated fullscreen path",
-                source.contains("if (DeviceModePolicy.current().isTv()) return configureFullscreenWindow(window, binding);"));
+        // 手机端保持原有 wrap_content 行为不变（电视全屏分支已删）。
+        assertFalse("TV fullscreen path must be gone",
+                source.contains("configureFullscreenWindow"));
         assertTrue("The scroll area should absorb leftover space so the action buttons stay pinned",
                 source.contains("weight = 1"));
         assertTrue("Phones must keep sizing the window to their content",

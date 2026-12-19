@@ -16,7 +16,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogMpvConfigEditorBinding;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class MpvConfigEditorDialog extends BaseAlertDialog {
@@ -61,15 +60,7 @@ public class MpvConfigEditorDialog extends BaseAlertDialog {
     }
 
     private void setupTvFocus() {
-        if (!DeviceModePolicy.current().isTv()) return;
-        tvFocusable(binding.back);
-        tvFocusable(binding.save);
-        tvFocusable(binding.editor);
-        binding.back.setNextFocusRightId(R.id.save);
-        binding.back.setNextFocusDownId(R.id.editor);
-        binding.save.setNextFocusLeftId(R.id.back);
-        binding.save.setNextFocusDownId(R.id.editor);
-        binding.editor.setNextFocusUpId(R.id.back);
+        return;
     }
 
     private static void tvFocusable(android.view.View view) {
@@ -121,7 +112,6 @@ public class MpvConfigEditorDialog extends BaseAlertDialog {
             binding.getRoot().setLayoutParams(rootParams);
         }
         binding.getRoot().post(() -> window.setLayout(params.width, params.height));
-        if (DeviceModePolicy.current().isTv()) binding.back.post(() -> binding.back.requestFocus());
-        else if (creating) binding.editor.requestFocus();
+        if (creating) binding.editor.requestFocus();
     }
 }

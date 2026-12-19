@@ -14,7 +14,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogMpvConfigRenameBinding;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class MpvConfigRenameDialog extends BaseAlertDialog {
@@ -52,18 +51,7 @@ public class MpvConfigRenameDialog extends BaseAlertDialog {
     }
 
     private void setupTvFocus() {
-        if (!DeviceModePolicy.current().isTv()) return;
-        tvFocusable(binding.close);
-        tvFocusable(binding.name);
-        tvFocusable(binding.cancel);
-        tvFocusable(binding.rename);
-        binding.close.setNextFocusDownId(R.id.name);
-        binding.name.setNextFocusUpId(R.id.close);
-        binding.name.setNextFocusDownId(R.id.cancel);
-        binding.cancel.setNextFocusUpId(R.id.name);
-        binding.cancel.setNextFocusRightId(R.id.rename);
-        binding.rename.setNextFocusUpId(R.id.name);
-        binding.rename.setNextFocusLeftId(R.id.cancel);
+        return;
     }
 
     private static void tvFocusable(android.view.View view) {
@@ -109,6 +97,6 @@ public class MpvConfigRenameDialog extends BaseAlertDialog {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         window.setAttributes(params);
         window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
-        if (DeviceModePolicy.current().isTv()) binding.name.post(() -> binding.name.requestFocus());
+        
     }
 }

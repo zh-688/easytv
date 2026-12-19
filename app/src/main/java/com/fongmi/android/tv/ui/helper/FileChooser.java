@@ -17,7 +17,6 @@ import android.provider.MediaStore;
 import androidx.activity.result.ActivityResultLauncher;
 
 import com.fongmi.android.tv.ui.activity.FileActivity;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.utils.Path;
 
@@ -74,7 +73,7 @@ public class FileChooser {
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, allowMultiple);
         intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
         List<ResolveInfo> resolveInfos = AppContext.current().context().getPackageManager().queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY);
-        if (DeviceModePolicy.current().isTv() || resolveInfos.isEmpty() || resolveInfos.get(0).activityInfo.packageName.contains("frameworkpackagestubs")) {
+        if (resolveInfos.isEmpty() || resolveInfos.get(0).activityInfo.packageName.contains("frameworkpackagestubs")) {
             launcher.launch(new Intent(AppContext.current().context(), FileActivity.class));
         } else {
             launcher.launch(Intent.createChooser(intent, ""));

@@ -237,25 +237,6 @@ public class CatWebWiringTest {
                 !source.contains("getOnBackPressedDispatcher().onBackPressed()"));
     }
 
-    @Test
-    public void tmdbExternalLinksPreferInAppBrowserOnTv() throws IOException {
-        String source = read("com/fongmi/android/tv/ui/activity/TmdbDetailActivity.java");
-        int method = source.indexOf("private void openExternalLink(String url)");
-        int nextMethod = source.indexOf("private void addRatingChip(String key", method);
-        String body = method >= 0 && nextMethod > method ? source.substring(method, nextMethod) : "";
-
-        assertTrue("TMDB 外链必须区分 TV 场景", method >= 0 && body.contains("DeviceModePolicy.current().isTv()"));
-        assertTrue("TV 端必须先弹打开方式选择", body.contains("ChoiceDialog.showSingle(")
-                && body.contains("detail_external_open_builtin")
-                && body.contains("detail_external_open_external"));
-        assertTrue("TV 选择内置后才走 CatWebActivity", body.contains("openExternalLinkBuiltIn(url)")
-                && body.contains("WebViewUtil.support()")
-                && body.contains("CatWebActivity.browserIntent("));
-        assertTrue("内置页启动失败后仍要保留系统浏览器兜底",
-                body.indexOf("Intent.ACTION_VIEW") > body.indexOf("openExternalLinkBuiltIn(url)"));
-        assertTrue("外部链接失败提示必须使用本地化资源",
-                body.contains("R.string.detail_external_open_failed"));
-    }
 
     @Test
     public void catWebActivityUsesDesktopViewportForTvBrowser() throws IOException {

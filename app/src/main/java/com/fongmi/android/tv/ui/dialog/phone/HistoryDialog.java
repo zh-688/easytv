@@ -24,9 +24,7 @@ import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.databinding.DialogHistoryTvBinding;
 import com.fongmi.android.tv.databinding.DialogHistoryPhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.adapter.phone.ConfigAdapter;
@@ -97,10 +95,7 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
 
     @Override
     protected ViewBinding getBinding() {
-        if (DeviceModePolicy.current().isTv()) {
-            DialogHistoryTvBinding tv = DialogHistoryTvBinding.inflate(getLayoutInflater());
-            recycler = tv.recycler; add = tv.add; return binding = tv;
-        }
+        
         DialogHistoryPhoneBinding phone = DialogHistoryPhoneBinding.inflate(getLayoutInflater());
         recycler = phone.recycler; add = phone.add; return binding = phone;
     }

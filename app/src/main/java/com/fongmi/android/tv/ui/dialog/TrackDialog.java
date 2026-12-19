@@ -28,9 +28,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Sub;
 import com.fongmi.android.tv.bean.Track;
-import com.fongmi.android.tv.databinding.DialogTrackTvBinding;
 import com.fongmi.android.tv.databinding.DialogTrackPhoneBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.playstate.PlayerHelper;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.exo.TrackUtil;
@@ -38,7 +36,6 @@ import com.fongmi.android.tv.ui.adapter.TrackAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.core.AppContext;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -126,10 +123,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        if (DeviceModePolicy.current().isTv()) {
-            DialogTrackTvBinding tv = DialogTrackTvBinding.inflate(inflater, container, false);
-            choose = tv.choose; offset = tv.offset; recycler = tv.recycler; search = tv.search; secondary = tv.secondary; subtitle = tv.subtitle; title = tv.title; root = tv.getRoot(); return binding = tv;
-        }
+        
         DialogTrackPhoneBinding phone = DialogTrackPhoneBinding.inflate(inflater, container, false);
         choose = phone.choose; offset = phone.offset; recycler = phone.recycler; search = phone.search; secondary = phone.secondary; subtitle = phone.subtitle; title = phone.title; root = phone.getRoot(); return binding = phone;
     }
@@ -140,7 +134,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         // “先透明、落定再显示”让面板可能一直不可见却占屏吃点击，
         // 功能全废比偶发跳一下严重得多，这里只定宽度/边距后直接展开。
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (!DeviceModePolicy.current().isTv() && getContext() != null && sheet != null) {
+        if (getContext() != null && sheet != null) {
             // Phone only: same width as the subtitle search bar and source
             // picker (BottomPanelWidth), portrait keeps 16dp side margins.
             BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
@@ -287,8 +281,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
                 // 快照里被选中且不是第二字幕的，就是主字幕：第二字幕列表里不再显示。
                 // 引擎的 isPrimarySubtitleSelected 在挂字幕重启后可能还没跟上，快照更可靠。
                 if (type == C.TRACK_TYPE_TEXT && (secondarySubtitle
-                        ? player.isPrimarySubtitleSelected(format)
-                                || (trackGroup.isTrackSelected(j) && !player.isSecondarySubtitleSelected(format))
+                        ? player.isPrimarySubtitleSelected(format) || (trackGroup.isTrackSelected(j) && !player.isSecondarySubtitleSelected(format))
                         : player.isSecondarySubtitleSelected(format))) continue;
                 String name = provider.getTrackName(format);
                 Log.d("TrackDialog", "track type=" + type + " id=" + format.id + " label=" + format.label + " lang=" + format.language + " codec=" + format.codecs + " mime=" + format.sampleMimeType + " name=" + name);
@@ -395,12 +388,12 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     @Override
     protected boolean transparent() {
-        return !DeviceModePolicy.current().isTv();
+        return true;
     }
 
     @Override
     protected boolean stableOverlay() {
-        return !DeviceModePolicy.current().isTv();
+        return true;
     }
 
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {

@@ -22,7 +22,6 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.view.ViewCompat;
 
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.utils.Shell;
@@ -444,18 +443,18 @@ public class Util {
     }
 
     public static boolean isMobile() {
-        return !com.fongmi.android.tv.device.DeviceModePolicy.current().isTv();
+        return true;
     }
 
     public static boolean isFullscreen(Activity activity) {
         if (activity == null || activity.getWindow() == null) return false;
         WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(activity.getWindow().getDecorView());
-        if (insets != null) return DeviceModePolicy.current().isTv() || !insets.isVisible(WindowInsetsCompat.Type.systemBars());
-        return DeviceModePolicy.current().isTv() || (activity.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
+        if (insets != null) return !insets.isVisible(WindowInsetsCompat.Type.systemBars());
+        return (activity.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
     }
 
     public static boolean isFullscreenLand(Activity activity) {
-        return isFullscreen(activity) && !DeviceModePolicy.current().isTv() && ResUtil.isLand(activity);
+        return isFullscreen(activity) && ResUtil.isLand(activity);
     }
 
     public static String format(StringBuilder builder, Formatter formatter, long timeMs) {

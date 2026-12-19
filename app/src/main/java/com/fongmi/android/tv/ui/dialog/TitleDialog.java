@@ -13,12 +13,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.databinding.DialogTitlePhoneBinding;
-import com.fongmi.android.tv.databinding.DialogTitleTvBinding;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.playstate.MediaTuning;
 import com.fongmi.android.tv.ui.adapter.TitleAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 
 public final class TitleDialog extends BaseBottomSheetDialog implements TitleAdapter.OnClickListener {
 
@@ -48,10 +45,7 @@ public final class TitleDialog extends BaseBottomSheetDialog implements TitleAda
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        if (DeviceModePolicy.current().isTv()) {
-            DialogTitleTvBinding tv = DialogTitleTvBinding.inflate(inflater, container, false);
-            recycler = tv.recycler; title = tv.title; return binding = tv;
-        }
+        
         DialogTitlePhoneBinding phone = DialogTitlePhoneBinding.inflate(inflater, container, false);
         recycler = phone.recycler; title = phone.title; return binding = phone;
     }
@@ -74,11 +68,11 @@ public final class TitleDialog extends BaseBottomSheetDialog implements TitleAda
 
     @Override
     protected boolean transparent() {
-        return !DeviceModePolicy.current().isTv();
+        return true;
     }
 
     @Override
     protected boolean stableOverlay() {
-        return !DeviceModePolicy.current().isTv();
+        return true;
     }
 }

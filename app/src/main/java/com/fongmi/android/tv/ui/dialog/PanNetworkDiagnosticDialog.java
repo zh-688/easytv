@@ -43,7 +43,6 @@ import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.helper.TvFocusScale;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -117,7 +116,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         runner = new PanNetworkDiagnosticRunner();
         root = vertical(0);
-        root.setPadding(dp(DeviceModePolicy.current().isTv() ? 24 : 18), dp(DeviceModePolicy.current().isTv() ? 20 : 16), dp(DeviceModePolicy.current().isTv() ? 24 : 18), dp(DeviceModePolicy.current().isTv() ? 18 : 14));
+        root.setPadding(dp(18), dp(16), dp(18), dp(14));
         root.setBackground(round(Color.parseColor("#F22E2742"), 28, 1, Color.parseColor("#33FFFFFF")));
         addHeader();
         contentScroll = new ScrollView(requireContext());
@@ -127,9 +126,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         content = vertical(0);
         contentScroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         int screenHeight = DialogSafeArea.height(requireContext());
-        int contentHeight = DeviceModePolicy.current().isTv()
-                ? Math.min(dp(460), Math.max(dp(400), screenHeight - dp(300)))
-                : Math.min(dp(560), Math.max(dp(350), screenHeight * 5 / 8));
+        int contentHeight = Math.min(dp(560), Math.max(dp(350), screenHeight * 5 / 8));
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, contentHeight);
         scrollParams.topMargin = dp(10);
         root.addView(contentScroll, scrollParams);
@@ -150,9 +147,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         Window window = getDialog() == null ? null : getDialog().getWindow();
         if (window == null) return;
         int screen = ResUtil.getScreenWidth(requireContext());
-        int width = DeviceModePolicy.current().isTv()
-                ? Math.min(dp(1320), Math.round(screen * 0.84f))
-                : ResUtil.isLand(requireContext()) ? Math.min(dp(780), Math.round(screen * 0.68f)) : Math.round(screen * 0.94f);
+        int width = ResUtil.isLand(requireContext()) ? Math.min(dp(780), Math.round(screen * 0.68f)) : Math.round(screen * 0.94f);
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = width;
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
@@ -214,46 +209,30 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
             @Override public void onTabReselected(TabLayout.Tab tab) { }
         });
         modeTabs.selectTab(modeTabs.getTabAt(mode == PanBenchmarkPlan.Mode.DEEP ? 2 : mode == PanBenchmarkPlan.Mode.STANDARD ? 1 : 0));
-        if (DeviceModePolicy.current().isTv()) {
-            LinearLayout options = horizontal(Gravity.TOP);
-            LinearLayout strengthColumn = vertical(0);
-            strengthColumn.addView(text("测试强度", 14, TEXT, true), matchWrap(0, 5));
-            strengthColumn.addView(modeTabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
-            options.addView(strengthColumn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-            LinearLayout threadColumn = vertical(0);
-            threadColumn.addView(text("线程模式", 14, TEXT, true), matchWrap(0, 5));
-            LinearLayout.LayoutParams threadColumnParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            threadColumnParams.leftMargin = dp(14);
-            options.addView(threadColumn, threadColumnParams);
-            content.addView(options, matchWrap(8, 0));
-            addThreadSelector(threadColumn);
-        } else {
-            addSectionTitle("测试强度");
+        addSectionTitle("测试强度");
             content.addView(modeTabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
             addSectionTitle("选择要对比的线程");
             addThreadSelector(null);
-        }
 
-        estimate = text("", DeviceModePolicy.current().isTv() ? 12 : 13, TEXT, false);
-        estimate.setPadding(dp(14), dp(DeviceModePolicy.current().isTv() ? 9 : 12), dp(14), dp(DeviceModePolicy.current().isTv() ? 9 : 12));
+
+        estimate = text("", 13, TEXT, false);
+        estimate.setPadding(dp(14), dp(12), dp(14), dp(12));
         estimate.setBackground(round(SURFACE, 10, 1, BORDER));
         content.addView(estimate, matchWrap(10, 0));
         updateEstimate();
 
-        if (!DeviceModePolicy.current().isTv()) {
-            TextView notice = text("为避免播放器与测速争抢同一链路，开始后会暂停播放；结束、取消或失败时自动恢复。请求强制直连，不使用系统代理或电脑翻墙代理。", 12, SECONDARY, false);
+        TextView notice = text("为避免播放器与测速争抢同一链路，开始后会暂停播放；结束、取消或失败时自动恢复。请求强制直连，不使用系统代理或电脑翻墙代理。", 12, SECONDARY, false);
             notice.setLineSpacing(dp(2), 1f);
             content.addView(notice, matchWrap(8, 0));
-        }
+
 
         startButton = button(endpoint == null ? "当前资源不支持诊断" : "开始诊断", true, v -> startTest());
         updateStartEnabled();
-        content.addView(startButton, matchHeight(10, 0, DeviceModePolicy.current().isTv() ? 50 : 48));
+        content.addView(startButton, matchHeight(10, 0, 48));
         startButton.postDelayed(() -> {
             updateStartEnabled();
             startButton.requestFocus();
-        }, DeviceModePolicy.current().isTv() ? 80 : 550);
+        }, 550);
         scrollToTop();
     }
 
@@ -270,13 +249,14 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
 
         singleThreadPanel = vertical(0);
         LinearLayout singleRow = horizontal(Gravity.CENTER_VERTICAL);
-        TextView singleLabel = text(DeviceModePolicy.current().isTv() ? "线程数（1～256）" : "线程数", 13, TEXT, true);
+        TextView singleLabel = text("线程数", 13, TEXT, true);
         singleRow.addView(singleLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         singleThreadInput = numberInput(String.valueOf(defaultThreads()), "单线程测试值，范围1到256");
         singleThreadInput.addTextChangedListener(new SimpleTextWatcher(this::updateEstimate));
-        singleRow.addView(singleThreadInput, new LinearLayout.LayoutParams(dp(160), dp(DeviceModePolicy.current().isTv() ? 44 : 48)));
-        singleThreadPanel.addView(singleRow, matchWrap(DeviceModePolicy.current().isTv() ? 2 : 5, 0));
-        if (!DeviceModePolicy.current().isTv()) singleThreadPanel.addView(text("默认只执行这一种线程；可直接输入任意 1～256。", 12, SECONDARY, false), matchWrap(4, 0));
+        singleRow.addView(singleThreadInput, new LinearLayout.LayoutParams(dp(160), dp(48)));
+        singleThreadPanel.addView(singleRow, matchWrap(5, 0));
+        singleThreadPanel.addView(text("默认只执行这一种线程；可直接输入任意 1～256。", 12, SECONDARY, false), matchWrap(4, 0));
+
         content.addView(singleThreadPanel, matchWrap(0, 0));
 
         multiThreadPanel = vertical(0);
@@ -290,24 +270,12 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         if (selectedThreadValues.isEmpty()) selectedThreadValues.add(defaultThreads());
         for (int value : new int[]{1, 2, 4, 8, 16, 32, 64, 128, 256}) addThreadChip(value, selectedThreadValues.contains(value));
         for (int value : new ArrayList<>(selectedThreadValues)) if (!threadChipMap.containsKey(value)) addThreadChip(value, true);
-        multiThreadPanel.addView(threadChips, matchWrap(DeviceModePolicy.current().isTv() ? 4 : 8, 0));
+        multiThreadPanel.addView(threadChips, matchWrap(8, 0));
 
         customThreadInput = numberInput("", "添加自定义线程，范围1到256");
         customThreadInput.setHint("自定义 1～256");
         MaterialButton add = button("添加", false, v -> addCustomThread());
-        if (DeviceModePolicy.current().isTv()) {
-            LinearLayout tools = horizontal(Gravity.CENTER_VERTICAL);
-            tools.addView(customThreadInput, new LinearLayout.LayoutParams(0, dp(44), 3));
-            LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(82), dp(44));
-            addParams.leftMargin = dp(7);
-            tools.addView(add, addParams);
-            addShortcut(tools, "仅当前", () -> selectThreads(List.of(defaultThreads())));
-            addShortcut(tools, "常用", () -> selectThreads(List.of(1, 4, 8, 16)));
-            addShortcut(tools, "全量", () -> selectThreads(List.of(1, 2, 4, 8, 16, 32, 64, 128, 256)));
-            addShortcut(tools, "清空", () -> selectThreads(List.of()));
-            multiThreadPanel.addView(tools, matchWrap(6, 0));
-        } else {
-            LinearLayout customRow = horizontal(Gravity.CENTER_VERTICAL);
+        LinearLayout customRow = horizontal(Gravity.CENTER_VERTICAL);
             customRow.addView(customThreadInput, new LinearLayout.LayoutParams(0, dp(48), 1));
             LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(96), dp(48));
             addParams.leftMargin = dp(9);
@@ -320,8 +288,9 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
             addShortcut(shortcuts, "全量", () -> selectThreads(List.of(1, 2, 4, 8, 16, 32, 64, 128, 256)));
             addShortcut(shortcuts, "清空", () -> selectThreads(List.of()));
             multiThreadPanel.addView(shortcuts, matchWrap(8, 0));
-        }
-        if (!DeviceModePolicy.current().isTv()) multiThreadPanel.addView(text("只测试已勾选项；系统不会自动追加 1/2/4/8。", 12, SECONDARY, false), matchWrap(7, 0));
+
+        multiThreadPanel.addView(text("只测试已勾选项；系统不会自动追加 1/2/4/8。", 12, SECONDARY, false), matchWrap(7, 0));
+
         content.addView(multiThreadPanel, matchWrap(0, 0));
 
         selectorTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -360,10 +329,10 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         chip.setText(String.valueOf(value));
         chip.setCheckable(true);
         chip.setChecked(checked);
-        chip.setEnsureMinTouchTargetSize(!DeviceModePolicy.current().isTv());
-        chip.setMinHeight(dp(DeviceModePolicy.current().isTv() ? 40 : 48));
-        chip.setMinimumHeight(dp(DeviceModePolicy.current().isTv() ? 40 : 48));
-        chip.setTextSize(DeviceModePolicy.current().isTv() ? 13 : 14);
+        chip.setEnsureMinTouchTargetSize(true);
+        chip.setMinHeight(dp(48));
+        chip.setMinimumHeight(dp(48));
+        chip.setTextSize(14);
         chip.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{Color.WHITE, BLUE_DARK}));
         chip.setChipBackgroundColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}}, new int[]{BLUE, SURFACE}));
         chip.setChipStrokeColor(ColorStateList.valueOf(Color.rgb(138, 180, 248)));
@@ -408,8 +377,8 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
     }
 
     private void addSummaryCard() {
-        LinearLayout card = vertical(DeviceModePolicy.current().isTv() ? 3 : 7);
-        card.setPadding(dp(13), dp(DeviceModePolicy.current().isTv() ? 8 : 10), dp(13), dp(DeviceModePolicy.current().isTv() ? 8 : 10));
+        LinearLayout card = vertical(7);
+        card.setPadding(dp(13), dp(10), dp(13), dp(10));
         card.setBackground(round(SURFACE, 12, 1, BORDER));
         if (endpoint == null) {
             card.addView(text("未识别到可诊断的 HTTP 播放地址", 15, WARNING, true));
@@ -417,12 +386,9 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         } else {
             card.addView(text(endpoint.provider().label() + " · " + player.getPlayerText(), 16, BLUE_DARK, true));
             String route = endpoint.hasDirectUpstream() ? endpoint.playbackHost() + " → " + endpoint.upstreamHost() : endpoint.playbackHost() + "（直链）";
-            if (DeviceModePolicy.current().isTv()) {
-                card.addView(text("链路 " + route + "    ·    资源需求 " + requiredText() + "    ·    Go线程 " + configuredThreadsText(), 13, SECONDARY, false));
-            } else {
-                card.addView(text("链路  " + route, 13, SECONDARY, false));
+            card.addView(text("链路  " + route, 13, SECONDARY, false));
                 card.addView(text("资源需求  " + requiredText() + "    当前Go线程  " + configuredThreadsText(), 13, SECONDARY, false));
-            }
+
         }
         content.addView(card, matchWrap(0, 0));
     }
@@ -697,7 +663,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         long seconds = 5 + rounds * PanBenchmarkPlan.roundTimeLimitMs(mode) / 1000L;
         String action = values.size() == 1 ? "将测试 " + values.get(0) + " 线程" : "将对比 " + join(values) + " 线程";
         String directLimit = maxThreads > PanBenchmarkPlan.MAX_DIRECT_CONCURRENCY ? "；直链并发基准安全封顶" + PanBenchmarkPlan.MAX_DIRECT_CONCURRENCY + "路" : "";
-        String safety = DeviceModePolicy.current().isTv() ? " · 开始后暂停播放，结束自动恢复；不使用系统代理" : "";
+        String safety = "";
         estimate.setText(action + " · " + repeats + "轮取中位数" + directLimit + "\n预计流量上限约 " + PanNetworkDiagnosticRunner.formatBytes(bytes)
                 + " · 基础耗时约 " + formatTime(seconds) + "（单轮 " + formatTime(PanBenchmarkPlan.roundTimeLimitMs(mode) / 1000L) + "，断流重试可能增加耗时）" + safety);
     }
@@ -789,11 +755,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
 
     private String resultTitle(PanNetworkDiagnosticRunner.Report report) {
         PanDiagnosticVerdict.Cause cause = report.verdict().cause();
-        if (cause == PanDiagnosticVerdict.Cause.EXTERNAL_PROXY
-                || cause == PanDiagnosticVerdict.Cause.APP_DATA_SOURCE
-                || cause == PanDiagnosticVerdict.Cause.MULTIPLE_BOTTLENECKS
-                || cause == PanDiagnosticVerdict.Cause.UPSTREAM_CAPACITY
-                || cause == PanDiagnosticVerdict.Cause.SINGLE_CONNECTION_LIMIT) return verdictTitle(cause);
+        if (cause == PanDiagnosticVerdict.Cause.EXTERNAL_PROXY || cause == PanDiagnosticVerdict.Cause.APP_DATA_SOURCE || cause == PanDiagnosticVerdict.Cause.MULTIPLE_BOTTLENECKS || cause == PanDiagnosticVerdict.Cause.UPSTREAM_CAPACITY || cause == PanDiagnosticVerdict.Cause.SINGLE_CONNECTION_LIMIT) return verdictTitle(cause);
         long required = report.requiredBitsPerSecond();
         long app = report.dataSource().bitsPerSecond();
         if (required > 0 && app >= required * 1.25d) return "完整链路达到安全需求";
@@ -886,7 +848,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
 
     private void addSectionTitle(String value) {
         TextView title = text(value, 14, TEXT, true);
-        content.addView(title, matchWrap(DeviceModePolicy.current().isTv() ? 8 : 12, DeviceModePolicy.current().isTv() ? 3 : 5));
+        content.addView(title, matchWrap(12, 5));
     }
 
     private void addResultSectionTitle(String value) {
@@ -912,7 +874,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         button.setInsetRight(0);
         button.setCornerRadius(dp(9));
         button.setFocusable(true);
-        button.setFocusableInTouchMode(DeviceModePolicy.current().isTv());
+        button.setFocusableInTouchMode(false);
         button.setTextColor(ColorStateList.valueOf(primary ? Color.WHITE : BLUE_DARK));
         button.setBackgroundTintList(ColorStateList.valueOf(primary ? BLUE : SURFACE));
         button.setStrokeColor(ColorStateList.valueOf(primary ? BLUE : BORDER));
@@ -962,7 +924,7 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
     private void styleTabs(TabLayout tabs) {
         tabs.setSelectedTabIndicatorColor(Color.rgb(138, 180, 248));
         tabs.setTabTextColors(SECONDARY, BLUE_DARK);
-        if (DeviceModePolicy.current().isTv()) tabs.setBackground(round(SURFACE, 9, 1, BORDER));
+        
     }
 
     private LinearLayout.LayoutParams matchWrap(int top, int bottom) {

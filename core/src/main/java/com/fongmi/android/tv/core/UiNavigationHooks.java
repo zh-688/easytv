@@ -49,7 +49,7 @@ public final class UiNavigationHooks {
          * 为网页嗅探器弹出「正在嗅探」对话框；返回的对象只需实现 {@code show()}/{@code dismiss()}。
          * {@code CustomWebView} 用它避免 import ui.dialog 的 TV/phone 两个 WebDialog 实现。
          */
-        Object showWebSnifferDialog(android.view.View parent, boolean tv);
+        Object showWebSnifferDialog(android.view.View parent);
 
         /**
          * 弹出统一选择弹窗（单选 + 确认按钮）：点行只改选中态，正按钮回调
@@ -105,9 +105,9 @@ public final class UiNavigationHooks {
     }
 
     /** 未注册时返回 null；调用方据此跳过弹窗，与「无 Activity」时的原行为一致。 */
-    public static Object showWebSnifferDialog(android.view.View parent, boolean tv) {
+    public static Object showWebSnifferDialog(android.view.View parent) {
         Impl value = impl;
-        return value == null ? null : value.showWebSnifferDialog(parent, tv);
+        return value == null ? null : value.showWebSnifferDialog(parent);
     }
 
     /** 未注册或 Activity 不支持时返回 null，调用方应走降级路径。 */

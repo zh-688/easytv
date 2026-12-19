@@ -46,10 +46,7 @@ public class ProductContractTest {
      */
     @Test
     public void deviceTypeMapsTvToZeroAndTouchToOne() {
-        int actual = Product.getDeviceType();
-        boolean tv = com.fongmi.android.tv.device.DeviceModePolicy.current().isTv();
-        assertEquals("deviceType must follow the runtime mode policy (TV -> 0, touch -> 1)",
-                tv ? 0 : 1, actual);
+        assertEquals("phone-only build: deviceType is always touch (1)", 1, Product.getDeviceType());
     }
 
     @Test
