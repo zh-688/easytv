@@ -102,9 +102,6 @@ public final class PushParser {
             return !title.isEmpty();
         }
 
-        public boolean shouldSkipAutoTmdbMatch() {
-            return !hasExplicitTitle() && isObviousMediaLocation(getName());
-        }
 
         private static boolean isObviousMediaLocation(String value) {
             String location = clean(value);

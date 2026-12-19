@@ -7,7 +7,6 @@
     <string name="home_buttons_selected">已启用 %1$d/%2$d</string>
     <string name="home_buttons_reset">重置</string>
     <string name="filter_reset">已重置筛选</string>
-    <string name="detail_tmdb_rematch">TMDB</string>
     <string name="collect_result">“<xliff:g name="name">%s</xliff:g>”的搜索结果</string>
     <string name="timer_delay">延长 5 分钟</string>
     <string name="timer_cancel">取消定时器</string>

@@ -190,7 +190,6 @@
     <string name="setting_danmaku">彈幕設定</string>
     <string name="setting_subtitle">字幕設定</string>
     <string name="setting_enhance">增強功能</string>
-    <string name="setting_tmdb">TMDB 影視資料</string>
     <string name="setting_search_thread">搜尋並行數</string>
     <string name="setting_personal">個性設定</string>
     <string name="setting_group_rule">分組規則</string>
@@ -211,7 +210,6 @@
     <string name="group_rule_ai_label">AI · %1$s\n%2$s</string>
 
     <string name="setting_personal_recommendation">個性推薦</string>
-    <string name="setting_tmdb_episode_file_size">TMDB 劇集保留檔案大小</string>
     <string name="setting_auto_skip_intro_outro">自動跳過片頭片尾</string>
     <string name="intro_skip_confirm_title">跳過片頭/片尾？</string>
     <string name="intro_skip_confirm_intro">跳過片頭</string>
@@ -272,7 +270,6 @@
     <string name="setting_csp_warmup_select_site">選擇要預熱的站點</string>
     <string name="setting_csp_warmup_no_site">沒有可預熱的 Jar 站點</string>
     <string name="setting_csp_warmup_select_required">請至少選擇一個站點</string>
-    <string name="setting_playback_artwork_wall">播放介面劇照</string>
     <string name="setting_viewing_record_sync">觀影記錄同步</string>
     <string name="playback_remote_sync">遠端同步</string>
     <string name="playback_webhook">Webhook 上報</string>
@@ -1365,10 +1362,7 @@
     </string-array>
     <string name="select_secondary_subtitle_track">選擇第二字幕</string>
 
-    <string name="setting_tmdb_source">TMDB 數據配置</string>
-    <string name="setting_tmdb_match_mode">TMDB 匹配模式</string>
     <string name="setting_detail_open_mode">詳情頁模式</string>
-    <string name="setting_detail_open_native">TMDB 內嵌增強</string>
     <string name="setting_detail_open_original_enhanced">原生增強</string>
     <string name="setting_detail_open_fusion">沉浸融合</string>
     <string name="setting_detail_open_enhanced">炫彩詳情</string>
@@ -1381,71 +1375,10 @@
     <string name="setting_detail_theme_cinema">光影劇幕</string>
     <string name="setting_configured">已配置</string>
     <string name="setting_unconfigured">未配置</string>
-    <string name="detail_tmdb_need_key">請先配置 TMDB 數據</string>
-    <string name="detail_tmdb_empty">暫無 TMDB 數據</string>
-    <string name="detail_tmdb_match_title">匹配 TMDB 條目</string>
-    <string name="detail_tmdb_rematch">TMDB</string>
-    <string name="tmdb_season_match_title">匹配 TMDB 季度</string>
-    <string name="tmdb_season_button">季度</string>
-    <string name="tmdb_season_match_current">選擇 TMDB 季度，%1$s</string>
-    <string name="tmdb_season_auto">自動判斷（清除手動綁定）</string>
-    <string name="tmdb_season_auto_by_counts">按集號主鍵自動分季</string>
-    <string name="tmdb_season_auto_by_counts_failed">目前來源集號或 TMDB 分季集數無法安全自動分季</string>
-    <string name="tmdb_season_keep_original">保持原始集列表</string>
-    <string name="tmdb_season_special">特別篇 · %1$d 集</string>
-    <string name="tmdb_season_option">第 %1$d 季 · %2$d 集</string>
-    <string name="tmdb_season_match_saved">已儲存 TMDB 季度匹配</string>
-    <string name="detail_tmdb_match_saved">已記錄 TMDB 匹配</string>
-    <string name="detail_tmdb_current_match">目前匹配</string>
-    <string name="detail_tmdb_searching">正在搜尋 TMDB...</string>
-    <string name="detail_tmdb_search_hint">搜尋標題</string>
-    <string name="detail_tmdb_search_action">搜尋</string>
-    <string name="detail_tmdb_result_count">共 %1$d 條</string>
-    <string name="detail_tmdb_skip">跳過</string>
-    <string name="detail_tmdb_site_disabled">目前站源未啟用 TMDB 匹配</string>
-    <string name="dialog_tmdb_api_key_label">TMDB API Key 或 Access Token</string>
-    <string name="dialog_tmdb_api_key_hint">輸入 API Key 或 v4 Access Token</string>
-    <string name="dialog_tmdb_api_key_tip">免費獲取 API Key: https://www.themoviedb.org/settings/api</string>
-    <string name="dialog_tmdb_language_label">TMDB 語言</string>
-    <string name="dialog_tmdb_language_hint">例如 zh-CN</string>
-    <string name="dialog_tmdb_api_host_label">TMDB API 線路</string>
-    <string name="dialog_tmdb_image_itv666">itv666 圖片代理</string>
-    <string name="dialog_tmdb_image_direct">官方圖片（直連）</string>
-    <string name="dialog_tmdb_api_itv666">itv666 API 代理</string>
-    <string name="dialog_tmdb_api_direct">官方 API（直連）</string>
-    <string name="dialog_tmdb_api_auto">自動（低延遲優先，失敗切換）</string>
-    <string name="dialog_tmdb_image_auto">自動（低延遲優先，失敗切換）</string>
-    <string name="dialog_tmdb_image_wsrv">wsrv.nl 圖片代理</string>
-    <string name="dialog_tmdb_route_custom">自訂</string>
-    <string name="dialog_tmdb_api_custom_hint">自訂 API 位址，例如 https://api.tmdb.org</string>
-    <string name="dialog_tmdb_image_custom_hint">自訂圖片位址，例如 https://images.tmdb.org</string>
-    <string name="dialog_tmdb_proxy_host_help">API 和圖片線路可以分別選擇。自動模式會按已驗證線路的延遲排序，失敗時切換；已加入 itv666 和 wsrv.nl，也支援輸入自訂位址。</string>
-    <string name="dialog_tmdb_image_host_label">TMDB 圖片線路</string>
-    <string name="dialog_tmdb_section_data">數據源</string>
-    <string name="dialog_tmdb_section_ratings">評分擴展</string>
-    <string name="dialog_tmdb_section_rules">站點規則</string>
     <string name="dialog_omdb_api_key_label">OMDb API Key（可選，用於 IMDB 評分）</string>
     <string name="dialog_omdb_api_key_hint">輸入 OMDb API Key</string>
     <string name="dialog_omdb_api_key_tip">免費獲取 API Key（每天1000次）: https://www.omdbapi.com/apikey.aspx</string>
-    <string name="dialog_tmdb_enable_tip">這裡僅配置 TMDB 數據源、語言、圖片域名與站點規則；啟用狀態在「詳情頁模式」中控制。</string>
-    <string name="dialog_tmdb_enabled_sites_label">啟用站點規則</string>
-    <string name="dialog_tmdb_disabled_sites_label">排除規則</string>
-    <string name="dialog_tmdb_add_rule_hint">添加關鍵詞或站點…</string>
-    <string name="dialog_tmdb_add_disabled_rule_hint">添加排除關鍵詞或站點…</string>
-    <string name="dialog_tmdb_add">添加</string>
-    <string name="dialog_tmdb_all_sites">全部站點</string>
-    <string name="dialog_tmdb_site_manage">選擇站點</string>
-    <string name="dialog_tmdb_reset_default">恢復默認</string>
-    <string name="tmdb_cast_label">演員</string>
-    <string name="tmdb_loading_episodes">正在載入劇集資訊...</string>
-    <string name="tmdb_powered_by">數據來源：TMDB</string>
-    <string name="tmdb_photos_label">劇照</string>
-    <string name="tmdb_posters_label">海報</string>
-    <string name="tmdb_crew_label">主創團隊</string>
-    <string name="tmdb_recommendations_label">猜你喜歡</string>
-    <string name="tmdb_related_videos_label">相關視頻</string>
-    <string name="tmdb_personal_recommendations_tmdb_label">個性推薦 · TMDB</string>
-    <string name="tmdb_personal_recommendations_douban_label">個性推薦 · 豆瓣</string>
+    <string name="detail_loading_episodes">正在載入劇集資訊...</string>
     <string name="recommendation_info_title">智能推薦詳情</string>
     <string name="recommendation_reason_label">推薦理由</string>
     <string name="detail_work_searching">正在當前站源搜尋 %1$s...</string>
@@ -1461,11 +1394,7 @@
     <string name="detail_external_open_external">系統或外部瀏覽器</string>
     <string name="detail_image_permission_denied">儲存權限被拒絕</string>
 
-    <string name="detail_tmdb_photos">劇照</string>
-    <string name="detail_tmdb_posters">海報</string>
     <string name="detail_image_rotate">旋轉</string>
-    <string name="tmdb_external_links_label">外部連結</string>
-    <string name="tmdb_ratings_label">評分與數據</string>
     <string name="control_display">屏顯</string>
     <string name="display_time">時間</string>
     <string name="display_traffic">網速</string>
@@ -1496,27 +1425,6 @@
     <string name="detail_media_movie">電影</string>
     <string name="detail_media_tv">劇集</string>
     <string name="detail_media_unknown">詳情</string>
-    <string name="tmdb_episode_complete">全 %1$d 集</string>
-    <string name="tmdb_episode_total">共 %1$d 集</string>
-    <string name="tmdb_episode_ongoing">更新至 %1$d 集</string>
-    <string name="tmdb_episode_ongoing_total">更新至 %1$d / 共 %2$d 集</string>
-    <string name="tmdb_episode_series_ongoing">更新至 S%1$dE%2$d</string>
-    <string name="tmdb_episode_series_ongoing_total">更新至 S%1$dE%2$d · 全劇 %3$d 集</string>
-    <string name="tmdb_episode_season_complete">第 %1$d 季 · 全 %2$d 集</string>
-    <string name="tmdb_episode_season_total">第 %1$d 季 · 共 %2$d 集</string>
-    <string name="tmdb_episode_season_ongoing">第 %1$d 季 · 更新至 %2$d 集</string>
-    <string name="tmdb_episode_season_ongoing_total">第 %1$d 季 · 更新至 %2$d / 共 %3$d 集</string>
-    <string name="tmdb_episode_planned">待播</string>
-    <string name="tmdb_episode_planned_total">待播 · 計劃 %1$d 集</string>
-    <string name="tmdb_episode_canceled">已取消 · 共 %1$d 集</string>
-    <string name="tmdb_episode_compact_total">TMDB %1$d 集</string>
-    <string name="tmdb_episode_compact_progress">TMDB %1$d/%2$d 集</string>
-    <string name="tmdb_episode_compact_episode">TMDB 第 %1$d 集</string>
-    <string name="tmdb_episode_compact_series">TMDB S%1$dE%2$d</string>
-    <string name="tmdb_episode_compact_series_total">TMDB S%1$dE%2$d · %3$d 集</string>
-    <string name="tmdb_episode_compact_season">TMDB S%1$d · %2$d 集</string>
-    <string name="tmdb_episode_compact_season_progress">TMDB S%1$d %2$d/%3$d 集</string>
-    <string name="tmdb_episode_compact_planned">TMDB 待播</string>
     <string name="detail_source_current">目前站源：%1$s</string>
     <string name="detail_source_route_chip">換源·%1$s</string>
     <string name="detail_source_route_chip_entry">同站·%1$s</string>
@@ -1525,10 +1433,6 @@
     <string name="detail_source_searching">正在搜尋站源...</string>
     <string name="detail_theme_dark">深色</string>
     <string name="detail_theme_light">淺色</string>
-    <string name="detail_tmdb_cast">演員</string>
-    <string name="detail_tmdb_creators">主創團隊</string>
-    <string name="detail_tmdb_works">猜你喜歡</string>
-    <string name="detail_tmdb_loading_detail">正在載入 TMDB 詳情...</string>
     <string name="detail_episode_guests">客串演員</string>
     <string name="detail_episode_crew">職員</string>
     <string name="detail_person_biography">簡介</string>
@@ -1561,12 +1465,6 @@
         <item>2個</item>
     </string-array>
 
-    <string-array name="select_tmdb_match_mode">
-        <item>嚴格</item>
-        <item>智能</item>
-        <item>嚴格 + 彈窗</item>
-        <item>智能 + 彈窗</item>
-    </string-array>
 
     <string-array name="select_global_history_mode">
         <item>關閉</item>
@@ -1824,7 +1722,6 @@
    <string name="setting_playback_overlay">控制欄背景漸變</string>
    <string name="setting_play_speed">播放倍速</string>
     <string name="setting_episode_history">記錄分集進度</string>
-    <string name="setting_history_aggregation">歷史記錄跨源聚合</string>
     <string name="setting_global_history">跨介面歷史續播</string>
     <string name="setting_interface_failover">介面失效自動切換</string>
     <string name="interface_failover_title">介面載入失敗</string>
@@ -1982,14 +1879,6 @@
     <string name="setting_ad_group_rule">規則與統計</string>
     <string name="setting_ad_group_segment">片段跳過</string>
     <string name="setting_ad_master">去廣告總開關</string>
-    <string name="dialog_tmdb_test_config">測試配置</string>
-    <string name="dialog_tmdb_test_result_title">配置測試結果</string>
-    <string name="dialog_tmdb_test_api_success">TMDB API：連線成功並傳回有效資料（%1$d 毫秒）</string>
-    <string name="dialog_tmdb_test_api_failed">TMDB API：測試失敗（%1$s，%2$d 毫秒）</string>
-    <string name="dialog_tmdb_test_image_success">圖片網域：連線成功並傳回有效圖片（%1$d 毫秒）</string>
-    <string name="dialog_tmdb_test_image_failed">圖片網域：測試失敗（%1$s，%2$d 毫秒）</string>
-    <string name="dialog_tmdb_test_omdb_success">OMDb API：連線成功並傳回有效資料（%1$d 毫秒）</string>
-    <string name="dialog_tmdb_test_omdb_failed">OMDb API：測試失敗（%1$s，%2$d 毫秒）</string>
     <string name="nav_following">追更</string>
     <string name="home_following">追更</string>
     <string name="following">追更</string>
@@ -2188,7 +2077,7 @@
     <string name="control_lock">鎖定螢幕</string>
     <string name="control_rotate">旋轉螢幕</string>
     <string name="backup_credentials_title">備份選項</string>
-    <string name="backup_include_credentials">包含登入狀態與憑據（雲盤 Cookie、TMDB Key、同步/Webhook Token、代理密碼等，分享備份前請勿勾選）</string>
+    <string name="backup_include_credentials">包含登入狀態與憑據（網盤 cookie、同步/webhook token、代理密碼等，分享備份前勿勾選）</string>
     <string name="error_config_certificate">配置載入被攔截：介面伺服器的 HTTPS 憑證驗證失敗（可能已過期、自簽，或連線被攔截）。請確認介面位址，或更換介面。</string>
     <string name="update_failed_certificate">更新被攔截：更新伺服器的 HTTPS 憑證驗證失敗（可能已過期、自簽，或連線被攔截），已停止檢查/下載。</string>
     <string name="setting_http_cache">介面回應快取</string>

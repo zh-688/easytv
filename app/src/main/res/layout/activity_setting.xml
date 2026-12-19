@@ -348,7 +348,7 @@
             android:nextFocusLeft="@id/subtitle"
             android:nextFocusRight="@id/subtitle"
             android:nextFocusUp="@id/ad"
-            android:nextFocusDown="@id/tmdb"
+            android:nextFocusDown="@id/appearance"
             android:orientation="horizontal">
 
             <com.google.android.material.textview.MaterialTextView
@@ -364,37 +364,6 @@
             style="@style/Widget.WebHTV.TvGroupHeader"
             android:text="@string/setting_group_personal" />
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
-            <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/tmdb"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="0dp"
-                android:layout_weight="1"
-                android:background="@drawable/selector_item"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:nextFocusLeft="@id/tmdb"
-                android:nextFocusRight="@id/tmdb"
-                android:nextFocusUp="@id/subtitle"
-                android:nextFocusDown="@id/appearance"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/setting_tmdb"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="18sp" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-        </androidx.appcompat.widget.LinearLayoutCompat>
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/language"
@@ -446,7 +415,7 @@
                 android:focusableInTouchMode="true"
                 android:nextFocusLeft="@id/appearance"
                 android:nextFocusRight="@id/personal"
-                android:nextFocusUp="@id/tmdb"
+                android:nextFocusUp="@id/subtitle"
                 android:nextFocusDown="@id/incognito"
                 android:orientation="horizontal">
 
@@ -469,7 +438,7 @@
                 android:focusableInTouchMode="true"
                 android:nextFocusLeft="@id/appearance"
                 android:nextFocusRight="@id/personal"
-                android:nextFocusUp="@id/tmdb"
+                android:nextFocusUp="@id/subtitle"
                 android:nextFocusDown="@id/doh"
                 android:orientation="horizontal">
 

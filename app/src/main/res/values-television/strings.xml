@@ -4,7 +4,6 @@
     <string name="home_buttons_selected">%1$d/%2$d enabled</string>
     <string name="home_buttons_reset">Reset</string>
     <string name="filter_reset">Filters cleared</string>
-    <string name="detail_tmdb_rematch">TMDB</string>
     <string name="collect_result">Search results for <xliff:g name="name">%s</xliff:g></string>
     <string name="timer_delay">Delay 5 minutes</string>
     <string name="push_info">使用手机扫描二维码，或于浏览器访问地址\n<xliff:g name="name">%s</xliff:g></string>

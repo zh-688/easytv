@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TMDB背景幻灯片渐变遮罩：从半透明黑色到完全透明 -->
+<!-- detail背景幻灯片渐变遮罩：从半透明黑色到完全透明 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <gradient
         android:angle="90"
