@@ -172,7 +172,7 @@ public final class CacheCleanupManager {
      * cache. Here every module is cleaned through its owner first - several caches (Exo's
      * SimpleCache, Glide's disk cache, the rolling diagnostic log) must be released by their owner
      * instead of having files pulled out from under an open journal - and the residual sweep then
-     * removes the leftovers, the plugin script directories and the unclassified report.</p>
+     * removes the leftovers, the spider script directories and the unclassified report.</p>
      *
      * <p>Only two carve-outs survive a full clean, because deleting them can not be undone by a
      * re-download: a transfer that is running right now, and the roots of a playback cache that has
@@ -206,7 +206,7 @@ public final class CacheCleanupManager {
                 warnings.add(id.id() + ": " + gate.name().toLowerCase(Locale.ROOT));
                 continue;
             }
-            // A module the UI may not clean directly (plugin scripts, the report-only unclassified
+            // A module the UI may not clean directly (spider scripts, the report-only unclassified
             // cache) is not skipped: the residual sweep below removes exactly the same files with
             // the running loader's scripts and the in-flight transfers preserved.
             if (gate != CacheCleanupStatus.COMPLETED) continue;
@@ -263,7 +263,7 @@ public final class CacheCleanupManager {
     /**
      * The script files of the loaders that are running right now.
      *
-     * <p>These are the only plugin-script files a full clean keeps: deleting the script a site is
+     * <p>These are the only spider-script files a full clean keeps: deleting the script a site is
      * loading from would break that site, and unlike a cache nothing re-downloads it before the
      * next use.</p>
      */
@@ -280,7 +280,7 @@ public final class CacheCleanupManager {
 
     /**
      * Removes whatever is left after every module was cleared through its owner: the leftovers, the
-     * plugin script directories and the unclassified cache a tiered plan deliberately protects.
+     * spider script directories and the unclassified cache a tiered plan deliberately protects.
      *
      * <p>Carve-outs, in the order they are checked: a subtree the caller preserved (a playback cache
      * that has to wait for playback to stop, the script of a running loader), a file a transfer is
@@ -373,8 +373,6 @@ public final class CacheCleanupManager {
             case TEMP_FILES -> clearTemporaryFiles(cache, explicitRetention(mode, TEMP_RETENTION_MS), limit,
                     CacheHooks.isUpdating(), System.currentTimeMillis());
             case DIAGNOSTIC_LOGS -> outcome(clearDiagnosticLogs());
-            case PLUGIN_AUDIT -> outcome(clearPluginAudit());
-            case PLUGIN_HTTP_CACHE -> clearTree(new File(cache, CacheHooks.PLUGIN_HTTP_CACHE_DIRECTORY));
             case HTTP_RESPONSE -> outcome(com.github.catvod.net.OkHttp.evictHttpCache());
             case LEGACY_FILES -> clearLegacyPaths(cache, mode);
             // Owner-managed and deliberately unreported: a cleanup must not guess at caches whose
@@ -446,22 +444,6 @@ public final class CacheCleanupManager {
     private static boolean clearDiagnosticLogs() {
         try {
             DebugLogStore.clear();
-            return true;
-        } catch (Throwable error) {
-            return false;
-        }
-    }
-
-    /**
-     * Deletes the plugin audit trail through its owner.
-     *
-     * <p>{@code PluginAuditLog.clear()} drops the in-memory ring *and* the file on disk. Deleting
-     * the file directly is not enough: the in-memory copy would be written back by the next
-     * {@code append}, so the records the user just removed would reappear.</p>
-     */
-    private static boolean clearPluginAudit() {
-        try {
-            CacheHooks.clearPluginAuditLog();
             return true;
         } catch (Throwable error) {
             return false;

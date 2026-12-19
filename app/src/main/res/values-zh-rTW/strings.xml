@@ -546,8 +546,6 @@
     <string name="cache_module_epg">EPG 節目表</string>
     <string name="cache_module_glide">圖片與封面</string>
     <string name="cache_module_plugin_scripts">JS/Python/Jar 資源</string>
-    <string name="cache_module_plugin_audit">外掛審計日誌</string>
-    <string name="cache_module_plugin_http_cache">外掛網路快取</string>
     <string name="cache_module_temp_files">暫存檔</string>
     <string name="cache_module_legacy_files">遺留路徑</string>
     <string name="cache_module_diagnostic_logs">診斷日誌</string>
@@ -1737,42 +1735,12 @@
         <item>設置頁面</item>
         <item>站點注入</item>
     </string-array>
-    <string name="node_prepare">準備中…</string>
-    <string name="node_hint">僅首次需要：Node 執行環境下載一次後即可重複使用。</string>
-    <string name="node_downloading">下載 Node 執行環境</string>
-    <string name="node_bundle">檢查貓源 bundle…</string>
-    <string name="node_starting">啟動服務…</string>
-    <string name="node_waiting">等待服務就緒…</string>
-    <string name="node_ready">貓源已就緒</string>
-    <string name="node_stopping">正在關閉舊貓源服務…</string>
-    <string name="node_switch_restart">正在切換貓源…</string>
     <string name="setting_ad">去廣告</string>
     <string name="setting_ad_summary">總開關、規則、片頭片尾</string>
     <string name="setting_ad_group_basic">基礎</string>
     <string name="setting_ad_group_rule">規則與統計</string>
     <string name="setting_ad_group_segment">片段跳過</string>
     <string name="setting_ad_master">去廣告總開關</string>
-    <string name="setting_plugin_manager">外掛管理</string>
-    <string name="plugin_manager_entry_count">%1$d 個外掛</string>
-    <string name="plugin_manager_import">匯入外掛包</string>
-    <string name="plugin_manager_reload">重新載入</string>
-    <string name="plugin_manager_empty">還沒有外掛。請匯入包含 manifest.json 的外掛包目錄。</string>
-    <string name="plugin_manager_permission_required">需要儲存權限才能選擇外掛目錄</string>
-    <string name="plugin_manager_invalid_path">所選目錄路徑無法辨識</string>
-    <string name="plugin_manager_import_ok">外掛已匯入並啟用：%1$s</string>
-    <string name="plugin_manager_import_failed">匯入失敗：%1$s</string>
-    <string name="plugin_manager_delete_title">刪除外掛</string>
-    <string name="plugin_manager_delete_message">將「%1$s」從清單移除，並刪除裝置上的外掛檔案，是否繼續？</string>
-    <string name="plugin_manager_save_failed">外掛設定儲存失敗：%1$s</string>
-    <string name="plugin_manager_delete_failed">已從清單移除，但外掛檔案刪除失敗：%1$s</string>
-    <string name="plugin_manager_load_failed">讀取外掛清單失敗：%1$s</string>
-    <string name="plugin_manager_entry_meta">版本 %1$s · 執行環境 %2$s · %3$s</string>
-    <string name="plugin_manager_params">參數</string>
-    <string name="plugin_manager_params_title">「%1$s」的參數</string>
-    <string name="plugin_manager_params_hint">JSON 物件，例如 {\&quot;DOUBAN_TOKEN\&quot;:\&quot;abc\&quot;}</string>
-    <string name="plugin_manager_params_invalid">參數必須是 JSON 物件</string>
-    <string name="plugin_manager_params_too_large">參數量超出儲存上限</string>
-    <string name="plugin_panel_title">外掛面板</string>
     <string name="crash_action_failed">操作失敗，請重試。</string>
     <string name="detail_search">快搜「<xliff:g name="name">%s</xliff:g>」</string>
     <string name="live_control_pip">懸窗</string>
@@ -1860,20 +1828,6 @@
     <string name="toast_cannot_open_link">無法開啟連結</string>
     <string name="game_page_crashed">遊戲頁面已崩潰退出</string>
     <string name="game_url_empty">遊戲地址為空</string>
-    <string name="lab_module_not_found">未找到所屬模組</string>
-    <string name="lab_install_first">請先安裝 %1$s</string>
-    <string name="lab_update_required">需要更新影視+至 v%1$s 以上</string>
-    <string name="lab_running_background">已在背景執行: %1$s</string>
-    <string name="lab_cannot_open">無法開啟: %1$s</string>
-    <string name="lab_copied">已複製</string>
-    <string name="lab_unsupported">暫不支援: %1$s</string>
-    <string name="lab_qr_failed">二維碼生成失敗: %1$s</string>
-    <string name="lab_import_invalid">無效的匯入資料</string>
-    <string name="lab_import_auto_search">未選擇檔案，將自動搜尋手機常見目錄</string>
-    <string name="lab_fill_required">請填寫必填項: %1$s</string>
-    <string name="lab_module_missing">找不到模組: %1$s</string>
-    <string name="lab_config_load_failed">配置載入失敗: %1$s</string>
-    <string name="lab_package_not_online">該包暫未上線</string>
     <string name="hint_long_press_reload_config">長按重新載入配置</string>
     <string name="hint_long_press_link">篩選，長按開啟介面</string>
     <string name="hint_long_press_search_current_site">搜尋，長按搜尋目前站點</string>

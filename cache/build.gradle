@@ -27,8 +27,6 @@ dependencies {
     //   Updater.isDownloading() -> CacheHooks.isUpdating()
     //   BaseLoader.get()...     -> CacheHooks.activePluginKeys()
     //   EpgParser.clearCache()  -> CacheHooks.clearEpgCache()
-    //   PluginAuditLog/Store    -> CacheHooks.clearPluginAuditLog / PLUGIN_AUDIT_FILE_NAME
-    //   PluginHttpCache.DIRECTORY -> CacheHooks.PLUGIN_HTTP_CACHE_DIRECTORY
     //   MpvHlsCacheCoordinator  -> CacheHooks.clearMpvHlsCache()
     //   Glide                   -> CacheHooks.clearGlideDiskCache()
     // 包内零 R / 零 databinding。

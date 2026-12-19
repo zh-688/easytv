@@ -83,7 +83,7 @@ public class Backup {
             "language", "live_list_style",
             "live_source_fallback", "mpv_render",
             "night_mode_default", "night_mode_level", "player",
-            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness", "plugin_source_config",
+            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
             "theme_profile_json",
@@ -180,12 +180,11 @@ public class Backup {
      * server_access_token 是本地 HTTP 服务敏感端点的访问令牌，只属于本机，
      * 带走等于把本机管理权交给拿到备份的人；subtitle_source_environment 是
      * 字幕源参数 JSON，内含 ASSRT_TOKEN 等 token（subtitle_assrt_token 是其旧键），
-     * plugin_environment 是用户给插件填的参数，同样可能含密钥。
      * 整键排除，不做部分同步；换机后需在本机重新开启/填写，令牌在本机重新生成。
      */
     private static final Set<String> SECURITY_LOCAL_PREFS = Set.of(
             "server_lan", "server_access_token",
-            "subtitle_assrt_token", "subtitle_source_environment", "plugin_environment");
+            "subtitle_assrt_token", "subtitle_source_environment");
 
     /**
      * 设备本地状态：不同步（同步恢复不写），但全量备份保留，
@@ -406,8 +405,7 @@ public class Backup {
         if (isDeadPref(key) || SECURITY_LOCAL_PREFS.contains(key)
                 || DEVICE_LOCAL_PREFS.contains(key)) return Category.NEVER;
         if (key.startsWith("playback_experiment_")
-                || key.startsWith("playback_performance_profile_merge_")
-                || key.startsWith("plugin_chip_pos:")) return Category.NEVER;
+                || key.startsWith("playback_performance_profile_merge_")) return Category.NEVER;
         // cache_mgmt_* 是用户可调的缓存限额/保留天数（设置），不是缓存数据本身；
         // 其 schema_version 标记已在 DEVICE_LOCAL_PREFS 里先行排除。
         if (key.startsWith("cache_mgmt_")) return Category.SETTINGS;
@@ -641,9 +639,13 @@ public class Backup {
 
     /** 死键判定：逐键名单 + 已删功能的前缀（多线程代理/WebHome 的动态键）。 */
     static boolean isDeadPref(String key) {
+        // 插件已删除：plugin_*（含 plugin_source_config / plugin_environment）与
+        // plugin_chip_pos:<id> 位置键永不备份恢复，旧备份不复活插件参数。
         return DEAD_PREFS.contains(key)
                 || key.startsWith("multi_thread_proxy_")
-                || key.startsWith("web_home_");
+                || key.startsWith("web_home_")
+                || key.startsWith("plugin_")
+                || key.startsWith("plugin_chip_pos:");
     }
 
     private static boolean isAppPref(String key) {

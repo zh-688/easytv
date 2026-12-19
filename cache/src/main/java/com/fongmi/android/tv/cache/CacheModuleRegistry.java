@@ -1,7 +1,5 @@
 package com.fongmi.android.tv.cache;
 
-import com.fongmi.android.tv.core.CacheHooks;
-
 import com.github.catvod.crawler.diagnostics.RollingDiagnosticFile;
 
 import java.io.File;
@@ -22,7 +20,7 @@ public final class CacheModuleRegistry {
     private static final Set<String> MANAGED_ROOTS = Set.of(
             "exo", "mpv_hls", "mpv-demuxer-cache", "mpv_lut_shaders", "fontconfig",
             "epg",
-            "image_manager_disk_cache", "js", "py", "jar", "plugin-http-cache",
+            "image_manager_disk_cache", "js", "py", "jar",
             com.github.catvod.net.OkHttp.HTTP_CACHE_DIRECTORY
     );
 
@@ -32,11 +30,7 @@ public final class CacheModuleRegistry {
             "mpv-playback-recovery.result"
     );
 
-    /**
-     * Suffix families that belong to {@link CacheModuleId#TEMP_FILES}. Owner modules that must
-     * survive it therefore need suffix-free file names; that is why the plugin HTTP cache stores
-     * every entry under its raw SHA-256 hex name with no extension at all.
-     */
+    /** Suffix families that belong to {@link CacheModuleId#TEMP_FILES}. */
     private static final Set<String> TEMP_SUFFIXES = Set.of(".apk", ".zip", ".tmp", ".log");
 
     /**
@@ -65,8 +59,7 @@ public final class CacheModuleRegistry {
     private static final Set<String> UNCLASSIFIED_EXCLUDED_PREFIXES = Set.of(
             "webhtv-debug-log",
             "webhtv-diagnostic-incident",
-            "webhtv-diagnostics.journal",
-            CacheHooks.PLUGIN_AUDIT_FILE_NAME
+            "webhtv-diagnostics.journal"
     );
 
     /**
@@ -75,15 +68,9 @@ public final class CacheModuleRegistry {
      * <p>{@code webhtv-debug-log.txt} ends in {@code .txt} and so never matched the temporary-file
      * suffix list, but the family is listed here so a future suffix change can not silently
      * reclassify live logs as disposable temporary files.</p>
-     *
-     * <p>{@code webhtv-plugin-audit.log} ends in {@code .log} and so <em>is</em> claimed by the
-     * {@link CacheModuleId#TEMP_FILES} suffix rule today. It is listed here because the plugin
-     * audit trail is the only observation surface for {@code net.request} (no domain allowlist
-     * exists), so a temporary-file sweep must never be able to erase it.</p>
      */
     private static final Set<String> DIAGNOSTIC_LOG_NAMES = Set.of(
-            RollingDiagnosticFile.FILE_NAME,
-            CacheHooks.PLUGIN_AUDIT_FILE_NAME
+            RollingDiagnosticFile.FILE_NAME
     );
 
     private CacheModuleRegistry() {
@@ -105,7 +92,7 @@ public final class CacheModuleRegistry {
                         CacheRoot.tree(new File(cache, "py")),
                         CacheRoot.tree(new File(cache, "jar"))
                 // Manual cleanup is declared not-allowed here (single source of truth for the UI):
-                // there is no way to pause plugin loading yet, so deleting a jar/py/js that is
+                // there is no way to pause spider loading yet, so deleting a jar/py/js that is
                 // currently loading could break a site that is in use.
                 ), CacheCleanability.DEFER_UNTIL_IDLE, CacheEvictionPolicy.LRU_WITH_TTL, false, false, true, false),
                 module(CacheModuleId.TEMP_FILES, CacheGroup.TEMPORARY, List.of(CacheRoot.files(cache, TEMP_SUFFIXES, union(PROTECTED_NAMES, DIAGNOSTIC_LOG_NAMES))), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.AGE_BASED, true, true, false, false),
@@ -114,17 +101,6 @@ public final class CacheModuleRegistry {
                         "webhtv-diagnostic-incident-",
                         "webhtv-diagnostics.journal"
                 ), Set.of())), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.AGE_BASED, false, true, false, false),
-                // The audit trail is user-clearable but never evicted on its own: losing it silently
-                // would erase the evidence trail that D2 traded the domain allowlist for.
-                module(CacheModuleId.PLUGIN_AUDIT, CacheGroup.DIAGNOSTIC, List.of(
-                        CacheRoot.prefixedFiles(cache, Set.of(CacheHooks.PLUGIN_AUDIT_FILE_NAME), Set.of())
-                ), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.AGE_BASED, false, true, false, false),
-                // Transparent HTTP responses kept for webhtv.request(..., ttlSeconds). Not evicted on
-                // its own: an entry only has value inside the TTL the plugin asked for, and a silent
-                // eviction would turn a cached plugin into a network call the user never asked for.
-                module(CacheModuleId.PLUGIN_HTTP_CACHE, CacheGroup.PLUGIN, List.of(
-                        CacheRoot.tree(new File(cache, CacheHooks.PLUGIN_HTTP_CACHE_DIRECTORY))
-                ), CacheCleanability.SAFE_NOW, CacheEvictionPolicy.AGE_BASED, false, true, false, false),
                 // 接口响应磁盘缓存（OkHttp Cache，约 50MB 自带 LRU）。清理走 owner 的
                 // evictAll 而不是删文件，免得和活着的 journal 打架；见 CacheCleanupManager。
                 module(CacheModuleId.HTTP_RESPONSE, CacheGroup.NETWORK, List.of(

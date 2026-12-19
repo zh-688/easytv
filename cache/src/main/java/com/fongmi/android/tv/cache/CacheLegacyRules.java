@@ -8,7 +8,7 @@ import java.util.Set;
  *
  * <p>The previous implementation derived this module from an inverted rule — "everything in the
  * cache root except the managed roots" — which had two defects. It reported live caches that were
- * simply not yet registered (diagnostic logs, {@code plugin-preheat}) as if they were leftovers,
+ * simply not yet registered (diagnostic logs) as if they were leftovers,
  * and it cleaned only {@code restore-legacy} while measuring the whole orphan tree, so pressing
  * "clean" could never delete what the module had just reported.</p>
  *
@@ -21,7 +21,7 @@ import java.util.Set;
 final class CacheLegacyRules {
 
     /** Current table version. Bump together with any addition or removal of a rule. */
-    static final int TABLE_VERSION = 3;
+    static final int TABLE_VERSION = 4;
 
     /**
      * A declared legacy path.
@@ -51,7 +51,9 @@ final class CacheLegacyRules {
             new Rule(1, "restore-legacy", true, "legacy backup restore staging directory"),
             new Rule(2, "subtitle_asset", true, "subtitle asset cache from the removed subtitle store"),
             new Rule(3, "lyrics", true, "lyrics cache from the removed music feature"),
-            new Rule(3, "karaoke_tracks", true, "karaoke track cache from the removed karaoke feature")
+            new Rule(3, "karaoke_tracks", true, "karaoke track cache from the removed karaoke feature"),
+            new Rule(4, "plugin-http-cache", true, "network cache from the removed plugin feature"),
+            new Rule(4, "webhtv-plugin-audit.log", false, "audit log from the removed plugin feature")
     );
 
     private CacheLegacyRules() {
