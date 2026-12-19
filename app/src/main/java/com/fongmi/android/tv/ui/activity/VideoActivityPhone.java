@@ -41,6 +41,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.LinearLayoutCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -1593,6 +1594,7 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
         initializeRuntimeDetailMode();
         mTmdbDetailTimeout = this::showTmdbDetailFallback;
         super.initView(savedInstanceState);
+        applyDetailStatusBarAppearance();
         // 初始值必须来自平台真实状态：进程在画中画里被回收后重建时不会再走一次回调，
         // 字段留在默认 false 就会把恢复中的 PiP 短暂当成全屏。
         inPip = isInPictureInPictureMode();
@@ -6481,6 +6483,7 @@ private void checkOrientation() {
         applyFusionNativeTextColors();
         styleTmdbSourceInFlagTitle();
         applyTmdbPlaybackControlColors();
+        applyDetailStatusBarAppearance();
     }
 
     private void applyContextWallScrimTheme() {
@@ -6615,6 +6618,9 @@ private void checkOrientation() {
         mTmdbFallbackToNative = true;
         mTmdbContentLoaded = true;
         hideTmdbHeader();
+        // 回退原生详情：顶部恢复纯黑占位 + 白图标（backdrop 模式曾改透明）。
+        mBinding.statusBar.setBackgroundColor(Color.BLACK);
+        applyDetailStatusBarAppearance();
         applyNativeFallbackWallpaperSurface();
         restoreFlagAndEpisodeFromTmdb();
         updateEpisodeGroupVisibility();
@@ -7558,9 +7564,28 @@ private String getEpisodePlayFlag(Flag flag, Episode episode) {
         super.onSaveInstanceState(outState);
     }
 
+/**
+     * 详情页顶部纯黑（状态栏占位黑 + 播放器黑底一体），状态栏图标恒白色，
+     * 深浅模式都一样，覆盖 BaseActivity 按模式写的黑/白。唯一例外是
+     * Fusion 浅色主题：顶部是浅色 backdrop，图标回黑色。原生增强 backdrop
+     * 与 TMDB 内嵌播放一致用白图标。导航栏在底部壁纸上，不动、随模式。
+     * controller 与旧标志双通道一起写，DialogSystemBars 双来源读数才可靠，
+     * 进出弹窗不翻色（宿主已在它的白图标例外名单里）。
+     */
+    @SuppressWarnings("deprecation")
+    private void applyDetailStatusBarAppearance() {
+        boolean lightBars = isRuntimeFusionMode() && !mTmdbFallbackToNative && isFusionLightTheme();
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightStatusBars(lightBars);
+        View decor = getWindow().getDecorView();
+        int visibility = decor.getSystemUiVisibility();
+        visibility = lightBars
+                ? visibility | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                : visibility & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        decor.setSystemUiVisibility(visibility);
+    }
+
 @SuppressWarnings("deprecation")
-
-
 private void applyStatusBarSpacer() {
         if (mBinding == null) return;
         ViewGroup.LayoutParams lp = mBinding.statusBar.getLayoutParams();

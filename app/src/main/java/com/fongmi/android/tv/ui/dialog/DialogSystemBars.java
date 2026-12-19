@@ -104,10 +104,10 @@ public final class DialogSystemBars {
         // （前两批中央接入+双通道都没生效就是栽在这里）。浅色模式下普通宿主
         // 本来就是黑图标（BaseActivity.enableEdgeToEdge 同一判定），直接兜底
         // 为黑；深色兜底为假不影响原判定。
-        // 例外：明确覆盖成白图标的宿主不能兜底——直播内嵌模式与 TMDB 内嵌
-        // 播放时宿主是白图标，它们都显式写了 controller appearance，上面
-        // 双来源读数可信，按类名排除即可（避免 import 循环）。全屏隐藏
-        // 路径在 apply 里单独走，不受兜底影响。
+        // 例外：明确覆盖成白图标的宿主不能兜底——直播内嵌模式、TMDB 内嵌
+        // 播放、详情页顶部纯黑时宿主是白图标，它们都显式写了 controller
+        // appearance 与旧标志，上面双来源读数可信，按类名排除即可（避免
+        // import 循环）。全屏隐藏路径在 apply 里单独走，不受兜底影响。
         if (isLightTheme() && !hasWhiteIconOverride(activity)) {
             hostLightStatusBars = true;
             hostLightNavigationBars = true;
@@ -123,10 +123,11 @@ public final class DialogSystemBars {
         return !night;
     }
 
-    /** 宿主自己明确把图标覆盖成白色（直播内嵌 / TMDB 内嵌播放），主题兜底不适用。 */
+    /** 宿主自己明确把图标覆盖成白色（直播内嵌 / TMDB 内嵌播放 / 详情页顶部纯黑），主题兜底不适用。 */
     private static boolean hasWhiteIconOverride(Activity activity) {
         String name = activity.getClass().getSimpleName();
-        return "LiveActivityPhone".equals(name) || "TmdbDetailActivity".equals(name);
+        return "LiveActivityPhone".equals(name) || "TmdbDetailActivity".equals(name)
+                || "VideoActivityPhone".equals(name);
     }
 
     /** 宿主打开弹窗前是否全屏（系统栏隐藏）。未记录时先补记。 */

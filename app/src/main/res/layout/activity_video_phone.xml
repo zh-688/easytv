@@ -21,13 +21,15 @@
         android:layout_height="match_parent"
         android:background="@drawable/shape_video_context_scrim" />
 
-    <!-- 状态栏占位透明：透出底下随深浅模式的 scrim/壁纸，与其他页融合，
-         不再是一整条黑（浅色模式黑图标压黑条也看不清）。 -->
+    <!-- 状态栏占位纯黑：与下方播放器黑底连成一体（Aurora 要求顶部纯黑），
+         深浅模式都黑，图标由 VideoActivityPhone 强制白色。横屏布局本来
+         就是黑，这里对齐。Fusion/原生增强 backdrop 模式会在代码里改回
+         透明，让全屏背景图透到顶。 -->
     <View
         android:id="@+id/statusBar"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="@color/transparent" />
+        android:background="@color/black" />
 
     <FrameLayout
         android:id="@+id/video"
