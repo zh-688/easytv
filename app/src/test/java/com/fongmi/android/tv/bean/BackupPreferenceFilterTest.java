@@ -24,37 +24,27 @@ import static org.junit.Assert.fail;
 public class BackupPreferenceFilterTest {
 
     @Test
-    public void webHomeExtensionPreferencesFollowWebHomeOption() {
-        SyncOptions webHomeOnly = new SyncOptions().config(false).spider(false).webHome(true).settings(false);
-        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).webHome(false).settings(false);
-
-        assertTrue(Backup.include("web_home_extension", webHomeOnly));
-        assertTrue(Backup.include("web_home_extension_user_sources", webHomeOnly));
-        assertTrue(Backup.include("web_home_ext_enabled_123", webHomeOnly));
-
-        assertFalse(Backup.include("web_home_extension", spiderOnly));
-        assertFalse(Backup.include("web_home_extension_user_sources", spiderOnly));
-        assertFalse(Backup.include("web_home_ext_enabled_123", spiderOnly));
-    }
-
-    @Test
-    public void unrelatedWebHomeDisplaySettingRemainsAnAppSetting() {
-        SyncOptions webHomeOnly = new SyncOptions().config(false).spider(false).webHome(true).settings(false);
-        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).webHome(false).settings(true);
-
-        assertFalse(Backup.include("web_home_fullscreen", webHomeOnly));
-        assertFalse(Backup.include("web_home_theme_enabled", webHomeOnly));
-        assertFalse(Backup.include("web_home_theme_url", webHomeOnly));
-        assertTrue(Backup.include("web_home_fullscreen", settingsOnly));
-        assertTrue(Backup.include("web_home_theme_enabled", settingsOnly));
-        assertTrue(Backup.include("web_home_theme_url", settingsOnly));
-        assertFalse(Backup.include("web_home_theme_trusted_url", settingsOnly));
+    public void removedWebHomeAndMultiThreadKeysAreDead() {
+        // WebHome/多线程代理已删除：web_home_*/multi_thread_proxy_* 一律死键，
+        // 任何同步选项都不带走，全量备份写出/恢复落盘（stripExcluded）也剔除。
+        String[] dead = {"web_home_extension", "web_home_extension_user_sources",
+                "web_home_ext_enabled_123", "web_home_fullscreen", "web_home_theme_enabled",
+                "web_home_theme_url", "web_home_theme_trusted_url", "web_home_startup_chrome",
+                "multi_thread_proxy_enabled", "multi_thread_proxy_schema_version"};
+        Map<String, Object> source = new HashMap<>();
+        for (String key : dead) {
+            assertFalse(key, Backup.include(key, everything()));
+            assertTrue(key, Backup.isClassified(key));
+            source.put(key, "legacy");
+        }
+        source.put("theme_mode", 1);
+        assertEquals(Set.of("theme_mode"), Backup.stripExcluded(source).keySet());
     }
 
     @Test
     public void episodeHistoryFollowsSettingsOption() {
-        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).webHome(false).settings(true);
-        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).webHome(false).settings(false);
+        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).settings(true);
+        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).settings(false);
 
         assertTrue(Backup.include("episode_history", settingsOnly));
         assertFalse(Backup.include("episode_history", spiderOnly));
@@ -62,8 +52,8 @@ public class BackupPreferenceFilterTest {
 
     @Test
     public void touchOptimizationFollowsSettingsOption() {
-        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).webHome(false).settings(true);
-        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).webHome(false).settings(false);
+        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).settings(true);
+        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).settings(false);
 
         assertTrue(Backup.include("touch_optimized", settingsOnly));
         assertFalse(Backup.include("touch_optimized", spiderOnly));
@@ -71,8 +61,8 @@ public class BackupPreferenceFilterTest {
 
     @Test
     public void playbackOverlayFollowsSettingsOption() {
-        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).webHome(false).settings(true);
-        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).webHome(false).settings(false);
+        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).settings(true);
+        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).settings(false);
 
         assertTrue(Backup.include("playback_overlay_enabled", settingsOnly));
         assertFalse(Backup.include("playback_overlay_enabled", spiderOnly));
@@ -80,8 +70,8 @@ public class BackupPreferenceFilterTest {
 
     @Test
     public void appearanceModeAndThemeProfileFollowSettingsOption() {
-        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).webHome(false).settings(true);
-        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).webHome(false).settings(false);
+        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).settings(true);
+        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).settings(false);
 
         for (String key : new String[]{
                 "theme_mode", "theme_profile_v2_json",
@@ -93,29 +83,15 @@ public class BackupPreferenceFilterTest {
 
     @Test
     public void githubProxyPreferencesFollowSettingsOption() {
-        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).webHome(false).settings(true);
-        SyncOptions webHomeOnly = new SyncOptions().config(false).spider(false).webHome(true).settings(false);
+        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).settings(true);
+        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).settings(false);
 
         assertTrue(Backup.include("github_proxy", settingsOnly));
         assertTrue(Backup.include("github_proxy_enabled", settingsOnly));
         assertTrue(Backup.include("github_proxy_mode", settingsOnly));
-        assertFalse(Backup.include("github_proxy", webHomeOnly));
-        assertFalse(Backup.include("github_proxy_enabled", webHomeOnly));
-        assertFalse(Backup.include("github_proxy_mode", webHomeOnly));
-    }
-
-    @Test
-    public void manifestCountCoversSourcesSwitchAndPerExtensionState() {
-        Backup backup = new Backup();
-        backup.setPrefers(Map.of(
-                "web_home_extension", true,
-                "web_home_extension_user_sources", "[{\"id\":\"one\"},{\"id\":\"two\"}]",
-                "web_home_ext_enabled_123", false,
-                "unrelated", "value"
-        ));
-
-        assertEquals(3, backup.getWebHomeExtensionPreferenceCount());
-        assertEquals(2, backup.getWebHomeExtensionSourceCount());
+        assertFalse(Backup.include("github_proxy", spiderOnly));
+        assertFalse(Backup.include("github_proxy_enabled", spiderOnly));
+        assertFalse(Backup.include("github_proxy_mode", spiderOnly));
     }
 
     @Test
@@ -123,7 +99,7 @@ public class BackupPreferenceFilterTest {
         SyncOptions everything = new SyncOptions()
                 .config(true)
                 .spider(true)
-                .webHome(true)
+                
                 .settings(true);
 
         // 本地 HTTP 服务令牌只属于本机：任何同步选项都不带走，
@@ -145,7 +121,7 @@ public class BackupPreferenceFilterTest {
         SyncOptions everything = new SyncOptions()
                 .config(true)
                 .spider(true)
-                .webHome(true)
+                
                 .settings(true);
 
         assertFalse(Backup.include("playback_experiment_schema", everything));
@@ -197,7 +173,7 @@ public class BackupPreferenceFilterTest {
         SyncOptions everything = new SyncOptions()
                 .config(true)
                 .spider(true)
-                .webHome(true)
+                
                 .settings(true);
 
         assertTrue(Backup.include(
@@ -208,8 +184,8 @@ public class BackupPreferenceFilterTest {
 
     @Test
     public void themeProfilePreferencesFollowSettingsOption() {
-        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).webHome(false).settings(true);
-        SyncOptions webHomeOnly = new SyncOptions().config(false).spider(false).webHome(true).settings(false);
+        SyncOptions settingsOnly = new SyncOptions().config(false).spider(false).settings(true);
+        SyncOptions spiderOnly = new SyncOptions().config(false).spider(true).settings(false);
 
         // The B-safe profile is persisted under the v2 keys only: the legacy v1
         // `theme_profile_*` keys are deliberately never reused as a current profile.
@@ -222,9 +198,9 @@ public class BackupPreferenceFilterTest {
         assertTrue(Backup.include("theme_profile_v2_last_good", settingsOnly));
         assertTrue(Backup.include("theme_profile_v2_schema", settingsOnly));
         assertTrue(Backup.include("theme_mode", settingsOnly));
-        assertFalse(Backup.include("theme_profile_v2_json", webHomeOnly));
+        assertFalse(Backup.include("theme_profile_v2_json", spiderOnly));
         assertTrue(Backup.include("theme_profile_json", settingsOnly));
-        assertFalse(Backup.include("theme_profile_json", webHomeOnly));
+        assertFalse(Backup.include("theme_profile_json", spiderOnly));
     }
 
     @Test
@@ -354,12 +330,12 @@ public class BackupPreferenceFilterTest {
     }
 
     private static SyncOptions everything() {
-        return new SyncOptions().config(true).spider(true).webHome(true)
+        return new SyncOptions().config(true).spider(true)
                 .settings(true).search(true).loginState(true).mpvConfig(true);
     }
 
     private static SyncOptions settingsOnly() {
-        return new SyncOptions().config(false).spider(false).webHome(false).settings(true);
+        return new SyncOptions().config(false).spider(false).settings(true);
     }
 
     @Test
@@ -378,7 +354,10 @@ public class BackupPreferenceFilterTest {
                 // 追更/个性推荐已删除
                 "following_enabled", "following_notifications", "following_source_probe",
                 "following_server_import", "following_work_cleaned",
-                "personal_recommendation", "recommendation_not_interested"};
+                "personal_recommendation", "recommendation_not_interested",
+                // 多线程代理/WebHome 已删除（前缀死键，逐键抽样）
+                "multi_thread_proxy_enabled", "web_home_extension",
+                "web_home_fullscreen", "web_home_theme_url"};
         Map<String, Object> source = new HashMap<>();
         for (String key : dead) {
             assertFalse(key, Backup.include(key, everything()));
@@ -520,7 +499,6 @@ public class BackupPreferenceFilterTest {
             Map.entry("AppCache.java", "cache_ 前缀的网页缓存"),
             Map.entry("PlaybackStatsSetting.java", "player_stats_show_<group>"),
             Map.entry("HomeButton.java", "调用方传入 home_button/home_button_sorted"),
-            Map.entry("MultiThreadProxySetting.java", "调用方传入 multi_thread_proxy_* 常量"),
             Map.entry("PlaybackPerformanceSetting.java", "playback_performance_*/perf_<kernel>_*"),
             Map.entry("SharedPrefsSettingSource.java", "SettingSource 实现，键由调用方给"),
             Map.entry("SiteOrderStore.java", "site_dialog_order_<cid>"),
@@ -530,8 +508,7 @@ public class BackupPreferenceFilterTest {
             Map.entry("KernelPerformanceSetting.java", "perf_kernel_*"),
             Map.entry("LoginStateSync.java", "login_state_*"),
             Map.entry("OriginStorageContext.java", "独立 prefs 文件名，非默认 prefs 键"),
-            Map.entry("PluginFloatingDock.java", "plugin_chip_pos:<id> 位置"),
-            Map.entry("WebHomeExtensionRegistry.java", "web_home_ext_enabled_<id>"));
+            Map.entry("PluginFloatingDock.java", "plugin_chip_pos:<id> 位置"));
 
     @Test
     public void dynamicKeyShapesAreClassified() {
@@ -590,7 +567,7 @@ public class BackupPreferenceFilterTest {
             }
         }
         Map<String, String> constants = new LinkedHashMap<>(localConstants(source));
-        // 本文件常量 = 其他类常量（如 KEY = Backup.PREF_WEB_HOME_EXTENSION_SOURCES）
+        // 本文件常量 = 其他类常量（如 KEY = Backup.某常量）
         Matcher matcher = CONSTANT.matcher(source);
         while (matcher.find()) {
             Matcher qualified = QUALIFIED.matcher(matcher.group(2).trim());

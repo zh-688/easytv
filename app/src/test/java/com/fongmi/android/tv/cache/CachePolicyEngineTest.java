@@ -154,7 +154,6 @@ public class CachePolicyEngineTest {
     public void automaticCleanupExcludesPlaybackAndOwnerManagedModules() {
         assertTrue(CachePolicyEngine.allowsAutomatic(CacheModuleId.EPG));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.EXO));
-        assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.WEBHOME_RAW));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.GLIDE));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.PLUGIN_SCRIPTS));
     }

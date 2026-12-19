@@ -30,20 +30,18 @@ public class CacheAutoPlanAndTempFamilyTest {
     }
 
     /**
-     * The STANDARD tier is what the low-space automatic run uses. It contains GLIDE and
-     * WEBHOME_RAW for manual cleanup, but those entries declare {@code allowAutomaticCleanup=false}
+     * The STANDARD tier is what the low-space automatic run uses. It contains GLIDE
+     * for manual cleanup, but that entry declares {@code allowAutomaticCleanup=false}
      * and therefore must not survive into an automatic plan.
      */
     @Test
     public void automaticStandardPlanDropsModulesThatForbidAutomaticCleanup() {
         List<CacheModuleId> modules = CacheScheduler.automaticPlan(CacheCleanupMode.STANDARD).modules();
         assertFalse("GLIDE declares allowAutomaticCleanup=false", modules.contains(CacheModuleId.GLIDE));
-        assertFalse("WEBHOME_RAW declares allowAutomaticCleanup=false", modules.contains(CacheModuleId.WEBHOME_RAW));
         assertFalse(modules.contains(CacheModuleId.PLUGIN_SCRIPTS));
         assertFalse(modules.contains(CacheModuleId.DIAGNOSTIC_LOGS));
         assertFalse(modules.contains(CacheModuleId.UNCLASSIFIED));
         assertFalse(modules.contains(CacheModuleId.EXO));
-        assertTrue(modules.contains(CacheModuleId.WEBHOME_EXT));
         assertTrue(modules.contains(CacheModuleId.EPG));
         assertTrue(modules.contains(CacheModuleId.TEMP_FILES));
         assertTrue(modules.contains(CacheModuleId.LEGACY_FILES));

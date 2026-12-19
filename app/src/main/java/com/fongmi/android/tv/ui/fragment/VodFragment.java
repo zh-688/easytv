@@ -39,7 +39,6 @@ import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.FilterListener;
 import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.model.SiteViewModel;
-import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
@@ -59,11 +58,6 @@ import com.fongmi.android.tv.ui.dialog.TypeDialog;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.web.HomeWebController;
-import com.fongmi.android.tv.web.WebHomeChrome;
-import com.fongmi.android.tv.web.WebHomeChromeStartup;
-import com.fongmi.android.tv.web.WebHomeViewport;
-import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -74,16 +68,13 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 
-public class VodFragment extends BaseFragment implements ConfigListener<Config>, SiteListener<Site>, FilterListener<Value>, TypeAdapterPhone.OnClickListener, HomeWebController.Listener, FolderFragmentPhone.ExtendHost {
+public class VodFragment extends BaseFragment implements ConfigListener<Config>, SiteListener<Site>, FilterListener<Value>, TypeAdapterPhone.OnClickListener, FolderFragmentPhone.ExtendHost {
 
 
     private FragmentVodBinding mBinding;
     private SiteViewModel mViewModel;
-    private HomeWebController mWeb;
     private TypeAdapterPhone mAdapter;
     private Result mResult;
-    private String mChromeMode = WebHomeChrome.NORMAL;
-    private int mHomeWebTopMargin;
     // 分类展开猫图标防闪：换站/刷新加载中保持图标上一状态，不先隐藏再重现；
     // 数据回来（setAdapter）或进空/错误态时才清掉，重新按新分类判定。
     private boolean mTypeMoreLoading;
@@ -117,9 +108,7 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     protected void initView() {
         EventBus.getDefault().register(this);
         mBinding.title.setSelected(true);
-        mHomeWebTopMargin = ((ViewGroup.MarginLayoutParams) mBinding.homeWeb.getLayoutParams()).topMargin;
         setRecyclerView();
-        setWebView();
         setViewModel();
         showProgress();
         setTitle();
@@ -222,10 +211,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
     }
 
-    private void setWebView() {
-        mWeb = new HomeWebController(requireActivity(), mBinding.homeWeb, this);
-        syncWebHomeChrome();
-    }
 
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
@@ -233,12 +218,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void setAdapter(Result result) {
-        if (mWeb != null && mWeb.isVisible()) {
-            // WebHome 占屏时原生分类条整条隐藏，只清加载标志防它残留到
-            // 切回原生时把判定一直挡住；图标显隐仍由整条隐藏说了算。
-            mTypeMoreLoading = false;
-            return;
-        }
         // 分类数据刷新/换站：已存筛选 extend 按新分类修剪，失效项丢弃、别站条目清掉。
         PageAdapter pager = pageAdapter();
         if (pager != null && !result.getTypes().isEmpty()) pager.filterExtends.prune(getHome().getKey(), result.getTypes(), Class::getFilters);
@@ -257,12 +236,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void setFabVisible(int position) {
-        if (isNativeChromeHidden()) {
-            mBinding.top.setVisibility(View.GONE);
-            mBinding.link.setVisibility(View.GONE);
-            mBinding.filter.setVisibility(View.GONE);
-            return;
-        }
         if (mAdapter.getItemCount() == 0) {
             mBinding.top.setVisibility(View.INVISIBLE);
             mBinding.link.setVisibility(View.VISIBLE);
@@ -382,15 +355,13 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
     private boolean onMenuAction(int id) {
         if (id == R.id.refresh) {
-            if (mWeb != null && mWeb.isVisible()) mWeb.reload();
-            else homeContent();
+            homeContent();
         } else if (id == R.id.keep) KeepActivity.start(requireActivity());
         else if (id == R.id.search) SearchActivity.start(requireActivity());
         else if (id == R.id.history) HistoryActivity.start(requireActivity());
         else if (id == R.id.enhance && homeActivity() != null) homeActivity().openEnhanceFromVod();
         else if (id == R.id.toolbar_custom_csp) openCustomCsp();
         else if (id == R.id.toolbar_danmaku) PushActivity.start(requireActivity(), 3);
-        else if (id == R.id.web_home_fullscreen) onWebHomeFullscreen();
         else return false;
         return true;
     }
@@ -399,27 +370,18 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
 
 
-    private void onWebHomeFullscreen() {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) return;
-        if (mWeb == null || !mWeb.isVisible()) return;
-        JsonObject payload = new JsonObject();
-        payload.addProperty("mode", WebHomeChrome.EDGE);
-        setChrome(payload);
-    }
 
     /**
      * 顶部图标按个性设置「顶部快捷入口」勾选/排序渲染（最多 3 个，默认搜索+最近观看，
-     * 与旧版一致）；WebHome 全屏钮（条件显示）与三点菜单恒在最后，三点不计入上限，
+     * 与旧版一致）；三点菜单恒在最后且不计入上限，
      * 未勾选的功能全部收进三点菜单。菜单没变就不重建（同底栏），防图标闪动与
      * 搜索长按监听丢失；重建后重新挂搜索长按（长按只搜当前站）。
      */
     private void updateToolbarMenu() {
         if (mBinding == null) return;
-        boolean fullscreen = SettingSource.current().getBoolean("web_home_fullscreen", true) && mWeb != null && mWeb.isVisible();
         List<String> items = Setting.getToolbarItems();
         List<Integer> ids = new ArrayList<>();
         for (String key : items) ids.add(toolbarItemId(key));
-        if (fullscreen) ids.add(R.id.web_home_fullscreen);
         ids.add(R.id.more_actions);
         Menu menu = mBinding.toolbar.getMenu();
         boolean same = menu.size() == ids.size();
@@ -428,7 +390,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         menu.clear();
         int order = 0;
         for (String key : items) addToolbarItem(menu, order++, key);
-        if (fullscreen) addToolbarItem(menu, order++, R.id.web_home_fullscreen, R.drawable.ic_control_fullscreen, R.string.play_fullscreen);
         addToolbarItem(menu, order, R.id.more_actions, R.drawable.ic_action_more_vert, R.string.control_other);
         mBinding.toolbar.post(this::setSearchLongClick);
     }
@@ -516,9 +477,7 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void homeContent() {
-        requestNormalChrome();
         showProgress();
-        if (mWeb != null) mWeb.hide();
         updateToolbarMenu();
         clearPagerTypes();
         mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
@@ -527,23 +486,13 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void loadHome() {
-        Site home = getHome();
-        WebHomeChromeStartup.remember(getConfig(), home);
         setTitle();
-        if (mWeb != null && mWeb.load(home)) {
-            clearPagerTypes();
-            hideProgress();
-            hideNativeContent();
-        } else {
-            showNativeContent();
-            homeContent();
-        }
+        homeContent();
     }
 
     private void clearPagerTypes() {
         // 换站/刷新加载中：图标保持上一状态不闪（加载中点它有 itemCount
-        // 守卫、无动作）；WebHome 分支随后 hideNativeContent 整条隐藏，
-        // 不受这个保持影响。
+        // 守卫、无动作）。
         mTypeMoreLoading = true;
         mTypeMoreMeasureRetries = 0;
         mAdapter.clear();
@@ -588,25 +537,12 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         switch (event.getType()) {
             case HOME:
                 dismissStateIfConfigured();
-                if (mWeb != null && mWeb.isVisible()) {
-                    Site home = getHome();
-                    WebHomeChromeStartup.remember(getConfig(), home);
-                    requestNormalChrome();
-                    setTitle();
-                    if (!mWeb.load(home, true)) {
-                        showNativeContent();
-                        homeContent();
-                    }
-                } else {
-                    loadHome();
-                }
+                loadHome();
                 break;
             case SIZE:
-                if (mWeb != null && mWeb.isVisible()) return;
                 homeContent();
                 break;
             case CATEGORY:
-                if (mWeb != null && mWeb.isVisible()) return;
                 getFragment().onRefresh();
                 break;
         }
@@ -753,11 +689,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
     @Override
     public boolean canBack() {
-        if (mWeb != null && mWeb.handleBack()) return false;
-        if (isNativeChromeHidden()) {
-            requestNormalChrome();
-            return false;
-        }
         if (mBinding.pager.getAdapter() == null || mBinding.pager.getAdapter().getCount() == 0) return true;
         if (!getFragment().canBack()) return true;
         getFragment().goBack();
@@ -766,8 +697,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
 
     @Override
     public void onDestroyView() {
-        requestNormalChrome();
-        if (mWeb != null) mWeb.destroy();
         EventBus.getDefault().unregister(this);
         super.onDestroyView();
     }
@@ -775,7 +704,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     @Override
     public void onResume() {
         super.onResume();
-        if (mWeb != null) mWeb.onResume();
         updateToolbarMenu();
     }
 
@@ -786,159 +714,15 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         if (!hidden) updateToolbarMenu();
     }
 
-    @Override
-    public void onPause() {
-        if (mWeb != null) mWeb.onPause();
-        super.onPause();
-    }
-
-    @Override
-    public void onWebLoading() {
-        showProgress();
-    }
-
-    @Override
-    public void onWebReady() {
-        hideProgress();
-    }
-
-    @Override
-    public void onWebError() {
-        requestNormalChrome();
-        showNativeContent();
-        homeContent();
-    }
-
-    @Override
-    public void setToolbar(boolean visible) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            applyWebHomeChrome(WebHomeChrome.NORMAL);
-            return;
-        }
-        HomeActivityPhone activity = homeActivity();
-        if (activity != null) activity.setWebHomeLegacyToolbar(visible);
-        else applyWebHomeChrome(visible ? WebHomeChrome.NORMAL : WebHomeChrome.IMMERSIVE);
-    }
-
-    @Override
-    public void applyDefaultChrome(Site site) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            applyWebHomeChrome(WebHomeChrome.NORMAL);
-            return;
-        }
-        HomeActivityPhone activity = homeActivity();
-        if (activity != null) activity.applyWebHomeDefaultChrome(site);
-    }
-
-    @Override
-    public void setChrome(JsonObject payload) {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            applyWebHomeChrome(WebHomeChrome.NORMAL);
-            return;
-        }
-        HomeActivityPhone activity = homeActivity();
-        if (activity != null) activity.setWebHomeChrome(payload);
-    }
-
-    @Override
-    public void restoreChrome() {
-        if (!SettingSource.current().getBoolean("web_home_fullscreen", true)) {
-            applyWebHomeChrome(WebHomeChrome.NORMAL);
-            return;
-        }
-        HomeActivityPhone activity = homeActivity();
-        if (activity != null) activity.restoreWebHomeChrome();
-    }
-
-    @Override
-    public WebHomeViewport getViewport() {
-        HomeActivityPhone activity = homeActivity();
-        return activity == null ? WebHomeViewport.EMPTY : activity.getWebHomeViewport();
-    }
-
-    @Override
-    public void openVod() {
-        HomeActivityPhone activity = homeActivity();
-        if (activity != null) activity.openVod();
-    }
-
-    @Override
-    public void openSite() {
-        SiteDialogPhone.create().change().show(this);
-    }
-
-    @Override
-    public void openSetting() {
-        if (getActivity() instanceof HomeActivityPhone) ((HomeActivityPhone) getActivity()).change(1);
-    }
-
-    private void hideNativeContent() {
-        mBinding.appBar.setExpanded(true, false);
-        boolean hidden = isNativeChromeHidden();
-        mBinding.appBar.setVisibility(hidden ? View.GONE : View.VISIBLE);
-        setHomeWebTopMargin(hidden ? 0 : mHomeWebTopMargin);
-        mBinding.type.setVisibility(View.GONE);
-        mBinding.typeMore.setVisibility(View.GONE);
-        mBinding.pager.setVisibility(View.GONE);
-        mBinding.filter.setVisibility(View.GONE);
-        mBinding.link.setVisibility(View.GONE);
-        mBinding.top.setVisibility(View.GONE);
-        updateToolbarMenu();
-    }
-
     private void showNativeContent() {
-        requestNormalChrome();
         mBinding.type.setVisibility(View.VISIBLE);
         updateTypeMoreVisible();
         mBinding.pager.setVisibility(View.VISIBLE);
-        if (mWeb != null) mWeb.hide();
         updateToolbarMenu();
-    }
-
-    public void applyWebHomeChrome(String mode) {
-        mChromeMode = WebHomeChrome.normalize(mode, WebHomeChrome.NORMAL);
-        boolean hidden = isNativeChromeHidden();
-        mBinding.appBar.setExpanded(true, false);
-        mBinding.appBar.setVisibility(hidden ? View.GONE : View.VISIBLE);
-        setHomeWebTopMargin(hidden ? 0 : mHomeWebTopMargin);
-        updateToolbarMenu();
-        if (hidden) {
-            mBinding.type.setVisibility(View.GONE);
-            mBinding.typeMore.setVisibility(View.GONE);
-            mBinding.pager.setVisibility(View.GONE);
-            mBinding.filter.setVisibility(View.GONE);
-            mBinding.link.setVisibility(View.GONE);
-            mBinding.top.setVisibility(View.GONE);
-        }
-    }
-
-    public void applyWebHomeViewport(WebHomeViewport viewport) {
-        if (mWeb != null) mWeb.setViewport(viewport);
     }
 
     public void openVodHome() {
         homeContent();
-    }
-
-    private void setHomeWebTopMargin(int margin) {
-        if (mWeb != null) mWeb.setTopMargin(margin);
-    }
-
-    private void requestNormalChrome() {
-        HomeActivityPhone activity = homeActivity();
-        if (activity != null) activity.setWebHomeLegacyToolbar(true);
-        else applyWebHomeChrome(WebHomeChrome.NORMAL);
-    }
-
-    private boolean isNativeChromeHidden() {
-        return WebHomeChrome.hidesNativeChrome(mChromeMode);
-    }
-
-    private void syncWebHomeChrome() {
-        HomeActivityPhone activity = homeActivity();
-        if (activity == null) return;
-        applyWebHomeChrome(activity.getWebHomeChromeMode());
-        applyWebHomeViewport(activity.getWebHomeViewport());
     }
 
     private HomeActivityPhone homeActivity() {

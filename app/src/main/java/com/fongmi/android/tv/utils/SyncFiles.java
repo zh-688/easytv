@@ -53,7 +53,7 @@ public class SyncFiles {
         List<String> result = new ArrayList<>();
         if (options == null) return result;
         if (options.isSpider()) for (String path : getPaths(options.getPaths())) addPath(result, path);
-        if (options.isConfig() || options.isWebHome()) addPath(result, CUSTOM_CSP_PATH);
+        if (options.isConfig()) addPath(result, CUSTOM_CSP_PATH);
         return result;
     }
 

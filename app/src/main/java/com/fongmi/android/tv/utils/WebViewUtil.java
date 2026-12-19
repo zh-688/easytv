@@ -49,7 +49,7 @@ public class WebViewUtil {
     }
 
     public static void configureHome(WebView webView) {
-        configureBase(webView, "webhome");
+        configureBase(webView, "web-panel");
         WebSettings settings = webView.getSettings();
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
@@ -63,7 +63,7 @@ public class WebViewUtil {
         webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
-        logSettings(webView, "webhome-final");
+        logSettings(webView, "web-panel-final");
     }
 
     public static void logProvider(String role) {

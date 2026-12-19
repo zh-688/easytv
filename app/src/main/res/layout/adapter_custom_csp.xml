@@ -103,30 +103,7 @@
         app:selectionRequired="true"
         app:singleSelection="true">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/webHomeMode"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="34dp"
-            android:layout_weight="1"
-            android:ellipsize="none"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:maxLines="1"
-            android:minHeight="34dp"
-            android:minWidth="0dp"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:text="@string/setting_custom_csp_webhome"
-            android:textAllCaps="false"
-            android:textColor="@color/dialog_toggle_button_text"
-            android:textSize="12sp"
-            app:backgroundTint="@color/dialog_toggle_button_bg"
-            app:cornerRadius="8dp"
-            app:strokeColor="@color/dialog_outlined_button_stroke" />
-
+        
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cspMode"
             style="@style/Widget.Material3.Button.OutlinedButton"
@@ -201,55 +178,7 @@
 
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
-    <androidx.appcompat.widget.LinearLayoutCompat
-        android:id="@+id/webHomePanel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/importFile"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:minHeight="40dp"
-            android:minWidth="0dp"
-            android:text="@string/setting_custom_csp_import"
-            android:textColor="@color/dialog_tonal_button_text"
-            app:backgroundTint="@color/dialog_tonal_button_bg" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/code"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:minHeight="40dp"
-            android:minWidth="0dp"
-            android:text="@string/setting_custom_csp_code"
-            android:textColor="@color/dialog_outlined_button_text"
-            app:backgroundTint="@color/dialog_outlined_button_bg"
-            app:strokeColor="@color/dialog_outlined_button_stroke" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/link"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:minHeight="40dp"
-            android:minWidth="0dp"
-            android:text="@string/setting_custom_csp_link"
-            android:textColor="@color/dialog_outlined_button_text"
-            app:backgroundTint="@color/dialog_outlined_button_bg"
-            app:strokeColor="@color/dialog_outlined_button_stroke" />
-
-    </androidx.appcompat.widget.LinearLayoutCompat>
-
+    
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/nameLayout"
         android:layout_width="match_parent"
@@ -297,30 +226,7 @@
 
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/homePageLayout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:hint="@string/setting_custom_csp_home_page"
-        app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-        app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-        app:hintTextColor="?attr/colorOnSurfaceVariant">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/homePage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:imeOptions="actionNext"
-            android:importantForAutofill="no"
-            android:inputType="textUri|textNoSuggestions"
-            android:scrollHorizontally="true"
-            android:singleLine="true"
-            android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant" />
-
-    </com.google.android.material.textfield.TextInputLayout>
-
+    
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/liveUrlLayout"
         android:layout_width="match_parent"
@@ -539,72 +445,7 @@
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
-    <androidx.appcompat.widget.LinearLayoutCompat
-        android:id="@+id/extensionsPanel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="vertical">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/extensionsToggle"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:minHeight="40dp"
-            android:minWidth="76dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/setting_custom_csp_extensions_toggle"
-            android:textColor="@color/dialog_tonal_button_text"
-            app:backgroundTint="@color/dialog_tonal_button_bg" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/extensionsFile"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginTop="6dp"
-            android:minHeight="40dp"
-            android:minWidth="76dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/setting_custom_csp_extensions_file"
-            android:textColor="@color/dialog_outlined_button_text"
-            app:strokeColor="@color/dialog_outlined_button_stroke" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/extensionsLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/setting_custom_csp_extensions"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant"
-            app:placeholderText="@string/setting_custom_csp_extensions_example"
-            app:placeholderTextColor="?attr/colorOnSurfaceVariant">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/extensions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="start|top"
-                android:imeOptions="flagNoExtractUi"
-                android:importantForAutofill="no"
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:maxLines="6"
-                android:minLines="3"
-                android:scrollHorizontally="false"
-                android:scrollbars="vertical"
-                android:singleLine="false"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
-
-        </com.google.android.material.textfield.TextInputLayout>
-
-    </androidx.appcompat.widget.LinearLayoutCompat>
-
+    
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/otherPanel"
         android:layout_width="match_parent"
