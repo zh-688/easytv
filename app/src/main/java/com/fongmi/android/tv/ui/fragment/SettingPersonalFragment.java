@@ -12,15 +12,11 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.FragmentSettingPersonalBinding;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
-import com.fongmi.android.tv.setting.GroupRuleConfig;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
-import com.fongmi.android.tv.ui.activity.AppBrandingActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
-import com.fongmi.android.tv.ui.dialog.GroupRuleDialog;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.utils.AppBackup;
@@ -85,12 +81,10 @@ public class SettingPersonalFragment extends BaseFragment {
             setGlobalHistory(view);
         });
         mBinding.interfaceFailover.setOnClickListener(this::setInterfaceFailover);
-        mBinding.groupRule.setOnClickListener(this::setGroupRule);
         mBinding.searchUi.setOnClickListener(this::setSearchUi);
         mBinding.siteColumn.setOnClickListener(this::setSiteColumn);
         mBinding.searchResultSort.setOnClickListener(this::setSearchResultSort);
         mBinding.resetApp.setOnClickListener(this::showResetAppDialog);
-        mBinding.appBranding.setOnClickListener(this::startAppBranding);
     }
 
     private void setText() {
@@ -104,11 +98,9 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.episodeHistoryText.setText(getSwitch(Setting.isEpisodeHistory()));
         mBinding.globalHistoryText.setText((globalHistoryMode = getResources().getStringArray(R.array.select_global_history_mode))[Setting.getGlobalHistoryMode()]);
         mBinding.interfaceFailoverText.setText((interfaceFailoverMode = getResources().getStringArray(R.array.select_interface_failover_mode))[Setting.getInterfaceFailoverMode()]);
-        mBinding.groupRuleText.setText(getString(R.string.setting_group_rule_summary, GroupRuleConfig.enabledCount(), GroupRuleConfig.totalCount()));
         mBinding.searchUiText.setText((searchUi = getResources().getStringArray(R.array.select_search_ui))[Setting.getSearchUi()]);
         mBinding.siteColumnText.setText((siteColumn = getResources().getStringArray(R.array.select_site_column))[Setting.getSiteColumn() - 1]);
         mBinding.searchResultSortText.setText((searchResultSort = getResources().getStringArray(R.array.select_search_result_sort))[Setting.getSearchResultSort()]);
-        mBinding.appBrandingText.setText(AppBranding.getSummary(requireContext()));
     }
 
 
@@ -211,9 +203,6 @@ public class SettingPersonalFragment extends BaseFragment {
     }
 
 
-    private void setGroupRule(View view) {
-        GroupRuleDialog.create(requireActivity()).onChanged(this::setText).show();
-    }
 
     private void setSearchUi(View view) {
         Setting.putSearchUi((Setting.getSearchUi() + 1) % searchUi.length);
@@ -240,9 +229,6 @@ public class SettingPersonalFragment extends BaseFragment {
                 .show();
     }
 
-    private void startAppBranding(View view) {
-        AppBrandingActivity.start(requireActivity());
-    }
 
     private void resetApp() {
         if (!Util.resetApp()) Notify.show(R.string.reset_app_failed);

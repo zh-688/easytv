@@ -3,8 +3,6 @@
     <!-- App -->
    <string name="app_name">紫映</string>
    <string name="setting_app_branding">App icon</string>
-    <string name="app_branding_icon_current">Default icon</string>
-    <string name="app_branding_icon_history">Original icon</string>
    <string name="app_branding_icon_select">Select icon</string>
 
     <!-- Live -->
@@ -195,22 +193,6 @@
     <string name="setting_subtitle">Subtitle setting</string>
     <string name="setting_enhance">Enhancements</string>
     <string name="setting_personal">Personal</string>
-    <string name="setting_group_rule">Group rules</string>
-    <string name="setting_group_rule_summary">Enabled %1$d / %2$d</string>
-    <string name="group_rule_add">Add rule</string>
-    <string name="group_rule_edit">Edit rule</string>
-    <string name="group_rule_manage">Manage</string>
-    <string name="group_rule_delete">Delete</string>
-    <string name="group_rule_name">Rule name</string>
-    <string name="group_rule_regex">Regular expression</string>
-    <string name="group_rule_regex_hint">Capture group 1 is used as the group name. Multiple enabled rules use OR matching.</string>
-    <string name="group_rule_regex_required">Regex is required</string>
-    <string name="group_rule_regex_invalid">Invalid regular expression</string>
-    <string name="group_rule_empty_custom">No custom or interface rules</string>
-    <string name="group_rule_edit_item">Edit · %1$s\n%2$s</string>
-    <string name="group_rule_interface_item">Interface · %1$s\n%2$s</string>
-    <string name="group_rule_config_changed">The VOD configuration changed. Please try again.</string>
-    <string name="group_rule_ai_label">AI · %1$s\n%2$s</string>
 
     <string name="setting_home_vod_auto_load">Auto-load VOD</string>
     <string name="setting_home_site_lock">Home source lock</string>
@@ -274,7 +256,6 @@
     <string name="remote_trust_config_add">Add</string>
     <string name="remote_trust_config_edit">Edit</string>
     <string name="remote_trust_config_url_required">Enter config URL</string>
-    <string name="setting_login_state">Remember login state</string>
     <string name="setting_csp_warmup">Site warmup</string>
     <string name="setting_csp_warmup_default">Default</string>
     <string name="setting_csp_warmup_custom">Custom</string>
@@ -616,7 +597,6 @@
     <string name="about_free_badge">Free</string>
     <string name="about_version">Version %1$s · %2$s/%3$s</string>
     <string name="about_disclaimer">WebHomeTV is a technical learning and research project based on open source ecosystems. The software itself is completely free and does not provide paid services, video content, live sources, API sources, resource storage, or content distribution.\n\nThis software is only for technical learning, research, and personal testing. Please uninstall it within 24 hours after downloading, installing, or trying it. All behavior and consequences arising from continued use are borne by the user.\n\nThis software does not embed, sell, or distribute any video resources, and is not responsible for interfaces, sources, plugins, scripts, links, cloud-drive resources, or third-party service content added by users. Users must comply with local laws and regulations, respect the rights of copyright owners and content providers, and must not use this software for infringement, piracy, illegal content distribution, or other illegal purposes.\n\nAny individual or organization is strictly prohibited from selling, traffic diversion, paid maintenance, membership services, advertising monetization, box preinstallation, TV box bundle sales, or any other form of profit-making in the name of this software. The project clearly opposes and condemns selling or promoting this software as part of TV boxes, set-top boxes, paid packages, or commercial services.\n\nIf you do not agree with this statement, please stop using and uninstall this software immediately.</string>
-    <string name="about_check_update">Check updates</string>
     <string name="about_acknowledge">I understand</string>
     <string name="setting_github_proxy">GitHub acceleration sources</string>
     <string name="setting_github_proxy_short">Accelerate</string>
@@ -643,45 +623,6 @@
 
     <!-- Device Sync -->
     <string name="sync_paths_refresh">Refresh</string>
-    <string name="login_state_message">Learn cookie and login-state file paths for one-key sync. %1$d paths are selected. Use Manage paths to review candidates and inspect file contents.</string>
-    <string name="login_state_learning_message">Learning is active. Log in to the drive account, return here, then finish learning. %1$d paths are currently selected.</string>
-    <string name="login_state_start">Start learning</string>
-    <string name="login_state_finish">Finish learning</string>
-    <string name="login_state_started">Login state learning started</string>
-    <string name="login_state_finished">Login state learning finished: %1$d selected, %2$d pending</string>
-    <string name="login_state_count">%1$d selected · %2$d pending</string>
-    <string name="login_state_learning_count">Learning · %1$d selected · %2$d pending</string>
-    <string name="login_state_learned_title">Selected paths</string>
-    <string name="login_state_pending_title">Pending candidates</string>
-    <string name="login_state_findings_title">Latest findings</string>
-    <string name="login_state_reset_results">Reset candidates and findings</string>
-    <string name="login_state_reset_results_done">Pending candidates and latest findings cleared</string>
-    <string name="login_state_more_count">+%1$d more</string>
-    <string name="login_state_empty">No login state files found</string>
-    <string name="login_state_edit">View/Edit login state file</string>
-    <string name="login_state_saved">Login state file saved</string>
-    <string name="login_state_preview_readonly">Read-only preview</string>
-    <string name="login_state_preview_truncated">Read-only preview, content is truncated</string>
-    <string name="login_state_paths_title">Login state paths</string>
-    <string name="login_state_manage_paths">Manage paths</string>
-    <string name="login_state_paths_empty_selected_with_pending">No login state paths selected · %1$d pending</string>
-    <string name="login_state_paths_selected_count_with_pending">%1$d selected, %2$d ready, %3$d missing · %4$d pending</string>
-    <string name="login_state_confirm_empty">No items waiting for confirmation</string>
-    <string name="login_state_reveal_pending">Show pending</string>
-    <string name="login_state_reveal_pending_count">Show pending %1$d</string>
-    <string name="login_state_pending_revealed">%1$d pending items are shown in the tree</string>
-    <string name="login_state_pending_detail">%1$s · %2$s · %3$s</string>
-    <string name="login_state_tree_app">App private directory</string>
-    <string name="login_state_tree_sdcard">Shared storage</string>
-    <string name="login_state_tree_title_count">%1$s · selected %2$d · pending %3$d</string>
-    <string name="login_state_tree_expand">Expand folder</string>
-    <string name="login_state_tree_collapse">Collapse folder</string>
-    <string name="login_state_tree_truncated">Large folder limited; select the folder directly or narrow the path</string>
-    <string name="login_state_state_selected">Selected</string>
-    <string name="login_state_state_pending">Pending</string>
-    <string name="login_state_state_has_pending">Has pending</string>
-    <string name="login_state_state_partial">Partial</string>
-    <string name="login_state_state_missing">Missing</string>
 
     <!-- Player -->
     <string name="player">Player</string>
@@ -1049,60 +990,8 @@
     <string name="error_empty">Nothing here 👀</string>
 
     <!-- Update -->
-    <string name="update_title">Version update</string>
-    <string name="update_hint">Choose a version to view release notes and update.</string>
-    <string name="update_check">Checking for updates…</string>
-    <string name="update_latest">Already on the latest version</string>
-    <string name="update_failed">Update check failed</string>
-    <string name="update_downloading">Downloading %1$d%%</string>
-    <string name="update_downloading_unknown">Downloading…</string>
-    <string name="update_downloading_detail">Downloading %1$d%% · %2$s/s · %3$s elapsed</string>
-    <string name="update_downloading_detail_remaining">Downloading %1$d%% · %2$s/s · %3$s left · %4$s elapsed</string>
-    <string name="update_downloading_detail_unknown">Downloading · %1$s/s · %2$s elapsed</string>
-    <string name="update_download_incomplete">The update package was not fully downloaded. Please try again.</string>
-    <string name="update_download_checksum">The update package failed verification. Please try again.</string>
-    <string name="update_download_invalid">The update package is invalid. Please try again.</string>
-    <string name="update_confirm">Update</string>
-    <string name="update_confirm_channel">Update %1$s</string>
-    <string name="update_cancel">Cancel update</string>
-    <string name="update_canceled">Update canceled</string>
-    <string name="update_channel_stable">Stable</string>
-    <string name="update_channel_beta">Beta</string>
-    <string name="update_channel_latest">This channel is already up to date.</string>
-    <string name="update_channel_unavailable">No update manifest is available for this channel.</string>
-    <string name="update_no_notes">No release notes.</string>
-    <string name="update_status_available">Available</string>
-    <string name="update_status_latest">Latest</string>
-    <string name="update_status_unavailable">Unavailable</string>
-    <string name="update_expand">Expand</string>
-    <string name="update_backup_title">Backup Before Update</string>
-    <string name="update_backup_message">It is recommended to backup your current configuration before updating. Would you like to backup first?</string>
-    <string name="update_backup_positive">Backup &amp; Update</string>
-    <string name="update_backup_negative">Update Directly</string>
-    <string name="update_backup_running">Backing up…</string>
-    <string name="update_backup_done">Backup completed, starting update</string>
-    <string name="update_backup_failed">Backup failed, will continue update anyway</string>
-    <string name="update_backup_permission_denied">Storage permission denied, cannot backup, will continue update anyway</string>
-    <string name="update_settings">Update settings</string>
-    <string name="update_settings_title">Update settings</string>
-    <string name="update_settings_source">Download method</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_oci">OCI</string>
-    <string name="update_github_proxy">GitHub proxy</string>
-    <string name="update_oci_mirror">OCI Registry mirror</string>
-    <string name="update_oci_mirror_value">OCI mirror · %1$s</string>
-    <string name="update_custom_url">Custom HTTPS origin</string>
     <string name="update_proxy_mode_full">Full URL prefix</string>
     <string name="update_proxy_mode_strip">Remove https://</string>
-    <string name="update_proxy_direct">Direct</string>
-    <string name="update_proxy_custom">Custom</string>
-    <string name="update_proxy_invalid">Enter a valid HTTPS origin without credentials or a path.</string>
-    <string name="update_settings_save">Save</string>
-    <string name="update_settings_saved">Update settings saved</string>
-    <string name="update_download_identity">The update package identity or signature does not match this app.</string>
-    <string name="update_download_source_unavailable">The selected update source is not available for this release.</string>
-    <string name="update_missing_sha256">Update refused: the update manifest has no sha256 checksum, so the package cannot be verified. Please wait for a manifest with a checksum.</string>
-    <string name="update_proxy_http">The GitHub proxy address starts with http://, but update downloads require https://. Change the proxy to an https:// address or turn the GitHub proxy off and try again.</string>
 
     <!-- Crash -->
     <string name="crash_info">An unexpected error occurred.\nRestarting automatically without reloading the interface.</string>
@@ -1920,7 +1809,6 @@
     <string name="backup_credentials_title">Backup options</string>
     <string name="backup_include_credentials">Include login state and credentials (drive cookies, sync/webhook tokens, proxy password, etc. Do not check before sharing the backup)</string>
     <string name="error_config_certificate">Configuration blocked: the server\'s HTTPS certificate failed verification (expired, self-signed, or possibly intercepted). Check the interface address or switch interfaces.</string>
-    <string name="update_failed_certificate">Update blocked: the update server\'s HTTPS certificate failed verification (expired, self-signed, or possibly intercepted). Check/download stopped.</string>
     <string name="setting_http_cache">Interface response cache</string>
     <string name="cache_module_http_response">Interface response cache</string>
 </resources>

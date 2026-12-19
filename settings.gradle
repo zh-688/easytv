@@ -32,6 +32,5 @@ include ':core'
 include ':exception'
 include ':impl'
 include ':quickjs'
-include ':update'
 include ':cache'
 rootProject.name = "TV"

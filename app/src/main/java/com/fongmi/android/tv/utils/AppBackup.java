@@ -6,7 +6,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Backup;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.impl.Callback;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Path;
 import com.google.gson.JsonObject;
@@ -144,7 +143,6 @@ public final class AppBackup {
      */
     public static synchronized CreateResult create(File target, Progress progress, boolean includeCredentials) throws IOException {
         SyncFiles.Archive shared = null;
-        LoginStateSync.Archive login = null;
         try {
             notifyProgress(progress, "整理数据库和设置", 5, 0, 0);
             Backup backup = Backup.create(includeCredentials);
@@ -165,28 +163,17 @@ public final class AppBackup {
                 SpiderDebug.log("backup", "shared archive warning error=%s", e.getMessage());
                 SpiderDebug.log("backup", e);
             }
-            notifyProgress(progress, includeCredentials ? "整理登录态和云盘凭据" : "跳过登录态和凭据", 30, shared == null ? 0 : shared.getZipSize(), 0);
-            if (includeCredentials) {
-                try {
-                    login = LoginStateSync.createArchive();
-                } catch (Throwable e) {
-                    login = null;
-                    appendWarning(warning, "登录态和云盘凭据未写入备份");
-                    SpiderDebug.log("backup", "login archive warning error=%s", e.getMessage());
-                }
-            }
+            notifyProgress(progress, includeCredentials ? "整理凭据" : "跳过凭据", 30, shared == null ? 0 : shared.getZipSize(), 0);
             String warningText = warning.toString();
             byte[] data = backup.toString().getBytes(StandardCharsets.UTF_8);
-            byte[] manifest = manifest(shared, login, customCspSourceFiles, customCspFiles, warningText, includeCredentials).getBytes(StandardCharsets.UTF_8);
+            byte[] manifest = manifest(shared, customCspSourceFiles, customCspFiles, warningText, includeCredentials).getBytes(StandardCharsets.UTF_8);
             long total = data.length + manifest.length + appFilesSize(Path.files(), Path.files());
             if (shared != null) total += shared.getFile().length();
-            if (login != null) total += login.getFile().length();
             Counter counter = new Counter(total, progress);
             try (ZipOutputStream output = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(Path.create(target)), BUFFER_SIZE))) {
                 addBytes(output, DATA, data, counter);
                 addBytes(output, MANIFEST, manifest, counter);
                 if (shared != null) addFile(output, SHARED, shared.getFile(), counter);
-                if (login != null) addFile(output, LOGIN, login.getFile(), counter);
                 addAppFiles(output, Path.files(), Path.files(), counter);
             }
             notifyProgress(progress, warningText.isEmpty() ? "备份完成" : "备份完成，但部分数据未写入", 100, target.length(), target.length());
@@ -198,7 +185,6 @@ public final class AppBackup {
             throw new IOException(e);
         } finally {
             if (shared != null) shared.delete();
-            if (login != null) login.delete();
         }
     }
 
@@ -287,7 +273,7 @@ public final class AppBackup {
                     } else if (SHARED.equals(name)) {
                         shared = extractTemp(input, "webhtv-shared-restore-", buffer, total);
                     } else if (LOGIN.equals(name)) {
-                        login = extractTemp(input, "webhtv-login-restore-", buffer, total);
+                        drainEntry(input, buffer, total);
                     } else if (name.startsWith(APP_FILES)) {
                         String relative = safe(name.substring(APP_FILES.length()));
                         if (!relative.isEmpty()) {
@@ -320,14 +306,7 @@ public final class AppBackup {
                 appendWarning(restoreWarning, "共享数据文件未能完整恢复");
                 SpiderDebug.log("backup", "shared restore warning error=%s", e.getMessage());
             }
-            notifyProgress(progress, "恢复登录态和云盘凭据", 70, sourceSize, sourceSize);
             int loginFiles = 0;
-            try {
-                loginFiles = login == null ? 0 : LoginStateSync.restoreArchive(login);
-            } catch (Throwable e) {
-                appendWarning(restoreWarning, "登录态和云盘凭据未能完整恢复");
-                SpiderDebug.log("backup", "login restore warning error=%s", e.getMessage());
-            }
             notifyProgress(progress, "恢复数据库和设置", 85, sourceSize, sourceSize);
             backup.restore();
             reload();
@@ -421,7 +400,7 @@ public final class AppBackup {
         RefreshEvent.home();
     }
 
-    private static String manifest(SyncFiles.Archive shared, LoginStateSync.Archive login, int customCspSourceFiles, int customCspFiles, String warning, boolean credentialsIncluded) {
+    private static String manifest(SyncFiles.Archive shared, int customCspSourceFiles, int customCspFiles, String warning, boolean credentialsIncluded) {
         JsonObject object = new JsonObject();
         object.addProperty("app", "WebHTV");
         object.addProperty("version", 3);
@@ -429,7 +408,7 @@ public final class AppBackup {
         // 仅供人查看/排查：恢复不依赖它，旧备份无此字段照常恢复其中凭据
         object.addProperty("credentialsIncluded", credentialsIncluded);
         object.addProperty("sharedFiles", shared == null ? 0 : shared.getCount());
-        object.addProperty("loginStateFiles", login == null ? 0 : login.getCount());
+        object.addProperty("loginStateFiles", 0);
         object.addProperty("customCspSourceFiles", customCspSourceFiles);
         object.addProperty("customCspFiles", customCspFiles);
         object.addProperty("warning", warning == null ? "" : warning);

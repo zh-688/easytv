@@ -3,9 +3,6 @@
     <!-- App -->
     <string name="app_name">紫映</string>
    <string name="setting_app_branding">应用图标</string>
-    <string name="app_branding_icon_current">默认图标</string>
-    <string name="app_branding_icon_history">原版图标</string>
-    <string name="app_branding_icon_select">选择图标</string>
 
     <!-- Live -->
     <string name="live_pass">密码</string>
@@ -191,22 +188,6 @@
     <string name="setting_subtitle">字幕设置</string>
     <string name="setting_enhance">增强功能</string>
     <string name="setting_personal">个性设置</string>
-    <string name="setting_group_rule">分组规则</string>
-    <string name="setting_group_rule_summary">已启用 %1$d / %2$d</string>
-    <string name="group_rule_add">新增规则</string>
-    <string name="group_rule_edit">编辑规则</string>
-    <string name="group_rule_manage">管理</string>
-    <string name="group_rule_delete">删除</string>
-    <string name="group_rule_name">规则名称</string>
-    <string name="group_rule_regex">正则表达式</string>
-    <string name="group_rule_regex_hint">第 1 个捕获组作为分组名。多个已启用规则为或关系，命中即独立分组。</string>
-    <string name="group_rule_regex_required">请填写正则表达式</string>
-    <string name="group_rule_regex_invalid">正则表达式无效</string>
-    <string name="group_rule_empty_custom">暂无自定义或接口规则</string>
-    <string name="group_rule_edit_item">编辑 · %1$s\n%2$s</string>
-    <string name="group_rule_interface_item">接口 · %1$s\n%2$s</string>
-    <string name="group_rule_config_changed">点播接口已切换，请重试。</string>
-    <string name="group_rule_ai_label">AI · %1$s\n%2$s</string>
 
     <string name="setting_home_vod_auto_load">默认加载点播</string>
     <string name="setting_home_site_lock">首页源锁定</string>
@@ -270,7 +251,6 @@
     <string name="remote_trust_config_add">新增</string>
     <string name="remote_trust_config_edit">编辑</string>
     <string name="remote_trust_config_url_required">请输入接口 URL</string>
-    <string name="setting_login_state">记住登录状态</string>
     <string name="setting_csp_warmup">站点预热</string>
     <string name="setting_csp_warmup_default">默认</string>
     <string name="setting_csp_warmup_custom">自定义</string>
@@ -612,7 +592,6 @@
     <string name="about_free_badge">完全免费</string>
     <string name="about_version">版本 %1$s · %2$s/%3$s</string>
     <string name="about_disclaimer">WebHomeTV 是基于开源生态二次开发的技术学习与研究项目，软件本体完全免费，不提供任何付费服务、影视内容、直播源、接口源、资源存储或内容分发能力。\n\n本软件仅供技术学习、研究和个人测试使用，请在下载、安装或试用后 24 小时内自行卸载。继续使用本软件所产生的一切行为及后果，由使用者自行承担。\n\n本软件不内置、不售卖、不传播任何影视资源，不对用户自行添加的接口、站源、插件、脚本、链接、网盘资源或第三方服务内容负责。使用者应遵守所在地法律法规，尊重版权方和内容提供方的合法权益，不得将本软件用于任何侵权、盗版、传播非法内容或其他违法违规用途。\n\n严禁任何个人或组织以本软件名义进行售卖、引流、收费维护、会员服务、广告变现、盒子预装、电视盒子捆绑销售或其他任何形式的获益行为。对于将本软件内置于电视盒子、机顶盒、付费套餐或商业服务中进行销售、推广的行为，项目方明确反对并予以谴责。\n\n如你不同意以上声明，请立即停止使用并卸载本软件。</string>
-    <string name="about_check_update">检查更新</string>
     <string name="about_acknowledge">我已知悉</string>
     <string name="setting_github_proxy">GitHub 加速源</string>
     <string name="setting_github_proxy_short">加速源</string>
@@ -639,45 +618,6 @@
 
     <!-- Device Sync -->
     <string name="sync_paths_refresh">刷新</string>
-    <string name="login_state_message">学习 Cookie 和登录态文件路径，供一键同步使用。当前已选 %1$d 条，可在管理路径中查看候选和文件内容。</string>
-    <string name="login_state_learning_message">学习中。请去完成网盘登录，返回这里后点击完成学习。当前已选 %1$d 条路径。</string>
-    <string name="login_state_start">开始学习</string>
-    <string name="login_state_finish">完成学习</string>
-    <string name="login_state_started">已开始登录态学习</string>
-    <string name="login_state_finished">登录态学习完成：已选 %1$d 条，待确认 %2$d 条</string>
-    <string name="login_state_count">已选 %1$d · 待确认 %2$d</string>
-    <string name="login_state_learning_count">学习中 · 已选 %1$d · 待确认 %2$d</string>
-    <string name="login_state_learned_title">已选路径</string>
-    <string name="login_state_pending_title">待确认候选</string>
-    <string name="login_state_findings_title">最近学习结果</string>
-    <string name="login_state_reset_results">重置候选和结果</string>
-    <string name="login_state_reset_results_done">已清空待确认候选和最近学习结果</string>
-    <string name="login_state_more_count">还有 %1$d 条</string>
-    <string name="login_state_empty">未发现登录态文件</string>
-    <string name="login_state_edit">查看/编辑登录态文件</string>
-    <string name="login_state_saved">登录态文件已保存</string>
-    <string name="login_state_preview_readonly">只读预览</string>
-    <string name="login_state_preview_truncated">只读预览，内容已截断</string>
-    <string name="login_state_paths_title">登录态路径</string>
-    <string name="login_state_manage_paths">管理路径</string>
-    <string name="login_state_paths_empty_selected_with_pending">未选择登录态路径 · 待确认 %1$d 条</string>
-    <string name="login_state_paths_selected_count_with_pending">已选 %1$d 条，可同步 %2$d 条，缺失 %3$d 条 · 待确认 %4$d 条</string>
-    <string name="login_state_confirm_empty">没有待确认项</string>
-    <string name="login_state_reveal_pending">显示待确认</string>
-    <string name="login_state_reveal_pending_count">显示待确认 %1$d</string>
-    <string name="login_state_pending_revealed">已在目录树中显示 %1$d 个待确认项</string>
-    <string name="login_state_pending_detail">%1$s · %2$s · %3$s</string>
-    <string name="login_state_tree_app">App 私有目录</string>
-    <string name="login_state_tree_sdcard">共享存储</string>
-    <string name="login_state_tree_title_count">%1$s · 已确认 %2$d · 待确认 %3$d</string>
-    <string name="login_state_tree_expand">展开文件夹</string>
-    <string name="login_state_tree_collapse">收起文件夹</string>
-    <string name="login_state_tree_truncated">目录项目过多已限量，请直接选择文件夹或缩小路径</string>
-    <string name="login_state_state_selected">已选</string>
-    <string name="login_state_state_pending">待确认</string>
-    <string name="login_state_state_has_pending">含待确认</string>
-    <string name="login_state_state_partial">部分已选</string>
-    <string name="login_state_state_missing">缺失</string>
 
     <!-- Player -->
     <string name="player">播放核心</string>
@@ -1037,60 +977,8 @@
     <string name="error_empty">这里什麽都没有 👀</string>
 
     <!-- Update -->
-    <string name="update_title">版本更新</string>
-    <string name="update_hint">选择版本查看更新内容并安装。</string>
-    <string name="update_check">正在检测更新…</string>
-    <string name="update_latest">已是最新版本</string>
-    <string name="update_failed">检测更新失败</string>
-    <string name="update_downloading">正在下载 %1$d%%</string>
-    <string name="update_downloading_unknown">正在下载…</string>
-    <string name="update_downloading_detail">正在下载 %1$d%% · %2$s/s · 已用 %3$s</string>
-    <string name="update_downloading_detail_remaining">正在下载 %1$d%% · %2$s/s · 剩余 %3$s · 已用 %4$s</string>
-    <string name="update_downloading_detail_unknown">正在下载 · %1$s/s · 已用 %2$s</string>
-    <string name="update_download_incomplete">更新包下载不完整，请重试。</string>
-    <string name="update_download_checksum">更新包校验失败，请重试。</string>
-    <string name="update_download_invalid">更新包无效，请重试。</string>
-    <string name="update_confirm">更新</string>
-    <string name="update_confirm_channel">更新%1$s</string>
-    <string name="update_cancel">取消更新</string>
-    <string name="update_canceled">更新已取消</string>
-    <string name="update_channel_stable">稳定版</string>
-    <string name="update_channel_beta">测试版</string>
-    <string name="update_channel_latest">当前通道已是最新版本。</string>
-    <string name="update_channel_unavailable">当前通道暂无可用更新清单。</string>
-    <string name="update_no_notes">暂无更新日志。</string>
-    <string name="update_status_available">可更新</string>
-    <string name="update_status_latest">已最新</string>
-    <string name="update_status_unavailable">暂无</string>
-    <string name="update_expand">展开</string>
-    <string name="update_backup_title">更新前备份</string>
-    <string name="update_backup_message">建议在更新前备份当前配置，以便更新后出现问题时可以恢复。是否先备份？</string>
-    <string name="update_backup_positive">备份并更新</string>
-    <string name="update_backup_negative">直接更新</string>
-    <string name="update_backup_running">正在备份…</string>
-    <string name="update_backup_done">备份完成，开始更新</string>
-    <string name="update_backup_failed">备份失败，仍将继续更新</string>
-    <string name="update_backup_permission_denied">未授予存储权限，无法备份，仍将继续更新</string>
-    <string name="update_settings">更新设置</string>
-    <string name="update_settings_title">更新设置</string>
-    <string name="update_settings_source">更新方式</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_oci">OCI</string>
-    <string name="update_github_proxy">GitHub 代理</string>
-    <string name="update_oci_mirror">OCI 镜像代理</string>
-    <string name="update_oci_mirror_value">OCI 镜像 · %1$s</string>
-    <string name="update_custom_url">自定义 HTTPS 地址</string>
     <string name="update_proxy_mode_full">完整 URL 前缀</string>
     <string name="update_proxy_mode_strip">移除 https://</string>
-    <string name="update_proxy_direct">直连</string>
-    <string name="update_proxy_custom">自定义</string>
-    <string name="update_proxy_invalid">请输入不含账号、密码和路径的有效 HTTPS 地址。</string>
-    <string name="update_settings_save">保存</string>
-    <string name="update_settings_saved">更新设置已保存</string>
-    <string name="update_download_identity">更新包身份或签名与当前应用不匹配。</string>
-    <string name="update_download_source_unavailable">此版本没有可用的更新来源。</string>
-    <string name="update_missing_sha256">已拒绝更新：更新清单缺少 sha256 校验值，无法确认更新包完整性。请等待发布方重新发布带校验值的清单。</string>
-    <string name="update_proxy_http">GitHub 代理地址是 http:// 开头，更新下载只接受 https://。请把代理改成 https:// 地址，或关闭 GitHub 代理后重试。</string>
 
     <!-- Crash -->
     <string name="crash_info">发生意外错误\n即将自动重启，本次不重新加载接口</string>
@@ -1877,7 +1765,6 @@
     <string name="backup_credentials_title">备份选项</string>
     <string name="backup_include_credentials">包含登录态与凭据（网盘 cookie、同步/webhook token、代理密码等，分享备份前勿勾选）</string>
     <string name="error_config_certificate">配置加载被拦截：接口服务器的 HTTPS 证书校验失败（可能已过期、自签，或连接被拦截）。请确认接口地址，或更换接口。</string>
-    <string name="update_failed_certificate">更新被拦截：更新服务器的 HTTPS 证书校验失败（可能已过期、自签，或连接被拦截），已停止检查/下载。</string>
     <string name="setting_http_cache">接口响应缓存</string>
     <string name="cache_module_http_response">接口响应缓存</string>
 </resources>

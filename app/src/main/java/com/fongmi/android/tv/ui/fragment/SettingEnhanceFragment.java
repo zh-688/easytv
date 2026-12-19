@@ -13,7 +13,6 @@ import androidx.annotation.Nullable;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
 import com.fongmi.android.tv.databinding.FragmentSettingEnhanceBinding;
@@ -25,11 +24,9 @@ import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.CspWarmupDialog;
 import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 import com.fongmi.android.tv.ui.dialog.DebugLogDialog;
-import com.fongmi.android.tv.ui.dialog.LoginStateLearnDialog;
 import com.fongmi.android.tv.ui.dialog.ManagePageDialog;
 import com.fongmi.android.tv.ui.dialog.ShellProxyDialog;
 import com.fongmi.android.tv.ui.dialog.SiteNameDialog;
-import com.fongmi.android.tv.utils.LoginStateSync;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
 import com.github.catvod.crawler.SpiderDebug;
@@ -86,14 +83,12 @@ public class SettingEnhanceFragment extends BaseFragment {
             if (granted) CustomCspDialog.show(this, this::setText);
             else Notify.show(R.string.setting_custom_csp_permission_required);
         }));
-        mBinding.loginState.setOnClickListener(view -> LoginStateLearnDialog.show(this, this::setText));
     }
 
     private void reorderItems() {
         ViewGroup parent = (ViewGroup) mBinding.customCsp.getParent();
         View[] order = {
                 mBinding.customCsp,
-                mBinding.loginState,
                 mBinding.shellProxy,
                 mBinding.serverLan,
                 mBinding.managePage,
@@ -116,11 +111,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         safeSet("managePage", mBinding.managePageText, () -> getString(R.string.manage_page_web));
         setShellProxyText();
         setCustomCspText();
-        safeSet("loginState", mBinding.loginStateText, () -> {
-            int learned = LoginStateSync.learnedCount();
-            int pending = LoginStateSync.pendingPaths().size();
-            return getString(LoginStateSync.hasLearningSnapshot() ? R.string.login_state_learning_count : R.string.login_state_count, learned, pending);
-        });
     }
 
     private boolean canSetText() {

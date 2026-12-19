@@ -231,7 +231,6 @@ dependencies {
     implementation project(':exception')
     implementation project(':impl')
     implementation project(':quickjs')
-    implementation project(':update')
     implementation project(':cache')
     implementation libs.appcompat
     implementation libs.lifecycle.service
