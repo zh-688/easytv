@@ -20,13 +20,10 @@ import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.core.RefreshHooks;
 import com.fongmi.android.tv.following.FollowingStore;
 import com.fongmi.android.tv.bean.VideoAspectMode;
-import com.fongmi.android.tv.playback.TmdbSeasonDeletePlanner;
 import com.fongmi.android.tv.playback.SubtitleSource;
-import com.fongmi.android.tv.playback.TmdbSeasonProgressStore;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.utils.TmdbLanguagePolicy;
 import com.fongmi.android.tv.utils.Util;
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
@@ -103,21 +100,9 @@ public class History implements Diffable<History>, HistoryView {
     private String director;
     @SerializedName("year")
     private String year;
-    @SerializedName("tmdbId")
-    @ColumnInfo(defaultValue = "0")
-    private int tmdbId;
     @SerializedName("mediaType")
     @ColumnInfo(defaultValue = "")
     private String mediaType;
-    @SerializedName("legacyKey")
-    @ColumnInfo(defaultValue = "")
-    private String legacyKey;
-    @SerializedName("tmdbSeasonNumber")
-    @ColumnInfo(defaultValue = "0")
-    private int tmdbSeasonNumber;
-    @SerializedName("tmdbEpisodeNumber")
-    @ColumnInfo(defaultValue = "0")
-    private int tmdbEpisodeNumber;
 
     @SerializedName("player")
     @ColumnInfo(defaultValue = "-1")
@@ -183,11 +168,7 @@ public class History implements Diffable<History>, HistoryView {
         item.actor = actor;
         item.director = director;
         item.year = year;
-        item.tmdbId = tmdbId;
         item.mediaType = mediaType;
-        item.legacyKey = legacyKey;
-        item.tmdbSeasonNumber = tmdbSeasonNumber;
-        item.tmdbEpisodeNumber = tmdbEpisodeNumber;
         item.player = player;
         item.kernelByFlag = kernelByFlag;
         item.subtitleSource = subtitleSource;
@@ -214,21 +195,15 @@ public class History implements Diffable<History>, HistoryView {
 
     public static List<History> getForDisplay() {
         if (!Setting.isGlobalHistoryEnabled()) return get();
-        boolean aggregate = Setting.isHistoryAggregationEffective();
-        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findRecent(),
-                aggregate ? AppDatabase.get().getTmdbSeasonProgressDao().findAll() : Collections.emptyList(), aggregate);
+        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findRecent());
     }
 
     public static List<History> getAll() {
-        boolean aggregate = Setting.isHistoryAggregationEffective();
-        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findRecent(),
-                aggregate ? AppDatabase.get().getTmdbSeasonProgressDao().findAll() : Collections.emptyList(), aggregate);
+        return HistoryDisplayPolicy.project(AppDatabase.get().getHistoryDao().findRecent());
     }
 
     public static List<History> get(int cid) {
-        List<History> items = AppDatabase.get().getHistoryDao().find(cid);
-        if (!Setting.isHistoryAggregationEffective()) return items;
-        return HistoryDisplayPolicy.project(items, AppDatabase.get().getTmdbSeasonProgressDao().findAll(cid), true);
+        return AppDatabase.get().getHistoryDao().find(cid);
     }
 
     public static History find(String key) {
@@ -244,164 +219,19 @@ public class History implements Diffable<History>, HistoryView {
     }
 
     public static History findPlayback(String key, List<String> vodNames, List<Flag> flags) {
-        return findPlayback(key, vodNames, flags, 0, "", -1);
-    }
-
-    /**
-     * @param explicitTmdbItem 调用方（如从 TMDB 详情进入播放）已知的完整 TMDB 身份，优先用它跨源查找，
-     *                         避免依赖尚未完成的异步匹配缓存，也避免电影与剧集数字 ID 相同时串记录。
-     */
-    public static History findPlayback(String key, List<String> vodNames, List<Flag> flags, TmdbItem explicitTmdbItem) {
-        return findPlayback(key, vodNames, flags, explicitTmdbItem, -1);
-    }
-
-    /**
-     * Season-aware playback lookup. A non-negative expectedSeason prevents a progress record from another
-     * season (or an unknown-season legacy record from another source key) from being reused.
-     */
-    public static History findPlayback(String key, List<String> vodNames, List<Flag> flags, TmdbItem explicitTmdbItem, int expectedSeason) {
-        int tmdbId = explicitTmdbItem == null ? 0 : explicitTmdbItem.getTmdbId();
-        String mediaType = explicitTmdbItem == null ? "" : explicitTmdbItem.getMediaType();
-        return findPlayback(key, vodNames, flags, tmdbId, mediaType, expectedSeason);
-    }
-
-    private static History findPlayback(String key, List<String> vodNames, List<Flag> flags, int explicitTmdbId, String explicitMediaType, int expectedSeason) {
-        // 聚合模式：优先按完整 TMDB 身份跨源查找最新历史，命中则复用该记录并切换到当前 key。
-        History aggregated = findPlaybackByTmdb(key, vodNames, flags, explicitTmdbId, explicitMediaType, expectedSeason);
-        if (aggregated != null) return aggregated;
         History history = find(key);
         if (history != null) {
-            History own = findPlaybackCandidate(key, Collections.singletonList(history), flags, expectedSeason);
+            History own = findPlaybackCandidate(key, Collections.singletonList(history), flags);
             if (own != null) return own;
         }
         if (vodNames != null) {
             for (String vodName : vodNames) {
                 if (vodName == null || vodName.isEmpty()) continue;
-                history = findPlaybackCandidate(key, findByName(vodName), flags, expectedSeason);
+                history = findPlaybackCandidate(key, findByName(vodName), flags);
                 if (history != null) return history.cid(VodConfig.getCid());
             }
         }
         return null;
-    }
-
-    /**
-     * 聚合模式下按 (mediaType, tmdbId) 跨源查找历史。
-     * 优先用调用方传入的完整身份，其次从 key/剧名解析。
-     * 命中当前 key 自身记录时直接返回；否则走 findPlaybackCandidate 做跨源剧集匹配
-     * （按剧集名/URL 对齐源 B 的线路与集数），仅复用可续播的进度。
-     */
-    private static History findPlaybackByTmdb(String key, List<String> vodNames, List<Flag> flags, int explicitTmdbId, String explicitMediaType, int expectedSeason) {
-        if (!Setting.isHistoryAggregationEffective()) return null;
-        TmdbIdentity identity = explicitTmdbId > 0 && !normalizeMediaType(explicitMediaType).isEmpty()
-                ? new TmdbIdentity(explicitTmdbId, normalizeMediaType(explicitMediaType))
-                : resolveTmdbIdentity(key, vodNames);
-        if (identity == null) return null;
-        List<History> list = AppDatabase.get().getHistoryDao().findByTmdbIdentity(VodConfig.getCid(), identity.mediaType(), identity.tmdbId());
-        if (list.isEmpty()) return null;
-        if ("tv".equals(identity.mediaType())) {
-            if (expectedSeason >= 0) {
-                TmdbSeasonProgress progress = TmdbSeasonProgressStore.find(
-                        VodConfig.getCid(), identity.mediaType(), identity.tmdbId(), expectedSeason);
-                list = overlaySeasonProgress(list, progress);
-            } else {
-                int localSeason = knownSeasonForRoute(key, list);
-                if (localSeason >= 0) {
-                    TmdbSeasonProgress progress = TmdbSeasonProgressStore.find(
-                            VodConfig.getCid(), identity.mediaType(), identity.tmdbId(), localSeason);
-                    list = overlayLocalSeasonProgress(key, list, progress);
-                }
-            }
-        }
-        // 整剧级统一进度：不再因当前 key 命中自身记录就直接返回该源旧进度，
-        // 统一交给 findPlaybackCandidate 在全部同剧记录中选「最近可续播」的那条
-        // （list 已按 createTime DESC 排序），使回到任一源都续到全剧最新进度。
-        return findPlaybackCandidate(key, list, flags, expectedSeason);
-    }
-
-    static List<History> overlaySeasonProgress(List<History> histories, TmdbSeasonProgress progress) {
-        if (histories == null || histories.isEmpty() || progress == null
-                || progress.episodeNumber <= 0 || progress.seasonNumber < 0
-                || TextUtils.isEmpty(progress.sourceHistoryKey)) return histories;
-        History source = null;
-        for (History history : histories) {
-            if (history != null && TextUtils.equals(history.getKey(), progress.sourceHistoryKey)) {
-                source = history;
-                break;
-            }
-        }
-        if (source == null || source.getCid() != progress.cid || source.getTmdbId() != progress.tmdbId
-                || !normalizeMediaType(source.getMediaType()).equals(normalizeMediaType(progress.mediaType))) return histories;
-        History snapshot = source.copy();
-        TmdbSeasonProgressStore.apply(snapshot, progress);
-        List<History> result = new ArrayList<>(histories.size() + 1);
-        result.add(snapshot);
-        result.addAll(histories);
-        return result;
-    }
-
-    static List<History> overlayLocalSeasonProgress(
-            String key, List<History> histories, TmdbSeasonProgress progress) {
-        if (histories == null || histories.isEmpty() || progress == null
-                || !TextUtils.equals(key, progress.sourceHistoryKey)) return histories;
-        for (History history : histories) {
-            if (history == null || !TextUtils.equals(key, history.getKey())) continue;
-            if (history.getTmdbEpisodeNumber() <= 0
-                    || history.getTmdbSeasonNumber() != progress.seasonNumber) return histories;
-            return overlaySeasonProgress(histories, progress);
-        }
-        return histories;
-    }
-
-    private static int knownSeasonForRoute(String key, List<History> histories) {
-        if (TextUtils.isEmpty(key) || histories == null) return -1;
-        for (History history : histories) {
-            if (history != null && TextUtils.equals(key, history.getKey())
-                    && history.getTmdbEpisodeNumber() > 0
-                    && history.getTmdbSeasonNumber() >= 0) return history.getTmdbSeasonNumber();
-        }
-        return -1;
-    }
-
-    /**
-     * 从 key（siteKey@@@vodId）与候选剧名解析完整 TMDB 身份。
-     * 优先读当前 key 已存历史记录里的 tmdbId/mediaType（来自 DB，可靠），
-     * 未命中再回退到 TmdbMatchCache 按 siteKey/vodId/名称查询（异步匹配可能尚未完成）。
-     */
-    private static TmdbIdentity resolveTmdbIdentity(String key, List<String> vodNames) {
-        if (TextUtils.isEmpty(key)) return null;
-        History existing = find(key);
-        if (existing != null && existing.getTmdbId() > 0 && !normalizeMediaType(existing.getMediaType()).isEmpty()) {
-            return new TmdbIdentity(existing.getTmdbId(), normalizeMediaType(existing.getMediaType()));
-        }
-        String[] parts = key.split(AppDatabase.SYMBOL);
-        if (parts.length < 2) return null;
-        String siteKey = parts[0];
-        String vodId = parts[1];
-        TmdbMatchCache cache = Setting.getTmdbMatchCache();
-        if (vodNames != null) {
-            for (String vodName : vodNames) {
-                TmdbItem item = cache.find(siteKey, vodId, vodName);
-                TmdbIdentity identity = tmdbIdentity(item);
-                if (identity != null) return identity;
-            }
-        }
-        TmdbItem item = cache.find(siteKey, vodId);
-        return tmdbIdentity(item);
-    }
-
-    private static TmdbIdentity tmdbIdentity(TmdbItem item) {
-        if (item == null || item.getTmdbId() <= 0) return null;
-        String mediaType = normalizeMediaType(item.getMediaType());
-        return mediaType.isEmpty() ? null : new TmdbIdentity(item.getTmdbId(), mediaType);
-    }
-
-    private static String normalizeMediaType(String value) {
-        if (value == null) return "";
-        String mediaType = value.trim().toLowerCase(Locale.ROOT);
-        return "movie".equals(mediaType) || "tv".equals(mediaType) ? mediaType : "";
-    }
-
-    private record TmdbIdentity(int tmdbId, String mediaType) {
     }
 
     public static List<History> findByName(String name) {
@@ -419,7 +249,6 @@ public class History implements Diffable<History>, HistoryView {
 
     public static void delete(int cid) {
         int deleted = AppDatabase.get().getHistoryDao().delete(cid);
-        AppDatabase.get().getTmdbSeasonProgressDao().deleteByCid(cid);
         if (deleted > 0) notifyChanged();
     }
 
@@ -428,9 +257,6 @@ public class History implements Diffable<History>, HistoryView {
             List<History> items = AppDatabase.get().getHistoryDao().findAll();
             Set<Integer> cids = new HashSet<>();
             for (History item : items) cids.add(item.getCid());
-            for (TmdbSeasonProgress progress : AppDatabase.get().getTmdbSeasonProgressDao().findAll()) {
-                cids.add(progress.cid);
-            }
             int deleted = 0;
             for (int cid : cids) deleted += deleteAllLocal(cid);
             if (deleted > 0) notifyChanged();
@@ -441,23 +267,18 @@ public class History implements Diffable<History>, HistoryView {
 
 
     static History findPlaybackCandidate(String key, List<History> items, List<Flag> flags) {
-        return findPlaybackCandidate(key, items, flags, -1);
-    }
-
-    static History findPlaybackCandidate(String key, List<History> items, List<Flag> flags, int expectedSeason) {
         if (items == null || items.isEmpty()) return null;
-        // 集数和进度按整剧聚合，线路仍优先使用当前片源自己的历史偏好。
-        History local = findLocalPlaybackPreference(key, items, expectedSeason);
+        History local = findLocalPlaybackPreference(key, items);
         History selected = null;
         for (History item : items) {
-            if (isSeasonEligible(item, key, expectedSeason) && canResume(item) && matchesAnyEpisode(item, flags)) {
+            if (item != null && canResume(item) && matchesAnyEpisode(item, flags)) {
                 selected = item;
                 break;
             }
         }
         if (selected == null) {
             for (History item : items) {
-                if (isSeasonEligible(item, key, expectedSeason) && canResume(item)) {
+                if (item != null && canResume(item)) {
                     selected = item;
                     break;
                 }
@@ -465,16 +286,7 @@ public class History implements Diffable<History>, HistoryView {
         }
         if (selected == null) {
             for (History item : items) {
-                if (isSeasonEligible(item, key, expectedSeason)) {
-                    selected = item;
-                    break;
-                }
-            }
-        }
-        if (selected == null) {
-            // 同 key 放宽：季绑定漂移后仍按线路可绑定的同集续播，避免整条记录被丢弃后退化成第 1 集。
-            for (History item : items) {
-                if (canResume(item) && TextUtils.equals(key, item.getKey()) && matchesAnyEpisode(item, flags)) {
+                if (item != null) {
                     selected = item;
                     break;
                 }
@@ -483,24 +295,12 @@ public class History implements Diffable<History>, HistoryView {
         return selected == null ? null : copyForPlaybackKey(selected, key, flags, local);
     }
 
-    private static History findLocalPlaybackPreference(String key, List<History> items, int expectedSeason) {
+    private static History findLocalPlaybackPreference(String key, List<History> items) {
         if (TextUtils.isEmpty(key)) return null;
         for (History item : items) {
-            if (item != null && TextUtils.equals(key, item.getKey()) && isSeasonEligible(item, key, expectedSeason)) return item;
+            if (item != null && TextUtils.equals(key, item.getKey())) return item;
         }
         return null;
-    }
-
-    private static boolean isSeasonEligible(History item, String requestedKey, int expectedSeason) {
-        if (item == null) return false;
-        if (expectedSeason < 0) {
-            boolean tmdbTv = item.getTmdbId() > 0 && "tv".equalsIgnoreCase(item.getMediaType());
-            return !tmdbTv || TextUtils.equals(requestedKey, item.getKey());
-        }
-        int savedSeason = item.getTmdbSeasonNumber();
-        boolean hasKnownSeason = savedSeason > 0 || (savedSeason == 0 && item.getTmdbEpisodeNumber() > 0);
-        if (hasKnownSeason) return savedSeason == expectedSeason;
-        return TextUtils.equals(requestedKey, item.getKey());
     }
 
     private static boolean canResume(History item) {
@@ -614,17 +414,13 @@ public class History implements Diffable<History>, HistoryView {
     private static boolean matchesEpisode(History item, Episode episode) {
         if (episode == null) return false;
         Episode saved = item.getEpisode();
-        if (item.getTmdbEpisodeNumber() > 0 && episode.getTmdbEpisode() != null && episode.getTmdbEpisode().getNumber() > 0) {
-            return episode.matchesNumber(saved);
-        }
         String episodeUrl = item.getEpisodeUrl();
         if (!episodeUrl.isEmpty() && episodeUrl.equals(episode.getUrl())) return true;
         String remarks = item.getVodRemarks();
         boolean match = !remarks.isEmpty() && (remarks.equalsIgnoreCase(episode.getName()) || remarks.equals(episode.getDisplayName()));
         if (!match) {
-            // 跨源同剧集名格式常不同（如「第2集」与「2. 众人在燕歌坊遇刺客」），严格比对会失败，
-            // 退化到源自身旧记录。此处所有候选同属一个 tmdbId（同一部剧），集号即可靠同集判据，
-            // 故统一交给 Episode.matchesNumber：优先使用已绑定的 TMDB 标准集号，旧记录再回退源集名提取。
+            // 跨源同剧集名格式常不同（如「第2集」与「2. 众人在燕歌坊遇刺客」），
+            // 严格比对失败时退化到集号比对。
             match = episode.matchesNumber(saved);
         }
         return match;
@@ -928,78 +724,12 @@ public class History implements Diffable<History>, HistoryView {
         this.year = year;
     }
 
-    public int getTmdbId() {
-        return tmdbId;
-    }
-
-    public void setTmdbId(int tmdbId) {
-        this.tmdbId = tmdbId;
-    }
-
     public String getMediaType() {
         return mediaType == null ? "" : mediaType;
     }
 
     public void setMediaType(String mediaType) {
         this.mediaType = mediaType;
-    }
-
-    public String getLegacyKey() {
-        return legacyKey == null ? "" : legacyKey;
-    }
-
-    public void setLegacyKey(String legacyKey) {
-        this.legacyKey = legacyKey;
-    }
-
-    public int getTmdbSeasonNumber() {
-        return tmdbSeasonNumber;
-    }
-
-    public void setTmdbSeasonNumber(int tmdbSeasonNumber) {
-        this.tmdbSeasonNumber = Math.max(-1, tmdbSeasonNumber);
-    }
-
-    public int getTmdbEpisodeNumber() {
-        return tmdbEpisodeNumber;
-    }
-
-    public void setTmdbEpisodeNumber(int tmdbEpisodeNumber) {
-        this.tmdbEpisodeNumber = Math.max(0, tmdbEpisodeNumber);
-        if (this.tmdbEpisodeNumber == 0) this.tmdbSeasonNumber = 0;
-    }
-
-    public boolean setTmdbEpisodePosition(Episode episode) {
-        TmdbEpisode tmdbEpisode = episode == null ? null : episode.getTmdbEpisode();
-        if (tmdbEpisode == null) {
-            // 上游解析不出 TMDB 集号时不能把已确认的季号一并抹成 0：追更按季号精确匹配，
-            // 归零后 watchedEpisode 永远不前进。集号可解析时沿用已确认季号（无确认则为未知季）。
-            // 「已确认」= 正季号，或特别篇季 0 且本记录已有集号；裸 0/0 只是未写过，不能当成特别篇。
-            int sourceNumber = episode == null ? 0 : episode.getNumber();
-            if (sourceNumber <= 0) return setTmdbEpisodePosition(null, 0);
-            boolean seasonConfirmed = tmdbSeasonNumber > 0
-                    || tmdbSeasonNumber == 0 && tmdbEpisodeNumber > 0;
-            return setTmdbEpisodePosition(seasonConfirmed ? tmdbSeasonNumber : -1, sourceNumber);
-        }
-        return setTmdbEpisodePosition(tmdbEpisode, tmdbEpisode.getNumber());
-    }
-
-    public boolean setTmdbEpisodePositionWithUnknownSeason(int episodeNumber) {
-        return setTmdbEpisodePosition(null, Math.max(0, episodeNumber));
-    }
-
-    private boolean setTmdbEpisodePosition(TmdbEpisode tmdbEpisode, int episodeNumber) {
-        int seasonNumber = tmdbEpisode == null ? -1 : tmdbEpisode.getSeasonNumber();
-        return setTmdbEpisodePosition(seasonNumber, episodeNumber);
-    }
-
-    public boolean setTmdbEpisodePosition(int seasonNumber, int episodeNumber) {
-        episodeNumber = Math.max(0, episodeNumber);
-        seasonNumber = episodeNumber == 0 ? 0 : Math.max(-1, seasonNumber);
-        if (tmdbSeasonNumber == seasonNumber && tmdbEpisodeNumber == episodeNumber) return false;
-        tmdbSeasonNumber = seasonNumber;
-        tmdbEpisodeNumber = episodeNumber;
-        return true;
     }
 
     /**
@@ -1045,11 +775,7 @@ public class History implements Diffable<History>, HistoryView {
     }
 
     public Episode getEpisode() {
-        Episode episode = Episode.create(getVodRemarks(), getEpisodeUrl());
-        if (getTmdbEpisodeNumber() > 0) {
-            episode.setTmdbEpisode(new TmdbEpisode(getTmdbEpisodeNumber(), "", "", "", "", 0, 0, 0, getTmdbSeasonNumber()));
-        }
-        return episode;
+        return Episode.create(getVodRemarks(), getEpisodeUrl());
     }
 
     /**
@@ -1101,12 +827,6 @@ public class History implements Diffable<History>, HistoryView {
 
     boolean shouldMerge(History item, boolean force) {
         if (!canMergeByName() || !item.canMergeByName()) return false;
-        // 聚合模式下跨源合并由 tmdbId 统一接管：列表按 TMDB 身份折叠（HistoryDisplayPolicy），
-        // 续播按 tmdbId 跨源找最新进度（findPlaybackByTmdb）。二者都要求各源记录保留在库中。
-        // 而遗留的 name-merge 会 copyTo(this).delete() 物理删掉同名记录，且 delete() 在聚合模式下
-        // 会按 tmdbId 级联删除（见 delete()），导致同剧的 TMDB 记录与原生记录互相覆盖、进度丢失。
-        // 因此聚合生效时禁用 name-merge，改由 tmdbId 聚合处理，避免破坏跨源续播所需的多源记录。
-        if (Setting.isHistoryAggregationEffective()) return false;
         if (!force && TextUtils.equals(getKey(), item.getKey())) return false;
         if (!force && TextUtils.equals(getKey(), item.playbackSourceKey)) return false;
         if (force) return true;
@@ -1174,43 +894,6 @@ public class History implements Diffable<History>, HistoryView {
         return this;
     }
 
-    /**
-     * 将历史记录的 key 迁移到新值。
-     * 仅在 key 实际变化时删除旧 key，避免同 key 先删后写失败导致历史消失。
-     * 迁移后立即 save 新 key，缩短「旧已删、新未写」窗口。
-     *
-     * <p>push（网盘/推送/本地文件）记录不迁移：它的 key 第二段就是那条播放地址本身
-     * （见 {@link #getVodId()} 与 SiteApi#pushDetail），而从历史进入播放正是靠这一段反解
-     * 出 vodId。普通站点的 vodId 是稳定的条目 id，迁移无害；push 迁移则会把记录改写成详情
-     * 阶段解析出的另一条地址，那条地址往往带时效，下次从历史打开必然失败，用户只能回网盘
-     * 重新找。按名合并（{@link #canMergeByName()}）已对 push 豁免，这里补齐同样的豁免。
-     */
-    public void replace(String key) {
-        if (TextUtils.isEmpty(key) || TextUtils.equals(getKey(), key)) return;
-        if (isPushHistory()) return;
-        String previous = getKey();
-        enrichTmdbId();
-        updateTime = System.currentTimeMillis();
-        setKey(key);
-        History[] before = {null};
-        boolean[] saved = {false};
-        TmdbSeasonProgressStore.runInTransaction(() -> {
-            before[0] = find(getCid(), previous);
-            if (!TextUtils.isEmpty(previous)) {
-                AppDatabase.get().getTmdbSeasonProgressDao().replaceSourceHistoryKey(getCid(), previous, key);
-                AppDatabase.get().getHistoryDao().delete(getCid(), previous);
-                AppDatabase.get().getTrackDao().delete(previous);
-            }
-            AppDatabase.get().getHistoryDao().insertOrUpdate(this);
-            trimIfNeeded();
-            TmdbSeasonProgressStore.write(this);
-            saved[0] = true;
-            return null;
-        });
-        if (saved[0] && recommendationSignalsChanged(before[0], this)) notifyChanged();
-        if (saved[0]) FollowingStore.project(this);
-    }
-
     public History save(int cid) {
         return cid(cid).merge(true).save();
     }
@@ -1229,12 +912,11 @@ public class History implements Diffable<History>, HistoryView {
 
     /**
      * 播放中周期轻量写入：只 UPDATE position/duration/createTime 三列，
-     * 跳过全量 save 的季进度事务、trim 与 FollowingStore 投影——
+     * 跳过全量 save 的 trim 与 FollowingStore 投影——
      * 那些在退出/切集/首次保存的全量 save 里仍会执行，不丢。
      *
      * <p>行不存在（首次保存，或播放中被删）时 UPDATE 影响 0 行，回落全量
-     * {@link #save()}，墓碑/季进度判定照旧在 save 里执行，与改动前的周期全量
-     * 保存语义一致；轻量路径本身永不 INSERT。
+     * {@link #save()}；轻量路径本身永不 INSERT。
      */
     public History saveProgress() {
         updateTime = System.currentTimeMillis();
@@ -1242,61 +924,6 @@ public class History implements Diffable<History>, HistoryView {
         int updated = AppDatabase.get().getHistoryDao().updateProgress(getCid(), getKey(), position, duration, createTime);
         if (updated > 0) return this;
         return save();
-    }
-
-    /**
-     * 原源租约进度写回：只按本行显式 cid/key 落库，保留季进度事务，
-     * 但不走当前配置的 TMDB enrich，也不新建已被删除的记录。
-     */
-    public History saveOriginProgress(long originPosition, long originDuration) {
-        if (originPosition < 0 && originDuration <= 0) return this;
-        boolean[] saved = {false};
-        TmdbSeasonProgressStore.runInTransaction(() -> {
-            History before = find(getCid(), getKey());
-            if (before == null || before.getTmdbId() != getTmdbId()) return null;
-            position = Math.max(0, originPosition);
-            if (originDuration > 0) duration = originDuration;
-            createTime = updateTime = System.currentTimeMillis();
-            AppDatabase.get().getHistoryDao().insertOrUpdate(this);
-            trimIfNeeded();
-            TmdbSeasonProgressStore.write(this);
-            saved[0] = true;
-            return null;
-        });
-        if (saved[0]) notifyChanged();
-        return this;
-    }
-    private void enrichTmdbId() {
-        if (tmdbId > 0 || !Setting.isHistoryAggregationEffective()) return;
-        String siteKey = getSiteKey();
-        String vodId = getVodId();
-        if (TextUtils.isEmpty(siteKey) || TextUtils.isEmpty(vodId)) return;
-        TmdbItem item = Setting.getTmdbMatchCache().find(siteKey, vodId, getVodName(), TmdbLanguagePolicy.requestLanguage(TmdbConfig.effectiveCurrent(), Setting.getLanguage()));
-        if (item != null && item.getTmdbId() > 0) {
-            this.tmdbId = item.getTmdbId();
-            this.mediaType = item.getMediaType();
-        }
-    }
-
-    public History save() {
-        enrichTmdbId();
-        updateTime = System.currentTimeMillis();
-        History[] before = {null};
-        boolean[] saved = {false};
-        TmdbSeasonProgressStore.runInTransaction(() -> {
-            before[0] = find(getCid(), getKey());
-            if (mediaIdentityChanged(before[0], this)) {
-                AppDatabase.get().getTmdbSeasonProgressDao().deleteBySource(getCid(), getKey());
-            }
-            AppDatabase.get().getHistoryDao().insertOrUpdate(this);
-            trimIfNeeded();
-            TmdbSeasonProgressStore.write(this);
-            saved[0] = true;
-            return null;
-        });
-        if (saved[0] && recommendationSignalsChanged(before[0], this)) notifyChanged();
-        if (saved[0]) FollowingStore.project(this);
-        return this;
     }
 
     public History delete() {
@@ -1307,65 +934,72 @@ public class History implements Diffable<History>, HistoryView {
         return deleteRelated(Setting.isGlobalHistoryEnabled());
     }
 
-    private History deleteRelated(boolean global) {
-        boolean deleted;
-        String identity = HistoryDisplayPolicy.tmdbIdentity(this);
-        if (global && identity.contains(":season:") && Setting.isHistoryAggregationEffective()) {
-            String mediaType = identity.substring(0, identity.indexOf(':'));
-            int seasonNumber = getTmdbSeasonNumber();
-            Set<Integer> cids = seasonDeleteCids(
-                    AppDatabase.get().getHistoryDao().findByTmdbIdentity(mediaType, getTmdbId()),
-                    AppDatabase.get().getTmdbSeasonProgressDao().findAll(),
-                    mediaType, getTmdbId(), seasonNumber, getCid());
-            deleted = false;
-            for (Integer cid : cids) {
-                History target = copy();
-                target.setCid(cid);
-                deleted |= deleteLocal(target) > 0;
+    /**
+     * 将历史记录的 key 迁移到新值。仅在 key 实际变化时删除旧 key；
+     * push 记录不迁移（key 第二段就是播放地址本身，迁移会改写成带时效的地址）。
+     */
+    public void replace(String key) {
+        if (TextUtils.isEmpty(key) || TextUtils.equals(getKey(), key)) return;
+        if (isPushHistory()) return;
+        String previous = getKey();
+        updateTime = System.currentTimeMillis();
+        setKey(key);
+        History[] before = {null};
+        boolean[] saved = {false};
+        AppDatabase.get().runInTransaction(() -> {
+            before[0] = find(getCid(), previous);
+            if (!TextUtils.isEmpty(previous)) {
+                AppDatabase.get().getHistoryDao().delete(getCid(), previous);
+                AppDatabase.get().getTrackDao().delete(previous);
             }
-            if (deleted) notifyChanged();
-            return this;
-        }
-        List<History> relatedItems = Collections.emptyList();
-        if (!identity.isEmpty() && !identity.startsWith("source:") && Setting.isHistoryAggregationEffective()) {
-            String mediaType = identity.substring(0, identity.indexOf(':'));
-            relatedItems = global
-                    ? AppDatabase.get().getHistoryDao().findByTmdbIdentity(mediaType, getTmdbId())
-                    : AppDatabase.get().getHistoryDao().findByTmdbIdentity(getCid(), mediaType, getTmdbId());
-            if (!relatedItems.isEmpty() && identity.contains(":season:")) {
-                List<History> seasonItems = new ArrayList<>();
-                for (History item : relatedItems) {
-                    if (identity.equals(HistoryDisplayPolicy.tmdbIdentity(item))) seasonItems.add(item);
-                }
-                relatedItems = seasonItems;
-            }
-        }
-        if (!relatedItems.isEmpty()) {
-            deleted = false;
-            for (History item : relatedItems) {
-                deleted |= deleteLocal(item) > 0;
-            }
-        } else {
-            deleted = deleteLocal(this) > 0;
-        }
-        if (deleted) notifyChanged();
+            AppDatabase.get().getHistoryDao().insertOrUpdate(this);
+            trimIfNeeded();
+            saved[0] = true;
+        });
+        if (saved[0] && recommendationSignalsChanged(before[0], this)) notifyChanged();
+        if (saved[0]) FollowingStore.project(this);
+    }
+
+    public History save() {
+        updateTime = System.currentTimeMillis();
+        History[] before = {null};
+        AppDatabase.get().runInTransaction(() -> {
+            before[0] = find(getCid(), getKey());
+            AppDatabase.get().getHistoryDao().insertOrUpdate(this);
+            trimIfNeeded();
+        });
+        if (recommendationSignalsChanged(before[0], this)) notifyChanged();
+        FollowingStore.project(this);
         return this;
     }
 
-    /**
-     * 本机删除一条历史（原 PlaybackProgressWriter.deleteFromUser 的本机路径，
-     * 观影同步删除后内联至此）：季进度eligible的按季删并恢复其他季的路由，
-     * 其余按 key（找不到时按 siteKey+vodId 前缀）删历史+轨道+季进度来源，
-     * 再 reconcile 受影响的季。返回受影响行数。
-     */
+    /** 原源租约进度写回：只按本行显式 cid/key 落库，不新建已被删除的记录。 */
+    public History saveOriginProgress(long originPosition, long originDuration) {
+        if (originPosition < 0 && originDuration <= 0) return this;
+        boolean[] saved = {false};
+        AppDatabase.get().runInTransaction(() -> {
+            if (find(getCid(), getKey()) == null) return;
+            position = Math.max(0, originPosition);
+            if (originDuration > 0) duration = originDuration;
+            createTime = updateTime = System.currentTimeMillis();
+            AppDatabase.get().getHistoryDao().insertOrUpdate(this);
+            trimIfNeeded();
+            saved[0] = true;
+        });
+        if (saved[0]) notifyChanged();
+        return this;
+    }
+
+    private History deleteRelated(boolean global) {
+        if (deleteLocal(this) > 0) notifyChanged();
+        return this;
+    }
+
     private static int deleteLocal(History history) {
         if (history == null) return 0;
-        return TmdbSeasonProgressStore.runInTransaction(() -> {
+        int[] affected = {0};
+        AppDatabase.get().runInTransaction(() -> {
             int cid = history.getCid();
-            if (TmdbSeasonProgressStore.isEligible(history)) {
-                return deleteSeasonLocal(cid, history.getMediaType(), history.getTmdbId(),
-                        history.getTmdbSeasonNumber());
-            }
             List<History> candidates = new ArrayList<>();
             History exact = AppDatabase.get().getHistoryDao().find(cid, history.getKey());
             if (exact != null) {
@@ -1377,103 +1011,51 @@ public class History implements Diffable<History>, HistoryView {
                 candidates.addAll(AppDatabase.get().getHistoryDao()
                         .findByKeyPrefix(cid, baseKey + AppDatabase.SYMBOL));
             }
-            return deleteCandidatesLocal(cid, candidates);
+            affected[0] = deleteCandidatesLocal(cid, candidates);
         });
+        return affected[0];
     }
 
-    /** 本机清空某配置的全部历史（原 deleteAllFromUser 的本机路径）。 */
     private static int deleteAllLocal(int cid) {
-        return TmdbSeasonProgressStore.runInTransaction(() -> {
-            int affected = deleteCandidatesLocal(cid,
-                    AppDatabase.get().getHistoryDao().findAll(cid));
-            affected += AppDatabase.get().getTmdbSeasonProgressDao().deleteByCid(cid);
-            return affected;
-        });
+        int[] affected = {0};
+        AppDatabase.get().runInTransaction(() -> affected[0] = deleteCandidatesLocal(cid,
+                AppDatabase.get().getHistoryDao().findAll(cid)));
+        return affected[0];
     }
 
     private static int deleteCandidatesLocal(int cid, List<History> candidates) {
-        java.util.Map<String, History> progressToReconcile = new LinkedHashMap<>();
         int affected = 0;
         for (History history : candidates) {
-            AppDatabase.get().getTmdbSeasonProgressDao().deleteBySource(cid, history.getKey());
             int count = AppDatabase.get().getHistoryDao().delete(cid, history.getKey());
             if (count <= 0) continue;
             AppDatabase.get().getTrackDao().delete(history.getKey());
-            if (TmdbSeasonProgressStore.isEligible(history)) {
-                String identity = history.getCid() + ":" + history.getMediaType() + ":"
-                        + history.getTmdbId() + ":" + history.getTmdbSeasonNumber();
-                progressToReconcile.put(identity, history);
-            }
-            affected += count;
-        }
-        for (History history : progressToReconcile.values()) {
-            TmdbSeasonProgressStore.reconcile(history.getCid(), history.getMediaType(),
-                    history.getTmdbId(), history.getTmdbSeasonNumber());
-        }
-        return affected;
-    }
-
-    private static int deleteSeasonLocal(int cid, String mediaType, int tmdbId, int seasonNumber) {
-        List<History> histories = AppDatabase.get().getHistoryDao()
-                .findByTmdbIdentity(cid, mediaType, tmdbId);
-        List<TmdbSeasonProgress> snapshots = AppDatabase.get()
-                .getTmdbSeasonProgressDao().findByMedia(cid, mediaType, tmdbId);
-        TmdbSeasonDeletePlanner.Plan plan = TmdbSeasonDeletePlanner.plan(
-                histories, snapshots, cid, mediaType, tmdbId, seasonNumber);
-        int affected = AppDatabase.get().getTmdbSeasonProgressDao().delete(
-                cid, mediaType, tmdbId, seasonNumber);
-        for (java.util.Map.Entry<String, TmdbSeasonProgress> entry
-                : plan.restoreRoutes().entrySet()) {
-            History route = AppDatabase.get().getHistoryDao().find(cid, entry.getKey());
-            if (route == null) continue;
-            TmdbSeasonProgressStore.apply(route, entry.getValue());
-            AppDatabase.get().getHistoryDao().insertOrUpdate(route);
-            affected++;
-        }
-        for (String key : plan.deleteRouteKeys()) {
-            int count = AppDatabase.get().getHistoryDao().delete(cid, key);
-            if (count > 0) AppDatabase.get().getTrackDao().delete(key);
             affected += count;
         }
         return affected;
     }
 
-    private static boolean mediaIdentityChanged(History before, History after) {
-        if (before == null || after == null) return false;
-        return before.getTmdbId() != after.getTmdbId()
-                || !TmdbSeasonProgress.normalizeMediaType(before.getMediaType()).equals(
-                TmdbSeasonProgress.normalizeMediaType(after.getMediaType()));
-    }
-
-
-    static Set<Integer> seasonDeleteCids(
-            List<History> histories,
-            List<TmdbSeasonProgress> progress,
-            String mediaType,
-            int tmdbId,
-            int seasonNumber,
-            int currentCid) {
-        Set<Integer> result = new HashSet<>();
-        if (currentCid >= 0) result.add(currentCid);
-        String normalizedMediaType = TmdbSeasonProgress.normalizeMediaType(mediaType);
-        if (histories != null) {
-            for (History history : histories) {
-                if (history != null && history.getTmdbId() == tmdbId
-                        && normalizedMediaType.equals(TmdbSeasonProgress.normalizeMediaType(history.getMediaType()))) {
-                    result.add(history.getCid());
-                }
+    public void findEpisode(List<Flag> flags) {
+        if (flags.isEmpty()) return;
+        setVodFlag(flags.get(0).getFlag());
+        if (!flags.get(0).getEpisodes().isEmpty()) {
+            Episode episode = flags.get(0).getEpisodes().get(0);
+            setVodRemarks(episode.getName());
+            setEpisodeUrl(episode.getUrl());
+        }
+        if (!canMergeByName()) return;
+        for (History item : findByName(getVodName())) {
+            if (getPosition() > 0) break;
+            for (Flag flag : flags) {
+                Episode episode = flag.find(item.getEpisode(), true);
+                if (episode == null) continue;
+                item.copyTo(this);
+                setVodFlag(flag.getFlag());
+                setPosition(item.getPosition());
+                setVodRemarks(episode.getName());
+                setEpisodeUrl(episode.getUrl());
+                break;
             }
         }
-        if (progress != null) {
-            for (TmdbSeasonProgress snapshot : progress) {
-                if (snapshot != null && snapshot.tmdbId == tmdbId
-                        && snapshot.seasonNumber == seasonNumber
-                        && normalizedMediaType.equals(TmdbSeasonProgress.normalizeMediaType(snapshot.mediaType))) {
-                    result.add(snapshot.cid);
-                }
-            }
-        }
-        return result;
     }
 
     private static void notifyChanged() {
@@ -1491,36 +1073,6 @@ public class History implements Diffable<History>, HistoryView {
                 || !Objects.equals(before.getActor(), after.getActor())
                 || !Objects.equals(before.getDirector(), after.getDirector())
                 || !Objects.equals(before.getYear(), after.getYear());
-    }
-
-    public void findEpisode(List<Flag> flags) {
-        if (flags.isEmpty()) return;
-        setVodFlag(flags.get(0).getFlag());
-        if (!flags.get(0).getEpisodes().isEmpty()) {
-            Episode episode = flags.get(0).getEpisodes().get(0);
-            setVodRemarks(episode.getName());
-            setEpisodeUrl(episode.getUrl());
-            setTmdbEpisodePosition(episode);
-        }
-        if (!canMergeByName()) return;
-        for (History item : findByName(getVodName())) {
-            if (getPosition() > 0) break;
-            for (Flag flag : flags) {
-                Episode episode = flag.find(item.getEpisode(), true);
-                if (episode == null) continue;
-                item.copyTo(this);
-                setVodFlag(flag.getFlag());
-                setPosition(item.getPosition());
-                setVodRemarks(episode.getName());
-                setEpisodeUrl(episode.getUrl());
-                if (episode.getTmdbEpisode() != null) setTmdbEpisodePosition(episode);
-                else {
-                    setTmdbSeasonNumber(item.getTmdbSeasonNumber());
-                    setTmdbEpisodeNumber(item.getTmdbEpisodeNumber());
-                }
-                break;
-            }
-        }
     }
 
     @Override

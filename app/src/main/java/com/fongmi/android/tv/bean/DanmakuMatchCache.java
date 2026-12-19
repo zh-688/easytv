@@ -15,7 +15,6 @@ public final class DanmakuMatchCache {
     private static final Gson GSON = new Gson();
     private Map<String, Entry> items;
     private Map<String, Entry> seriesItems;
-    private Map<String, Entry> tmdbSeasonItems;
 
     public static DanmakuMatchCache objectFrom(String json) {
         try {
@@ -29,7 +28,6 @@ public final class DanmakuMatchCache {
     public DanmakuMatchCache() {
         this.items = new HashMap<>();
         this.seriesItems = new HashMap<>();
-        this.tmdbSeasonItems = new HashMap<>();
     }
 
     public Danmaku find(String siteKey, String vodId, String episodeName) {
@@ -67,17 +65,6 @@ public final class DanmakuMatchCache {
         putManual(seriesKey(siteKey, vodId), searchTitle, rawTitle, item, getSeriesItems());
     }
 
-    public String findTmdbSeasonSearchTitle(int tmdbId, int seasonNumber) {
-        if (tmdbId <= 0 || seasonNumber <= 0) return "";
-        Entry entry = getTmdbSeasonItems().get(tmdbSeasonKey(tmdbId, seasonNumber));
-        return entry == null ? "" : clean(entry.searchTitle);
-    }
-
-    public void putTmdbSeason(int tmdbId, int seasonNumber, String searchTitle, String rawTitle, Danmaku item) {
-        if (tmdbId <= 0 || seasonNumber <= 0) return;
-        putManual(tmdbSeasonKey(tmdbId, seasonNumber), searchTitle, rawTitle, item, getTmdbSeasonItems());
-    }
-
     public Map<String, Entry> getItems() {
         if (items == null) items = new HashMap<>();
         return items;
@@ -88,21 +75,12 @@ public final class DanmakuMatchCache {
         return seriesItems;
     }
 
-    public Map<String, Entry> getTmdbSeasonItems() {
-        if (tmdbSeasonItems == null) tmdbSeasonItems = new HashMap<>();
-        return tmdbSeasonItems;
-    }
-
     private String key(String siteKey, String vodId, String episodeName) {
         return clean(siteKey) + "@@@" + clean(vodId) + "@@@" + normalizedEpisodeKey(episodeName);
     }
 
     private String seriesKey(String siteKey, String vodId) {
         return clean(siteKey) + "@@@" + clean(vodId);
-    }
-
-    private String tmdbSeasonKey(int tmdbId, int seasonNumber) {
-        return "tmdb@@@" + tmdbId + "@@@" + seasonNumber;
     }
 
     private static void putManual(String key, String searchTitle, String rawTitle, Danmaku item, Map<String, Entry> target) {

@@ -77,6 +77,61 @@ public class Flag implements Parcelable, Diffable<Flag> {
         return value + "#" + Math.max(0, index);
     }
 
+    public static boolean isStableKey(String value) {
+        if (TextUtils.isEmpty(value)) return false;
+        int separator = value.lastIndexOf('#');
+        if (separator <= 0 || separator == value.length() - 1) return false;
+        try {
+            return Integer.parseInt(value.substring(separator + 1)) >= 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public static Flag selectPlaybackFlag(List<Flag> flags, String requestedFlagKey,
+                                          String requestedEpisodeUrl, String requestedFlagName) {
+        if (flags == null || flags.isEmpty()) return null;
+        if (isStableKey(requestedFlagKey)) {
+            Flag keyed = null;
+            for (int i = 0; i < flags.size(); i++) {
+                if (TextUtils.equals(requestedFlagKey, stableKey(flags.get(i), i))) {
+                    keyed = flags.get(i);
+                    break;
+                }
+            }
+            if (keyed != null && (TextUtils.isEmpty(requestedEpisodeUrl)
+                    || keyed.containsEpisodeUrl(Episode.create("", requestedEpisodeUrl)))) return keyed;
+            Flag unique = uniqueFlagForEpisodeUrl(flags, requestedEpisodeUrl);
+            if (unique != null) return unique;
+            if (keyed != null && !TextUtils.isEmpty(requestedFlagName)
+                    && TextUtils.equals(requestedFlagName, keyed.getFlag())) return keyed;
+            return null;
+        }
+        if (!TextUtils.isEmpty(requestedEpisodeUrl)) {
+            for (Flag flag : flags) {
+                for (Episode episode : flag.getEpisodes()) {
+                    if (TextUtils.equals(requestedEpisodeUrl, episode.getUrl())) return flag;
+                }
+            }
+        }
+        for (Flag flag : flags) {
+            if (!TextUtils.isEmpty(requestedFlagName)
+                    && TextUtils.equals(requestedFlagName, flag.getFlag())) return flag;
+        }
+        return null;
+    }
+
+    private static Flag uniqueFlagForEpisodeUrl(List<Flag> flags, String episodeUrl) {
+        if (TextUtils.isEmpty(episodeUrl)) return null;
+        Flag match = null;
+        for (Flag flag : flags) {
+            if (!flag.containsEpisodeUrl(Episode.create("", episodeUrl))) continue;
+            if (match != null) return null;
+            match = flag;
+        }
+        return match;
+    }
+
     public String getShow() {
         return TextUtils.isEmpty(show) ? getFlag() : show;
     }
@@ -196,66 +251,27 @@ public class Flag implements Parcelable, Diffable<Flag> {
         return getPosition() >= 0 && getPosition() < getEpisodes().size();
     }
 
-    /**
-     * 对侧（历史）URL 是否仍能定位到本线路的某个条目。
-     * <p>
-     * 这是“同线路内同集多版本消歧”的启用判据：命中说明历史与当前列表同属一条线（多版本并存），
-     * 播放恢复判定应启用版本消歧；未命中说明是换线路/换源或源站刷新（旧 URL 已不在列表），
-     * 必须保留集号容错，否则跨线路续播会丢失进度。带 TMDB 季集位置的条目同样要求位置不冲突，
-     * 与 {@link #find(Episode, boolean)} 的 URL 优先定位口径一致。
-     */
+    /** 对侧（历史）URL 是否仍能定位到本线路的某个条目（同线路判定）。 */
     public boolean containsEpisodeUrl(Episode target) {
         if (target == null || TextUtils.isEmpty(target.getUrl()) || getEpisodes().isEmpty()) return false;
         for (Episode episode : getEpisodes()) {
-            if (!TextUtils.equals(target.getUrl(), episode.getUrl())) continue;
-            if (hasTmdbEpisodeNumber(episode) && hasTmdbEpisodeNumber(target) && !episode.matchesNumber(target)) continue;
-            return true;
+            if (TextUtils.equals(target.getUrl(), episode.getUrl())) return true;
         }
         return false;
     }
 
     public Episode find(Episode target, boolean strict) {
         if (getEpisodes().isEmpty()) return null;
-        // 同一 TMDB 集可能在同一线路内存在多个版本（同名不同 URL）。定位请求带 URL 时必须先按 URL
-        // 锁定版本，否则下面“TMDB 集号相同即返回第一个”会把第二版本解析成第一版本。
-        // 但同 URL 也可能跨季/跨集复用（源站播放地址不唯一），此时按 URL 命中会定位到另一季的条目，
-        // 故 TMDB 位置冲突的条目一律不按 URL 命中，交回下面的季集号定位。
+        // 同集多版本（同名不同 URL）：定位请求带 URL 时先按 URL 锁定版本。
         if (target != null && !TextUtils.isEmpty(target.getUrl())) {
             for (Episode episode : getEpisodes()) {
-                if (!TextUtils.equals(target.getUrl(), episode.getUrl())) continue;
-                if (hasTmdbEpisodeNumber(episode) && hasTmdbEpisodeNumber(target) && !episode.matchesNumber(target)) continue;
-                return episode;
+                if (TextUtils.equals(target.getUrl(), episode.getUrl())) return episode;
             }
         }
-        if (getEpisodes().size() == 1) {
-            Episode episode = getEpisodes().get(0);
-            if (hasTmdbEpisodeNumber(target) && hasTmdbEpisodeNumber(episode) && !episode.matchesNumber(target)) return null;
-            return episode;
-        }
-        if (hasTmdbEpisodeNumber(target)) {
-            for (Episode episode : getEpisodes()) {
-                if (hasTmdbEpisodeNumber(episode) && episode.matchesNumber(target)) return episode;
-            }
-            int index = indexOf(target);
-            if (index != -1) {
-                Episode episode = getEpisodes().get(index);
-                if (!hasTmdbEpisodeNumber(episode)) return episode;
-            }
-            for (Episode episode : getEpisodes()) {
-                if (!hasTmdbEpisodeNumber(episode) && episode.matchesNumber(target)) return episode;
-            }
-            for (Episode episode : getEpisodes()) {
-                if (!hasTmdbEpisodeNumber(episode) && episode.matchesName(target)) return episode;
-            }
-            return null;
-        }
+        if (getEpisodes().size() == 1) return getEpisodes().get(0);
         int index = indexOf(target);
         if (index != -1) return getEpisodes().get(index);
         return find(target == null ? "" : target.getName(), strict);
-    }
-
-    private static boolean hasTmdbEpisodeNumber(Episode episode) {
-        return episode != null && episode.getTmdbEpisode() != null && episode.getTmdbEpisode().getNumber() > 0;
     }
 
     public void mergeEpisodes(List<Episode> items, boolean rev) {
@@ -296,10 +312,6 @@ public class Flag implements Parcelable, Diffable<Flag> {
 
     private void mergeEpisode(Episode target, Episode source) {
         if (target == null || source == null) return;
-        if (source.getTmdbEpisode() != null) {
-            if (source.isTmdbEpisodeMapped()) target.setMappedTmdbEpisode(source.getTmdbEpisode());
-            else target.setTmdbEpisode(source.getTmdbEpisode());
-        }
         if (!TextUtils.equals(source.getDisplayName(), source.getRawDisplayName())) target.setDisplayName(source.getDisplayName());
     }
 

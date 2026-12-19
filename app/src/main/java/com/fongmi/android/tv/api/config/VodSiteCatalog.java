@@ -2,7 +2,6 @@ package com.fongmi.android.tv.api.config;
 
 import com.fongmi.android.tv.api.CatSource;
 import com.fongmi.android.tv.api.Decoder;
-import com.fongmi.android.tv.api.TmdbSourceCredentialIngress;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Depot;
 import com.fongmi.android.tv.bean.Rule;
@@ -274,8 +273,7 @@ public final class VodSiteCatalog {
         // 猫源（bundle）只复用已在服务的那一个：换源会杀掉激活配置的子进程，见 CatSource.reuse。
         String url = CatSource.isBundle(configUrl) ? CatSource.reuse(configUrl) : UrlUtil.convert(configUrl);
         String raw = Decoder.getJson(url, TAG);
-        TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(raw);
-        JsonObject object = CatSource.normalize(url, Json.parse(ingress.getSanitizedJson()));
+        JsonObject object = CatSource.normalize(url, Json.parse(raw));
         // 订阅列表：取首条继续解析，且不像 VodConfig 那样把中间配置写进数据库。
         if (!object.has("sites") && object.has("urls")) {
             List<Depot> items = Depot.arrayFrom(object.getAsJsonArray("urls").toString());

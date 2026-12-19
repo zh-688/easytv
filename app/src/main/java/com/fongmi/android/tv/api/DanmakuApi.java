@@ -213,8 +213,6 @@ public class DanmakuApi {
         List<String> titles = new ArrayList<>();
         String siteTitle = cache.findSeriesSearchTitle(request.getSiteKey(), request.getVodId());
         if (!siteTitle.isEmpty()) titles.add(siteTitle);
-        String tmdbTitle = cache.findTmdbSeasonSearchTitle(request.getTmdbId(), request.getTmdbSeasonNumber());
-        if (!tmdbTitle.isEmpty() && !containsTitle(titles, tmdbTitle)) titles.add(tmdbTitle);
         return titles;
     }
 

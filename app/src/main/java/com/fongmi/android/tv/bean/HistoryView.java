@@ -27,8 +27,6 @@ public interface HistoryView {
 
     String getMediaType();
 
-    int getTmdbId();
-
     int getCid();
 
     String getSiteKey();
@@ -62,10 +60,6 @@ public interface HistoryView {
     Episode getEpisode();
 
     String getSourceBindingKey();
-
-    int getTmdbSeasonNumber();
-
-    int getTmdbEpisodeNumber();
 
     long getUpdateTime();
 

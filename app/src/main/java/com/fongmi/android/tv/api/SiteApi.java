@@ -155,17 +155,15 @@ public class SiteApi {
         long beforeSpider = System.currentTimeMillis();
         if (isSpider(site)) {
             String detailContent = site.recent().spider().detailContent(Arrays.asList(requestId));
-            TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(detailContent);
-            SpiderDebug.log("detail", ingress.getSanitizedJson());
-            result = Result.fromJson(ingress.getSanitizedJson());
+            SpiderDebug.log("detail", "spider detail length=%d", detailContent == null ? 0 : detailContent.length());
+            result = Result.fromJson(detailContent);
         } else {
             ArrayMap<String, String> params = new ArrayMap<>();
             params.put("ac", ac(site.getType()));
             params.put("ids", requestId);
             String detailContent = call(site, params);
-            TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(detailContent);
-            SpiderDebug.log("detail", ingress.getSanitizedJson());
-            result = Result.fromType(site.getType(), ingress.getSanitizedJson());
+            SpiderDebug.log("detail", "cms detail length=%d", detailContent == null ? 0 : detailContent.length());
+            result = Result.fromType(site.getType(), detailContent);
         }
         Source.get().parse(result.getVod().setFlags());
         result = applyPushTitle(push, result);

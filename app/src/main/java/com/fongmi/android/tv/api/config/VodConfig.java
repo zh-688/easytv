@@ -7,7 +7,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.CatSource;
 import com.fongmi.android.tv.api.CspWarmup;
 import com.fongmi.android.tv.api.Decoder;
-import com.fongmi.android.tv.api.TmdbSourceCredentialIngress;
 import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Depot;
@@ -16,7 +15,6 @@ import com.fongmi.android.tv.bean.HlsAdRule;
 import com.fongmi.android.tv.bean.Parse;
 import com.fongmi.android.tv.bean.Rule;
 import com.fongmi.android.tv.bean.Site;
-import com.fongmi.android.tv.bean.TmdbConfig;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
@@ -25,8 +23,6 @@ import com.fongmi.android.tv.setting.InterfaceFailoverPolicy;
 import com.fongmi.android.tv.setting.InterfaceFailoverState;
 import com.fongmi.android.tv.setting.GroupRuleConfig;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.core.setting.SettingSource;
-import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.UiNavigationHooks;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -146,7 +142,6 @@ public class VodConfig extends BaseConfig {
     }
 
     public VodConfig config(Config config) {
-        if (config != null) SubscriptionTmdbCredentialStore.beginSubscription(config.getId(), config.getUrl(), "vod-config");
         this.config = config;
         return this;
     }
@@ -208,11 +203,9 @@ public class VodConfig extends BaseConfig {
             url = CatSource.isBundle(config.getUrl()) ? CatSource.serve(config.getUrl()) : UrlUtil.convert(config.getUrl());
             json = Decoder.getJson(url, TAG);
         }
-        TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(json);
-        JsonObject object = CatSource.normalize(url, Json.parse(ingress.getSanitizedJson()));
+        JsonObject object = CatSource.normalize(url, Json.parse(json));
         checkJson(config, object);
         if (!isLoaded()) throw new Exception("VOD sites is empty");
-        acceptSubscriptionCredential(ingress.getCandidateKey(), config);
         // 远程接口成功后落盘缓存：接口站抽风/断网冷启动时用上次成功配置兜底。
         // 本地 file 配置本身就在盘上，不缓存；仓库（urls）型跳过，缓存的是最终配置。
         if (!isOriginPrivateLoad() && !object.has("urls")) saveConfigCache(config, json);
@@ -234,30 +227,6 @@ public class VodConfig extends BaseConfig {
         String trimmed = value.trim();
         if (trimmed.startsWith("file:")) return true;
         return !trimmed.contains("://");
-    }
-
-    private static void acceptSubscriptionCredential(String candidateApiKey, Config config) {
-        if (candidateApiKey == null || candidateApiKey.isEmpty() || config == null) {
-            SpiderDebug.log("tmdb-credential", "config-candidate skip candidate=%s config=%s", candidateApiKey != null && !candidateApiKey.isEmpty(), config != null);
-            return;
-        }
-        boolean userReady = TmdbConfig.objectFrom(SettingSource.current().getString(SettingKeys.TMDB_CONFIG, "")).isReady();
-        SubscriptionTmdbCredentialStore.Scope scope = SubscriptionTmdbCredentialStore.currentScope();
-        boolean urlMatch = scope.isAvailable() && scope.getConfigUrl().equals(normalizeConfigUrl(config.getUrl()));
-        SpiderDebug.log("tmdb-credential", "config-candidate present=true userReady=%s scopeAvailable=%s scopeId=%d configId=%d urlMatch=%s",
-                userReady, scope.isAvailable(), scope.getConfigId(), config.getId(), urlMatch);
-        if (userReady) {
-            SubscriptionTmdbCredentialStore.discardCredential();
-            return;
-        }
-        if (!scope.isAvailable() || scope.getConfigId() != config.getId() || !scope.getConfigUrl().equals(normalizeConfigUrl(config.getUrl()))) return;
-        if (TmdbConfig.objectFrom(SettingSource.current().getString(SettingKeys.TMDB_CONFIG, "")).isReady()) {
-            SubscriptionTmdbCredentialStore.discardCredential();
-            return;
-        }
-        boolean accepted = SubscriptionTmdbCredentialStore.accept(candidateApiKey, scope.getConfigId(), scope.getConfigUrl(),
-                scope.getEpoch(), "subscription-config", config.getUrl());
-        SpiderDebug.log("tmdb-credential", "config-candidate accept=%s epoch=%d", accepted, scope.getEpoch());
     }
 
     private static String normalizeConfigUrl(String value) {
@@ -614,8 +583,7 @@ public class VodConfig extends BaseConfig {
                 String json = Json.safeString(cache, "json");
                 if (TextUtils.isEmpty(json)) throw new IllegalStateException("cache empty");
                 clear("vod-config-cache-fallback").config(config);
-                TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(json);
-                checkJson(config, CatSource.normalize(config.getUrl(), Json.parse(ingress.getSanitizedJson())));
+                checkJson(config, CatSource.normalize(config.getUrl(), Json.parse(json)));
                 if (!isLoaded()) throw new Exception("VOD sites is empty");
                 onLoadSuccess();
                 App.post(() -> {

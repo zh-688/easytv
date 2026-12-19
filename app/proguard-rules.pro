@@ -87,8 +87,7 @@
 
 -keep class javax.xml.** { *; }
 
-# Inline quick search is reflected from the shared TMDB detail activity into each
-# flavor's own dialog. Must be -keepclassmembers, not -keepclassmembernames:
+# Inline quick search is reflected into each flavor's own dialog. Must be -keepclassmembers, not -keepclassmembernames:
 # the latter implies allowshrinking, so R8 may delete methods only reached by
 # reflection. Losing them makes the in-page search silently fall back to the
 # global search page in release builds only.

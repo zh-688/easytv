@@ -58,10 +58,10 @@ public class Backup {
             "doh", "ua", "wall", "wall_type", "reset",
             "site_block_keys", "site_names", "search_column", "sync_mode", "sync_paths", "incognito",
             "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title", "web_home_fullscreen",
-            "web_home_theme_enabled", "web_home_theme_url", "tmdb_enabled", "tmdb_config",
-            "tmdb_model", "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
-            "detail_open_mode", "detail_interaction_mode", "detail_theme_mode", "tmdb_detail_theme", "tmdb_detail_backdrop_slide", "personal_recommendation",
-            "episode_history", "global_history_mode", "history_aggregation_by_tmdb",
+            "web_home_theme_enabled", "web_home_theme_url",
+            "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
+            "personal_recommendation",
+            "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
             "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "update", "adblock",
             "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
@@ -92,12 +92,12 @@ public class Backup {
             "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode",
             "language", "live_list_style",
             "live_source_fallback", "mpv_render",
-            "night_mode_default", "night_mode_level", "playback_artwork_wall", "player",
-            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness", "plugin_source_config", "recommendation_not_interested", "search_detail_page",
+            "night_mode_default", "night_mode_level", "player",
+            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness", "plugin_source_config", "recommendation_not_interested",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
-            "theme_profile_json", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog",
-            "tmdb_match_mode", "ui_scale", "http_cache");
+            "theme_profile_json",
+            "ui_scale", "http_cache");
 
     /**
      * 已删除功能的死键黑名单：备份、恢复、同步共用，逐键列明，永不写出、永不落盘。
@@ -106,6 +106,8 @@ public class Backup {
      * 不会再把已删功能（尤其可能含旧 API Key 的 ai_config）复活。
      */
     private static final Set<String> DEAD_PREFS = Set.of(
+            // TMDB 已删除：配置（含 Key）/详情模式/匹配/聚合/剧照墙旧键永不备份恢复
+            "tmdb_enabled", "tmdb_config", "tmdb_model", "detail_open_mode", "detail_interaction_mode", "detail_theme_mode", "tmdb_detail_theme", "tmdb_detail_backdrop_slide", "history_aggregation_by_tmdb", "playback_artwork_wall", "search_detail_page", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog", "tmdb_match_mode", "tmdb_match_cache", "tmdb_season_match_cache",
             // AI 服务已删除（AiConfig/SettingAi/Ai*Service 等）
             "ai_config", "ai_ad_detection", "ai_recommendation", "ai_title_extraction",
             "ai_group_rule_privacy_ack_v1",
@@ -231,25 +233,7 @@ public class Backup {
      * JSON 配置里只抹凭据子字段、保留其余普通设置（语言/站点规则/开关等），
      * 避免为排除一个 Key 把整份配置丢掉。字段名含各配置的历史别名。
      */
-    private static final Map<String, Set<String>> CREDENTIAL_JSON_FIELDS = Map.of(
-            "tmdb_config", Set.of("apiKey", "apikey", "api_key", "tmdbApiKey", "key",
-                    "accessToken", "token", "readAccessToken", "bearerToken",
-                    "omdbApiKey", "omdbKey", "imdbApiKey"));
-
-    /**
-     * URL 类设置：只剥掉 userinfo（user:pass@），地址本身是普通设置。
-     * shell_proxy_rules 是多条代理规则的集合（JSON
-     * {@code {"proxy":[{"hosts":[...],"urls":["socks5://user:pass@host:port"]}]}}，
-     * 或旧版多行「域名 代理地址」文本），规则本体（域名/地址/端口）是普通设置，
-     * 只有每条代理 URL 里的账号密码是凭据；stripUrlCredentials 的正则全局替换，
-     * 一次覆盖全部出现处。恢复时 mergeCredentials 的 URL 分支同理：
-     * 备份里是脱敏版且与本机现值脱敏后一致时，保留本机带密码的原值不被覆盖。
-     * 与 shell_proxy_url 整键排除的区别：默认代理地址整条就是凭据载体，
-     * 规则集则保留结构、只抹密码，换机恢复后补填密码即可用。
-     */
-    private static final Set<String> URL_PREFS = Set.of(
-            "github_proxy", "update_github_proxy_url", "update_oci_mirror_url",
-            "live_epg_url", "web_home_theme_url", "doh", "shell_proxy_rules");
+    private static final Map<String, Set<String>> CREDENTIAL_JSON_FIELDS = Map.of();
 
     /** JSON 配置里同样只剥 userinfo 与敏感查询参数的 URL 子字段。 */
     private static final Set<String> CREDENTIAL_JSON_URL_FIELDS = Set.of(
@@ -265,8 +249,6 @@ public class Backup {
     private List<Config> config;
     @SerializedName("history")
     private List<History> history;
-    @SerializedName("tmdbSeasonProgress")
-    private List<TmdbSeasonProgress> tmdbSeasonProgress;
     @SerializedName("following")
     private List<Following> following;
     @SerializedName("followingSource")
@@ -294,7 +276,6 @@ public class Backup {
         backup.setKeep(AppDatabase.get().getKeepDao().findAll());
         backup.setConfig(AppDatabase.get().getConfigDao().findAll());
         backup.setHistory(AppDatabase.get().getHistoryDao().findAll());
-        backup.setTmdbSeasonProgress(AppDatabase.get().getTmdbSeasonProgressDao().findAll());
         FollowingBackupCodec.Payload payload = FollowingBackupCodec.capture();
         backup.setFollowing(payload.following());
         backup.setFollowingSource(payload.sources());
@@ -313,7 +294,6 @@ public class Backup {
         if (options.isKeep()) backup.setKeep(AppDatabase.get().getKeepDao().findAll());
         if (options.isHistory()) {
             backup.setHistory(AppDatabase.get().getHistoryDao().findAll());
-            backup.setTmdbSeasonProgress(AppDatabase.get().getTmdbSeasonProgressDao().findAll());
         }
         if (options.isFollow()) {
             FollowingBackupCodec.Payload payload = FollowingBackupCodec.capture();
@@ -351,14 +331,12 @@ public class Backup {
             AppDatabase.get().getKeepDao().deleteAll();
             AppDatabase.get().getConfigDao().delete();
             AppDatabase.get().getHistoryDao().delete();
-            AppDatabase.get().getTmdbSeasonProgressDao().deleteAll();
             AppDatabase.get().getTrackDao().deleteAll();
             AppDatabase.get().getSiteDao().insertOrUpdate(getSite());
             AppDatabase.get().getLiveDao().insertOrUpdate(getLive());
             AppDatabase.get().getKeepDao().insertOrUpdate(getKeep());
             AppDatabase.get().getConfigDao().insertOrUpdate(getConfig());
             AppDatabase.get().getHistoryDao().insertOrUpdate(getHistory());
-            restoreTmdbSeasonProgress(Collections.emptyMap());
             AppDatabase.get().getTrackDao().insertOrUpdate(getTrack());
         });
         // 恢复是直接写 DAO 的整表替换，绕开了 Config 的写路径，必须自己失效播放身份缓存，
@@ -394,10 +372,8 @@ public class Backup {
             }
             if (options.isHistory()) {
                 if (force) AppDatabase.get().getHistoryDao().delete();
-                if (force) AppDatabase.get().getTmdbSeasonProgressDao().deleteAll();
                 for (History item : getHistory()) if (cids.containsKey(item.getCid())) item.setCid(cids.get(item.getCid()));
                 AppDatabase.get().getHistoryDao().insertOrUpdate(getHistory());
-                restoreTmdbSeasonProgress(cids);
             }
         });
         // 事务提交后才失效播放身份缓存，回滚时旧映射仍然有效。
@@ -443,63 +419,13 @@ public class Backup {
         return cids;
     }
 
-    private void restoreTmdbSeasonProgress(Map<Integer, Integer> cids) {
-        List<TmdbSeasonProgress> items = sanitizeTmdbSeasonProgress(getTmdbSeasonProgress());
-        if (!items.isEmpty()) {
-            for (TmdbSeasonProgress item : items) {
-                if (cids.containsKey(item.cid)) item.cid = cids.get(item.cid);
-            }
-            AppDatabase.get().getTmdbSeasonProgressDao().insertOrUpdate(items);
-            return;
-        }
-        AppDatabase.get().getTmdbSeasonProgressDao().insertOrUpdate(
-                latestTmdbSeasonProgress(getHistory()));
-    }
-
-    static List<TmdbSeasonProgress> latestTmdbSeasonProgress(List<History> histories) {
-        Map<String, TmdbSeasonProgress> latest = new LinkedHashMap<>();
-        if (histories == null) return List.of();
-        for (History history : histories) {
-            TmdbSeasonProgress progress = com.fongmi.android.tv.playback.TmdbSeasonProgressStore.fromHistory(history);
-            if (progress == null) continue;
-            TmdbSeasonProgress previous = latest.get(progress.identityKey());
-            if (previous == null || progress.updatedAt > previous.updatedAt) {
-                latest.put(progress.identityKey(), progress);
-            }
-        }
-        return new ArrayList<>(latest.values());
-    }
-
-    private static void normalize(TmdbSeasonProgress item) {
-        if (item == null) return;
-        item.mediaType = TmdbSeasonProgress.normalizeMediaType(item.mediaType);
-        if (item.sourceFlag == null) item.sourceFlag = "";
-        if (item.sourceEpisodeName == null) item.sourceEpisodeName = "";
-        if (item.sourceEpisodeUrl == null) item.sourceEpisodeUrl = "";
-        if (item.sourceHistoryKey == null) item.sourceHistoryKey = "";
-        if (item.sourceBindingKey == null) item.sourceBindingKey = "";
-    }
-
-    static List<TmdbSeasonProgress> sanitizeTmdbSeasonProgress(List<TmdbSeasonProgress> source) {
-        List<TmdbSeasonProgress> result = new ArrayList<>();
-        if (source == null) return result;
-        for (TmdbSeasonProgress item : source) {
-            if (item == null) continue;
-            normalize(item);
-            if (!"tv".equals(item.mediaType) || item.tmdbId <= 0 || item.seasonNumber < 0
-                    || item.episodeNumber <= 0 || item.sourceHistoryKey.isEmpty()) continue;
-            result.add(item);
-        }
-        return result;
-    }
-
     static Map<String, Object> filter(Map<String, ?> source, SyncOptions options) {
         Map<String, Object> result = new HashMap<>();
         for (Map.Entry<String, ?> entry : source.entrySet()) {
             if (entry.getValue() != null && include(entry.getKey(), options)) result.put(entry.getKey(), entry.getValue());
         }
         // 同步与备份共用凭据门控：登录态未勾选（默认）时，设置/爬虫数据里夹带的
-        // TMDB Key、同步/Webhook Token、代理密码、爬虫 Cookie 一并抹掉，
+        // 同步/Webhook Token、代理密码、爬虫 Cookie 一并抹掉，
         // 不因勾了「设置」就经局域网明文带走；勾选登录态才完整同步。
         return options.isLoginState() ? result : stripCredentials(result);
     }
@@ -661,7 +587,7 @@ public class Backup {
 
     /**
      * 恢复落盘前把本机现值补回备份里缺失的凭据：不含凭据的新备份恢复到同机时，
-     * 不能把已填的 TMDB Key/Token/登录态清掉；含凭据的旧备份里非空值照常覆盖。
+     * 不能把已填的 Token/登录态清掉；含凭据的旧备份里非空值照常覆盖。
      * 代价：发送方主动清空的凭据不会同步清空接收方（与登录态未勾选时保留本机
      * 一致）。数组型配置（远程同步/Webhook）按 id 对应补回，不串到别的条目。
      */
@@ -899,14 +825,6 @@ public class Backup {
 
     public void setHistory(List<History> history) {
         this.history = history;
-    }
-
-    public List<TmdbSeasonProgress> getTmdbSeasonProgress() {
-        return tmdbSeasonProgress == null ? Collections.emptyList() : tmdbSeasonProgress;
-    }
-
-    public void setTmdbSeasonProgress(List<TmdbSeasonProgress> progress) {
-        this.tmdbSeasonProgress = progress;
     }
 
     public List<Following> getFollowing() {
