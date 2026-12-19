@@ -51,7 +51,12 @@ def _loader_class():
 
                 def call(self):
                     try:
-                        return _dumps(self._loader())
+                        value = self._loader()
+                        # cachedText 的 loader 返回 str 时必须原样缓存/返回：
+                        # 无条件 dumps 会把清单文本变成 JSON 编码字符串
+                        # ("#EXTM3U\n...")，proxy 透传后播放器解析失败。
+                        # cached() 的 dict/list 仍 dumps，靠 loads 还原。
+                        return value if isinstance(value, str) else _dumps(value)
                     except Throwable:
                         raise
                     except BaseException as error:
@@ -233,7 +238,11 @@ class NetAdapter:
         return results
 
     def cached(self, key, options, loader):
-        return json.loads(self.cachedText(key, options, loader))
+        value = self.cachedText(key, options, loader)
+        try:
+            return json.loads(value)
+        except (TypeError, ValueError):
+            return value
 
     def cachedText(self, key, options, loader):
         if not isinstance(key, str) or not key:
@@ -252,7 +261,12 @@ class NetAdapter:
 
     def peek(self, key):
         value = self._native.peek(key)
-        return None if value is None else json.loads(value)
+        if value is None:
+            return None
+        try:
+            return json.loads(value)
+        except (TypeError, ValueError):
+            return value
 
     def refresh(self, key, options, loader):
         if not isinstance(key, str) or not key or not isinstance(options, dict) or not callable(loader):

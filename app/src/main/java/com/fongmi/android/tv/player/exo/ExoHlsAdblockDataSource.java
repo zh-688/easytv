@@ -136,7 +136,13 @@ final class ExoHlsAdblockDataSource implements DataSource {
                 System.arraycopy(head, 0, repaired, magic.length, head.length);
                 head = repaired;
             }
-            if (!looksLikePlaylist(head)) {
+            // 正文被 JSON 编码的清单（"#EXTM3U\n..."，宿主 cachedText 旧 bug
+            // 或源站误编码）：Content-Type 明示 HLS 时按清单处理并在整表
+            // 读取后解码，否则透传给 Hls 解析器必报 MANIFEST_MALFORMED。
+            boolean jsonEncoded = !looksLikePlaylist(head)
+                    && Boolean.TRUE.equals(hlsContentType(upstream.getResponseHeaders()))
+                    && isJsonEncodedPlaylist(head);
+            if (!looksLikePlaylist(head) && !jsonEncoded) {
                 // 伪装清单的分片/探头非清单：分类纠正为分片，探头字节计入分片字节。
                 manifestRequest = false;
                 StartupTiming.mark(StartupTiming.Stage.SEGMENT);
@@ -162,6 +168,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
             byte[] original = readRest(head);
             StartupTiming.mark(StartupTiming.Stage.MANIFEST_BODY);
             String text = new String(original, StandardCharsets.UTF_8);
+            if (jsonEncoded) text = decodeJsonEncodedPlaylist(text);
             HlsAdblockPipeline.Outcome outcome = HlsAdblockPipeline.apply(
                     requestUrl, text, rules, legacyFallback);
             // 去广告之后再做 chunkless 变换：master 缺 CODECS 时注入同 host
@@ -338,6 +345,32 @@ final class ExoHlsAdblockDataSource implements DataSource {
         return index + 5 <= body.length
                 && body[index] == '#' && body[index + 1] == 'E' && body[index + 2] == 'X'
                 && body[index + 3] == 'T' && body[index + 4] == '-';
+    }
+
+    /** 正文是 JSON 编码的清单字符串（以 {@code "#EXT} 开头）。 */
+    static boolean isJsonEncodedPlaylist(byte[] body) {
+        if (body == null) return false;
+        int index = 0;
+        while (index < body.length && (body[index] == ' ' || body[index] == '\r' || body[index] == '\n' || body[index] == '\t')) index++;
+        return index + 6 <= body.length
+                && body[index] == '"' && body[index + 1] == '#'
+                && body[index + 2] == 'E' && body[index + 3] == 'X'
+                && body[index + 4] == 'T' && (body[index + 5] == 'M' || body[index + 5] == '-');
+    }
+
+    /** 解码 JSON 编码的清单；解码失败或结果不是清单时原样返回。 */
+    static String decodeJsonEncodedPlaylist(String text) {
+        if (text == null) return null;
+        String trimmed = text.trim();
+        if (trimmed.length() < 2 || trimmed.charAt(0) != '"' || trimmed.charAt(trimmed.length() - 1) != '"') return text;
+        try {
+            String decoded = new com.google.gson.Gson().fromJson(trimmed, String.class);
+            if (decoded == null) return text;
+            String body = decoded.startsWith("#EXTM3U") ? decoded : "#EXTM3U\n" + decoded;
+            return looksLikePlaylist(body.getBytes(StandardCharsets.UTF_8)) ? body : text;
+        } catch (RuntimeException e) {
+            return text;
+        }
     }
 
     @Nullable

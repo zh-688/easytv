@@ -59,6 +59,31 @@ public class ExoHlsAdblockDataSourceTest {
     }
 
     @Test
+    public void extensionlessProxyPlaylistBodyIsRecognized() {
+        // 本地代理清单地址无 .m3u8 后缀：靠 Content-Type + 正文 #EXTM3U 判定，
+        // 不能依赖后缀（新版 AV01 proxyUrl 清单）。
+        String url = "http://127.0.0.1:9978/proxy?do=py&siteKey=av01&vid=1";
+        assertTrue(ExoHlsAdblockDataSource.isManifestRequest(url,
+                Map.of("Content-Type", List.of("application/vnd.apple.mpegurl"))));
+        assertTrue(ExoHlsAdblockDataSource.looksLikePlaylist(
+                "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n".getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    public void jsonEncodedPlaylistIsDecoded() {
+        // 宿主 cachedText 旧 bug 把清单 JSON 编码后透传：
+        // 正文为 "#EXTM3U\n#EXT-X-..." 字面量，探头须识别并解码。
+        String encoded = "\"#EXTM3U\\n#EXT-X-STREAM-INF:BANDWIDTH=1\\nv.m3u8\\n\"";
+        assertFalse(ExoHlsAdblockDataSource.looksLikePlaylist(encoded.getBytes(StandardCharsets.UTF_8)));
+        assertTrue(ExoHlsAdblockDataSource.isJsonEncodedPlaylist(encoded.getBytes(StandardCharsets.UTF_8)));
+        assertEquals("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8\n",
+                ExoHlsAdblockDataSource.decodeJsonEncodedPlaylist(encoded));
+        assertFalse(ExoHlsAdblockDataSource.isJsonEncodedPlaylist(
+                "#EXTM3U\n".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("not json", ExoHlsAdblockDataSource.decodeJsonEncodedPlaylist("not json"));
+    }
+
+    @Test
     public void changedOutcomeProducesPlaybackNoticeText() {
         String manifest = "#EXTM3U\n#EXTINF:5.0,\nad/001.ts\n#EXTINF:8.0,\nvideo/002.ts\n#EXTINF:8.0,\nvideo/003.ts\n#EXTINF:8.0,\nvideo/004.ts\n#EXT-X-ENDLIST\n";
         ExoHlsAdblockDataSource.Result result = ExoHlsAdblockDataSource.cleanForTest(
