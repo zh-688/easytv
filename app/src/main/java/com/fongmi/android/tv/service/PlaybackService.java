@@ -39,6 +39,7 @@ import com.fongmi.android.tv.player.PlaybackOwnershipKeys;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.engine.PlaySpec;
 import com.fongmi.android.tv.utils.Task;
+import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.github.catvod.crawler.SpiderDebug;
@@ -91,12 +92,36 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     private Runnable onNewBinding;
     private boolean externalBound;
     private boolean keepAlive;
+    private boolean standby;
+    private final Runnable standbyTimeout = this::onStandbyTimeout;
     private PlayerManager player;
     private String navigationKey;
     private Player exoPlayer;
 
     public static boolean isRunning() {
         return running;
+    }
+
+    /** 播放内核预热：主页空闲时提前建好服务/EXO 内核，点播时直接复用。 */
+    public static void prewarm(Context context) {
+        if (running || !PlayerSetting.isKernelPrewarm()) return;
+        if (PlayerSetting.getPlayer() != PlayerSetting.EXO) return;
+        try {
+            context.startService(new Intent(context, PlaybackService.class));
+        } catch (IllegalStateException e) {
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-lifecycle", "prewarm rejected %s", e);
+        }
+    }
+
+    public static void onPrewarmSettingChanged(Context context) {
+        PlaybackService service = current;
+        if (PlayerSetting.isKernelPrewarm()) {
+            prewarm(context);
+        } else if (service != null && service.standby
+                && !service.hasExternalClient() && !service.hasPlayerCallback()
+                && service.navigationCallback == null) {
+            service.shutdown();
+        }
     }
 
     /**
@@ -199,6 +224,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
                 " external=" + externalBound +
                 " navigation=" + (navigationCallback != null) +
                 " navigationKey=" + navigationKey +
+                " standby=" + standby +
                 " session=" + (session != null);
     }
 
@@ -284,7 +310,11 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     @Override
     public IBinder onBind(Intent intent) {
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-lifecycle", "service bind action=%s local=%s external=%s %s", intent == null ? null : intent.getAction(), isLocalBind(intent), isExternalBind(intent), serviceState());
-        if (isLocalBind(intent)) return binder;
+        if (isLocalBind(intent)) {
+            standby = false;
+            App.removeCallbacks(standbyTimeout);
+            return binder;
+        }
         if (isExternalBind(intent)) externalBound = true;
         return super.onBind(intent);
     }
@@ -301,7 +331,18 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-lifecycle", "service taskRemoved root=%s %s", rootIntent, serviceState());
-        tryShutdown();
+        if (standby && !keepAlive) shutdown();
+        else tryShutdown();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (standby && level >= TRIM_MEMORY_RUNNING_LOW
+                && !hasExternalClient() && !hasPlayerCallback()
+                && navigationCallback == null) {
+            shutdown();
+        }
     }
 
     @Override
@@ -345,9 +386,43 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
         removeForeground();
     }
 
+    public void enterStandby() {
+        if (!running || player == null || player.isReleased()) return;
+        if (!PlayerSetting.isKernelPrewarm()) {
+            shutdown();
+            return;
+        }
+        if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-lifecycle", "service standby %s", serviceState());
+        releaseOriginLease();
+        stopAndClear();
+        player.clear();
+        PlayerSetting.clearActivePlayer();
+        resetSessionActivity();
+        removeForeground();
+        standby = true;
+        App.removeCallbacks(standbyTimeout);
+        App.post(standbyTimeout, 10 * 60 * 1000L);
+    }
+
+    public void shutdownOrStandby() {
+        if (PlayerSetting.isKernelPrewarm()) enterStandby();
+        else shutdown();
+    }
+
+    private void onStandbyTimeout() {
+        if (!standby) return;
+        if (hasExternalClient() || hasPlayerCallback() || navigationCallback != null) {
+            App.post(standbyTimeout, 10 * 60 * 1000L);
+            return;
+        }
+        shutdown();
+    }
+
     public void shutdown() {
         if (!running) return;
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-lifecycle", "service shutdown %s", serviceState());
+        standby = false;
+        App.removeCallbacks(standbyTimeout);
         running = false;
         com.fongmi.android.tv.cache.PlaybackGate.setRunning(false);
         keepAlive = false;
@@ -361,6 +436,7 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     private void tryShutdown() {
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-lifecycle", "service tryShutdown %s", serviceState());
         com.fongmi.android.tv.playback.origin.OriginSessionClient lease = com.fongmi.android.tv.playback.origin.OriginLease.current();
+        if (standby) return;
         if (keepAlive || lease != null && !lease.isClosed()) return;
         if (!hasNavigationCallback() && !hasExternalClient()) shutdown();
     }

@@ -23,7 +23,7 @@ public class ExoRebufferLearningCoordinatorTest {
                 key, 5, 30_000, 300_000, 10_000_000, 9_000_000, NOW);
 
         ExoRebufferLearningCoordinator.BeginResult result =
-                fixture.coordinator.begin(TRACE_A, key, NOW + 1);
+                fixture.coordinator.begin(TRACE_A, key, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW + 1);
 
         assertEquals(ExoRebufferLearningCoordinator.Action.HIT, result.action());
         assertEquals(15_000, result.rebufferMs());
@@ -35,7 +35,7 @@ public class ExoRebufferLearningCoordinatorTest {
     public void runtimeRaiseIsNotPersistedUntilSessionFinishes() {
         Fixture fixture = new Fixture();
         ExoRebufferLearningKey.Key key = key(1);
-        fixture.coordinator.begin(TRACE_A, key, NOW);
+        fixture.coordinator.begin(TRACE_A, key, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW);
 
         ExoRebufferLearningCoordinator.UpdateResult update =
                 fixture.coordinator.update(
@@ -70,7 +70,7 @@ public class ExoRebufferLearningCoordinatorTest {
         Fixture fixture = new Fixture();
         ExoRebufferLearningKey.Key key = key(1);
         ExoRebufferLearningKey.Key switched = key(2);
-        fixture.coordinator.begin(TRACE_A, key, NOW);
+        fixture.coordinator.begin(TRACE_A, key, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW);
 
         assertEquals(
                 ExoRebufferLearningCoordinator.Action.SKIP_UNSTABLE,
@@ -95,7 +95,7 @@ public class ExoRebufferLearningCoordinatorTest {
                 result.action());
         assertFalse(fixture.store.lookup(key, NOW + 3).hit());
 
-        fixture.coordinator.begin(TRACE_B, key, NOW + 4);
+        fixture.coordinator.begin(TRACE_B, key, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW + 4);
         assertEquals(
                 ExoRebufferLearningCoordinator.Action.SKIP_NETWORK_CHANGED,
                 fixture.coordinator.finish(
@@ -115,7 +115,7 @@ public class ExoRebufferLearningCoordinatorTest {
         ExoRebufferLearningKey.Key key = key(1);
         fixture.store.record(
                 key, 5, 30_000, 300_000, 10_000_000, 9_000_000, NOW);
-        fixture.coordinator.begin(TRACE_A, null, NOW + 1);
+        fixture.coordinator.begin(TRACE_A, null, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW + 1);
 
         ExoRebufferLearningCoordinator.BindResult bound =
                 fixture.coordinator.bind(TRACE_A, key, NOW + 1);
@@ -144,7 +144,7 @@ public class ExoRebufferLearningCoordinatorTest {
         ExoRebufferLearningKey.Key key = key(1);
         fixture.store.record(
                 key, 3, 15_000, 300_000, 10_000_000, 11_000_000, NOW);
-        fixture.coordinator.begin(TRACE_A, null, NOW + 1);
+        fixture.coordinator.begin(TRACE_A, null, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW + 1);
         fixture.coordinator.update(
                 TRACE_A,
                 0,
@@ -168,10 +168,11 @@ public class ExoRebufferLearningCoordinatorTest {
         ExoRebufferLearningKey.Key initial = key(1);
         ExoRebufferLearningKey.Key changed = new ExoRebufferLearningKey.Key(
                 initial.networkDigest(),
+                initial.hostDigest(),
                 PlaybackAutoContext.PathKind.REMOTE,
                 PlaybackAutoContext.Protocol.DASH,
                 PlaybackAutoContext.StreamKind.VOD);
-        fixture.coordinator.begin(TRACE_A, initial, NOW);
+        fixture.coordinator.begin(TRACE_A, initial, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW);
 
         assertEquals(
                 ExoRebufferLearningCoordinator.Action.SKIP_UNSTABLE,
@@ -201,8 +202,8 @@ public class ExoRebufferLearningCoordinatorTest {
         ExoRebufferLearningKey.Key second = key(2);
         fixture.store.record(
                 second, 3, 15_000, 300_000, 10_000_000, 11_000_000, NOW);
-        fixture.coordinator.begin(TRACE_A, first, NOW + 1);
-        fixture.coordinator.begin(TRACE_B, second, NOW + 2);
+        fixture.coordinator.begin(TRACE_A, first, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW + 1);
+        fixture.coordinator.begin(TRACE_B, second, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW + 2);
         assertEquals(8_000, fixture.coordinator.currentRebufferMs());
 
         fixture.coordinator.finish(
@@ -221,7 +222,7 @@ public class ExoRebufferLearningCoordinatorTest {
     @Test
     public void unknownKeyNeverCreatesGlobalFallbackEntry() {
         Fixture fixture = new Fixture();
-        fixture.coordinator.begin(TRACE_A, null, NOW);
+        fixture.coordinator.begin(TRACE_A, null, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW);
 
         ExoRebufferLearningCoordinator.FinishResult result =
                 fixture.coordinator.finish(
@@ -243,6 +244,7 @@ public class ExoRebufferLearningCoordinatorTest {
     private static ExoRebufferLearningKey.Key key(int handle) {
         return new ExoRebufferLearningKey.Key(
                 PlaybackNetworkIdentityPolicy.digest(handle),
+                com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"),
                 PlaybackAutoContext.PathKind.REMOTE,
                 PlaybackAutoContext.Protocol.HLS,
                 PlaybackAutoContext.StreamKind.VOD);

@@ -142,7 +142,7 @@ public class ExoRebufferLearningKeyTest {
                 PlaybackAutoContext.StreamKind.VOD);
 
         ExoRebufferLearningKey.Key resolved =
-                ExoRebufferLearningKey.resolve(context, NETWORK_B, NOW);
+                ExoRebufferLearningKey.resolve(context, NETWORK_B, com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"), NOW);
 
         assertEquals(NETWORK_B, resolved.networkDigest());
     }
@@ -163,6 +163,7 @@ public class ExoRebufferLearningKeyTest {
                         protocol,
                         streamKind),
                 networkDigest,
+                com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"),
                 NOW);
     }
 

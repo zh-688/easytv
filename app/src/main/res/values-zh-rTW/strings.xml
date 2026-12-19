@@ -901,6 +901,14 @@
     <string name="player_preload_pause_wifi">僅 WiFi</string>
     <string name="player_preload_pause_always">始終</string>
     <string name="player_auto_play">點播自動播放</string>
+    <string name="player_kernel_prewarm">播放內核預熱</string>
+    <string name="player_start_buffer">起播閾值（EXO）</string>
+    <string name="player_start_buffer_auto">自動學習（最高3秒）</string>
+    <string name="player_performance_exo_learning_reset_title">清除起播學習記錄</string>
+    <string name="player_performance_exo_learning_reset_message">將刪除按站點/主機記住的重緩衝閾值，起播回到預設。手動設定不受影響。</string>
+    <string name="player_performance_exo_learning_reset_done">已清除起播學習記錄</string>
+    <string name="player_performance_exo_learning_count">已記錄 %1$d 個站點/主機</string>
+    <string name="player_performance_exo_learning_empty">無記錄</string>
     <string name="player_live_source_fallback">直播源失效自動切換</string>
     <string name="player_auto_change">自動換源</string>
     <string name="player_defer_flag_switch">切換線路不自動播放</string>

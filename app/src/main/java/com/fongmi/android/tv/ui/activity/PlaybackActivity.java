@@ -168,7 +168,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
             if (mController != null) mController.stop();
             return;
         }
-        if (isOwner()) mService.shutdown();
+        if (isOwner()) mService.shutdownOrStandby();
         else mService.suspend();
     }
 
@@ -971,12 +971,13 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         mService.removePlayerCallback(mPlayerCallback);
         mService.clearNavigationCallback(getNavigationCallback());
         boolean hasConsumer = mService.hasExternalClient() || mService.hasPlayerCallback();
-        switch (PlaybackServiceReleasePolicy.decide(owner, mService.isKeepAlive(), hasConsumer)) {
+        switch (PlaybackServiceReleasePolicy.decide(owner, mService.isKeepAlive(), hasConsumer, com.fongmi.android.tv.setting.PlayerSetting.isKernelPrewarm())) {
             case RESET_SESSION -> mService.resetSessionActivity();
             case SUSPEND_AND_RESET -> {
                 mService.suspend();
                 mService.resetSessionActivity();
             }
+            case STANDBY -> mService.enterStandby();
             case SHUTDOWN -> mService.shutdown();
             case DETACH -> {
             }

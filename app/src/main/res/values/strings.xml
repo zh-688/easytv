@@ -951,6 +951,14 @@
     <string name="player_preload_pause_wifi">Wi-Fi only</string>
     <string name="player_preload_pause_always">Always</string>
     <string name="player_auto_play">Auto play VOD</string>
+    <string name="player_kernel_prewarm">Playback kernel prewarm</string>
+    <string name="player_start_buffer">Startup buffer (EXO)</string>
+    <string name="player_start_buffer_auto">Auto learning (max 3s)</string>
+    <string name="player_performance_exo_learning_reset_title">Clear startup learning</string>
+    <string name="player_performance_exo_learning_reset_message">Learned rebuffer thresholds per site/host will be deleted and startup returns to default. Manual settings are unaffected.</string>
+    <string name="player_performance_exo_learning_reset_done">Startup learning cleared</string>
+    <string name="player_performance_exo_learning_count">%1$d sites/hosts learned</string>
+    <string name="player_performance_exo_learning_empty">No records</string>
     <string name="player_live_source_fallback">Switch live source on failure</string>
     <string name="player_auto_change">Auto source change</string>
     <string name="player_defer_flag_switch">Don\'t auto-play on line switch</string>

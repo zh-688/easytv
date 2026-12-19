@@ -135,6 +135,9 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             if (isFinishing() || isDestroyed()) return;
             FollowingScheduler.ensurePeriodic(this);
             FollowingScheduler.enqueueDueNow(this);
+            if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                com.fongmi.android.tv.service.PlaybackService.prewarm(this);
+            }
         }, 2500);
         initFragment(savedInstanceState);
         if (savedInstanceState == null && getIntent().hasExtra(EXTRA_NAV_POSITION)) checkAction(getIntent());

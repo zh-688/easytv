@@ -97,7 +97,7 @@ public class ExoPlaybackThresholdPolicyTest {
                 -1));
 
         assertEquals(6_000, decision.boundaryMs());
-        assertEquals(6_000, decision.startBufferMs());
+        assertEquals(3_000, decision.startBufferMs());
         assertEquals(6_000, decision.rebufferMs());
         assertTrue(decision.segmented());
     }
@@ -237,7 +237,7 @@ public class ExoPlaybackThresholdPolicyTest {
                 0,
                 -1));
 
-        assertEquals(8_000, decision.startBufferMs());
+        assertEquals(3_000, decision.startBufferMs());
         assertEquals(15_000, decision.rebufferMs());
         assertEquals(
                 ExoPlaybackThresholdPolicy.RiskLevel.CRITICAL,
@@ -266,7 +266,7 @@ public class ExoPlaybackThresholdPolicyTest {
                 0,
                 -1));
 
-        assertEquals(5_000, decision.startBufferMs());
+        assertEquals(3_000, decision.startBufferMs());
         assertEquals(8_000, decision.rebufferMs());
         assertEquals(
                 ExoPlaybackThresholdPolicy.Reason.PREDICTION_ERROR,
@@ -294,7 +294,7 @@ public class ExoPlaybackThresholdPolicyTest {
                 0,
                 -1));
 
-        assertEquals(5_000, decision.startBufferMs());
+        assertEquals(3_000, decision.startBufferMs());
         assertEquals(8_000, decision.rebufferMs());
         assertEquals(
                 ExoPlaybackThresholdPolicy.Reason.NETWORK_VOLATILITY,
@@ -329,7 +329,7 @@ public class ExoPlaybackThresholdPolicyTest {
                 -1));
 
         assertEquals(5_000, decision.timeToEmptyMs());
-        assertEquals(8_000, decision.startBufferMs());
+        assertEquals(3_000, decision.startBufferMs());
         assertEquals(15_000, decision.rebufferMs());
         assertEquals(
                 ExoPlaybackThresholdPolicy.Reason.TIME_TO_EMPTY,
@@ -440,7 +440,7 @@ public class ExoPlaybackThresholdPolicyTest {
                 0,
                 -1));
 
-        assertEquals(5_000, decision.startBufferMs());
+        assertEquals(3_000, decision.startBufferMs());
         assertEquals(8_000, decision.rebufferMs());
         assertEquals(
                 ExoPlaybackThresholdPolicy.Reason.REBUFFER_HISTORY,
@@ -491,7 +491,7 @@ public class ExoPlaybackThresholdPolicyTest {
                 30_000,
                 -1));
 
-        assertEquals(5_000, decision.startBufferMs());
+        assertEquals(3_000, decision.startBufferMs());
         assertEquals(8_000, decision.rebufferMs());
         assertFalse(decision.loweringEligible());
     }

@@ -73,7 +73,7 @@ public class ExoRebufferLearningStoreTest {
         assertEquals("", incompatibleStore.value);
 
         MemoryBackend incompatibleEntry = new MemoryBackend();
-        incompatibleEntry.value = line(2, key(1), 8_000, 0, 1, "HIGH", NOW);
+        incompatibleEntry.value = line(3, key(1), 8_000, 0, 1, "HIGH", NOW);
         ExoRebufferLearningStore second =
                 new ExoRebufferLearningStore(incompatibleEntry);
 
@@ -85,7 +85,7 @@ public class ExoRebufferLearningStoreTest {
     public void corruptRowsAreRemovedWithoutLosingValidRows() {
         MemoryBackend backend = new MemoryBackend();
         ExoRebufferLearningKey.Key key = key(1);
-        backend.value = line(1, key, 8_000, 0, 1, "HIGH", NOW)
+        backend.value = line(2, key, 8_000, 0, 1, "HIGH", NOW)
                 + "\nthis-is-not-a-valid-entry";
         ExoRebufferLearningStore store = new ExoRebufferLearningStore(backend);
 
@@ -183,9 +183,10 @@ public class ExoRebufferLearningStoreTest {
             int sampleCount,
             String severity,
             long updatedAt) {
-        return "store-version=1\n"
+        return "store-version=2\n"
                 + version + "|"
                 + key.networkDigest() + "|"
+                + key.hostDigest() + "|"
                 + key.pathKind().name() + "|"
                 + key.protocol().name() + "|"
                 + key.streamKind().name() + "|"
@@ -209,6 +210,7 @@ public class ExoRebufferLearningStoreTest {
             PlaybackAutoContext.StreamKind streamKind) {
         return new ExoRebufferLearningKey.Key(
                 PlaybackNetworkIdentityPolicy.digest(networkHandle),
+                com.fongmi.android.tv.player.PlaybackHostIdentityPolicy.digest("host:example.com"),
                 PlaybackAutoContext.PathKind.REMOTE,
                 protocol,
                 streamKind);
