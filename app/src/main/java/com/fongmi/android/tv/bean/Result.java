@@ -64,6 +64,9 @@ public class Result implements Parcelable {
 
     @SerializedName("subs")
     private List<Sub> subs;
+    @SerializedName("skips")
+    @JsonAdapter(SkipAdapter.class)
+    private List<SkipSegment> skipSegments;
     @SerializedName("playUrl")
     private String playUrl;
     @SerializedName("artwork")
@@ -163,6 +166,7 @@ public class Result implements Parcelable {
         result.msg = source.msg;
         result.danmaku = source.danmaku == null ? null : new ArrayList<>(source.danmaku);
         result.subs = source.subs == null ? null : new ArrayList<>(source.subs);
+        result.skipSegments = source.skipSegments == null ? null : new ArrayList<>(source.skipSegments);
         result.playUrl = source.playUrl;
         result.artwork = source.artwork;
         result.jxFrom = source.jxFrom;
@@ -263,6 +267,11 @@ public class Result implements Parcelable {
 
     public void setSubs(List<Sub> subs) {
         if (getSubs().isEmpty()) this.subs = subs;
+    }
+
+    /** 源声明的跳过片段（skips），无声明返回空表。 */
+    public List<SkipSegment> getSkipSegments() {
+        return skipSegments == null ? Collections.emptyList() : skipSegments;
     }
 
     public Map<String, String> getHeader() {

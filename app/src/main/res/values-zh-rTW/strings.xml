@@ -219,6 +219,7 @@
     <string name="intro_skip_detected_value">~%1$s</string>
     <string name="intro_skip_kind_recap">前情回顧</string>
     <string name="intro_skip_kind_intro">片頭</string>
+    <string name="intro_skip_kind_middle">片段</string>
     <string name="intro_skip_kind_outro">片尾</string>
     <string name="intro_skip_kind_preview">下集預告</string>
     <string name="setting_intro_skip_kinds">跳過的片段類型</string>

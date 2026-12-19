@@ -2209,6 +2209,7 @@ private int mNavigationRightInset;
         if (result.hasArtwork() && !shouldKeepPushArtwork()) setArtwork(result.getArtwork());
         else applyPlaybackArtwork(getPlaybackEpisode());
         if (result.hasPosition()) mHistory.setPosition(result.getPosition());
+        mIntroSkipPlayback.setSourceSegments(result.getSkipSegments());
         if (result.hasDesc()) {
             setText(mBinding.content, 0, result.getDesc());
         }
@@ -2271,6 +2272,7 @@ private int mNavigationRightInset;
 
     @Override
     public void onItemClick(Result result) {
+        mIntroSkipPlayback.setSourceSegments(result.getSkipSegments());
         updateActionQuality(result);
         PlayerManager manager = service() != null ? player() : null;
         String beforeTrace = manager != null ? manager.getPlaybackTraceId() : null;

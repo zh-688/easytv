@@ -9,7 +9,12 @@ import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.utils.Task;
 import com.github.catvod.crawler.SpiderDebug;
 
+import com.fongmi.android.tv.bean.SkipSegment;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 import com.fongmi.android.tv.playstate.PlaybackStateView;
@@ -62,6 +67,9 @@ public class IntroSkipPlayback {
     private final IntroSkipService service = new IntroSkipService();
     private final Set<String> skipped = new HashSet<>();
     private IntroSkipPlan plan = IntroSkipPlan.empty();
+    /** 源声明计划，优先于 IntroDB 的 plan；同类片段源已处理后 IntroDB 的不再触发。 */
+    private IntroSkipPlan sourcePlan = IntroSkipPlan.empty();
+    private final Set<Segment.Kind> sourceHandledKinds = EnumSet.noneOf(Segment.Kind.class);
     private String loadedKey = "";
     private String loadingKey = "";
     private int generation;
@@ -81,6 +89,8 @@ public class IntroSkipPlayback {
         loadedKey = "";
         loadingKey = "";
         plan = IntroSkipPlan.empty();
+        sourcePlan = IntroSkipPlan.empty();
+        sourceHandledKinds.clear();
         skipped.clear();
         resumeMs = 0;
         suppressOpening = false;
@@ -104,6 +114,17 @@ public class IntroSkipPlayback {
      * 记录本次续播基准位置。起点在该位置及之前的片头段视为"用户已越过或正处于"，
      * 不再触发自动跳过/确认提示，避免 seekTo 尚未落地时误弹确认框。
      */
+    /**
+     * 本集播放结果里的源声明片段（skips）。换集 reset 后由新的播放结果重新灌入；
+     * 切清晰度拿到无声明的结果会清掉，避免沿用上一条线路的时间轴。
+     */
+    public void setSourceSegments(List<SkipSegment> declared) {
+        sourcePlan = IntroSkipPlan.fromSource(declared);
+        if (!sourcePlan.isEmpty()) {
+            SpiderDebug.log("intro-skip", "source plan segments=%s", describe(sourcePlan));
+        }
+    }
+
     public void setResumePosition(long ms) {
         resumeMs = Math.max(0, ms);
     }
@@ -178,6 +199,7 @@ public class IntroSkipPlayback {
         String id = id(segment);
         if (id.isEmpty()) return;
         skipped.add(id);
+        markSourceHandled(segment);
         releaseConfirmation(segment);
     }
 
@@ -186,7 +208,14 @@ public class IntroSkipPlayback {
         String id = id(segment);
         if (id.isEmpty()) return;
         skipped.add(id);
+        markSourceHandled(segment);
         releaseConfirmation(segment);
+    }
+
+    private void markSourceHandled(Segment segment) {
+        if (segment != null && IntroSkipService.PROVIDER_SOURCE.equals(segment.getProvider())) {
+            sourceHandledKinds.add(segment.getKind());
+        }
     }
 
     private void releaseConfirmation(Segment segment) {
@@ -215,6 +244,11 @@ public class IntroSkipPlayback {
      */
     public long getDetectedOpeningMs() {
         if (suppressOpening) return -1;
+        for (Segment segment : sourcePlan.getOpenings()) {
+            if (isSegmentHandled(segment)) continue;
+            if (segment.getEndMs() > 0 && isKindEnabled(segment) && !passedOnResume(segment, 0)) return segment.getEndMs();
+        }
+        if (sourceHandledKinds.contains(Segment.Kind.INTRO)) return -1;
         for (Segment segment : plan.getOpenings()) {
             // 续播已越过的段不会再触发，显示它等于报一个不会发生的时间
             if (isSegmentHandled(segment)) continue;
@@ -230,6 +264,12 @@ public class IntroSkipPlayback {
      */
     public long getDetectedEndingMs(long durationMs) {
         if (suppressEnding || durationMs <= 0) return -1;
+        for (Segment segment : sourcePlan.getEndings()) {
+            long start = segment.getStartMs();
+            if (!segment.isEnding() || isSegmentHandled(segment)) continue;
+            if (start > 0 && start < durationMs && isKindEnabled(segment) && !passedOnResume(segment, durationMs)) return durationMs - start;
+        }
+        if (sourceHandledKinds.contains(Segment.Kind.OUTRO)) return -1;
         for (Segment segment : plan.getEndings()) {
             long start = segment.getStartMs();
             if (isSegmentHandled(segment)) continue;
@@ -287,7 +327,8 @@ public class IntroSkipPlayback {
      * 「用户是否开了这一类」和「有没有可 seek 的落点」，不再按片头/片尾分两套逻辑。
      */
     public boolean apply(PlaybackStateView player, EndingAction onEnding) {
-        if (player == null || player.isReleased() || plan == null || plan.isEmpty()) return false;
+        if (player == null || player.isReleased()) return false;
+        if ((plan == null || plan.isEmpty()) && sourcePlan.isEmpty()) return false;
         int mode = SettingSource.current().getInt(SettingKeys.INTRO_SKIP_MODE, IntroSkipKinds.OFF);
         if (mode == IntroSkipKinds.OFF) return false;
         if (mode == IntroSkipKinds.CONFIRM && hasConfirmation(player)) return true;
@@ -302,9 +343,14 @@ public class IntroSkipPlayback {
             resumeMs = 0;
         }
 
-        for (Segment segment : plan.getAll()) {
+        List<Segment> segments = new ArrayList<>(sourcePlan.getAll());
+        segments.addAll(plan == null ? new ArrayList<>() : plan.getAll());
+        for (Segment segment : segments) {
             String id = id(segment);
             if (skipped.contains(id)) continue;
+            // 源声明优先：同类片段源已跳/已拒绝后，IntroDB 给的同类段不再触发，避免连跳两次
+            if (!IntroSkipService.PROVIDER_SOURCE.equals(segment.getProvider())
+                    && sourceHandledKinds.contains(segment.getKind())) continue;
             // 以下都是「此刻不适用」，只跳过本轮、不写 skipped。时长会从 0 变成真值、
             // 用户会中途改设置、会往回拖进度，任何一条提前写死都会让这一段整集失效。
             if (!isKindEnabled(segment)) continue;
@@ -326,7 +372,10 @@ public class IntroSkipPlayback {
             if (mode == IntroSkipKinds.AUTO) {
                 int expectedGeneration = generation;
                 if (runSkip(player, segment, target, canEnd, onEnding)) {
-                    if (expectedGeneration == generation) skipped.add(id);
+                    if (expectedGeneration == generation) {
+                        skipped.add(id);
+                        markSourceHandled(segment);
+                    }
                     return true;
                 }
                 continue;
@@ -425,6 +474,7 @@ public class IntroSkipPlayback {
             case INTRO: return (SettingSource.current().getInt(SettingKeys.INTRO_SKIP_KINDS, IntroSkipKinds.KIND_DEFAULT) & IntroSkipKinds.KIND_INTRO) != 0;
             case OUTRO: return (SettingSource.current().getInt(SettingKeys.INTRO_SKIP_KINDS, IntroSkipKinds.KIND_DEFAULT) & IntroSkipKinds.KIND_OUTRO) != 0;
             case PREVIEW: return (SettingSource.current().getInt(SettingKeys.INTRO_SKIP_KINDS, IntroSkipKinds.KIND_DEFAULT) & IntroSkipKinds.KIND_PREVIEW) != 0;
+            case MIDDLE: return true; // 源声明中段无对应类型开关，受总模式控制即可
             default: return false;
         }
     }

@@ -58,6 +58,7 @@ public final class IntroSkipKinds {
             case INTRO: return ResUtil.getString(R.string.intro_skip_kind_intro);
             case OUTRO: return ResUtil.getString(R.string.intro_skip_kind_outro);
             case PREVIEW: return ResUtil.getString(R.string.intro_skip_kind_preview);
+            case MIDDLE: return ResUtil.getString(R.string.intro_skip_kind_middle);
             default: return "";
         }
     }

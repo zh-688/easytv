@@ -1,9 +1,9 @@
 package com.fongmi.android.tv.service;
 
-import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 
+import com.fongmi.android.tv.bean.SkipSegment;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
 import com.google.gson.JsonArray;
@@ -27,6 +27,8 @@ import okhttp3.Response;
 public class IntroSkipService {
 
     private static final String PROVIDER_INTRO_DB = "IntroDB";
+    /** 源在播放结果 skips 里声明的片段，优先级高于 IntroDB。 */
+    public static final String PROVIDER_SOURCE = "source";
     private static final String INTRO_DB_SEGMENTS = "https://api.introdb.app/segments";
     private static final long TIMEOUT_MS = TimeUnit.SECONDS.toMillis(5);
     private static final int MAX_CACHE = 128;
@@ -391,6 +393,21 @@ public class IntroSkipService {
             return EMPTY;
         }
 
+        /**
+         * 源声明片段（播放结果 skips，毫秒）转计划。时间轴就是本集自己的，
+         * 不做参考时长折算；ending 无 end 视为放到文件结束。
+         */
+        public static IntroSkipPlan fromSource(List<SkipSegment> declared) {
+            List<Segment> segments = new ArrayList<>();
+            if (declared != null) {
+                for (int i = 0; i < declared.size(); i++) {
+                    Segment segment = Segment.fromSource(declared.get(i), i);
+                    if (segment != null) segments.add(segment);
+                }
+            }
+            return fromResolved(segments);
+        }
+
         static IntroSkipPlan from(List<RawSegment> raw, long durationMs) {
             List<Segment> segments = new ArrayList<>();
             if (raw != null) {
@@ -455,7 +472,9 @@ public class IntroSkipService {
             INTRO,
             RECAP,
             OUTRO,
-            PREVIEW
+            PREVIEW,
+            /** 源声明的中段片段（广告等），不在片头片尾两端。 */
+            MIDDLE
         }
 
         private final Kind kind;
@@ -476,6 +495,16 @@ public class IntroSkipService {
             this.openEnded = openEnded;
             this.confidence = confidence;
             this.submissionCount = submissionCount;
+        }
+
+        private static Segment fromSource(SkipSegment declared, int index) {
+            if (declared == null || !declared.isValid()) return null;
+            long start = declared.getStart();
+            long end = declared.getEnd();
+            if (start > MAX_MEDIA_TIME_MS || end > MAX_MEDIA_TIME_MS) return null;
+            if (declared.isOpening()) return new Segment(Kind.INTRO, PROVIDER_SOURCE, "opening#" + index, start, end, false, 1.0, 0);
+            if (declared.isMiddle()) return new Segment(Kind.MIDDLE, PROVIDER_SOURCE, "middle#" + index, start, end, false, 1.0, 0);
+            return new Segment(Kind.OUTRO, PROVIDER_SOURCE, "ending#" + index, start, end, declared.isToEnd(), 1.0, 0);
         }
 
         private static Segment create(Kind kind, String provider, String identity, Long startMs, Long endMs, long durationMs, long referenceDurationMs, double confidence, int submissionCount) {

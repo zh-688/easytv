@@ -247,6 +247,7 @@
     <string name="intro_skip_detected_value">~%1$s</string>
     <string name="intro_skip_kind_recap">Recap</string>
     <string name="intro_skip_kind_intro">Intro</string>
+    <string name="intro_skip_kind_middle">Segment</string>
     <string name="intro_skip_kind_outro">Outro</string>
     <string name="intro_skip_kind_preview">Preview</string>
     <string name="setting_intro_skip_kinds">Segments to skip</string>
