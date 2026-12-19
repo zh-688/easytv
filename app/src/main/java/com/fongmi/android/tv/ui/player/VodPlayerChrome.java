@@ -3,7 +3,6 @@ package com.fongmi.android.tv.ui.player;
 import android.view.View;
 import android.widget.TextView;
 
-import com.fongmi.android.tv.databinding.ActivityTmdbDetailBinding;
 import com.fongmi.android.tv.databinding.ViewPlayerOsdBinding;
 import com.fongmi.android.tv.ui.custom.MiniProgressView;
 
@@ -245,44 +244,6 @@ public final class VodPlayerChrome {
         this.info = info;
         this.controls = controls;
         this.codecCapability = codecCapability;
-    }
-
-    public static VodPlayerChrome fromTmdbDetail(ActivityTmdbDetailBinding binding) {
-        return new VodPlayerChrome(
-                binding.osd.getRoot(),
-                binding.osd.osdTopLeft,
-                binding.osd.osdTopRight,
-                binding.osd.osdBottomLeft,
-                binding.osd.osdBottomRight,
-                binding.osd.osdDiagnostics,
-                binding.osd.osdMiniProgress,
-                binding.playerPlayParams,
-                binding.playerPrev,
-                binding.playerNext,
-                binding.playerQuality,
-                binding.playerParse,
-                binding.playerSpeed,
-                binding.playerScale,
-                binding.playerLut,
-                binding.playerRefresh,
-                binding.playerChangeSource,
-                binding.playerRepeat,
-                binding.playerDisplay,
-                binding.playerDecode,
-                binding.playerTextTrack,
-                binding.playerAudioTrack,
-                binding.playerVideoTrack,
-                binding.playerOpening,
-                binding.playerEnding,
-                binding.playerDanmakuToggle,
-                binding.playerDanmaku,
-                binding.playerChapter,
-                binding.playerExternal,
-                binding.playerEpisodes,
-                binding.playerFullscreenAction,
-                binding.playerInfo,
-                binding.playerControls,
-                binding.playerCodecCapability);
     }
 
     public static VodPlayerChrome fromVideo(ViewPlayerOsdBinding osd, TextView clockView, float osdMiniSp) {

@@ -19,8 +19,6 @@ public final class MediaTitleRequest {
     private String source;
     private String folderName;
     private List<String> contextTitles;
-    private int tmdbId;
-    private int tmdbSeasonNumber;
     private List<MediaTitleLearningExample> learningExamples;
 
     private MediaTitleRequest(Builder builder) {
@@ -35,8 +33,6 @@ public final class MediaTitleRequest {
         this.source = clean(builder.source);
         this.folderName = cleanFolderName(builder.folderName);
         this.contextTitles = cleanContextTitles(builder.contextTitles);
-        this.tmdbId = builder.tmdbId;
-        this.tmdbSeasonNumber = builder.tmdbSeasonNumber;
         this.learningExamples = new ArrayList<>(builder.learningExamples);
     }
 
@@ -94,14 +90,6 @@ public final class MediaTitleRequest {
         return Collections.unmodifiableList(contextTitles);
     }
 
-    public int getTmdbId() {
-        return tmdbId;
-    }
-
-    public int getTmdbSeasonNumber() {
-        return tmdbSeasonNumber;
-    }
-
     public List<MediaTitleLearningExample> getLearningExamples() {
         return Collections.unmodifiableList(learningExamples);
     }
@@ -124,8 +112,6 @@ public final class MediaTitleRequest {
         private String source;
         private String folderName;
         private List<String> contextTitles = new ArrayList<>();
-        private int tmdbId;
-        private int tmdbSeasonNumber;
         private final List<MediaTitleLearningExample> learningExamples = new ArrayList<>();
 
         public Builder siteKey(String siteKey) {
@@ -184,15 +170,7 @@ public final class MediaTitleRequest {
             return this;
         }
 
-        public Builder tmdbId(int tmdbId) {
-            this.tmdbId = tmdbId;
-            return this;
-        }
 
-        public Builder tmdbSeasonNumber(int tmdbSeasonNumber) {
-            this.tmdbSeasonNumber = tmdbSeasonNumber;
-            return this;
-        }
 
         public Builder learningExamples(List<MediaTitleLearningExample> values) {
             learningExamples.clear();

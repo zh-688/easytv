@@ -10,26 +10,6 @@ public final class EpisodeTitleFormatter {
     private EpisodeTitleFormatter() {
     }
 
-    public static String formatTmdbTitle(int number, String tmdbTitle) {
-        if (!isEmpty(tmdbTitle)) return number > 0 ? number + ". " + tmdbTitle : tmdbTitle;
-        if (number > 0) return "第" + number + "集";
-        return "";
-    }
-
-    public static String formatTmdbTitle(String label, String sourceName, String tmdbTitle) {
-        String title = isEmpty(label) ? "" : label;
-        if (!isEmpty(tmdbTitle) && !equals(label, tmdbTitle) && !equals(sourceName, tmdbTitle)) {
-            title = isEmpty(title) ? tmdbTitle : title + ". " + tmdbTitle;
-        }
-        return title;
-    }
-
-    public static String formatTmdbTitle(String label, String sourceName, String tmdbTitle, boolean showScraped) {
-        if (showScraped) return formatTmdbTitle(label, sourceName, tmdbTitle);
-        // 原文件名模式：优先展示源文件名，缺失时回退到 label
-        return isEmpty(sourceName) ? (isEmpty(label) ? "" : label) : sourceName;
-    }
-
     public static String withSourceFileSize(String sourceName, String title, boolean includeFileSize) {
         if (isEmpty(title) || !includeFileSize) return isEmpty(title) ? "" : title;
         String fileSize = extractFileSize(sourceName);

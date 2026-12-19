@@ -14,7 +14,7 @@ import android.app.Activity;
  * {@code CollectActivity}、触屏跳 {@code SearchActivity}）。按名查找还带来一个好处：
  * 目标页面缺失时静默降级，而不是整包编译失败。
  *
- * <p>与 `TmdbDetailActivity` 里按设备形态 {@code Class.forName} 选 dialog 实现的做法同类：
+ * <p>与 `VideoActivity` 里按设备形态 {@code Class.forName} 选 dialog 实现的做法同类：
  * 用类名表达跳转目标，把「哪一侧」留到运行期。
  *
  * <p>失败时静默返回 {@code false}，调用方自行决定降级——本仓库的遥控/触屏两种入口

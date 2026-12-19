@@ -3,7 +3,6 @@ package com.fongmi.android.tv.ui.helper;
 import com.fongmi.android.tv.utils.EpisodeSeasonPolicy;
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Flag;
-import com.fongmi.android.tv.bean.TmdbEpisode;
 import com.fongmi.android.tv.bean.Vod;
 
 import java.util.ArrayList;
@@ -97,9 +96,6 @@ public final class SourceEpisodeSeasonCache {
     }
 
     private static int resolveEpisodeSeason(Episode episode) {
-        int candidate = EpisodeSeasonPolicy.resolveExplicitSourceSeason(episode == null ? "" : episode.getName());
-        if (candidate >= 0) return candidate;
-        TmdbEpisode tmdbEpisode = episode == null ? null : episode.getTmdbEpisode();
-        return tmdbEpisode != null && tmdbEpisode.getNumber() > 0 ? tmdbEpisode.getSeasonNumber() : -1;
+        return EpisodeSeasonPolicy.resolveExplicitSourceSeason(episode == null ? "" : episode.getName());
     }
 }

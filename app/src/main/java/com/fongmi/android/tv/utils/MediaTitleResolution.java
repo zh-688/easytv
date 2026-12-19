@@ -6,7 +6,6 @@ import java.util.List;
 
 public final class MediaTitleResolution {
 
-    public static final String SOURCE_TMDB_CACHE = "TMDB_CACHE";
     public static final String SOURCE_MANUAL = "MANUAL";
     public static final String SOURCE_RULE = "RULE";
     public static final String SOURCE_CLEANED = "CLEANED";
