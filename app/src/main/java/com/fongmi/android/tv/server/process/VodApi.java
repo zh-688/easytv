@@ -45,7 +45,7 @@ import fi.iki.elonen.NanoHTTPD.Response;
  * 当前已加载站源的 T4 网关，复用 NanoHTTPD 端口（默认 9978）。
  * 配置：/vod/api?ac=config；站点：/vod/api?key=... 或 /vod/api/<key>。
  * T3 直接调用 Spider；远端站源仅复用 SiteApi.call 的 HTTP 层，不进入本机播放器。
- * 协议参考用户提供的实验室 T4Proxy.js，并以 SiteApi 的实际 T4 请求为互操作契约。
+ * 协议参考 T4Proxy.js，并以 SiteApi 的实际 T4 请求为互操作契约。
  */
 public class VodApi implements Process {
 

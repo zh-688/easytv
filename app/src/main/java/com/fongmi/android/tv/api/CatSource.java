@@ -2,17 +2,12 @@ package com.fongmi.android.tv.api;
 
 import android.text.TextUtils;
 
-import com.fongmi.android.tv.node.NodeBundle;
-import com.fongmi.android.tv.node.NodeRuntime;
-import com.fongmi.android.tv.core.AppContext;
-import com.github.catvod.crawler.SpiderDebug;
-import com.github.catvod.utils.Json;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.io.File;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 把「猫源」（CatPawOpen 一类的 CatVod T4 服务端）返回的配置整形成标准 TVBox 配置。
@@ -20,6 +15,9 @@ import java.util.concurrent.TimeUnit;
  * <p>两处差异：配置顶层是裸站点数组而不是带 {@code sites} 字段的对象；站点 {@code api}
  * 是服务端上的相对路径（如 {@code /video/douban}）而不是绝对地址。凭据不用管——
  * {@code AuthInterceptor} 已经会把 URL 里的 userinfo 转成认证头并按 host 记住。
+ *
+ * <p>远端 T4 服务照常可用；指向 Node bundle 本身的地址（{@code .../index.js.md5} 或
+ * 本地包目录）需要本机 Node 运行时，该运行时已删除，这类配置明确报错而不是静默失败。
  */
 public class CatSource {
 
@@ -33,100 +31,30 @@ public class CatSource {
         if (TextUtils.isEmpty(url)) return false;
         String value = url.trim().toLowerCase(Locale.ROOT);
         if (value.endsWith(".js.md5") || value.endsWith("/index.js")) return true;
-        return NodeBundle.isLocal(url);
+        return isLocalBundle(url.trim());
     }
 
-    /**
-     * 把 bundle 跑起来，返回本机可读的配置地址。阻塞到服务就绪——调用方本身在后台线程。
-     */
+    private static boolean isLocalBundle(String url) {
+        try {
+            File file = url.startsWith("file:") ? new File(java.net.URI.create(url)) : new File(url);
+            return file.isDirectory() && new File(file, "index.js.md5").isFile();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Node 运行时已删除：bundle 型配置无法在本机跑起来，给出可区分的明确错误。 */
     public static String serve(String url) throws Exception {
-        if (com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) return serveOrigin(url);
-        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.atomic.AtomicReference<String> error = new java.util.concurrent.atomic.AtomicReference<>();
-        NodeRuntime.start(AppContext.current().context(), url, new NodeRuntime.Callback() {
-            @Override
-            public void onProgress(String message) {
-                SpiderDebug.log("cat-source", "%s", message);
-            }
-
-            @Override
-            public void onReady(String baseUrl) {
-                latch.countDown();
-            }
-
-            @Override
-            public void onError(String message) {
-                error.set(message);
-                latch.countDown();
-            }
-        });
-        if (!latch.await(NodeRuntime.START_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-            throw new Exception("猫源启动超时");
-        }
-        if (error.get() != null) throw new Exception("猫源启动失败: " + error.get());
-        return NodeRuntime.configUrl();
+        throw new Exception("Node 猫源运行时已移除，该 bundle 配置不再支持，请改用远端 T4 服务或普通订阅");
     }
 
-    /**
-     * 只复用已经在服务的同一个 bundle，<b>绝不为桥接请求换源</b>。
-     *
-     * <p>{@link #serve} 走 {@link NodeRuntime#start}：bundle 不同就先杀掉正在服务的子进程再起新的，
-     * 而服务的是全局单例。桥接要解析的是另一个非激活配置，换源会把激活配置的全部请求打到这个
-     * 新 bundle 上，并且当前线程还要阻塞到新 bundle 就绪（最长 {@link NodeRuntime#START_TIMEOUT_MS}，
-     * 局域网可达即等于一个 DoS）。因此地址与当前服务的 bundle 不同时直接失败，由调用方转成错误响应。
-     *
-     * @throws IllegalStateException 当前服务的是别的 bundle，或根本没有 bundle 在服务
-     */
+    /** 同 {@link #serve}：桥接解析同样不再为 bundle 起运行时。 */
     public static String reuse(String url) {
-        if (com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) {
-            if (!NodeRuntime.isServing(url)) throw new IllegalStateException("ISOLATION_ERROR: original bundle has no live Node lease");
-            return NodeRuntime.configUrl();
-        }
-        if (!NodeRuntime.isServing(url)) throw new IllegalStateException("该配置的猫源需要另起 node 运行时，为避免打断当前激活配置已拒绝解析");
-        return NodeRuntime.configUrl();
-    }
-
-    private static String serveOrigin(String url) throws Exception {
-        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.atomic.AtomicReference<String> ready = new java.util.concurrent.atomic.AtomicReference<>();
-        java.util.concurrent.atomic.AtomicReference<String> error = new java.util.concurrent.atomic.AtomicReference<>();
-        NodeRuntime.startOrigin(url, new NodeRuntime.Callback() {
-            @Override public void onProgress(String text) { SpiderDebug.log("origin-node", "%s", text); }
-            @Override public void onReady(String baseUrl) { ready.set(baseUrl); latch.countDown(); }
-            @Override public void onError(String text) { error.set(text); latch.countDown(); }
-        });
-        if (!latch.await(NodeRuntime.START_TIMEOUT_MS, TimeUnit.MILLISECONDS)) throw new IllegalStateException("ISOLATION_ERROR: origin Node timeout");
-        if (error.get() != null) throw new IllegalStateException(error.get());
-        if (ready.get() == null || !NodeRuntime.isServing(url)) throw new IllegalStateException("WORKER_DIED: origin Node not ready");
-        return ready.get() + "/config";
+        throw new IllegalStateException("Node 猫源运行时已移除，该 bundle 配置不再支持，请改用远端 T4 服务或普通订阅");
     }
 
     /** 本机跑的 bundle 按媒体类型分组，点播站点在这个键下面。 */
     private static final String VIDEO = "video";
-
-    /**
-     * 这段响应是不是猫源配置。
-     *
-     * <p>用来在多个本机端口里认出真正的猫源服务：魔改 bundle 会额外起自己的 HTTP 服务
-     * （如内置弹幕服务器），那些服务对 {@code /config} 会返回 401 信封或欢迎页——都是
-     * 非空响应，只判空会把它们当成就绪。所以这里按配置形状判定。
-     */
-    public static boolean isConfig(String text) {
-        if (TextUtils.isEmpty(text)) return false;
-        try {
-            JsonElement root = Json.parse(text);
-            if (root == null || root.isJsonNull()) return false;
-            // 扁平站点数组：空数组说明不是在服务站点，当作不匹配继续探下一个端口
-            if (root.isJsonArray()) return !root.getAsJsonArray().isEmpty();
-            if (!root.isJsonObject()) return false;
-            JsonObject object = root.getAsJsonObject();
-            if (object.has("sites")) return true;
-            JsonElement video = object.get(VIDEO);
-            return video != null && video.isJsonObject() && video.getAsJsonObject().has("sites");
-        } catch (Throwable e) {
-            return false;
-        }
-    }
 
     /**
      * @throws IllegalArgumentException 配置既不是站点数组也不是对象时——服务端返回空响应、

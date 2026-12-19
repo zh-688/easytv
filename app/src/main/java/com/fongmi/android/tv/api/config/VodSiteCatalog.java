@@ -269,7 +269,7 @@ public final class VodSiteCatalog {
 
     private static JsonObject objectOf(String configUrl, int depth) throws Exception {
         if (depth > MAX_DEPOT_DEPTH) throw new IllegalArgumentException("配置订阅层级过深");
-        // 猫源（bundle）只复用已在服务的那一个：换源会杀掉激活配置的子进程，见 CatSource.reuse。
+        // 猫源 bundle 需要已删除的 Node 运行时，reuse 会明确报错；远端 T4 配置照常解析。
         String url = CatSource.isBundle(configUrl) ? CatSource.reuse(configUrl) : UrlUtil.convert(configUrl);
         String raw = Decoder.getJson(url, TAG);
         JsonObject object = CatSource.normalize(url, Json.parse(raw));

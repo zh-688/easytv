@@ -186,7 +186,7 @@ public class VodConfig extends BaseConfig {
 
     @Override
     protected void load(Config config) throws Throwable {
-        // 猫源填的是 bundle 地址（.js.md5），要先在本机把 Node 服务跑起来，再读它的 /config
+        // 猫源 bundle 地址（.js.md5）需要已删除的 Node 运行时，serve 会明确报错；远端 T4 配置照常解析
         String url;
         String json;
         if (isOriginPrivateLoad() && !CatSource.isBundle(config.getUrl()) && isLocalConfig(config.getUrl())) {

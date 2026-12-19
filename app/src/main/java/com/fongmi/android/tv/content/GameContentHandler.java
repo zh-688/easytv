@@ -15,7 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 实验室：小游戏内容处理器。
+ * 小游戏内容处理器。
  *
  * 消费「动作卡片」协议（与影视+ VodPlus 的 action 卡片兼容）。
  * 按协议的 type 字段判定：仅 type == "browser" 且含非空 url 的卡片才接管，

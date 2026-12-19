@@ -48,24 +48,6 @@ public class WebViewUtil {
         logSettings(webView, role);
     }
 
-    public static void configureHome(WebView webView) {
-        configureBase(webView, "web-panel");
-        WebSettings settings = webView.getSettings();
-        settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setSupportZoom(false);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
-        settings.setTextZoom(100);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) settings.setOffscreenPreRaster(true);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        webView.setFocusable(true);
-        webView.setFocusableInTouchMode(true);
-        logSettings(webView, "web-panel-final");
-    }
-
     public static void logProvider(String role) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             SpiderDebug.log("webview", "role=%s provider unavailable sdk=%s", role, Build.VERSION.SDK_INT);

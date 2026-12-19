@@ -2,7 +2,6 @@ package com.fongmi.android.tv.playback.origin;
 
 import android.app.Service;
 import android.content.Intent;
-import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
@@ -14,7 +13,6 @@ import com.fongmi.android.tv.bean.Flag;
 import com.fongmi.android.tv.bean.HistoryView;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Vod;
-import com.fongmi.android.tv.node.NodeRuntime;
 import com.fongmi.android.tv.player.ParseJob;
 import com.fongmi.android.tv.utils.Task;
 import com.github.catvod.Proxy;
@@ -33,7 +31,6 @@ import java.util.concurrent.atomic.AtomicReference;
 public class OriginSessionService extends Service {
     private final ExecutorService serial = Executors.newSingleThreadExecutor();
     private final AtomicBoolean closing = new AtomicBoolean();
-    private final IBinder nodeOwner = new Binder();
     private volatile Future<?> operation;
     private volatile ParseJob parser;
     private volatile String leaseId;
@@ -102,7 +99,6 @@ public class OriginSessionService extends Service {
             OriginMediaRelay.Endpoint endpoint = OriginMediaRelay.begin(leaseId);
             proxyPort = endpoint.port;
             Proxy.set(proxyPort);
-            NodeRuntime.openOrigin(storage, leaseId, generation, proxyPort, nodeOwner);
             try { VodConfig.get().loadOriginConfig(config); }
             catch (Exception e) {
                 String reason = OriginHistoryResolver.infrastructure(e) ? OriginSessionContract.ISOLATION_ERROR
@@ -301,7 +297,6 @@ public class OriginSessionService extends Service {
         envelope.putString("sourceHistoryKey", request == null ? "" : request.getString("sourceHistoryKey"));
         envelope.putString("configRevision", request == null ? "" : request.getString("configRevision"));
         envelope.putInt("proxyPort", proxyPort);
-        envelope.putIntArray("nodePorts", NodeRuntime.originPorts(leaseId, generation));
         envelope.putInt("pid", android.os.Process.myPid());
         ParcelFileDescriptor output = null;
         try {
@@ -321,8 +316,6 @@ public class OriginSessionService extends Service {
         serial.shutdownNow();
         Task.execute(() -> {
             String lease = leaseId;
-            try { NodeRuntime.closeOrigin(lease, generation); }
-            catch (Exception e) { android.util.Log.e("OriginSession", "Node close failed", e); }
             OriginMediaRelay.close(lease);
             if (owner != null) owner.unlinkToDeath(death, 0);
             android.util.Log.i("OriginSession", "closed lease=" + lease + " pid=" + android.os.Process.myPid());

@@ -96,11 +96,6 @@ public class Nano extends NanoHTTPD {
         Map<String, String> files = new HashMap<>();
         if (session.getMethod() == Method.POST) parse(session, files);
         if (shouldLogRequest(url)) SpiderDebug.log("server", "%s %s params=%s", session.getMethod(), redactUrlForLog(url), redactParamsForLog(session.getParms()));
-        // 实验室模板从外部目录下载脚本；未放置离线包时退回内置版本，不覆盖用户脚本。
-        if ("/file/WebHTV/EnvFiles/T4Proxy.js".equals(url)
-                && !com.github.catvod.utils.Path.local(url.substring(5)).isFile()) {
-            return getAssets("VodPlus/EnvFiles/T4Proxy.js");
-        }
         for (Process process : process) if (process.isRequest(session, url)) return process.doResponse(session, url, files);
         return getAssets(url.substring(1));
     }

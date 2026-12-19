@@ -68,7 +68,7 @@ public class SettingDanmakuFragment extends BaseFragment implements DanmakuListe
     }
 
     private void updateAutoVisibility() {
-        boolean show = DanmakuSetting.isLoad() && (DanmakuSetting.hasValidApiUrl() || DanmakuSetting.isBundleSource());
+        boolean show = DanmakuSetting.isLoad() && DanmakuSetting.hasValidApiUrl();
         mBinding.danmakuAuto.setVisibility(show ? View.VISIBLE : View.GONE);
         updateSpiderVisibility();
     }

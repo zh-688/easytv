@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 实验室：小游戏内置 WebView 容器。
+ * 小游戏内置 WebView 容器。
  *
  * 本页直接 loadUrl 远程游戏地址（H5 / 模拟器站），全屏沉浸运行。
  * 卡片 vod_id 内嵌 JSON 的 url / header（含自定义 UA）在此消费。

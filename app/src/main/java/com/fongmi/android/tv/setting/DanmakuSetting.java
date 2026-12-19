@@ -5,9 +5,7 @@ import android.text.TextUtils;
 
 import androidx.media3.ui.danmaku.DanmakuConfig;
 
-import com.fongmi.android.tv.api.CatSource;
 import com.fongmi.android.tv.api.config.VodConfig;
-import com.fongmi.android.tv.node.NodeRuntime;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.github.catvod.utils.Prefers;
 
@@ -21,7 +19,7 @@ public class DanmakuSetting {
         Prefers.put("danmaku_load", danmakuLoad);
         // 开加载顺带开自动搜索（接口已配才强求；未配时不动，避免留下一个无接口的开状态）。
         // 关加载不连带关自动搜索：下次再开加载时保持用户原来的自动搜索选择。
-        if (danmakuLoad && (hasValidApiUrl() || isBundleSource())) Prefers.put("danmaku_auto", true);
+        if (danmakuLoad && hasValidApiUrl()) Prefers.put("danmaku_auto", true);
     }
 
     public static boolean isAuto() {
@@ -264,31 +262,9 @@ public class DanmakuSetting {
         return configUrl == null ? "" : configUrl.trim();
     }
 
-    /**
-     * 搜索接口地址：真实配置优先，都没配时才回退到猫源 bundle 自带的弹幕服务。
-     *
-     * <p>最后一档是为了本地包开箱可用：本地包把弹幕服务开在猫源端口之外（实测 9321），
-     * 但 index.config.js 里没有 danmaku 字段，没有这个回退时用户必须自己查出端口手填才有弹幕。
-     */
+    /** 搜索接口地址：只认真实配置（用户手填或订阅 danmaku 字段），无本地包回退。 */
     public static String getEffectiveApiUrl() {
-        String configured = getConfiguredApiUrl();
-        return TextUtils.isEmpty(configured) ? bundleApiUrl() : configured;
-    }
-
-    /** 当前订阅是否还是猫源本地包：与运行时是否就绪无关，探测窗口期内也必须为 true。 */
-    public static boolean isBundleSource() {
-        return CatSource.isBundle(VodConfig.get().getConfig().getUrl());
-    }
-
-    /**
-     * 只有当前订阅还是猫源 bundle 时才回退。
-     *
-     * <p>切到普通订阅时 {@code VodConfig} 不会停 node，{@code :node} 进程和端口都还活着，
-     * 只判存活会把本地包的地址继续交给普通线路——用户切源后仍看到「有接口」且真能搜到弹幕，
-     * 要重启 APP 才恢复正常。
-     */
-    private static String bundleApiUrl() {
-        return isBundleSource() ? NodeRuntime.danmakuApiUrl() : "";
+        return getConfiguredApiUrl();
     }
 
     public static String getValidApiUrl() {

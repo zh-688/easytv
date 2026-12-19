@@ -35,7 +35,7 @@ public final class OriginSessionBootstrap {
 
     public static boolean identify(Context context) {
         String name = processName();
-        worker = name.equals(context.getPackageName() + ":origin") || name.equals(context.getPackageName() + ":origin_node");
+        worker = name.equals(context.getPackageName() + ":origin");
         return worker;
     }
 
@@ -48,7 +48,7 @@ public final class OriginSessionBootstrap {
         if (!worker || storage != null) throw new IllegalStateException(OriginSessionContract.ISOLATION_ERROR);
         OriginStorageContext context = new OriginStorageContext(base, leaseId);
         if (Build.VERSION.SDK_INT >= 28) {
-            String suffix = processName().endsWith(":origin_node") ? "origin_node_" : "origin_";
+            String suffix = "origin_";
             WebView.setDataDirectorySuffix(suffix + leaseId.replace("-", ""));
             webViewDirectory = true;
         } else {

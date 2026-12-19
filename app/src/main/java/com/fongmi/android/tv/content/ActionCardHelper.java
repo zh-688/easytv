@@ -26,7 +26,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 实验室：影视+ VodPlus「动作卡片」执行器。
+ * 影视+ VodPlus「动作卡片」协议执行器。
  *
  * 兼容上游 Vod.action 原生字段与 vod_tag:'action' + vod_id JSON 两种协议，
  * 由 TypeFragment.onItemClick 的 isAction 分支调用，替代上游只 Toast msg 的简陋处理。
@@ -46,7 +46,7 @@ public final class ActionCardHelper {
     /** 点击动作卡片入口：siteKey 为站点 key，actionJson 为卡片 vod_id JSON 或原生 action 字段内容。 */
     public static void handleAction(Activity activity, String siteKey, String actionJson) {
         if (activity == null || TextUtils.isEmpty(actionJson)) return;
-        // 实验室：自包含 browser 动作卡（vod_id 直接携带 type:browser + url，如 小游戏.js、
+        // 自包含 browser 动作卡（vod_id 直接携带 type:browser + url，如 小游戏.js、
         // 资源管理.py 的游戏大厅/书签卡）本地直接执行，不经 spider.action() 回传——
         // JS 爬虫未实现 action()，回传只会得到 null（表现为「动作无响应」）。
         JsonObject self = GameContentHandler.browserAction(actionJson);
@@ -60,7 +60,7 @@ public final class ActionCardHelper {
                     null, GameContentHandler.headersOf(self));
             return;
         }
-        // 实验室：自包含 input 动作卡（vod_id 携带 type:input + title/tip/value，如 资源管理.py 的
+        // 自包含 input 动作卡（vod_id 携带 type:input + title/tip/value，如 资源管理.py 的
         // 访问网址/添加书签/重命名卡）本地直接弹输入框，确认后带用户输入回传 spider——
         // 卡片自带 value 仅是预填值，若先回传会被 py 端误当作用户输入处理（重命名卡直接报同名错误）。
         JsonObject card = parse(actionJson);
