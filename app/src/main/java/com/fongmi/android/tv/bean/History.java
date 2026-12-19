@@ -18,7 +18,6 @@ import com.fongmi.android.tv.api.SiteApi;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.core.RefreshHooks;
-import com.fongmi.android.tv.following.FollowingStore;
 import com.fongmi.android.tv.bean.VideoAspectMode;
 import com.fongmi.android.tv.playback.SubtitleSource;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -912,8 +911,7 @@ public class History implements Diffable<History>, HistoryView {
 
     /**
      * 播放中周期轻量写入：只 UPDATE position/duration/createTime 三列，
-     * 跳过全量 save 的 trim 与 FollowingStore 投影——
-     * 那些在退出/切集/首次保存的全量 save 里仍会执行，不丢。
+     * 跳过全量 save 的 trim——那在退出/切集/首次保存的全量 save 里仍会执行，不丢。
      *
      * <p>行不存在（首次保存，或播放中被删）时 UPDATE 影响 0 行，回落全量
      * {@link #save()}；轻量路径本身永不 INSERT。
@@ -956,8 +954,7 @@ public class History implements Diffable<History>, HistoryView {
             trimIfNeeded();
             saved[0] = true;
         });
-        if (saved[0] && recommendationSignalsChanged(before[0], this)) notifyChanged();
-        if (saved[0]) FollowingStore.project(this);
+        if (saved[0] && identitySignalsChanged(before[0], this)) notifyChanged();
     }
 
     public History save() {
@@ -968,8 +965,7 @@ public class History implements Diffable<History>, HistoryView {
             AppDatabase.get().getHistoryDao().insertOrUpdate(this);
             trimIfNeeded();
         });
-        if (recommendationSignalsChanged(before[0], this)) notifyChanged();
-        FollowingStore.project(this);
+        if (identitySignalsChanged(before[0], this)) notifyChanged();
         return this;
     }
 
@@ -1062,7 +1058,7 @@ public class History implements Diffable<History>, HistoryView {
         App.post(HISTORY_REFRESH, HISTORY_REFRESH_DEBOUNCE);
     }
 
-    static boolean recommendationSignalsChanged(History before, History after) {
+    static boolean identitySignalsChanged(History before, History after) {
         if (after == null || TextUtils.isEmpty(after.getVodName())) return false;
         if (before == null) return true;
         return before.getCid() != after.getCid()

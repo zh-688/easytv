@@ -1,8 +1,6 @@
 package com.fongmi.android.tv.playback;
 
 import com.fongmi.android.tv.bean.PlaybackDeleteTombstone;
-import com.fongmi.android.tv.db.AppDatabase;
-import com.fongmi.android.tv.db.dao.PlaybackDeleteTombstoneDao;
 import com.fongmi.android.tv.bean.PlaybackConfigIdentity;
 
 import java.nio.charset.StandardCharsets;
@@ -11,20 +9,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 
-/** Persistent delete markers used to make remote playback sync monotonic. */
+/**
+ * Delete markers that once made remote playback sync monotonic. Sync and the
+ * backing table (DB v50) are gone, so persistence is a no-op: snapshot is
+ * always empty and record/recordAll drop their input. The pure identity and
+ * matching helpers stay for PlaybackProgressWriter's delete cutoff logic,
+ * which now simply never finds a marker.
+ */
 public final class PlaybackDeleteTombstoneStore {
-
-    private static final long RETENTION_MS = TimeUnit.DAYS.toMillis(90);
 
     private PlaybackDeleteTombstoneStore() {
     }
 
     public static synchronized List<PlaybackDeleteTombstone> snapshot() {
-        PlaybackDeleteTombstoneDao dao = dao();
-        dao.deleteBefore(System.currentTimeMillis() - RETENTION_MS);
-        return new ArrayList<>(dao.findAll());
+        return new ArrayList<>();
     }
 
     public static synchronized void record(PlaybackProgressDeleteInput input, int cid, RemoteSyncConfig filter) {
@@ -118,23 +117,13 @@ public final class PlaybackDeleteTombstoneStore {
     }
 
     private static void persist(List<PlaybackDeleteTombstone> items) {
-        if (items == null || items.isEmpty()) return;
-        PlaybackDeleteTombstoneDao dao = dao();
-        for (PlaybackDeleteTombstone item : items) {
-            PlaybackDeleteTombstone existing = dao.find(item.id);
-            if (newest(existing, item) == item) dao.insertOrUpdate(item);
-        }
-        dao.deleteBefore(System.currentTimeMillis() - RETENTION_MS);
+        // No backing table anymore (dropped in DB v50 with sync); markers are dropped.
     }
 
     static PlaybackDeleteTombstone newest(PlaybackDeleteTombstone existing, PlaybackDeleteTombstone incoming) {
         if (existing == null) return incoming;
         if (incoming == null || incoming.deletedAt <= existing.deletedAt) return existing;
         return incoming;
-    }
-
-    private static PlaybackDeleteTombstoneDao dao() {
-        return AppDatabase.get().getPlaybackDeleteTombstoneDao();
     }
 
     private static String join(String... values) {

@@ -47,8 +47,6 @@ import com.fongmi.android.tv.setting.ConfigSyncPolicy;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.event.ServerEvent;
-import com.fongmi.android.tv.following.FollowingPlaybackBridge;
-import com.fongmi.android.tv.following.FollowingScheduler;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.model.SiteViewModel;
@@ -1020,12 +1018,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mFuncAdapter.setItems(items, new BaseDiffCallback<Func>());
     }
 
-    private void refreshFollowingCount() {
-        FollowingPlaybackBridge.refreshUnreadCountAsync(unread -> {
-            if (!isFinishing() && !isDestroyed()) setFunc();
-        });
-    }
-
     private void getHistory() {
         getHistory(false);
     }
@@ -1188,7 +1180,6 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             }
         } else if (item.getResId() == R.string.home_live) LiveActivityTv.start(this);
         else if (item.getResId() == R.string.home_keep) KeepActivity.start(this);
-        else if (item.getResId() == R.string.home_following) FollowingActivity.start(this, null);
         else if (item.getResId() == R.string.home_push) PushActivity.start(this);
         else if (item.getResId() == R.string.home_search) SearchActivity.start(this);
         else if (item.getResId() == R.string.home_setting) com.fongmi.android.tv.ui.helper.ActivityLauncher.startByClass(this, "com.fongmi.android.tv.ui.activity.SettingActivity");
@@ -1333,7 +1324,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     /**
-     * 执行 select_home_menu_key 中某一项对应的动作，下标 1..11（0 是「选项弹窗」自身，不会走到这里）。
+     * 执行 select_home_menu_key 中某一项对应的动作，下标 1..10（0 是「选项弹窗」自身，不会走到这里）。
      */
     @Override
     public void onHomeMenuItem(int index) {
@@ -1347,8 +1338,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             case 7 -> PushActivity.start(this, 3);
             case 8 -> KeepActivity.start(this);
             case 9 -> com.fongmi.android.tv.ui.helper.ActivityLauncher.startByClass(this, "com.fongmi.android.tv.ui.activity.SettingActivity");
-            case 10 -> FollowingActivity.start(this, null);
-            case 11 -> openCustomCsp();
+            case 10 -> openCustomCsp();
         }
     }
 
@@ -1498,10 +1488,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mClock.start();
         syncHomeSiteLock();
         if (mWeb != null) mWeb.onResume();
-        FollowingScheduler.ensurePeriodic(this);
-        FollowingScheduler.enqueueDueNow(this);
         setFunc();
-        refreshFollowingCount();
         syncTypeItems();
         resumeTypeSwitch();
         resumeDeferredFragmentWork();

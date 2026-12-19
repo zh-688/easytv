@@ -11,11 +11,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.FragmentSettingPersonalBinding;
-import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.following.FollowingScheduler;
-import com.fongmi.android.tv.following.FollowingSettings;
-import com.fongmi.android.tv.service.RecommendationFeedbackStore;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
 import com.fongmi.android.tv.setting.GroupRuleConfig;
@@ -27,7 +23,6 @@ import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.GroupRuleDialog;
 import com.fongmi.android.tv.ui.dialog.SliderNumberDialog;
 import com.fongmi.android.tv.ui.custom.FloatingNav;
-import com.fongmi.android.tv.ui.dialog.phone.RecommendationFeedbackDialogPhone;
 import com.fongmi.android.tv.utils.AppBackup;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -71,9 +66,6 @@ public class SettingPersonalFragment extends BaseFragment {
     @Override
     protected void initEvent() {
         mBinding.searchThread.setOnClickListener(this::setSearchThread);
-        mBinding.following.setOnClickListener(this::setFollowing);
-        mBinding.personalRecommendation.setOnClickListener(this::setPersonalRecommendation);
-        mBinding.recommendationFeedback.setOnClickListener(this::manageRecommendationFeedback);
         mBinding.navItems.setOnClickListener(this::setNavItems);
         mBinding.toolbarItems.setOnClickListener(this::setToolbarItems);
         mBinding.pageTransition.setOnClickListener(this::setPageTransition);
@@ -104,12 +96,6 @@ public class SettingPersonalFragment extends BaseFragment {
 
     private void setText() {
         mBinding.searchThreadText.setText(String.valueOf(Setting.getSearchThread()));
-        mBinding.followingText.setText(getSwitch(FollowingSettings.isEnabled()));
-        mBinding.personalRecommendationText.setText(getSwitch(Setting.isPersonalRecommendation()));
-        int feedbackCount = RecommendationFeedbackStore.size();
-        mBinding.recommendationFeedbackText.setText(feedbackCount == 0
-                ? getString(R.string.setting_recommendation_feedback_empty)
-                : getString(R.string.setting_recommendation_feedback_count, feedbackCount));
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
         mBinding.toolbarItemsText.setText(getString(R.string.setting_toolbar_items_summary, Setting.getToolbarItems().size()));
         mBinding.pageTransitionText.setText(getSwitch(Setting.isPageTransitionAnimation()));
@@ -150,43 +136,6 @@ public class SettingPersonalFragment extends BaseFragment {
     private void setToolbarItems(View view) {
         // 勾选显隐 + 上移/下移排序，最多 3 个，三点菜单恒保留；改动即时生效
         com.fongmi.android.tv.ui.dialog.ToolbarItemsDialog.show(requireContext(), this::setText);
-    }
-
-    private void setFollowing(View view) {
-        boolean enabled = !FollowingSettings.isEnabled();
-        FollowingSettings.setEnabled(enabled);
-        if (enabled) {
-            FollowingScheduler.ensurePeriodic(requireContext());
-            FollowingScheduler.enqueueDueNow(requireContext());
-        } else {
-            FollowingScheduler.cancelAll(requireContext());
-        }
-        ConfigEvent.common();
-        RefreshEvent.home();
-        setText();
-    }
-
-    // 个性推荐开关原在已删除的 AI 设置页，这里恢复入口：默认关（Setting 读
-    // personal_recommendation，默认 false），开启前仍走原隐私确认弹窗。
-    private void setPersonalRecommendation(View view) {
-        if (Setting.isPersonalRecommendation()) {
-            Setting.putPersonalRecommendation(false);
-            setText();
-            return;
-        }
-        new WebHtvAlertDialogBuilder(requireActivity())
-                .setTitle(R.string.personal_recommendation_confirm_title)
-                .setMessage(R.string.personal_recommendation_confirm_message)
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
-                    Setting.putPersonalRecommendation(true);
-                    setText();
-                })
-                .show();
-    }
-
-    private void manageRecommendationFeedback(View view) {
-        RecommendationFeedbackDialogPhone.create(requireActivity()).onChanged(this::setText).show();
     }
 
     private void setAutoBackup(View view) {

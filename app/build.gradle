@@ -249,7 +249,6 @@ dependencies {
     implementation libs.palette
     implementation libs.recyclerview
     implementation libs.room.runtime
-    implementation libs.work.runtime
     implementation libs.swiperefreshlayout
     implementation libs.viewpager2
     implementation libs.webkit
@@ -279,7 +278,6 @@ dependencies {
     implementation libs.zxing.android.embedded
     implementation libs.androidautosize
     testImplementation libs.junit
-    testImplementation libs.work.testing
     annotationProcessor libs.room.compiler
     annotationProcessor libs.eventbus.annotation.processor
     annotationProcessor libs.glide.compiler
@@ -287,7 +285,6 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16'
     androidTestImplementation libs.junit
     androidTestImplementation libs.room.testing
-    androidTestImplementation libs.work.testing
     testImplementation libs.okhttp.mockwebserver
     androidTestImplementation libs.androidx.test.runner
     androidTestImplementation libs.androidx.test.rules

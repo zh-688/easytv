@@ -138,11 +138,6 @@ public class VideoActivity extends AppCompatActivity {
         VideoActivityPhone.start(activity, key, id, name, pic, mark, collect, wallPic, content);
     }
 
-    public static void startFromFollowingHistory(Activity activity, History item) {
-        if (DeviceModePolicy.current().isTv()) { VideoActivityTv.startFromFollowingHistory(activity, item); return; }
-        VideoActivityPhone.startFromFollowingHistory(activity, item);
-    }
-
     public static Intent originHistoryIntent(Context context, History origin) {
         return DeviceModePolicy.current().isTv() ? VideoActivityTv.originHistoryIntent(context, origin) : VideoActivityPhone.originHistoryIntent(context, origin);
     }

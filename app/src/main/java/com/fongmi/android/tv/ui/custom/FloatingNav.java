@@ -12,11 +12,9 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.LiveConfig;
-import com.fongmi.android.tv.following.FollowingSettings;
 import com.fongmi.android.tv.lab.LabActivity;
 import com.fongmi.android.tv.lab.LabConfig;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.ui.activity.FollowingActivity;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
@@ -25,14 +23,14 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 /**
  * 首页之外页面（最近观看/收藏）的悬浮底栏：菜单构建与首页 {@code HomeActivityPhone}
- * 完全一致（顺序、显隐勾选、最多 5 项、追更/实验室靠后补位），当前页恒显示并高亮，
+ * 完全一致（顺序、显隐勾选、最多 5 项、实验室靠后补位），当前页恒显示并高亮，
  * 即使它在底栏显示设置里被取消勾选——从工具栏进来也得知道自己在哪一页。
  *
  * <p>跳转语义：影视/设置回首页对应 tab（CLEAR_TOP，本页随之出栈）；最近观看与收藏
- * 互跳时 finish 当前页，避免两页来回叠栈；直播/追更/实验室直接打开并 finish 本页，
+ * 互跳时 finish 当前页，避免两页来回叠栈；直播/实验室直接打开并 finish 本页，
  * 返回时回首页而不是回到已经离开的列表页。
  *
- * <p>tab 式跳转（影视/最近观看/收藏/直播/设置/追更/实验室互跳）用纯淡入掩盖窗口重画：
+ * <p>tab 式跳转（影视/最近观看/收藏/直播/设置/实验室互跳）用纯淡入掩盖窗口重画：
  * 新页 120ms 淡入、旧页保持不透明垫底（nav_fade_enter/exit），无滑动无缩放，
  * 胶囊位置全程静止。无动画版整页表面重画一帧肉眼可见地闪，Aurora 要求加
  * 动画掩盖。最近观看/收藏的工具栏入口（右上角时钟、三点菜单）曾走全局转场
@@ -141,7 +139,6 @@ public final class FloatingNav {
                 case "setting" -> ids.add(R.id.setting);
             }
         }
-        if (FollowingSettings.isEnabled() && ids.size() < 5) ids.add(R.id.following);
         if (LabConfig.get().getNavEntry() && ids.size() < 5) ids.add(R.id.lab);
         Menu menu = navigation.getMenu();
         // 菜单没变就不重建（同 HomeActivityPhone.setNavigation）：重建会让单项与
@@ -158,7 +155,6 @@ public final class FloatingNav {
                 else if (id == R.id.keep) menu.add(0, id, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
                 else if (id == R.id.live) menu.add(0, id, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
                 else if (id == R.id.setting) menu.add(0, id, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
-                else if (id == R.id.following) menu.add(0, id, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
                 else if (id == R.id.lab) menu.add(0, id, order++, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
             }
         }
@@ -310,11 +306,6 @@ public final class FloatingNav {
         }
         if (itemId == R.id.live) {
             LiveActivityPhone.startTab(activity);
-            finishTab(activity);
-            return true;
-        }
-        if (itemId == R.id.following) {
-            FollowingActivity.startTab(activity);
             finishTab(activity);
             return true;
         }

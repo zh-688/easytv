@@ -9,7 +9,6 @@ import com.fongmi.android.tv.bean.PlaybackDeleteTombstone;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.db.dao.HistoryDao;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.following.FollowingStore;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.bean.PlaybackConfigIdentity;
@@ -189,7 +188,6 @@ public final class PlaybackProgressWriter {
         applySpeed(history, input.speed, input.speedOverride);
         history.setCreateTime(input.updatedAt);
         AppDatabase.get().runInTransaction(() -> AppDatabase.get().getHistoryDao().insertOrUpdate(history));
-        FollowingStore.project(history);
         RefreshEvent.history();
         return local == null ? PlaybackProgressApplyResult.created(input, history.getKey()) : PlaybackProgressApplyResult.updated(input, history.getKey());
     }

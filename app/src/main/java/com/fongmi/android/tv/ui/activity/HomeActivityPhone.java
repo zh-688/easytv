@@ -29,9 +29,6 @@ import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.event.StateEvent;
-import com.fongmi.android.tv.following.FollowingPlaybackBridge;
-import com.fongmi.android.tv.following.FollowingSettings;
-import com.fongmi.android.tv.following.FollowingScheduler;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.lab.LabActivity;
 import com.fongmi.android.tv.lab.LabConfig;
@@ -128,12 +125,9 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         mBinding.navigation.setOnItemSelectedListener(this);
         setNavigation();
         PermissionUtil.requestFile(this, allGranted -> PermissionUtil.requestNotify(this));
-        // 追更调度延后到首帧之后：WorkManager 初始化不抢冷启动主线程。
-        // 追更关着且已清理过时 FollowingScheduler 直接跳过，连库都不开。
+        // 内核预热延后到首帧之后，不抢冷启动主线程。
         mBinding.getRoot().postDelayed(() -> {
             if (isFinishing() || isDestroyed()) return;
-            FollowingScheduler.ensurePeriodic(this);
-            FollowingScheduler.enqueueDueNow(this);
             if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
                 com.fongmi.android.tv.service.PlaybackService.prewarm(this);
             }
@@ -147,7 +141,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     protected void onResume() {
         super.onResume();
         setNavigation();
-        updateFollowingBadge();
     }
 
     @Override
@@ -287,7 +280,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     private void setNavigation() {
         // 底栏最多 5 项，动态重建：影视/设置保底，其余按设置勾选与各自开关，
-        // 超出时优先保留最近观看/收藏/直播，追更/实验室靠后。
+        // 超出时优先保留最近观看/收藏/直播，实验室靠后。
         List<Integer> ids = new ArrayList<>();
         for (String key : Setting.getNavOrder()) {
             switch (key) {
@@ -298,7 +291,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
                 case "setting" -> ids.add(R.id.setting);
             }
         }
-        if (FollowingSettings.isEnabled() && ids.size() < 5) ids.add(R.id.following);
         if (LabConfig.get().getNavEntry() && ids.size() < 5) ids.add(R.id.lab);
         android.view.Menu menu = mBinding.navigation.getMenu();
         // 菜单没变就不重建：onResume 每次 menu.clear()+重加会让单项视图与
@@ -316,7 +308,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
                 else if (id == R.id.keep) menu.add(0, id, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
                 else if (id == R.id.live) menu.add(0, id, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
                 else if (id == R.id.setting) menu.add(0, id, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
-                else if (id == R.id.following) menu.add(0, id, order++, R.string.nav_following).setIcon(R.drawable.ic_nav_following);
                 else if (id == R.id.lab) menu.add(0, id, order++, R.string.app_lab).setIcon(R.drawable.ic_nav_lab);
             }
             mBinding.navigation.setOnItemSelectedListener(this);
@@ -327,7 +318,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             live.setOnLongClickListener(this::addShortcut);
             live.setContentDescription(getString(R.string.hint_long_press_live_shortcut));
         }
-        updateFollowingBadge();
         syncNavigationSelection();
     }
 
@@ -414,40 +404,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             KeepActivity.startTab(this);
             return false;
         }
-        if (item.getItemId() == R.id.following) {
-            FollowingActivity.startTab(this);
-            return false;
-        }
         return false;
-    }
-
-    private void updateFollowingBadge() {
-        if (mBinding == null || mBinding.navigation.getMenu().findItem(R.id.following) == null) return;
-        if (!FollowingSettings.isEnabled()) {
-            mBinding.navigation.removeBadge(R.id.following);
-            return;
-        }
-        applyFollowingBadge(FollowingPlaybackBridge.cachedUnreadCount());
-        FollowingPlaybackBridge.refreshUnreadCountAsync(unread -> {
-            if (!isFinishing() && !isDestroyed()) applyFollowingBadge(unread);
-        });
-    }
-
-    private void applyFollowingBadge(int unread) {
-        if (mBinding == null || mBinding.navigation.getMenu().findItem(R.id.following) == null) return;
-        if (!FollowingSettings.isEnabled()) {
-            mBinding.navigation.removeBadge(R.id.following);
-            return;
-        }
-        // 数字没变就不动 badge：onResume 与 setNavigation 各调一次，
-        // 反复建/删 badge 会让底栏重排，tab 切回来时胶囊抽动。
-        com.google.android.material.badge.BadgeDrawable badge = mBinding.navigation.getBadge(R.id.following);
-        if (unread > 0) {
-            if (badge == null || badge.getNumber() != unread)
-                mBinding.navigation.getOrCreateBadge(R.id.following).setNumber(unread);
-        } else if (badge != null) {
-            mBinding.navigation.removeBadge(R.id.following);
-        }
     }
 
     private void selectNavigation(int position, boolean animate) {

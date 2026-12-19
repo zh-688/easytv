@@ -893,14 +893,6 @@ public class Setting {
         Prefers.put("danmaku_match_cache", App.gson().toJson(cache));
     }
 
-    public static boolean isPersonalRecommendation() {
-        return Prefers.getBoolean("personal_recommendation", false);
-    }
-
-    public static void putPersonalRecommendation(boolean enabled) {
-        Prefers.put("personal_recommendation", enabled);
-    }
-
     public static boolean isHomeHistory() {
         return Prefers.getBoolean("home_history", true);
     }
@@ -1088,7 +1080,17 @@ public class Setting {
 
     public static int getHomeMenuKey() {
         int menuKey = Prefers.getInt("home_menu_key", 0);
-        return menuKey < 0 || menuKey > 11 ? 0 : menuKey;
+        // 追更页删除后 select_home_menu_key 少了原下标 10：旧 10（追更）回落选项弹窗，
+        // 旧 11（站点注入）前移为 10。标记键保证只迁一次，新 10 不会被误判为旧值。
+        if (!Prefers.getBoolean("home_menu_key_v2", false)) {
+            Prefers.put("home_menu_key_v2", true);
+            if (menuKey == 10) menuKey = 0;
+            else if (menuKey == 11) menuKey = 10;
+            else return menuKey < 0 || menuKey > 10 ? 0 : menuKey;
+            Prefers.put("home_menu_key", menuKey);
+            return menuKey;
+        }
+        return menuKey < 0 || menuKey > 10 ? 0 : menuKey;
     }
 
     public static void putHomeMenuKey(int menuKey) {

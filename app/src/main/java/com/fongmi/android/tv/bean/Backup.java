@@ -15,10 +15,6 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.core.RefreshHooks;
-import com.fongmi.android.tv.following.Following;
-import com.fongmi.android.tv.following.FollowingBackupCodec;
-import com.fongmi.android.tv.following.FollowingDatabase;
-import com.fongmi.android.tv.following.FollowingSource;
 import com.fongmi.android.tv.bean.PlaybackConfigIdentity;
 import com.github.catvod.utils.Prefers;
 import com.google.gson.Gson;
@@ -60,7 +56,6 @@ public class Backup {
             "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title", "web_home_fullscreen",
             "web_home_theme_enabled", "web_home_theme_url",
             "user_ad_rules", "user_group_rules", "disabled_group_rule_ids", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
-            "personal_recommendation",
             "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
             "shell_proxy_hosts", "github_proxy", "github_proxy_enabled", "github_proxy_mode", "update", "adblock",
@@ -81,8 +76,7 @@ public class Backup {
             "player_stats_font_sp", "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
             "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "update_source",
             "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode", "update_oci_mirror", "update_oci_mirror_url", "playback_bluray_menu",
-            "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "following_enabled", "following_notifications",
-            "following_source_probe", "following_server_import", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation",
+            "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "ai_group_rules", "app_branding_icon",
             "audio_pass_through",
@@ -93,7 +87,7 @@ public class Backup {
             "language", "live_list_style",
             "live_source_fallback", "mpv_render",
             "night_mode_default", "night_mode_level", "player",
-            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness", "plugin_source_config", "recommendation_not_interested",
+            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "player_remember_brightness", "plugin_source_config",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
             "theme_profile_json",
@@ -106,6 +100,10 @@ public class Backup {
      * 不会再把已删功能（尤其可能含旧 API Key 的 ai_config）复活。
      */
     private static final Set<String> DEAD_PREFS = Set.of(
+            // 追更已删除：开关/通知/探源/服务器导入/WorkManager 清理标记永不备份恢复
+            "following_enabled", "following_notifications", "following_source_probe", "following_server_import", "following_work_cleaned",
+            // 个性推荐已删除：开关与不感兴趣名单永不备份恢复
+            "personal_recommendation", "recommendation_not_interested",
             // TMDB 已删除：配置（含 Key）/详情模式/匹配/聚合/剧照墙旧键永不备份恢复
             "tmdb_enabled", "tmdb_config", "tmdb_model", "detail_open_mode", "detail_interaction_mode", "detail_theme_mode", "tmdb_detail_theme", "tmdb_detail_backdrop_slide", "history_aggregation_by_tmdb", "playback_artwork_wall", "search_detail_page", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog", "tmdb_match_mode", "tmdb_match_cache", "tmdb_season_match_cache",
             // AI 服务已删除（AiConfig/SettingAi/Ai*Service 等）
@@ -204,7 +202,8 @@ public class Backup {
             // 调试日志开关与分类是本机诊断状态：同步过去等于替另一台设备开日志，
             // 故不同步；全量备份保留，同机恢复不丢（与 SECURITY_LOCAL 的区别见上）
             "debug_log", "debug_log_categories",
-            "following_work_cleaned",
+            // home_menu_key 下标迁移标记（追更页删除）：本机一次性状态，不同步
+            "home_menu_key_v2",
             "mpv_vulkan_stable_environment_v1",
             "cache_mgmt_schema_version", "multi_thread_proxy_schema_version",
             "perf_pause_preload_policy_v2_migrated", "player_brightness_migrated",
@@ -249,12 +248,6 @@ public class Backup {
     private List<Config> config;
     @SerializedName("history")
     private List<History> history;
-    @SerializedName("following")
-    private List<Following> following;
-    @SerializedName("followingSource")
-    private List<FollowingSource> followingSource;
-    @SerializedName("followingSchemaVersion")
-    private Integer followingSchemaVersion;
     @SerializedName("track")
     private List<Track> track;
     @SerializedName("prefers")
@@ -276,10 +269,6 @@ public class Backup {
         backup.setKeep(AppDatabase.get().getKeepDao().findAll());
         backup.setConfig(AppDatabase.get().getConfigDao().findAll());
         backup.setHistory(AppDatabase.get().getHistoryDao().findAll());
-        FollowingBackupCodec.Payload payload = FollowingBackupCodec.capture();
-        backup.setFollowing(payload.following());
-        backup.setFollowingSource(payload.sources());
-        backup.setFollowingSchemaVersion(FollowingDatabase.VERSION);
         backup.setTrack(AppDatabase.get().getTrackDao().findAll());
         return backup;
     }
@@ -294,12 +283,6 @@ public class Backup {
         if (options.isKeep()) backup.setKeep(AppDatabase.get().getKeepDao().findAll());
         if (options.isHistory()) {
             backup.setHistory(AppDatabase.get().getHistoryDao().findAll());
-        }
-        if (options.isFollow()) {
-            FollowingBackupCodec.Payload payload = FollowingBackupCodec.capture();
-            backup.setFollowing(payload.following());
-            backup.setFollowingSource(payload.sources());
-            backup.setFollowingSchemaVersion(FollowingDatabase.VERSION);
         }
         backup.setPrefers(filter(Prefers.getPrefers().getAll(), options));
         return backup;
@@ -324,7 +307,6 @@ public class Backup {
         // 不用 clearAllTables()：它删完还要做 WAL checkpoint + VACUUM，
         // VACUUM 不能在事务内执行，嵌进 runInTransaction 会直接抛错；
         // 改为事务内逐表 DELETE（等价的整表清空，只是不回收文件空间）。
-        // PlaybackDeleteTombstoneDao 没有全删方法，deleteBefore(MAX) 即全删。
         AppDatabase.get().runInTransaction(() -> {
             AppDatabase.get().getSiteDao().delete();
             AppDatabase.get().getLiveDao().delete();
@@ -343,9 +325,8 @@ public class Backup {
         // 否则 KEY_CACHE/NAME_CACHE 会一直回放恢复前的 cid→interfaceKey 映射。
         // 放在事务提交之后：回滚时缓存映射仍然有效，不能提前失效。
         PlaybackConfigIdentity.invalidateAll();
-        // 追更是独立数据库（自带事务），SharedPreferences 也不是主库的一部分，
-        // 两者都在主库事务之外；失败时的兜底是恢复前的 pre-restore 快照。
-        if (hasFollowingPayload()) FollowingBackupCodec.restoreFull(following, followingSource);
+        // SharedPreferences 不是主库的一部分，在主库事务之外恢复；
+        // 失败时的兜底是恢复前的 pre-restore 快照。
         restorePrefers(getPrefers(), true, preserveMissingWebHomePrefs);
     }
 
@@ -353,7 +334,7 @@ public class Backup {
         Map<Integer, Integer> cids = new HashMap<>();
         List<Config> restoredConfigs = new ArrayList<>();
         // 主库部分（配置/收藏/历史）包进单个事务，中途失败整体回滚；
-        // 追更合并是独立数据库、偏好与配置重载在事务外，顺序不变。
+        // 偏好与配置重载在事务外，顺序不变。
         AppDatabase.get().runInTransaction(() -> {
             if (options.isConfig()) {
                 if (force) {
@@ -378,7 +359,6 @@ public class Backup {
         });
         // 事务提交后才失效播放身份缓存，回滚时旧映射仍然有效。
         if (options.isConfig()) PlaybackConfigIdentity.invalidateAll();
-        if (options.isFollow() && hasFollowingPayload()) FollowingBackupCodec.merge(following, followingSource);
         Map<String, ?> prefers = filter(getPrefers(), options);
         if (options.isMpvConfig()) clearMpvConfigPreferences();
         restorePrefers(prefers, false, false);
@@ -825,34 +805,6 @@ public class Backup {
 
     public void setHistory(List<History> history) {
         this.history = history;
-    }
-
-    public List<Following> getFollowing() {
-        return following == null ? Collections.emptyList() : following;
-    }
-
-    public void setFollowing(List<Following> following) {
-        this.following = following;
-    }
-
-    public List<FollowingSource> getFollowingSource() {
-        return followingSource == null ? Collections.emptyList() : followingSource;
-    }
-
-    public void setFollowingSource(List<FollowingSource> followingSource) {
-        this.followingSource = followingSource;
-    }
-
-    public Integer getFollowingSchemaVersion() {
-        return followingSchemaVersion;
-    }
-
-    public void setFollowingSchemaVersion(Integer followingSchemaVersion) {
-        this.followingSchemaVersion = followingSchemaVersion;
-    }
-
-    public boolean hasFollowingPayload() {
-        return following != null && followingSchemaVersion != null && followingSchemaVersion > 0;
     }
 
     public List<Track> getTrack() {

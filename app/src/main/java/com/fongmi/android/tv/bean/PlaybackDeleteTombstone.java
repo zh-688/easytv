@@ -1,31 +1,17 @@
 package com.fongmi.android.tv.bean;
 
-import androidx.annotation.NonNull;
-import androidx.room.Entity;
-import androidx.room.Index;
-import androidx.room.PrimaryKey;
-import androidx.room.ColumnInfo;
-
 /**
- * A durable marker for a playback record that was deleted.  The marker is
- * intentionally kept separate from the history rows so an old remote upsert cannot
- * recreate a record after it has been removed locally.
+ * A marker for a playback record that was deleted. It used to be a Room
+ * entity (table dropped in DB v50 together with remote sync); now it is a
+ * plain value object for PlaybackDeleteTombstoneStore's matching logic.
  */
-@Entity(indices = {@Index(value = "deletedAt")})
 public class PlaybackDeleteTombstone {
 
-    @NonNull
-    @PrimaryKey
     public String id = "";
-    @NonNull
     public String configKey = "";
-    @NonNull
     public String scope = "item";
-    @NonNull
     public String historyKey = "";
-    @NonNull
     public String siteKey = "";
-    @NonNull
     public String vodId = "";
     public long deletedAt;
 

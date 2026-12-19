@@ -87,11 +87,6 @@ import com.fongmi.android.tv.databinding.ActivityVideoPhoneBinding;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.following.Following;
-import com.fongmi.android.tv.following.FollowingPlaybackBridge;
-import com.fongmi.android.tv.following.FollowingScheduler;
-import com.fongmi.android.tv.following.FollowingSettings;
-import com.fongmi.android.tv.following.FollowingSource;
 import com.fongmi.android.tv.impl.CustomTarget;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.playback.PlaybackEventCollector;
@@ -484,8 +479,6 @@ private int mNavigationRightInset;
     private String mContextWallUrl;
     private String mContextWallLockedUrl;
     private long detailStartTime;
-    private int followingUiGeneration;
-    private boolean followingActionPending;
     private long playerStartTime;
     private long pendingResumeSeekMs = C.TIME_UNSET;
 
@@ -658,11 +651,6 @@ private int mNavigationRightInset;
         intent.putExtra("key", key);
         intent.putExtra("id", id);
         activity.startActivity(intent);
-    }
-
-    /** 追更页经 {@link VideoActivity} 按设备形态分派到本方法；普通历史记录仍使用原有模式路由。 */
-    public static void startFromFollowingHistory(Activity activity, History item) {
-        startFromHistory(activity, item);
     }
 
     /**
@@ -1282,7 +1270,6 @@ private int mNavigationRightInset;
         mBinding.name.setOnClickListener(view -> onName());
         mBinding.more.setOnClickListener(view -> onMore());
         mBinding.shortDisplay.setOnClickListener(view -> onShortDisplay());
-        if (mBinding.following != null) mBinding.following.setOnClickListener(view -> onFollowing());
         mBinding.search.setOnClickListener(view -> onSearch());
         mBinding.settingAction.setOnClickListener(view -> onSetting());
         mBinding.actor.setOnClickListener(view -> onActor());
@@ -4028,7 +4015,7 @@ private int mNavigationRightInset;
     /**
      * 播放中周期写入（Clock 每秒 tick，canSync 节流到 5 秒）：只有进度在变时走
      * 轻量三列 UPDATE；身份字段（集/线路/内核/倍速等）变了——含首次保存——走全量
-     * save（墓碑/季进度/trim/FollowingStore 投影都在全量里）。退出保存不经这里，
+     * save（墓碑/季进度/trim 都在全量里）。退出保存不经这里，
      * 仍是 saveHistory(true) 全量。
      */
     private void syncHistoryProgress() {
@@ -4139,81 +4126,6 @@ private int mNavigationRightInset;
             keep.setVodPic(mHistory.getVodPic());
             keep.save();
         }
-        updateFollowingState();
-    }
-
-    private void onFollowing() {
-        if (!FollowingSettings.isEnabled()) {
-            Notify.show(R.string.following_enabled_hint);
-            return;
-        }
-        if (mHistory == null || followingActionPending || !FollowingPlaybackBridge.isEligible(mHistory)) return;
-        String identityKey = FollowingPlaybackBridge.identityKey(mHistory, currentSourceSeasonNumber());
-        if (TextUtils.isEmpty(identityKey)) return;
-        followingActionPending = true;
-        mBinding.following.setEnabled(false);
-        FollowingPlaybackBridge.findAsync(identityKey, existing -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (existing != null) {
-                // 播放页保持原地：已追更时再次点击即刻取消，绝不跳转追更页打断播放。
-                cancelFollowing(identityKey);
-                return;
-            }
-            Following item = FollowingPlaybackBridge.build(mHistory, currentSourceSeasonNumber());
-            FollowingSource source = FollowingPlaybackBridge.source(item, mHistory);
-            FollowingPlaybackBridge.addAsync(item, source, (saved, error) -> {
-                followingActionPending = false;
-                if (isFinishing() || isDestroyed()) return;
-                if (error != null) {
-                    mBinding.following.setEnabled(true);
-                    Notify.show(error.getMessage());
-                    return;
-                }
-                FollowingScheduler.ensurePeriodic(this);
-                FollowingScheduler.enqueueDueNow(this);
-                updateFollowingState();
-                Notify.show(R.string.following_added);
-            });
-        });
-    }
-
-    /** 播放页取消追更：写墓碑后立即刷新按钮状态，不离开当前播放页。 */
-    private void cancelFollowing(String identityKey) {
-        FollowingScheduler.cancelNext(this, identityKey);
-        FollowingPlaybackBridge.deleteAsync(identityKey, error -> {
-            followingActionPending = false;
-            if (isFinishing() || isDestroyed()) return;
-            if (error != null) {
-                mBinding.following.setEnabled(true);
-                Notify.show(error.getMessage());
-                return;
-            }
-            updateFollowingState();
-            FollowingPlaybackBridge.refreshUnreadCountAsync(null);
-            Notify.show(R.string.following_canceled);
-        });
-    }
-
-    private void updateFollowingState() {
-        boolean eligible = FollowingSettings.isEnabled() && FollowingPlaybackBridge.isEligible(mHistory);
-        int generation = ++followingUiGeneration;
-        if (!eligible) {
-            applyFollowingButtonState(false, false);
-            return;
-        }
-        String identityKey = FollowingPlaybackBridge.identityKey(mHistory, currentSourceSeasonNumber());
-        applyFollowingButtonState(true, false);
-        FollowingPlaybackBridge.findAsync(identityKey, item -> {
-            if (generation != followingUiGeneration || isFinishing() || isDestroyed()) return;
-            applyFollowingButtonState(true, item != null);
-        });
-    }
-
-    private void applyFollowingButtonState(boolean eligible, boolean followed) {
-        mBinding.following.setVisibility(eligible ? View.VISIBLE : View.GONE);
-        mBinding.following.setEnabled(true);
-        mBinding.following.setSelected(followed);
-        mBinding.following.setText(followed ? R.string.following_added : R.string.following_add);
     }
 
     private void updateVod(Vod item) {

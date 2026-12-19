@@ -19,8 +19,6 @@ public class SyncOptions {
     private boolean history = true;
     @SerializedName("keep")
     private boolean keep = true;
-    @SerializedName("follow")
-    private boolean follow;
     @SerializedName("webHome")
     private boolean webHome = true;
     // 默认值的唯一真相在这里：一键同步对话框的勾选框在初始化时按 defaults() 设置，
@@ -62,7 +60,6 @@ public class SyncOptions {
         options.search = false;
         options.history = false;
         options.keep = false;
-        options.follow = false;
         options.webHome = false;
         options.settings = false;
         options.loginState = false;
@@ -113,15 +110,6 @@ public class SyncOptions {
 
     public SyncOptions keep(boolean keep) {
         this.keep = keep;
-        return this;
-    }
-
-    public boolean isFollow() {
-        return follow;
-    }
-
-    public SyncOptions follow(boolean follow) {
-        this.follow = follow;
         return this;
     }
 

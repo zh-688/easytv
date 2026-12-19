@@ -10,10 +10,7 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.HomeButton;
 import com.fongmi.android.tv.databinding.ActivitySettingPersonalBinding;
-import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.following.FollowingScheduler;
-import com.fongmi.android.tv.following.FollowingSettings;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
@@ -65,8 +62,6 @@ public class SettingPersonalActivity extends BaseActivity {
     @Override
     protected void initEvent() {
         mBinding.homeVodAutoLoad.setOnClickListener(this::setHomeVodAutoLoad);
-        mBinding.following.setOnClickListener(this::setFollowing);
-        mBinding.personalRecommendation.setOnClickListener(this::setPersonalRecommendation);
         mBinding.homeSiteLock.setOnClickListener(this::setHomeSiteLock);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.homeButtons.setOnClickListener(this::onHomeButtons);
@@ -95,8 +90,6 @@ public class SettingPersonalActivity extends BaseActivity {
 
     private void setText() {
         mBinding.homeVodAutoLoadText.setText(getSwitch(SettingSource.current().getBoolean("home_vod_auto_load", true)));
-        mBinding.followingText.setText(getSwitch(FollowingSettings.isEnabled()));
-        mBinding.personalRecommendationText.setText(getSwitch(Setting.isPersonalRecommendation()));
         mBinding.homeSiteLockText.setText(getSwitch(Setting.isHomeSiteLock()));
         mBinding.autoBackupText.setText(getSwitch(isAutoBackupEnabled()));
         mBinding.homeButtonsText.setText(getString(R.string.home_buttons_selected, HomeButton.getButtons().size(), HomeButton.all().size()));
@@ -128,40 +121,6 @@ public class SettingPersonalActivity extends BaseActivity {
     private void setHomeVodAutoLoad(View view) {
         Setting.putHomeVodAutoLoad(!SettingSource.current().getBoolean("home_vod_auto_load", true));
         setText();
-    }
-
-    private void setFollowing(View view) {
-        boolean enabled = !FollowingSettings.isEnabled();
-        FollowingSettings.setEnabled(enabled);
-        if (enabled) {
-            FollowingScheduler.ensurePeriodic(this);
-            FollowingScheduler.enqueueDueNow(this);
-        } else {
-            FollowingScheduler.cancelAll(this);
-        }
-        ConfigEvent.common();
-        RefreshEvent.home();
-        setText();
-    }
-
-    // 个性推荐开关与手机端一致：同一 pref key（personal_recommendation，默认关），
-    // 开启前走同一隐私确认弹窗；TV 消费处（VideoActivityTv）读的也是
-    // Setting.isPersonalRecommendation()，此前 TV 无入口只能靠手机端/备份改值。
-    private void setPersonalRecommendation(View view) {
-        if (Setting.isPersonalRecommendation()) {
-            Setting.putPersonalRecommendation(false);
-            setText();
-            return;
-        }
-        new WebHtvAlertDialogBuilder(this)
-                .setTitle(R.string.personal_recommendation_confirm_title)
-                .setMessage(R.string.personal_recommendation_confirm_message)
-                .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
-                    Setting.putPersonalRecommendation(true);
-                    setText();
-                })
-                .show();
     }
 
     private void setHomeSiteLock(View view) {
