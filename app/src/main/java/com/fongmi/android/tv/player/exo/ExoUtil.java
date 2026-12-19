@@ -214,48 +214,6 @@ public class ExoUtil {
             @Nullable ExoCompressedAudioDirectPolicy compressedAudioDirectPolicy,
             @Nullable ExoAssSession assSession,
             @Nullable ExoSubtitleSession subtitleSession) {
-        return buildPlayer(
-                decode,
-                listener,
-                tunnelingFallbackAttempted,
-                decoderRuntimeSession,
-                frameSchedulingSettings,
-                dolbyVisionPlaybackState,
-                compressedAudioDirectPolicy,
-                assSession,
-                subtitleSession);
-    }
-
-    public static ExoPlayer buildPlayer(
-            int decode,
-            Player.Listener listener,
-            boolean tunnelingFallbackAttempted,
-            @Nullable ExoDecoderRuntimeSession decoderRuntimeSession,
-            ExoFrameSchedulingPlayerSettings frameSchedulingSettings,
-            @Nullable ExoDolbyVisionPlaybackState dolbyVisionPlaybackState,
-            @Nullable ExoCompressedAudioDirectPolicy compressedAudioDirectPolicy) {
-        return buildPlayer(
-                decode,
-                listener,
-                tunnelingFallbackAttempted,
-                decoderRuntimeSession,
-                frameSchedulingSettings,
-                dolbyVisionPlaybackState,
-                compressedAudioDirectPolicy,
-                null,
-                null);
-    }
-
-    public static ExoPlayer buildPlayer(
-            int decode,
-            Player.Listener listener,
-            boolean tunnelingFallbackAttempted,
-            @Nullable ExoDecoderRuntimeSession decoderRuntimeSession,
-            ExoFrameSchedulingPlayerSettings frameSchedulingSettings,
-            @Nullable ExoDolbyVisionPlaybackState dolbyVisionPlaybackState,
-            @Nullable ExoCompressedAudioDirectPolicy compressedAudioDirectPolicy,
-            @Nullable ExoAssSession assSession,
-            @Nullable ExoSubtitleSession subtitleSession) {
         ExoFrameSchedulingPlayerSettings schedulingSettings =
                 frameSchedulingSettings == null
                         ? ExoFrameSchedulingPlayerSettings.capture(decode)

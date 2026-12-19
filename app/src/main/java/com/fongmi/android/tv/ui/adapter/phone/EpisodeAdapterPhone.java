@@ -287,14 +287,14 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
     }
 
     public static void bindTitlePopup(View view, Episode item) {
-        bindTitlePopup(view, item);
+        bindTitlePopupInternal(view, item);
     }
 
     public static void bindNativeTitlePopup(View view, Episode item) {
-        bindTitlePopup(view, item);
+        bindTitlePopupInternal(view, item);
     }
 
-    private static void bindTitlePopup(View view, Episode item) {
+    private static void bindTitlePopupInternal(View view, Episode item) {
         if (view == null) return;
         view.setOnLongClickListener(anchor -> showTitlePopup(anchor, item));
         view.setOnTouchListener(new View.OnTouchListener() {

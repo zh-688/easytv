@@ -23,15 +23,15 @@ public final class MediaTitleResolver {
     }
 
     public MediaTitleResolution resolve(MediaTitleRequest request) {
-        return resolve(request);
+        return resolveInternal(request);
     }
 
     /** Rule-only resolution for fallback title searches. */
     public MediaTitleResolution resolveFallback(MediaTitleRequest request) {
-        return resolve(request);
+        return resolveInternal(request);
     }
 
-    private MediaTitleResolution resolve(MediaTitleRequest request) {
+    private MediaTitleResolution resolveInternal(MediaTitleRequest request) {
         MediaTitleRequest safe = enrichLearning(request);
         MediaTitleResolution resolution = parser.parse(safe);
         SpiderDebug.log("media-title", "rule source=%s ruleSource=%s raw=%s canonical=%s confidence=%.2f context=%.2f/%d breakdown=%s degradation=%s candidates=%s",

@@ -1518,6 +1518,11 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         });
     }
 
+    /** Node bundle 弹幕源已删除，指向本机回环的旧弹幕地址视为失效。 */
+    private static boolean isStaleBundleDanmaku(String url) {
+        return DanmakuUrlPolicy.isLoopback(url);
+    }
+
     private void restoreDanmakuDataSource() {
         if (danmakuController == null || TextUtils.isEmpty(currentDanmakuUrl)) return;
         if (isStaleBundleDanmaku(currentDanmakuUrl)) {

@@ -225,6 +225,9 @@ public class Backup {
      */
     private static final Set<String> CREDENTIAL_PREFS = Set.of("shell_proxy_url");
 
+    /** 只剥 URL 凭据、不整键排除的偏好（见 stripUrlCredentials）。 */
+    private static final Set<String> URL_PREFS = Set.of("shell_proxy_rules");
+
     /**
      * JSON 配置里只抹凭据子字段、保留其余普通设置（语言/站点规则/开关等），
      * 避免为排除一个 Key 把整份配置丢掉。字段名含各配置的历史别名。

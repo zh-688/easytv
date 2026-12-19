@@ -92,7 +92,6 @@ public class FlagAdapterPhone extends RecyclerView.Adapter<FlagAdapterPhone.View
 
     @Override
     @NonNull
-    @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         int layout = R.layout.adapter_flag_phone;
         return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(layout, parent, false));

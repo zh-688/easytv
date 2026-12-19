@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import okhttp3.HttpUrl;
 import okhttp3.Request;
@@ -160,6 +161,19 @@ public class IntroSkipService {
                 .addQueryParameter("episode", String.valueOf(query.episode))
                 .build();
         return fetch(url, PROVIDER_INTRO_DB);
+    }
+
+    private List<RawSegment> fetch(HttpUrl url, String provider) {
+        Request request = new Request.Builder().url(url).get().build();
+        try (Response response = OkHttp.client().newBuilder()
+                .callTimeout(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .build().newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) return null;
+            return parseIntroDbRaw(response.body().string());
+        } catch (Throwable e) {
+            SpiderDebug.log("intro-skip", "%s fetch failed: %s", provider, e.getMessage());
+            return null;
+        }
     }
 
     public static IntroSkipPlan parseIntroDb(String body, long durationMs) {
