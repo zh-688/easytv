@@ -30,15 +30,12 @@ import com.fongmi.android.tv.ui.adapter.ArrayAdapter;
 import com.fongmi.android.tv.ui.adapter.tv.EpisodeAdapterTv;
 import com.fongmi.android.tv.ui.adapter.tv.FlagAdapterTv;
 import com.fongmi.android.tv.ui.helper.EpisodeRangePolicy;
-import com.fongmi.android.tv.ui.helper.EpisodeSeasonSegments;
-import com.fongmi.android.tv.ui.helper.TmdbEpisodeGridPolicy;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterTv.OnClickListener, ArrayAdapter.OnClickListener, EpisodeAdapterTv.OnClickListener {
 
@@ -51,17 +48,10 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
     private DialogEpisodeListTvBinding binding;
     private EpisodeAdapterTv episodeAdapter;
     private ArrayAdapter arrayAdapter;
-    private ArrayAdapter seasonAdapter;
     private FlagAdapterTv flagAdapter;
     private DialogInterface.OnDismissListener dismissListener;
     private List<Flag> flags;
     private int panelWidth;
-    private boolean tmdbCard;
-    private String fallbackStillUrl = "";
-    private List<Integer> tmdbSeasons = List.of();
-    private Map<Integer, Integer> tmdbSeasonCounts = Map.of();
-    private List<EpisodeSeasonSegments.Segment> seasonSegments = List.of();
-    private int selectedSeason = Integer.MIN_VALUE;
     private int selectedSegment;
 
     public EpisodeListDialogTv() {
@@ -76,22 +66,6 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
 
     public EpisodeListDialogTv flags(List<Flag> flags) {
         this.flags = flags;
-        return this;
-    }
-
-    public EpisodeListDialogTv tmdbCard(boolean tmdbCard) {
-        this.tmdbCard = tmdbCard;
-        return this;
-    }
-
-    public EpisodeListDialogTv fallbackStill(String fallbackStillUrl) {
-        this.fallbackStillUrl = fallbackStillUrl;
-        return this;
-    }
-
-    public EpisodeListDialogTv seasons(List<Integer> seasons, Map<Integer, Integer> seasonCounts) {
-        this.tmdbSeasons = seasons == null ? List.of() : seasons;
-        this.tmdbSeasonCounts = seasonCounts == null ? Map.of() : seasonCounts;
         return this;
     }
 
@@ -118,11 +92,6 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
     @Override
     protected void initView() {
         panelWidth = getPanelWidth();
-        if (tmdbCard) {
-            // TMDB 卡片模式：全屏显示，深色半透明背景，适中内边距
-            binding.getRoot().setBackgroundColor(0x80111820);
-            binding.getRoot().setPadding(ResUtil.dp2px(24), ResUtil.dp2px(20), ResUtil.dp2px(24), ResUtil.dp2px(16));
-        }
         setRecyclerView();
         flagAdapter.addAll(flags == null ? new ArrayList<>() : flags);
         setEpisodes(getSelectedFlag());
@@ -140,38 +109,10 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
         binding.array.setAdapter(arrayAdapter = new ArrayAdapter(this));
         arrayAdapter.setOnKeyListener((view, keyCode, event) -> onArrayKey(event));
         binding.array.setOnKeyListener((view, keyCode, event) -> onArrayKey(event));
-        binding.season.setHorizontalSpacing(spacing);
-        binding.season.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        // 复用分段按钮的 adapter/布局，季度按钮与分段按钮样式自然一致；
-        // 只取 onSegmentClick 当"选季"，其余回调（换序/正反播）与季度无关。
-        binding.season.setAdapter(seasonAdapter = new ArrayAdapter(new ArrayAdapter.OnClickListener() {
-            @Override
-            public void onRevSort() {
-            }
-
-            @Override
-            public void onRevPlay(TextView view) {
-            }
-
-            @Override
-            public void onSegmentClick(int position) {
-                onSeasonClick(position);
-            }
-
-            @Override
-            public void onSegmentFocus(int position) {
-            }
-        }));
-        seasonAdapter.setOnKeyListener((view, keyCode, event) -> onSeasonKey(event));
-        binding.season.setOnKeyListener((view, keyCode, event) -> onSeasonKey(event));
         binding.episode.setHorizontalSpacing(spacing);
         binding.episode.setVerticalSpacing(spacing);
         binding.episode.setNestedScrollingEnabled(false);
-        if (tmdbCard) binding.episode.setFocusScrollStrategy(BaseGridView.FOCUS_SCROLL_ITEM);
         binding.episode.setAdapter(episodeAdapter = new EpisodeAdapterTv(this, getEpisodeContentWidth()));
-        episodeAdapter.setUseTmdbCard(tmdbCard);
-        // 弹层自建 adapter，不共享播放页那个实例；不设兜底图的话无 TMDB 数据的集永远是无图卡片
-        episodeAdapter.setFallbackStillUrl(fallbackStillUrl);
         episodeAdapter.setOnKeyListener((view, keyCode, event) -> onEpisodeKey(event));
         binding.episode.setOnKeyListener((view, keyCode, event) -> onEpisodeKey(event));
         binding.flag.setOnKeyListener((view, keyCode, event) -> onFlagKey(event));
@@ -205,67 +146,16 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
 
     private void setEpisodes(Flag flag) {
         if (flag == null) return;
-        List<Episode> sourceEpisodes = flag.getEpisodes();
-        seasonSegments = EpisodeSeasonSegments.build(sourceEpisodes.size(), tmdbSeasons, tmdbSeasonCounts);
-        selectedSeason = defaultSeason(sourceEpisodes);
-        renderSeasons();
-        bindEpisodesForSeason(sourceEpisodes);
+        bindEpisodes(flag.getEpisodes());
     }
 
-    /** 默认落在当前播放集所属的季，让弹层一打开就停在用户正在看的地方。 */
-    private int defaultSeason(List<Episode> sourceEpisodes) {
-        if (seasonSegments.isEmpty()) return Integer.MIN_VALUE;
-        int index = EpisodeSeasonSegments.indexOf(seasonSegments, getSelectedEpisodePosition(sourceEpisodes));
-        return seasonSegments.get(index < 0 ? 0 : index).season();
-    }
-
-    private void renderSeasons() {
-        boolean hasSeasons = !seasonSegments.isEmpty();
-        binding.seasonLabel.setVisibility(hasSeasons ? View.VISIBLE : View.GONE);
-        binding.season.setVisibility(hasSeasons ? View.VISIBLE : View.GONE);
-        if (!hasSeasons) {
-            seasonAdapter.clear();
-            return;
-        }
-        List<String> labels = new ArrayList<>();
-        int selectedIndex = 0;
-        for (int i = 0; i < seasonSegments.size(); i++) {
-            int season = seasonSegments.get(i).season();
-            labels.add(seasonLabel(season));
-            if (season == selectedSeason) selectedIndex = i;
-        }
-        seasonAdapter.addAll(labels);
-        seasonAdapter.setSelectedPosition(selectedIndex);
-        // 向下的焦点目标要看分段行是否显示，这里还不知道；统一由随后的 setSegments 设置。
-        binding.season.setSelectedPosition(selectedIndex);
-    }
-
-    private String seasonLabel(int season) {
-        return EpisodeSeasonSegments.isOther(season)
-                ? getString(R.string.detail_season_other)
-                : getString(R.string.detail_season_format, season);
-    }
-
-    private void onSeasonClick(int position) {
-        if (position < 0 || position >= seasonSegments.size()) return;
-        int season = seasonSegments.get(position).season();
-        if (season == selectedSeason) return;
-        selectedSeason = season;
-        seasonAdapter.setSelectedPosition(position);
-        Flag flag = getSelectedFlag();
-        if (flag != null) bindEpisodesForSeason(flag.getEpisodes());
-    }
-
-    /** 按当前季切出子列表，再据此重建分段按钮与选集网格。 */
-    private void bindEpisodesForSeason(List<Episode> sourceEpisodes) {
-        List<Episode> episodes = visibleEpisodes(sourceEpisodes);
+    private void bindEpisodes(List<Episode> episodes) {
         allEpisodes.clear();
         allEpisodes.addAll(episodes);
-        int column = tmdbCard ? getTmdbCardColumn() : getTextColumn(episodes);
+        int column = getTextColumn(episodes);
         binding.episode.setNumColumns(column);
-        if (!tmdbCard) binding.episode.setColumnWidth(getTextColumnWidth(column));
-        episodeAdapter.setUseTmdbCard(tmdbCard);
-        episodeAdapter.setGridMode(tmdbCard);
+        binding.episode.setColumnWidth(getTextColumnWidth(column));
+        episodeAdapter.setGridMode(false);
         episodeAdapter.setVerticalGridMode(true);
         episodeAdapter.setColumn(column);
         setSegments(episodes.size());
@@ -273,59 +163,28 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
         scrollToSelectedEpisode();
     }
 
-    private List<Episode> visibleEpisodes(List<Episode> sourceEpisodes) {
-        if (seasonSegments.isEmpty()) return sourceEpisodes;
-        List<Episode> sliced = EpisodeSeasonSegments.slice(sourceEpisodes, seasonSegments, selectedSeason);
-        if (!sliced.isEmpty()) return sliced;
-        // 源列表在 segments 快照之后被改短时切不出内容，回退成完整列表。必须同步清掉选中季，
-        // 否则 seasonOffset() 仍返回该季起点，会在已是全局编号的列表上再叠一次偏移。
-        selectedSeason = Integer.MIN_VALUE;
-        return sourceEpisodes;
-    }
-
-    /** 当前季在源列表里的起始下标；用于把分段标签还原成全局集号。 */
-    private int seasonOffset() {
-        if (seasonSegments.isEmpty()) return 0;
-        for (EpisodeSeasonSegments.Segment segment : seasonSegments) {
-            if (segment.season() == selectedSeason) return segment.start();
-        }
-        return 0;
-    }
-
     private void setSegments(int size) {
-        int segment = tmdbCard ? getTmdbEpisodeSegmentSize(size) : getEpisodeSegmentSize(size);
+        int segment = getEpisodeSegmentSize(size);
         List<String> items = new ArrayList<>();
         int selectedEpisode = getSelectedEpisodePosition(allEpisodes);
         segmentStarts.clear();
         segmentEnds.clear();
-        // 分段标签加上季偏移，显示全局集号（第 7 季 = 196-215），与详情页编号一致
-        int offset = seasonOffset();
-        // 修复：对于 tmdbCard 模式，始终创建分段（即使 size <= segment），避免一次性加载所有剧集
-        if (tmdbCard) {
+        if (size > segment) {
             for (int i = 0; i < size; i += segment) {
                 segmentStarts.add(i);
                 int end = Math.min(i + segment, size);
                 segmentEnds.add(end);
-                items.add((offset + i + 1) + "-" + (offset + end));
-            }
-        } else if (size > segment) {
-            for (int i = 0; i < size; i += segment) {
-                segmentStarts.add(i);
-                int end = Math.min(i + segment, size);
-                segmentEnds.add(end);
-                items.add((offset + i + 1) + "-" + (offset + end));
+                items.add((i + 1) + "-" + end);
             }
         }
         selectedSegment = resolveSelectedSegment(selectedEpisode);
         arrayAdapter.setSegmentSize(segment);
         arrayAdapter.addAll(items);
         binding.array.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
-        // 焦点链：线路 -> 季度(有则) -> 分段(有则) -> 选集，声明式 ID 与按键处理必须一致
-        boolean hasSeason = !seasonSegments.isEmpty();
-        flagAdapter.setNextFocusDown(hasSeason ? R.id.season : items.isEmpty() ? R.id.episode : R.id.array);
-        if (hasSeason) seasonAdapter.setNextFocus(R.id.flag, items.isEmpty() ? R.id.episode : R.id.array);
-        arrayAdapter.setNextFocus(hasSeason ? R.id.season : R.id.flag, R.id.episode);
-        episodeAdapter.setNextFocusUp(items.isEmpty() ? hasSeason ? R.id.season : R.id.flag : R.id.array);
+        // 焦点链：线路 -> 分段(有则) -> 选集，声明式 ID 与按键处理必须一致
+        flagAdapter.setNextFocusDown(items.isEmpty() ? R.id.episode : R.id.array);
+        arrayAdapter.setNextFocus(R.id.flag, R.id.episode);
+        episodeAdapter.setNextFocusUp(items.isEmpty() ? R.id.flag : R.id.array);
         episodeAdapter.setNextFocusDown(0);
     }
 
@@ -383,9 +242,7 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
     }
 
     private int getEpisodeRowHeight() {
-        return tmdbCard
-                ? ResUtil.dp2px(EpisodeAdapterTv.GRID_CARD_HEIGHT_DP + EpisodeAdapterTv.GRID_CARD_BOTTOM_MARGIN_DP)
-                : ResUtil.dp2px(TEXT_EPISODE_ROW_HEIGHT_DP);
+        return ResUtil.dp2px(TEXT_EPISODE_ROW_HEIGHT_DP);
     }
 
     private void alignEpisodeScroll(int position) {
@@ -420,20 +277,6 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
         return true;
     }
 
-    private boolean onSeasonKey(KeyEvent event) {
-        if (!KeyUtil.isActionDown(event)) return false;
-        if (KeyUtil.isUpKey(event)) {
-            focusFlag();
-            return true;
-        }
-        if (KeyUtil.isDownKey(event)) {
-            if (isVisible(binding.array) && arrayAdapter.getItemCount() > 0) focusArray();
-            else focusPosition(binding.episode, episodeAdapter.getPosition());
-            return true;
-        }
-        return false;
-    }
-
     private boolean onArrayKey(KeyEvent event) {
         if (!KeyUtil.isActionDown(event)) return false;
         if (KeyUtil.isUpKey(event)) {
@@ -464,8 +307,10 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
         int count = episodeAdapter.getItemCount();
         // 正下方有卡片时交给 Leanback 原生逐行移动，只兜底末行不满导致同列为空、下键卡住的情况
         if (position == RecyclerView.NO_POSITION || position + column < count) return false;
-        int target = TmdbEpisodeGridPolicy.verticalFocusTarget(position, column, count, true);
-        if (target == TmdbEpisodeGridPolicy.NO_FOCUS_TARGET) return false;
+        int rowStart = position / column * column;
+        int lastRowStart = (count - 1) / column * column;
+        if (rowStart >= lastRowStart) return false;
+        int target = count - 1;
         focusPosition(binding.episode, target);
         return true;
     }
@@ -475,15 +320,12 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
         else focusUpperFromArray();
     }
 
-    /** 分段行往上：有季度行就落季度，否则落线路。 */
     private void focusUpperFromArray() {
-        if (isVisible(binding.season) && seasonAdapter.getItemCount() > 0) focusSeason();
-        else focusFlag();
+        focusFlag();
     }
 
     private void focusLowerFromFlag() {
-        if (isVisible(binding.season) && seasonAdapter.getItemCount() > 0) focusSeason();
-        else if (isVisible(binding.array) && arrayAdapter.getItemCount() > 0) focusArray();
+        if (isVisible(binding.array) && arrayAdapter.getItemCount() > 0) focusArray();
         else focusPosition(binding.episode, episodeAdapter.getPosition());
     }
 
@@ -510,11 +352,6 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
         focusPosition(binding.array, position);
     }
 
-    private void focusSeason() {
-        int position = Math.max(0, binding.season.getSelectedPosition());
-        focusPosition(binding.season, position);
-    }
-
     private int getFocusedPosition(RecyclerView recycler) {
         View child = recycler.getFocusedChild();
         return child == null ? RecyclerView.NO_POSITION : recycler.getChildAdapterPosition(child);
@@ -532,17 +369,6 @@ public class EpisodeListDialogTv extends BaseAlertDialog implements FlagAdapterT
 
     private int getEpisodeSegmentSize(int size) {
         return size <= 60 ? 20 : 40;
-    }
-
-    private int getTmdbEpisodeSegmentSize(int size) {
-        // 强制使用固定分段大小，避免一次性加载过多剧集导致卡顿
-        if (size <= 30) return size;  // 30集以下不分段
-        if (size <= 100) return 30;   // 31-100集，每段30集
-        return 40;                    // 100集以上，每段40集
-    }
-
-    private int getTmdbCardColumn() {
-        return TmdbEpisodeGridPolicy.tvAdaptiveSpanCount(getResources().getConfiguration().screenWidthDp);
     }
 
     private void scrollToSelectedEpisode() {

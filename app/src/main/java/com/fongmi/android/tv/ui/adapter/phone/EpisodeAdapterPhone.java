@@ -14,7 +14,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.bean.Episode;
-import com.fongmi.android.tv.bean.TmdbEpisode;
 import com.fongmi.android.tv.databinding.AdapterEpisodeGridBinding;
 import com.fongmi.android.tv.databinding.AdapterEpisodeHoriBinding;
 import com.fongmi.android.tv.core.setting.SettingSource;
@@ -41,9 +40,7 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
     private boolean pendingTitleCompact;
     private int titleRequestId;
     private int viewType;
-    private boolean useTmdbCard;
     private boolean nativeGridExpanded;
-    private String fallbackStillUrl = "";
 
     public EpisodeAdapterPhone(OnClickListener listener, int viewType) {
         this(listener, viewType, new ArrayList<>());
@@ -187,33 +184,16 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
         if (titleReadyListener != null) titleReadyListener.onTitleReady();
     }
 
-    public void setUseTmdbCard(boolean useTmdbCard) {
-        if (this.useTmdbCard == useTmdbCard) return;
-        this.useTmdbCard = useTmdbCard;
-        notifyDataSetChanged();
-    }
-
     public void setViewType(int viewType) {
         if (this.viewType == viewType) return;
         this.viewType = viewType;
         notifyDataSetChanged();
     }
 
-    public boolean isUsingTmdbCard() {
-        return useTmdbCard;
-    }
-
     public void setNativeGridExpanded(boolean nativeGridExpanded) {
         if (this.nativeGridExpanded == nativeGridExpanded) return;
         this.nativeGridExpanded = nativeGridExpanded;
         notifyDataSetChanged();
-    }
-
-    public void setFallbackStillUrl(String fallbackStillUrl) {
-        String value = TextUtils.isEmpty(fallbackStillUrl) ? "" : fallbackStillUrl;
-        if (this.fallbackStillUrl.equals(value)) return;
-        this.fallbackStillUrl = value;
-        if (useTmdbCard) notifyDataSetChanged();
     }
 
     public int getPosition() {
@@ -254,9 +234,6 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
      * 绑定标题和长按事件（供 Holder 调用）
      */
     public static String getTitle(Episode item) {
-        if (item == null) return "";
-        TmdbEpisode tmdbEpisode = item.getTmdbEpisode();
-        if (tmdbEpisode != null) return getTmdbTitle(item, tmdbEpisode);
         return getNativeTitle(item);
     }
 
@@ -268,7 +245,7 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
     }
 
     public static String getNativeDisplayTitle(Episode item) {
-        return getNativeDisplayTitle(item, SettingSource.current().getBoolean("tmdb_episode_file_size", false));
+        return getNativeDisplayTitle(item, SettingSource.current().getBoolean("episode_file_size", false));
     }
 
     public static String getNativeDisplayTitle(Episode item, boolean separateFileSize) {
@@ -278,7 +255,7 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
     }
 
     public static String getNativeFileSize(Episode item) {
-        return getNativeFileSize(item, SettingSource.current().getBoolean("tmdb_episode_file_size", false));
+        return getNativeFileSize(item, SettingSource.current().getBoolean("episode_file_size", false));
     }
 
     public static String getNativeFileSize(Episode item, boolean includeFileSize) {
@@ -286,27 +263,12 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
         return EpisodeTitleFormatter.extractFileSize(item.getRawDisplayName());
     }
 
-    private static String getTmdbTitle(Episode item, TmdbEpisode tmdbEpisode) {
-        String title = getCardTitle(item);
-        return EpisodeTitleFormatter.withSourceFileSize(item.getRawDisplayName(), title, SettingSource.current().getBoolean("tmdb_episode_file_size", false));
-    }
-
     public static String getCardTitle(Episode item) {
-        return getCardTitle(item, item == null ? null : item.getTmdbEpisode());
-    }
-
-    public static String getCardTitle(Episode item, TmdbEpisode tmdbEpisode) {
-        if (item == null) return "";
-        if (tmdbEpisode == null) return getNativeTitle(item);
-        int number = tmdbEpisode.getNumber();
-        String label = number > 0 ? String.valueOf(number) : item.getName();
-        String title = EpisodeTitleFormatter.formatTmdbTitle(label, item.getName(), tmdbEpisode.getTitle(), SettingSource.current().getBoolean("tmdb_episode_show_scraped_name", true));
-        if (TextUtils.isEmpty(title)) title = TextUtils.isEmpty(item.getName()) ? item.getDisplayName() : item.getName();
-        return title;
+        return getNativeTitle(item);
     }
 
     public static String getCardFileSize(Episode item, String title) {
-        return getCardFileSize(item, title, SettingSource.current().getBoolean("tmdb_episode_file_size", false));
+        return getCardFileSize(item, title, SettingSource.current().getBoolean("episode_file_size", false));
     }
 
     public static String getCardFileSize(Episode item, String title, boolean includeFileSize) {
@@ -325,23 +287,23 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
     }
 
     public static void bindTitlePopup(View view, Episode item) {
-        bindTitlePopup(view, item, true);
+        bindTitlePopup(view, item);
     }
 
     public static void bindNativeTitlePopup(View view, Episode item) {
-        bindTitlePopup(view, item, false);
+        bindTitlePopup(view, item);
     }
 
-    private static void bindTitlePopup(View view, Episode item, boolean tmdbTitle) {
+    private static void bindTitlePopup(View view, Episode item) {
         if (view == null) return;
-        view.setOnLongClickListener(anchor -> showTitlePopup(anchor, item, tmdbTitle));
+        view.setOnLongClickListener(anchor -> showTitlePopup(anchor, item));
         view.setOnTouchListener(new View.OnTouchListener() {
             private final Handler handler = new Handler(Looper.getMainLooper());
             private final int slop = ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
             private float downX;
             private float downY;
             private boolean shown;
-            private final Runnable show = () -> shown = showTitlePopup(view, item, tmdbTitle);
+            private final Runnable show = () -> shown = showTitlePopup(view, item);
 
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -367,11 +329,7 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
     }
 
     public static boolean showTitlePopup(View anchor, Episode item) {
-        return showTitlePopup(anchor, item, true);
-    }
-
-    private static boolean showTitlePopup(View anchor, Episode item, boolean tmdbTitle) {
-        return EpisodeTitlePopup.show(anchor, tmdbTitle ? getTitle(item) : getNativeTitle(item));
+        return EpisodeTitlePopup.show(anchor, getNativeTitle(item));
     }
 
     public static void dismissTitlePopup() {
@@ -394,8 +352,6 @@ public class EpisodeAdapterPhone extends RecyclerView.Adapter<BaseEpisodeHolder>
 
     @Override
     public void onBindViewHolder(@NonNull BaseEpisodeHolder holder, int position) {
-        holder.setUseTmdbCard(useTmdbCard);
-        holder.setFallbackStillUrl(fallbackStillUrl);
         holder.setNativeGridExpanded(nativeGridExpanded);
         holder.initView(mItems.get(position));
     }

@@ -91,7 +91,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         mBinding.webHomeTheme.setOnClickListener(view -> WebHomeThemeDialog.show(requireActivity(), this::setText));
         mBinding.webHomeFullscreen.setOnClickListener(this::setWebHomeFullscreen);
         mBinding.cspWarmup.setOnClickListener(this::setCspWarmup);
-        mBinding.playbackArtworkWall.setOnClickListener(this::setPlaybackArtworkWall);
         mBinding.managePage.setOnClickListener(view -> ManagePageDialog.show(this));
         mBinding.shellProxy.setOnClickListener(view -> ShellProxyDialog.show(this, this::setText));
         mBinding.shellProxy.setOnLongClickListener(v -> false);
@@ -118,7 +117,6 @@ public class SettingEnhanceFragment extends BaseFragment {
                 mBinding.webHomeTheme,
                 mBinding.webHomeFullscreen,
                 mBinding.cspWarmup,
-                mBinding.playbackArtworkWall,
                 mBinding.driveCheck,
                 mBinding.siteName,
                 mBinding.debugLog,
@@ -142,7 +140,6 @@ public class SettingEnhanceFragment extends BaseFragment {
         safeSet("webHomeTheme", mBinding.webHomeThemeText, () -> WebHomeThemeDialog.summary(requireContext()));
         safeSet("webHomeFullscreen", mBinding.webHomeFullscreenText, () -> getSwitch(SettingSource.current().getBoolean("web_home_fullscreen", true)));
         safeSet("cspWarmup", mBinding.cspWarmupText, this::getCspWarmupText);
-        safeSet("playbackArtworkWall", mBinding.playbackArtworkWallText, () -> getSwitch(SettingSource.current().getBoolean("playback_artwork_wall", true)));
         safeSet("managePage", mBinding.managePageText, () -> getString(R.string.manage_page_web));
         safeSet("pluginManager", mBinding.pluginManagerText, () -> getString(R.string.plugin_manager_entry_count, PluginSourceConfig.get().entries().size()));
         setShellProxyText();
@@ -263,17 +260,6 @@ public class SettingEnhanceFragment extends BaseFragment {
 
     private void setSiteName(View view) {
         SiteNameDialog.create(requireActivity()).onChanged(this::setText).show();
-    }
-
-
-
-
-
-
-
-    private void setPlaybackArtworkWall(View view) {
-        Setting.putPlaybackArtworkWall(!SettingSource.current().getBoolean("playback_artwork_wall", true));
-        setSummary(mBinding.playbackArtworkWallText, getSwitch(SettingSource.current().getBoolean("playback_artwork_wall", true)));
     }
 
     private void setWebHomeFullscreen(View view) {

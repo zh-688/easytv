@@ -11,13 +11,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.PopupWindow;
-import android.widget.ScrollView;
 
-import com.bumptech.glide.Glide;
-import com.fongmi.android.tv.bean.TmdbEpisode;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.textview.MaterialTextView;
 
@@ -43,23 +38,6 @@ public class EpisodeTitlePopup {
         return true;
     }
 
-    /**
-     * 显示完整集数信息（标题 + 介绍 + 剧照）
-     */
-    public static boolean show(View anchor, TmdbEpisode episode) {
-        if (anchor == null || episode == null) return false;
-        dismiss();
-        View contentView = createEpisodeView(anchor.getContext(), episode);
-        PopupWindow popup = new PopupWindow(contentView, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popup.setOutsideTouchable(true);
-        popup.setClippingEnabled(true);
-        popupWindow = popup;
-        showAtAnchor(anchor, contentView, popup);
-        HANDLER.postDelayed(EpisodeTitlePopup::dismiss, 8000);
-        return true;
-    }
-
     public static void dismiss() {
         HANDLER.removeCallbacksAndMessages(null);
         if (popupWindow == null) return;
@@ -82,68 +60,6 @@ public class EpisodeTitlePopup {
         textView.setMaxWidth(Math.min(ResUtil.dp2px(520), (int) (ResUtil.getScreenWidth(context) * 0.78f)));
         textView.setBackground(background());
         return textView;
-    }
-
-    private static View createEpisodeView(Context context, TmdbEpisode episode) {
-        int dp16 = ResUtil.dp2px(16);
-        int dp12 = ResUtil.dp2px(12);
-        int dp8 = ResUtil.dp2px(8);
-
-        LinearLayout container = new LinearLayout(context);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setBackground(background());
-        container.setPadding(dp16, dp12, dp16, dp12);
-        int maxWidth = Math.min(ResUtil.dp2px(520), (int) (ResUtil.getScreenWidth(context) * 0.78f));
-        container.setMinimumWidth(ResUtil.dp2px(200));
-
-        // 标题
-        MaterialTextView titleView = new MaterialTextView(context);
-        titleView.setText(episode.getDisplayTitle());
-        titleView.setTextColor(Color.WHITE);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        titleView.setTypeface(null, android.graphics.Typeface.BOLD);  // 粗体
-        titleView.setSingleLine(false);
-        titleView.setMaxLines(2);
-        container.addView(titleView);
-
-        // 剧照
-        String stillUrl = episode.getStillUrl();
-        if (!TextUtils.isEmpty(stillUrl)) {
-            ImageView stillImage = new ImageView(context);
-            stillImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(maxWidth - dp16 * 2, ResUtil.dp2px(180));
-            imageParams.topMargin = dp8;
-            imageParams.bottomMargin = dp8;
-            stillImage.setLayoutParams(imageParams);
-            Glide.with(context)
-                    .load(stillUrl)
-                    .override(maxWidth - dp16 * 2, ResUtil.dp2px(180))
-                    .into(stillImage);
-            container.addView(stillImage);
-        }
-
-        // 介绍
-        String overview = episode.getOverview();
-        if (!TextUtils.isEmpty(overview)) {
-            MaterialTextView overviewView = new MaterialTextView(context);
-            overviewView.setText(overview);
-            overviewView.setTextColor(0xFFCFC4E8);
-            overviewView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            overviewView.setLineSpacing(ResUtil.dp2px(2), 1.0f);
-            overviewView.setSingleLine(false);
-            overviewView.setMaxLines(6);
-            overviewView.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams overviewParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            overviewParams.topMargin = dp8;
-            overviewView.setLayoutParams(overviewParams);
-            container.addView(overviewView);
-        }
-
-        // 滚动容器
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.addView(container);
-        scrollView.setVerticalScrollBarEnabled(false);
-        return scrollView;
     }
 
     private static GradientDrawable background() {

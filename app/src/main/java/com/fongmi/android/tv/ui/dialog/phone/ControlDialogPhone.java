@@ -36,7 +36,6 @@ import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.ui.activity.TmdbDetailActivity;
 import com.fongmi.android.tv.ui.adapter.phone.ParseAdapterPhone;
 import com.fongmi.android.tv.bean.ViewType;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
@@ -93,120 +92,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
                 parent.control.action.title,
                 parent.control.action.episodes
         );
-        return this;
-    }
-
-    public ControlDialogPhone inline(TmdbDetailActivity activity) {
-        this.controls = new Controls(
-                activity.findViewById(android.R.id.content),
-                activity.findViewById(R.id.playerPanel),
-                activity.inlineControlDialogControl(R.id.fullscreen),
-                activity.inlineControlDialogAction(R.id.player),
-                activity.inlineControlDialogAction(R.id.decode),
-                null,
-                activity.inlineControlDialogAction(R.id.speed),
-                activity.inlineControlDialogAction(R.id.scale),
-                activity.inlineControlDialogLutView(),
-                activity.inlineControlDialogAction(R.id.reset),
-                activity.inlineControlDialogAction(R.id.repeat),
-                activity.inlineControlDialogAction(R.id.text),
-                activity.inlineControlDialogAction(R.id.audio),
-                activity.inlineControlDialogAction(R.id.video),
-                activity.inlineControlDialogAction(R.id.opening),
-                activity.inlineControlDialogAction(R.id.ending),
-                activity.inlineControlDialogAction(R.id.danmaku),
-                activity.inlineControlDialogAction(R.id.chapter),
-                null
-        );
-        this.player = activity.inlineControlDialogPlayer();
-        this.history = activity.inlineControlDialogHistory();
-        this.parse = activity.inlineControlDialogUseParse();
-        this.listener = new Listener() {
-            @Override
-            public ActivityVideoPhoneBinding getControlBinding() {
-                return null;
-            }
-
-            @Override
-            public PlayerManager getControlPlayer() {
-                return player;
-            }
-
-            @Override
-            public History getControlHistory() {
-                return history;
-            }
-
-            @Override
-            public boolean isControlParseEnabled() {
-                return parse;
-            }
-
-            @Override
-            public void onScale(int tag) {
-                activity.inlineControlDialogScale(tag);
-            }
-
-            @Override
-            public void onEpisodeColumn(int column) {
-            }
-
-            @Override
-            public void onCompactEpisodeTitleChanged() {
-            }
-
-            @Override
-            public void onParse(Parse item) {
-                activity.inlineControlDialogParse(item);
-            }
-
-            @Override
-            public void onLutSelected(LutPreset preset) {
-            }
-
-            @Override
-            public void onLutImport() {
-            }
-
-            @Override
-            public void onLutDir() {
-            }
-
-            @Override
-            public void onLutPanel() {
-                dismiss();
-                App.post(activity::inlineControlDialogLut, 200);
-            }
-
-            @Override
-            public void onTrackPanel(int type) {
-                activity.inlineControlDialogTrack(type);
-            }
-
-            @Override
-            public void onTitlePanel() {
-                activity.inlineControlDialogTitle();
-            }
-
-            @Override
-            public void onDanmakuPanel() {
-                activity.inlineControlDialogDanmaku();
-            }
-
-            @Override
-            public void onDisplayChanged() {
-                activity.inlineControlDialogDisplayChanged();
-            }
-
-            @Override
-            public void onCodecCapabilityPanel() {
-                CodecCapabilityDialog.show(activity, player);
-            }
-
-            @Override
-            public void onPlayParamsPanel() {
-            }
-        };
         return this;
     }
 

@@ -56,7 +56,7 @@ import me.jessyan.autosize.AutoSizeCompat;
  *
  * <p><b>为什么不是「抽象骨架 + 两个薄子类」。</b>那样要求调用方在编译期知道自己属于哪一侧，
  * 只对 {@code app/src/leanback}、{@code app/src/mobile} 源集里的类成立。但
- * {@code app/src/main} 里的 Activity（{@code TmdbDetailActivity}、
+ * {@code app/src/main} 里的 Activity（{@code VideoActivity}、
  * {@code PlaybackActivity} 等）两侧共用，编译期不知道会装到哪种设备上，硬绑任一侧都是回归。
  *
  * <p><b>分支的组织方式。</b>形态差异全部收敛在 {@link #isTv()} 后面，每条分支的代码与单包化
@@ -93,7 +93,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         // 4.6-c6：清单不能再按 flavor 声明 android:screenOrientation（同一个 Activity 只能有一份
         // 声明，而 TV 要 sensorLandscape、触屏要 fullUser）。清单统一声明为 fullUser，再由这里按
         // 设备形态在运行期锁定——TV 上等效于原先的清单值；触屏保持 fullUser，交给各自的
-        // setRequestedOrientation 逻辑（VideoActivityPhone / LiveActivityPhone / TmdbDetailActivity 都有）。
+        // setRequestedOrientation 逻辑（VideoActivityPhone / LiveActivityPhone / VideoActivity 都有）。
         if (tv) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         if (!tv) {
             enableEdgeToEdge();
@@ -323,7 +323,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         // 状态栏/导航栏图标随深浅模式：浅色黑图标、深色白图标，与首页
         // WebHomeChromeController 的 auto 逻辑一致。此前恒为白图标，浅色模式下
         // 独立页面（最近观看/收藏等）与首页颜色相反。有自己系统栏覆盖的页面
-        // （首页 WebHome、直播、TMDB 详情）都在此之后覆盖，不受影响。
+        // （首页 WebHome、直播、detail 详情）都在此之后覆盖，不受影响。
         // 本方法在 super.onCreate 之前调用，Activity 的 configuration 未必已反映
         // 强制的 theme_mode，故按设置值判：0 浅色 / 1 深色 / 其余跟随系统。
         int themeMode = Setting.getThemeMode();

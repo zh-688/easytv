@@ -63,11 +63,6 @@ import com.fongmi.android.tv.bean.Parse;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Sub;
-import com.fongmi.android.tv.bean.TmdbItem;
-import com.fongmi.android.tv.bean.TmdbEpisode;
-import com.fongmi.android.tv.bean.TmdbConfig;
-import com.fongmi.android.tv.bean.TmdbSourcePayload;
-import com.fongmi.android.tv.bean.TmdbVideo;
 import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.ActivityVideoTvBinding;
@@ -92,8 +87,6 @@ import com.fongmi.android.tv.medialut.LutPreset;
 import com.fongmi.android.tv.medialut.LutStore;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.service.IntroSkipService;
-import com.fongmi.android.tv.service.OmdbService;
-import com.fongmi.android.tv.service.PersonalRecommendationService;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
@@ -106,8 +99,6 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingValues;
 import com.fongmi.android.tv.theme.PlaybackMenuScrim;
 import com.fongmi.android.tv.setting.DetailRuntimeModePolicy;
-import com.fongmi.android.tv.api.TmdbSitePolicy;
-import com.fongmi.android.tv.setting.TmdbSourceState;
 import com.fongmi.android.tv.utils.MediaTitleLearningExample;
 import com.fongmi.android.tv.utils.MediaTitleRequest;
 import com.fongmi.android.tv.subtitle.SubtitlePlaybackSession;
@@ -138,7 +129,6 @@ import com.fongmi.android.tv.ui.dialog.MultiThreadProxyDialog;
 import com.fongmi.android.tv.ui.dialog.tv.QuickSearchDialogTv;
 import com.fongmi.android.tv.ui.dialog.SubtitleDialog;
 import com.fongmi.android.tv.ui.dialog.SubtitleManualSearchDialog;
-import com.fongmi.android.tv.ui.dialog.TmdbSearchDialog;
 import com.fongmi.android.tv.ui.dialog.TitleDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
 import com.fongmi.android.tv.ui.helper.EpisodeDisplayPolicy;
@@ -149,14 +139,6 @@ import com.fongmi.android.tv.utils.EpisodeSeasonPolicy;
 import com.fongmi.android.tv.ui.helper.SourceEpisodeSeasonCache;
 import com.fongmi.android.tv.ui.helper.PlayerControlFocusHelper;
 import com.fongmi.android.tv.ui.helper.TouchOptimizationHelper;
-import com.fongmi.android.tv.ui.helper.TmdbEpisodeGridPolicy;
-import com.fongmi.android.tv.service.TmdbMatchPolicy;
-import com.fongmi.android.tv.ui.helper.TmdbNavigation;
-import com.fongmi.android.tv.ui.helper.TmdbBundle;
-import com.fongmi.android.tv.ui.helper.TmdbSourceAdapter;
-import com.fongmi.android.tv.ui.helper.TmdbSourceAvailability;
-import com.fongmi.android.tv.ui.helper.TmdbSourcePayloadParser;
-import com.fongmi.android.tv.ui.helper.TmdbVideoPlayback;
 import com.fongmi.android.tv.ui.helper.VodEventGuard;
 import com.fongmi.android.tv.ui.player.VodPlayerChrome;
 import com.fongmi.android.tv.ui.player.VodPlayerUiController;
@@ -165,7 +147,6 @@ import com.fongmi.android.tv.player.engine.PlaySpec;
 import com.fongmi.android.tv.utils.ActivityLaunch;
 import com.fongmi.android.tv.utils.BrightnessPolicy;
 import com.fongmi.android.tv.service.Clock;
-import com.fongmi.android.tv.utils.EpisodeHistoryTitleResolver;
 import com.fongmi.android.tv.utils.EpisodeTitleFormatter;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.ImgUtil;
@@ -176,8 +157,6 @@ import com.fongmi.android.tv.utils.PushParser;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Sniffer;
 import com.fongmi.android.tv.utils.Task;
-import com.fongmi.android.tv.utils.TmdbDetailCache;
-import com.fongmi.android.tv.utils.TmdbLanguagePolicy;
 import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.utils.VodDetailCache;
 import com.github.catvod.crawler.SpiderDebug;
@@ -241,7 +220,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-public class VideoActivityTv extends PlaybackActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, ArrayAdapter.OnClickListener, FlagAdapterTv.OnClickListener, EpisodeAdapterTv.OnClickListener, QualityAdapter.OnClickListener, QuickAdapterTv.OnClickListener, ParseAdapterTv.OnClickListener, Clock.Callback, SubtitlePlaybackSession.Host, com.fongmi.android.tv.ui.host.TmdbDetailHost, ControlDialogTv.Listener {
+public class VideoActivityTv extends PlaybackActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, ArrayAdapter.OnClickListener, FlagAdapterTv.OnClickListener, EpisodeAdapterTv.OnClickListener, QualityAdapter.OnClickListener, QuickAdapterTv.OnClickListener, ParseAdapterTv.OnClickListener, Clock.Callback, SubtitlePlaybackSession.Host, ControlDialogTv.Listener {
     /**
      * 用户拖拽 seek 时加载圈的最小可见时长。
      *
@@ -257,35 +236,23 @@ private int mStatusBarInset;
 private int mEpisodeBottomInset;
 private Runnable mR3;
 private long mInitialPlaybackPosition = C.TIME_UNSET;
-private int runtimeDetailMode = Setting.getDetailOpenMode();
-private boolean runtimeSourceOnly;
-
-    private static final int TMDB_DETAIL_LOAD_TIMEOUT = 15000;
-    private static final int TMDB_CACHED_DETAIL_APPLY_DELAY_MS = 16;
-    private static final int TMDB_FAST_PLAYBACK_START_DELAY_MS = 16;
-    private static final int TMDB_BIND_AFTER_REVEAL_DELAY_MS = 96;
     private static final int INIT_VIEW_STAGE_FALLBACK_DELAY_MS = 500;
     // The safety net must not outrun a slow first frame: the frame-paced chain legitimately stays silent
     // until the first traversal, so only a chain that has not advanced for this long counts as stalled.
     private static final int INIT_VIEW_STAGE_STALL_TIMEOUT_MS = 1_000;
-    private static final int TMDB_OVERVIEW_ROW_GAP_DP = 12;
-    private static final int TMDB_OVERVIEW_BOTTOM_GUARD_DP = 6;
-    private static final int OMDB_FULL_RATING_TEXT_MAX_LENGTH = 20;
     // 原生增强播放页统一焦点规范，取值与 app/src/main/res/drawable/selector_video_item.xml 一致：
     // 焦点 3dp @color/tv_item_focus_ring，当前播放 2dp @color/tv_item_current_ring，常态 1dp @color/tv_item_normal_stroke。
     private static final int TV_ITEM_FOCUS_WIDTH_DP = 3;
-
-    private static final String EXTRA_TMDB_PLAY_FLAG = "tmdb_play_flag";
-    private static final String EXTRA_TMDB_PLAY_FLAG_KEY = "tmdb_play_flag_key";
-    private static final String EXTRA_TMDB_PLAY_EPISODE_NAME = "tmdb_play_episode_name";
-    private static final String EXTRA_TMDB_PLAY_EPISODE_URL = "tmdb_play_episode_url";
-    private static final String EXTRA_TMDB_PLAY_SEASON_NUMBER = "tmdb_play_season_number";
-    private static final String EXTRA_TMDB_PLAY_EPISODE_NUMBER = "tmdb_play_episode_number";
+    private static final String EXTRA_PLAY_FLAG = "play_flag";
+    private static final String EXTRA_PLAY_FLAG_KEY = "play_flag_key";
+    private static final String EXTRA_PLAY_EPISODE_NAME = "play_episode_name";
+    private static final String EXTRA_PLAY_EPISODE_URL = "play_episode_url";
+    private static final String EXTRA_PLAY_SEASON_NUMBER = "play_season_number";
+    private static final String EXTRA_PLAY_EPISODE_NUMBER = "play_episode_number";
+    private static final String EXTRA_DETAIL_VOD_CACHE_KEY = "detail_vod_cache_key";
     private static final String EXTRA_RESUME_FROM_HISTORY = "resume_from_history";
     private static final String EXTRA_RESUME_HISTORY_CID = "resume_history_cid";
     private static final String EXTRA_RESUME_HISTORY_KEY = "resume_history_key";
-    private static final String EXTRA_TMDB_VOD_CACHE_KEY = "tmdb_vod_cache_key";
-    private static final String EXTRA_DETAIL_RUNTIME_MODE = "detail_runtime_mode";
     private static final String EXTRA_SEARCH_KEYWORD = "search_keyword";
     private ActivityVideoTvBinding mBinding;
     private ViewGroup.LayoutParams mFrameParams;
@@ -301,7 +268,6 @@ private boolean runtimeSourceOnly;
     private QuickAdapterTv mQuickAdapter;
     private FlagAdapterTv mFlagAdapter;
     private PartAdapter mPartAdapter;
-    private BackdropAdapter mBackdropAdapter;
     private Map<String, View> mActionButtons;
     private boolean mProgrammaticFlagSwitch;
     private boolean mDeferFlagSwitchPlayback;
@@ -391,7 +357,7 @@ private boolean runtimeSourceOnly;
         mAutoDanmakuCall = DanmakuApi.searchOwned(MediaTitleRequest.builder()
                 .siteKey(getKey()).vodId(getId()).rawTitle(token.name)
                 .rawRemarks(mHistory.getVodRemarks()).episodeName(token.episodeName)
-                .tmdbId(danmakuTmdbId()).tmdbSeasonNumber(danmakuTmdbSeasonNumber())
+                
                 .source(MediaTitleLearningExample.SOURCE_DANMAKU_AUTO).build(), mDanmakuOwnerTag, item -> {
             if (ownsAutoDanmaku(token) && TextUtils.equals(token.trace, token.manager.getPlaybackTraceId())) {
                 if (DanmakuSetting.isSpiderFirst() && !token.result.getDanmaku().isEmpty()) token.manager.addDanmaku(item);
@@ -444,46 +410,10 @@ private boolean runtimeSourceOnly;
     private Runnable mSeekProgressFallback;
     private boolean mSeekProgressPending;
     private long mSeekProgressStartedAtMs;
-    private Runnable mTmdbDetailTimeout;
-    private Runnable mTmdbEpisodeTimeout;
-    private final Runnable mPendingTmdbBind = this::flushPendingTmdbBind;
-    private final Runnable mDeferredTmdbDataBind = this::applyDeferredTmdbDataBind;
-    private final Runnable mPendingFastTmdbPlaybackStart = this::startPendingFastTmdbPlayback;
-    private boolean mTmdbDetailLoading;
-    private boolean mTmdbDetailRevealed;
-    private boolean mTmdbEpisodeFallbackReleased;
-    private boolean mTmdbDetailFieldsApplied;
-    private boolean mTmdbBindPending;
-    private boolean mTmdbDataBindPending;
-    private Vod mPendingTmdbBindVod;
-    private Vod mPendingFastTmdbPlaybackVod;
-    private TmdbDetailCache.Entry mFastTmdbDetailCache;
-    private Flag mFastPlaybackFlag;
-    private Episode mFastPlaybackEpisode;
-    private boolean mFastTmdbPlaybackStarted;
-    private boolean mFastTmdbFullDetailBound;
-    private boolean mFastTmdbDetailCacheChecked;
-    private int mPersonalRecommendationGeneration;
-    private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.recommendationExecutor());
-    private final Task.Scope mTmdbRatingTasks = new Task.Scope(Task.recommendationExecutor());
-    private String mTmdbRatingContextKey = "";
-
-    // TMDB 模式相关字段
-    private com.fongmi.android.tv.ui.helper.TmdbUIAdapter mTmdbUIAdapter;
-    private com.fongmi.android.tv.ui.custom.TmdbHeaderView mTmdbHeaderView;
     private Vod mVod;
     private String mSourceVodName = "";
     private final SourceEpisodeSeasonCache mSourceEpisodeSeasonCache = new SourceEpisodeSeasonCache();
-    private boolean mTmdbAutoDialogShown;
-    private int mTmdbDialogGeneration;
-    private TmdbItem mPendingTmdbSeasonChoice;
     private Runnable mR4;
-    private Runnable mBackdropRunnable;
-    private String mBackdropSignature;
-    private int mCurrentBackdropPage = 0;
-    // TMDB 剧照幻灯片激活时，它成为背景权威并隐藏 contextWall；此时其它 setArtwork 调用
-    // 不得再把 contextWall 翻回顶层遮住幻灯片。
-    private boolean mBackdropSlideshowActive;
     private Clock mClock;
     private PiP mPiP;
     private View mFocus1;
@@ -497,20 +427,6 @@ private boolean runtimeSourceOnly;
     private static final int EPISODE_GRID_FOCUS_MAX_ATTEMPTS = 3;
     private int mEpisodeGridFocusAttempts;
     private ViewTreeObserver.OnGlobalLayoutListener mArrayFocusListener;
-    private PersonalRecommendationService.RecommendationPage mNativePersonalTmdbPage;
-    private PersonalRecommendationService.RecommendationPage mNativePersonalDoubanPage;
-    private ArrayObjectAdapter mTmdbRecommendationsObjectAdapter;
-    private ArrayObjectAdapter mPersonalTmdbObjectAdapter;
-    private ArrayObjectAdapter mPersonalDoubanObjectAdapter;
-    private boolean mTmdbRecommendationsLoading;
-    private boolean mPersonalTmdbLoading;
-    private boolean mPersonalDoubanLoading;
-    private boolean mNativePersonalTmdbLoading;
-    private boolean mNativePersonalDoubanLoading;
-    private final Map<String, java.util.List<String[]>> mTmdbOmdbRatingCache = Collections.synchronizedMap(new HashMap<>());
-    private final Set<String> mTmdbOmdbRatingLoading = Collections.synchronizedSet(new HashSet<>());
-    private final Map<String, PersonalRecommendationService.DoubanRating> mTmdbDoubanRatingCache = Collections.synchronizedMap(new HashMap<>());
-    private final Set<String> mTmdbDoubanRatingLoading = Collections.synchronizedSet(new HashSet<>());
     private View mFocus2;
     private View mDialogReturnFocus;
     private Result mPendingDetail;
@@ -532,7 +448,6 @@ private boolean runtimeSourceOnly;
     private long detailStartTime;
     private long playerStartTime;
     private long pendingResumeSeekMs = C.TIME_UNSET;
-    private boolean tmdbHistoryResumePending;
     private boolean pendingLutImport;
     private boolean playerKernelSwitchRefreshing;
     private int playerKernelSwitchRequestId;
@@ -574,17 +489,6 @@ private boolean runtimeSourceOnly;
         });
     });
 
-    @Override
-    public com.fongmi.android.tv.bean.TmdbItem getMatchedTmdbItem() {
-        return mTmdbUIAdapter == null ? null : mTmdbUIAdapter.getTmdbItem();
-    }
-
-    @Override
-    public com.google.gson.JsonObject getMatchedTmdbDetail() {
-        // leanback VideoActivityTv 不持有 detail JSON，只有 TmdbItem
-        return null;
-    }
-
     public static void push(FragmentActivity activity, String text) {
         PushParser.Parsed push = PushParser.fromText(text);
         Uri uri = Uri.parse(push.getUrl());
@@ -617,30 +521,16 @@ private boolean runtimeSourceOnly;
     }
 
     public static void collect(Activity activity, String key, String id, String name, String pic, String wallPic) {
-        start(activity, key, id, name, pic, null, true, false, (TmdbItem) null, wallPic);
+        start(activity, key, id, name, pic, null, true, false, wallPic);
     }
 
-    /** 搜索结果进入详情：把用户输入的搜索关键词一路带到 TMDB 自动匹配。 */
     public static void collect(Activity activity, String key, String id, String name, String pic, String wallPic, String searchKeyword) {
-        start(activity, key, id, name, pic, null, true, false, (TmdbItem) null, wallPic, null, searchKeyword);
-    }
-
-    private static boolean canOpenLegacyTmdbDetail(String key, String id, boolean cast) {
-        if (cast || TextUtils.isEmpty(key)) return false;
-        if (SiteApi.PUSH.equals(key)) return TmdbSitePolicy.isEnabled(key, id);
-        return TmdbSitePolicy.isEnabled(key, id);
-    }
-
-    private static boolean shouldOpenLegacyTmdbDetail(String key, String id, boolean cast) {
-        int mode = Setting.getDetailOpenMode();
-        return canOpenLegacyTmdbDetail(key, id, cast) && Setting.isTmdbDetailModeConfigured() && Setting.isStandaloneTmdbDetailMode(mode);
+        start(activity, key, id, name, pic, null, true, false, wallPic, null, searchKeyword);
     }
 
     public static void startDirectResolved(Activity activity, Vod vod) {
         if (activity == null || vod == null) return;
         Intent intent = new Intent(activity, VideoActivityTv.class);
-        intent.putExtra("detail_mode", SettingValues.DETAIL_OPEN_DIRECT);
-        intent.putExtra(EXTRA_DETAIL_RUNTIME_MODE, SettingValues.DETAIL_OPEN_DIRECT);
         intent.putExtra("scan", false);
         intent.putExtra("collect", false);
         intent.putExtra("cast", false);
@@ -684,7 +574,7 @@ private boolean runtimeSourceOnly;
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, String wallPic) {
-        start(activity, key, id, name, pic, mark, false, false, (TmdbItem) null, wallPic);
+        start(activity, key, id, name, pic, mark, false, false, wallPic);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, String wallPic, String content) {
@@ -700,53 +590,32 @@ private boolean runtimeSourceOnly;
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, String wallPic, String content) {
-        start(activity, key, id, name, pic, mark, collect, cast, (TmdbItem) null, wallPic, content);
+        start(activity, key, id, name, pic, mark, collect, cast, wallPic, content, "");
     }
 
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, com.fongmi.android.tv.bean.TmdbItem tmdbItem) {
-        start(activity, key, id, name, pic, mark, collect, cast, tmdbItem, null, null);
-    }
-
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic) {
-        start(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, null);
-    }
-
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic, String content) {
-        start(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, content, "");
-    }
-
-    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic, String content, String searchKeyword) {
+    public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, String wallPic, String content, String searchKeyword) {
         long launch = System.currentTimeMillis();
         SpiderDebug.log("video-flow", "launch request key=%s id=%s name=%s collect=%s cast=%s", key, id, name, collect, cast);
         ImgUtil.preloadArtwork(activity, pic);
-        if (SettingSource.current().getBoolean("playback_artwork_wall", true) && !TextUtils.isEmpty(wallPic) && !TextUtils.equals(wallPic, pic)) ImgUtil.preload(activity, wallPic);
         if (dispatchToContentHandler(activity, key, id, name, pic, mark, cast)) {
             SpiderDebug.log("video-flow", "dispatched to content handler key=%s", key);
             return;
         }
-        startSkippingDispatch(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, content, launch, searchKeyword);
+        startSkippingDispatch(activity, key, id, name, pic, mark, collect, cast, wallPic, content, launch, searchKeyword);
     }
 
-    /** 与触屏侧同签名的重载（批次 4.2b）：cast=false、launch=now。 */
-    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic, String content) {
-        startSkippingDispatch(activity, key, id, name, pic, mark, collect, false, tmdbItem, wallPic, content, System.currentTimeMillis());
+    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, String wallPic, String content) {
+        startSkippingDispatch(activity, key, id, name, pic, mark, collect, false, wallPic, content, System.currentTimeMillis());
     }
 
-    /** 跳过 ContentDispatcher 的启动路径（供 handler 判定内容不归自己管时回退）。 */
-    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic, String content, long launch) {
-        startSkippingDispatch(activity, key, id, name, pic, mark, collect, cast, tmdbItem, wallPic, content, launch, "");
+    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, String wallPic, String content, long launch) {
+        startSkippingDispatch(activity, key, id, name, pic, mark, collect, cast, wallPic, content, launch, "");
     }
 
-    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, com.fongmi.android.tv.bean.TmdbItem tmdbItem, String wallPic, String content, long launch, String searchKeyword) {
-        if (tmdbItem == null && shouldOpenLegacyTmdbDetail(key, id, cast)) {
-            TmdbDetailActivity.start(activity, key, id, name, pic, mark, null, Setting.getDetailOpenMode(), searchKeyword);
-            return;
-        }
+    public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, String wallPic, String content, long launch, String searchKeyword) {
         Intent intent = new Intent(activity, VideoActivityTv.class);
         intent.putExtra("launchTime", launch);
         if (!TextUtils.isEmpty(searchKeyword)) intent.putExtra(EXTRA_SEARCH_KEYWORD, searchKeyword);
-        intent.putExtra("tmdbMode", tmdbItem != null);
-        intent.putExtra("tmdbItem", tmdbItem);
         intent.putExtra("collect", collect);
         intent.putExtra("cast", cast);
         intent.putExtra("mark", mark);
@@ -758,10 +627,6 @@ private boolean runtimeSourceOnly;
         intent.putExtra("id", id);
         activity.startActivity(intent);
         SpiderDebug.log("video-flow", "launch dispatched cost=%dms key=%s id=%s", System.currentTimeMillis() - launch, key, id);
-    }
-
-    public static void startWithTmdb(Activity activity, String key, String id, String name, String pic, String mark, com.fongmi.android.tv.bean.TmdbItem tmdbItem) {
-        start(activity, key, id, name, pic, mark, false, false, tmdbItem);
     }
 
     /** 追更页经 {@link VideoActivity} 按设备形态分派到本方法，并遵循当前详情页模式。 */
@@ -803,7 +668,6 @@ private boolean runtimeSourceOnly;
             }
             selected.setEpisodeUrl(episode.getUrl());
             selected.setVodRemarks(episode.getName());
-            selected.setTmdbEpisodePosition(episode);
         }
         return originHistoryIntent(context, selected);
     }
@@ -820,20 +684,12 @@ private boolean runtimeSourceOnly;
 
 
     public static void startFromHistory(Activity activity, History item) {
-        if (shouldOpenLegacyTmdbDetail(item.getSiteKey(), item.getVodId(), false)) {
-            TmdbDetailActivity.startFromHistory(activity, item);
-            return;
-        }
         startDirect(activity, item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic(), item.getVodRemarks(),
                 item.getVodFlag(), item.getVodRemarks(), item.getEpisodeUrl(), item);
     }
 
     public static void startFromResolvedHistory(Activity activity, History source, Vod target, Flag flag, Episode episode) {
         if (source == null || target == null || flag == null || episode == null) return;
-        if (shouldOpenLegacyTmdbDetail(target.getSiteKey(), target.getId(), false)) {
-            TmdbDetailActivity.startFromResolvedHistory(activity, source, target, flag, episode);
-            return;
-        }
         Intent intent = new Intent(activity, VideoActivityTv.class);
         intent.putExtra("collect", false);
         intent.putExtra("cast", false);
@@ -846,9 +702,8 @@ private boolean runtimeSourceOnly;
         intent.putExtra(EXTRA_RESUME_FROM_HISTORY, true);
         intent.putExtra(EXTRA_RESUME_HISTORY_CID, source.getCid());
         intent.putExtra(EXTRA_RESUME_HISTORY_KEY, HistoryResumePayload.encode(source));
-        int flagIndex = com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagIndex(target.getFlags(), flag);
-        String flagKey = flagIndex < 0 ? ""
-                : com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagKey(flag, flagIndex);
+        int flagIndex = target.getFlags().indexOf(flag);
+        String flagKey = flagIndex < 0 ? "" : Flag.stableKey(flag, flagIndex);
         putIntentPlaybackSelection(intent, flag.getFlag(), flagKey, episode.getName(), episode.getUrl());
         putDetailVodCache(intent, target);
         activity.startActivity(intent);
@@ -905,91 +760,21 @@ private boolean runtimeSourceOnly;
         activity.startActivity(intent);
     }
 
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod) {
-        startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, null, null, null);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, String playFlag, String playEpisodeName, String playEpisodeUrl) {
-        startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, null, playFlag, playEpisodeName, playEpisodeUrl);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String playFlag, String playEpisodeName, String playEpisodeUrl) {
-        startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, "", playFlag, playEpisodeName, playEpisodeUrl, -1, -1);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playEpisodeName, String playEpisodeUrl) {
-        startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl, -1, -1);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playEpisodeName, String playEpisodeUrl, int playSeasonNumber, int playEpisodeNumber) {
-        startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod, tmdbDetailCacheKey, playFlag, playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber, null);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playEpisodeName, String playEpisodeUrl, int playSeasonNumber, int playEpisodeNumber, History resumeHistory) {
-        startDirectTmdb(activity, key, id, name, pic, mark, episodeTitles, item, tmdbVod, detailVod,
-                tmdbDetailCacheKey, playFlag,
-                "", playEpisodeName, playEpisodeUrl, playSeasonNumber, playEpisodeNumber, resumeHistory);
-    }
-
-    public static void startDirectTmdb(Activity activity, String key, String id, String name, String pic, String mark, ArrayList<String> episodeTitles, TmdbItem item, Vod tmdbVod, Vod detailVod, String tmdbDetailCacheKey, String playFlag, String playFlagKey, String playEpisodeName, String playEpisodeUrl, int playSeasonNumber, int playEpisodeNumber, History resumeHistory) {
-        Intent intent = new Intent(activity, VideoActivityTv.class);
-        intent.putExtra("tmdbMode", item != null);
-        intent.putExtra("tmdbItem", item);
-        intent.putExtra("collect", false);
-        intent.putExtra("cast", false);
-        intent.putExtra("mark", mark);
-        intent.putExtra("name", name);
-        intent.putExtra("pic", pic);
-        String wallPic = item == null ? "" : item.getBackdropUrl();
-        if (!TextUtils.isEmpty(wallPic)) intent.putExtra("wallPic", wallPic);
-        if (SettingSource.current().getBoolean("playback_artwork_wall", true) && !TextUtils.isEmpty(wallPic)) ImgUtil.preload(activity, wallPic);
-        intent.putExtra("key", key);
-        intent.putExtra("id", id);
-        intent.putExtra(EXTRA_RESUME_FROM_HISTORY, resumeHistory != null);
-        if (resumeHistory != null) {
-            intent.putExtra(EXTRA_RESUME_HISTORY_CID, resumeHistory.getCid());
-            intent.putExtra(EXTRA_RESUME_HISTORY_KEY, HistoryResumePayload.encode(resumeHistory));
-        }
-        intent.putStringArrayListExtra("tmdb_episode_titles", episodeTitles);
-        putIntentPlaybackSelection(intent, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl);
-        if (playEpisodeNumber > 0) {
-            intent.putExtra(EXTRA_TMDB_PLAY_SEASON_NUMBER, Math.max(-1, playSeasonNumber));
-            intent.putExtra(EXTRA_TMDB_PLAY_EPISODE_NUMBER, playEpisodeNumber);
-        }
-        putTmdbVod(intent, tmdbVod);
-        putDetailVodCache(intent, detailVod);
-        if (!TextUtils.isEmpty(tmdbDetailCacheKey)) intent.putExtra(TmdbDetailCache.EXTRA_KEY, tmdbDetailCacheKey);
-        activity.startActivity(intent);
-    }
-
     private static void putIntentPlaybackSelection(Intent intent, String playFlag, String playEpisodeName, String playEpisodeUrl) {
         putIntentPlaybackSelection(intent, playFlag, "", playEpisodeName, playEpisodeUrl);
     }
 
     private static void putIntentPlaybackSelection(Intent intent, String playFlag, String playFlagKey,
                                                    String playEpisodeName, String playEpisodeUrl) {
-        if (!TextUtils.isEmpty(playFlag)) intent.putExtra(EXTRA_TMDB_PLAY_FLAG, playFlag);
-        if (!TextUtils.isEmpty(playFlagKey)) intent.putExtra(EXTRA_TMDB_PLAY_FLAG_KEY, playFlagKey);
-        if (!TextUtils.isEmpty(playEpisodeName)) intent.putExtra(EXTRA_TMDB_PLAY_EPISODE_NAME, playEpisodeName);
-        if (!TextUtils.isEmpty(playEpisodeUrl)) intent.putExtra(EXTRA_TMDB_PLAY_EPISODE_URL, playEpisodeUrl);
-    }
-
-    private static void putTmdbVod(Intent intent, Vod vod) {
-        if (vod == null) return;
-        intent.putExtra("tmdb_vod_title", vod.getName());
-        intent.putExtra("tmdb_vod_content", vod.getContent());
-        intent.putExtra("tmdb_vod_pic", vod.getPic());
-        intent.putExtra("tmdb_vod_year", vod.getYear());
-        intent.putExtra("tmdb_vod_area", vod.getArea());
-        intent.putExtra("tmdb_vod_type", vod.getTypeName());
-        intent.putExtra("tmdb_vod_director", vod.getDirector());
-        intent.putExtra("tmdb_vod_actor", vod.getActor());
-        intent.putExtra("tmdb_vod_remark", vod.getRemarks());
+        if (!TextUtils.isEmpty(playFlag)) intent.putExtra(EXTRA_PLAY_FLAG, playFlag);
+        if (!TextUtils.isEmpty(playFlagKey)) intent.putExtra(EXTRA_PLAY_FLAG_KEY, playFlagKey);
+        if (!TextUtils.isEmpty(playEpisodeName)) intent.putExtra(EXTRA_PLAY_EPISODE_NAME, playEpisodeName);
+        if (!TextUtils.isEmpty(playEpisodeUrl)) intent.putExtra(EXTRA_PLAY_EPISODE_URL, playEpisodeUrl);
     }
 
     private static void putDetailVodCache(Intent intent, Vod vod) {
         String key = VodDetailCache.put(vod);
-        if (!TextUtils.isEmpty(key)) intent.putExtra(EXTRA_TMDB_VOD_CACHE_KEY, key);
+        if (!TextUtils.isEmpty(key)) intent.putExtra(EXTRA_DETAIL_VOD_CACHE_KEY, key);
     }
 
     private static boolean dispatchToContentHandler(Activity activity, String key, String id, String name, String pic, String mark, boolean cast) {
@@ -1008,45 +793,6 @@ private boolean runtimeSourceOnly;
         return Objects.toString(getIntent().getStringExtra("pic"), "");
     }
 
-    private String getTmdbVodPic() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_pic"), "");
-    }
-
-    private String getTmdbVodContent() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_content"), "");
-    }
-
-    private String getTmdbVodYear() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_year"), "");
-    }
-
-    private String getTmdbVodArea() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_area"), "");
-    }
-
-    private String getTmdbVodType() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_type"), "");
-    }
-
-    private String getTmdbVodDirector() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_director"), "");
-    }
-
-    private String getTmdbVodActor() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_actor"), "");
-    }
-
-    private String getTmdbVodRemark() {
-        return Objects.toString(getIntent().getStringExtra("tmdb_vod_remark"), "");
-    }
-
-    private void applyIntentTmdbVodRemark(Vod item) {
-        if (item == null || !isIntentTmdbPlayback()) return;
-        String remark = getTmdbVodRemark();
-        getIntent().removeExtra("tmdb_vod_remark");
-        if (!TextUtils.isEmpty(remark)) item.setRemarks(remark);
-    }
-
     private String getWallPic() {
         return Objects.toString(getIntent().getStringExtra("wallPic"), "");
     }
@@ -1060,39 +806,26 @@ private boolean runtimeSourceOnly;
     }
 
     private String getIntentPlaybackFlag() {
-        return Objects.toString(getIntent().getStringExtra(EXTRA_TMDB_PLAY_FLAG), "");
+        return Objects.toString(getIntent().getStringExtra(EXTRA_PLAY_FLAG), "");
     }
 
     private String getIntentPlaybackFlagKey() {
-        return Objects.toString(getIntent().getStringExtra(EXTRA_TMDB_PLAY_FLAG_KEY), "");
+        return Objects.toString(getIntent().getStringExtra(EXTRA_PLAY_FLAG_KEY), "");
     }
 
     private String getIntentPlaybackEpisodeName() {
-        return Objects.toString(getIntent().getStringExtra(EXTRA_TMDB_PLAY_EPISODE_NAME), "");
+        return Objects.toString(getIntent().getStringExtra(EXTRA_PLAY_EPISODE_NAME), "");
     }
 
     private String getIntentPlaybackEpisodeUrl() {
-        return Objects.toString(getIntent().getStringExtra(EXTRA_TMDB_PLAY_EPISODE_URL), "");
-    }
-
-    private Episode withIntentTmdbEpisodeIdentity(Episode episode) {
-        if (episode == null) return null;
-        int number = getIntent().getIntExtra(EXTRA_TMDB_PLAY_EPISODE_NUMBER, 0);
-        if (number <= 0) return episode;
-        int season = getIntent().getIntExtra(EXTRA_TMDB_PLAY_SEASON_NUMBER, -1);
-        TmdbEpisode current = episode.getTmdbEpisode();
-        if (current != null && current.getNumber() == number && current.getSeasonNumber() == season) return episode;
-        // 使用副本参与历史匹配，避免仅为续播身份而改变剧集列表的卡片/标题展示。
-        Episode identity = Episode.create(episode.getName(), episode.getDesc(), episode.getUrl());
-        identity.setTmdbEpisode(new TmdbEpisode(number, getEpisodeTitles().get(number), "", "", "", 0, 0, 0, season));
-        return identity;
+        return Objects.toString(getIntent().getStringExtra(EXTRA_PLAY_EPISODE_URL), "");
     }
     private int currentSourceSeasonNumber() {
         return currentSourceSeasonNumber(mVod);
     }
 
     private int currentSourceSeasonNumber(Vod item) {
-        int season = getIntent().getIntExtra(EXTRA_TMDB_PLAY_SEASON_NUMBER, -1);
+        int season = getIntent().getIntExtra(EXTRA_PLAY_SEASON_NUMBER, -1);
         if (season >= 0) return season;
         Flag sourceFlag = getFlag();
         season = EpisodeSeasonPolicy.resolveExplicitSourceSeason(sourceFlag == null ? "" : sourceFlag.getShow());
@@ -1107,7 +840,7 @@ private boolean runtimeSourceOnly;
         if (season >= 0) return season;
         season = resolveSourceEpisodeSeason(item);
         if (season >= 0) return season;
-        return mTmdbUIAdapter == null ? -1 : mTmdbUIAdapter.getSourceSeasonNumber();
+        return -1;
     }
 
     private int resolveSourceEpisodeSeason(Flag flag) {
@@ -1117,41 +850,18 @@ private boolean runtimeSourceOnly;
     private int resolveSourceEpisodeSeason(Vod item) {
         return mSourceEpisodeSeasonCache.resolve(item);
     }
-    private Episode withSourceSeasonEpisodeIdentity(Episode episode) {
-        if (episode == null) return null;
-        int season = currentSourceSeasonNumber();
-        if (season < 0) return episode;
-        TmdbEpisode current = episode.getTmdbEpisode();
-        int number = current != null && current.getNumber() > 0 ? current.getNumber() : episode.getNumber();
-        if (number <= 0) return episode;
-        if (current != null && current.getNumber() == number && current.getSeasonNumber() == season) return episode;
-        String title = current == null ? getEpisodeTitles().get(number) : current.getTitle();
-        Episode identity = Episode.create(episode.getName(), episode.getDesc(), episode.getUrl());
-        identity.setTmdbEpisode(new TmdbEpisode(number, title, "", "", "", 0, 0, 0, season));
-        return identity;
-    }
 
     private void updateEpisodeSeasonContext() {
         int season = currentSourceSeasonNumber();
-        mBinding.episodeTitle.setText(isTmdbSourceEnabled() && season >= 0
+        mBinding.episodeTitle.setText(season >= 0
                 ? getString(R.string.detail_episode_season_context, season)
                 : getString(R.string.detail_episode));
-        boolean selectable = isTmdbSourceEnabled()
-                && !runtimeSourceOnly
-                && mTmdbUIAdapter != null
-                && mTmdbUIAdapter.getTmdbItem() != null
-                && mTmdbUIAdapter.getTmdbItem().isTv()
-                && mTmdbUIAdapter.hasSeasonOptions();
-        mBinding.episodeTitle.setClickable(selectable);
-        mBinding.episodeTitle.setFocusable(selectable);
+        mBinding.episodeTitle.setClickable(false);
+        mBinding.episodeTitle.setFocusable(false);
         mBinding.episodeTitle.setFocusableInTouchMode(false);
-        mBinding.episodeTitle.setContentDescription(selectable
-                ? getString(R.string.tmdb_season_match_current, mBinding.episodeTitle.getText())
-                : mBinding.episodeTitle.getText());
-        Drawable icon = selectable ? getDrawable(R.drawable.ic_expand_more) : null;
-        if (icon != null) icon.setTint(mBinding.episodeTitle.getCurrentTextColor());
-        mBinding.episodeTitle.setCompoundDrawablePadding(selectable ? ResUtil.dp2px(4) : 0);
-        mBinding.episodeTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, icon, null);
+        mBinding.episodeTitle.setContentDescription(mBinding.episodeTitle.getText());
+        mBinding.episodeTitle.setCompoundDrawablePadding(0);
+        mBinding.episodeTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null);
     }
 
     private boolean isResumeFromHistory() {
@@ -1167,10 +877,6 @@ private boolean runtimeSourceOnly;
 
     private boolean hasIntentResumeHistory() {
         return !TextUtils.isEmpty(getIntent().getStringExtra(EXTRA_RESUME_HISTORY_KEY));
-    }
-
-    private String getTmdbVodCacheKey() {
-        return Objects.toString(getIntent().getStringExtra(EXTRA_TMDB_VOD_CACHE_KEY), "");
     }
 
     private String getSearchKeyword() {
@@ -1197,17 +903,15 @@ private boolean runtimeSourceOnly;
 
     private Flag getFlag() {
         if (mFlagAdapter != null && mFlagAdapter.getItemCount() > 0) return mFlagAdapter.getActivated();
-        return mFastPlaybackFlag == null ? new Flag() : mFastPlaybackFlag;
+        return new Flag();
     }
 
     private void setHistoryFlag(Flag flag) {
         if (mHistory == null || flag == null) return;
         mHistory.setVodFlag(flag.getFlag());
         int index = mFlagAdapter == null ? -1 : mFlagAdapter.indexOf(flag);
-        if (index < 0 && mVod != null) index = com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagIndex(mVod.getFlags(), flag);
-        String flagKey = index >= 0
-                ? com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagKey(flag, index)
-                : mTmdbUIAdapter == null ? "" : mTmdbUIAdapter.activeFlagKey(flag);
+        if (index < 0 && mVod != null) index = mVod.getFlags().indexOf(flag);
+        String flagKey = index >= 0 ? Flag.stableKey(flag, index) : "";
         mHistory.setSourceBindingKey(flagKey);
         syncHistory();
     }
@@ -1223,8 +927,7 @@ private boolean runtimeSourceOnly;
         // 否则会劫持跨源解算出的、确实含目标集的那条线路。
         Flag preferred = findPreferredFlag(flags, episodeUrl);
         if (preferred != null) return preferred;
-        Flag selected = com.fongmi.android.tv.ui.helper.TmdbUIAdapter.selectPlaybackFlag(
-                flags, flagKey, episodeUrl, flagName);
+        Flag selected = Flag.selectPlaybackFlag(flags, flagKey, episodeUrl, flagName);
         return selected == null ? flags.get(0) : selected;
     }
 
@@ -1237,16 +940,14 @@ private boolean runtimeSourceOnly;
     private void rememberFlagSelection(Flag flag) {
         if (flag == null) return;
         int index = mFlagAdapter == null ? -1 : mFlagAdapter.indexOf(flag);
-        if (index < 0 && mVod != null) index = com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagIndex(mVod.getFlags(), flag);
+        if (index < 0 && mVod != null) index = mVod.getFlags().indexOf(flag);
         // 索引未知时不写稳定键：Flag.stableKey 会把 -1 夹成 0，留下一个必然命中首条线路的假键。
-        String stableKey = index >= 0 ? com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagKey(flag, index) : "";
+        String stableKey = index >= 0 ? Flag.stableKey(flag, index) : "";
         FlagPreferenceCache.get().put(getKey(), getId(), stableKey, flag.getFlag());
         Task.execute(() -> FlagPreferenceCache.get().save());
         if (mHistory == null) return;
         // History 里的 sourceBindingKey 与既有 setHistoryFlag 保持一致：稳定键不可用时退化到适配器当前键。
-        String historyKey = TextUtils.isEmpty(stableKey)
-                ? (mTmdbUIAdapter == null ? "" : mTmdbUIAdapter.activeFlagKey(flag))
-                : stableKey;
+        String historyKey = stableKey;
         mHistory.setVodFlag(flag.getFlag());
         if (!TextUtils.isEmpty(historyKey)) mHistory.setSourceBindingKey(historyKey);
         // 还没起播（无进度）时不写库，避免在「最近观看」里留下一条没有进度的空记录。
@@ -1265,7 +966,7 @@ private boolean runtimeSourceOnly;
         if (!TextUtils.isEmpty(stableKey)) {
             for (int i = 0; i < flags.size(); i++) {
                 Flag flag = flags.get(i);
-                if (flag != null && TextUtils.equals(stableKey, com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagKey(flag, i))) {
+                if (flag != null && TextUtils.equals(stableKey, Flag.stableKey(flag, i))) {
                     candidate = flag;
                     break;
                 }
@@ -1290,7 +991,7 @@ private boolean runtimeSourceOnly;
         Flag flag = getFlag();
         if (flag != null && !flag.getEpisodes().isEmpty()) return flag.getEpisodes().get(getSelectedEpisodePosition(flag.getEpisodes()));
         if (mEpisodeAdapter != null && mEpisodeAdapter.getItemCount() > 0) return mEpisodeAdapter.getActivated();
-        return mFastPlaybackEpisode == null ? new Episode() : mFastPlaybackEpisode;
+        return new Episode();
     }
 
     private int getSelectedEpisodePosition(List<Episode> episodes) {
@@ -1303,9 +1004,6 @@ private boolean runtimeSourceOnly;
         for (int i = 0; i < episodes.size(); i++) {
             if (TextUtils.isEmpty(historyEpisode.getUrl())) break;
             if (!TextUtils.equals(historyEpisode.getUrl(), episodes.get(i).getUrl())) continue;
-            if (episodes.get(i).getTmdbEpisode() != null && episodes.get(i).getTmdbEpisode().getNumber() > 0
-                    && historyEpisode.getTmdbEpisode() != null && historyEpisode.getTmdbEpisode().getNumber() > 0
-                    && !episodes.get(i).matchesNumber(historyEpisode)) continue;
             return i;
         }
         for (int i = 0; i < episodes.size(); i++) if (episodes.get(i).matchesPlayback(historyEpisode)) return i;
@@ -1317,68 +1015,8 @@ private boolean runtimeSourceOnly;
         return episode == null ? "" : episode.getName();
     }
 
-    private boolean isTmdbMode() {
-        return getIntent().getBooleanExtra("tmdbMode", false);
-    }
-
-    private void initializeRuntimeDetailMode() {
-        runtimeDetailMode = getIntent().getIntExtra(EXTRA_DETAIL_RUNTIME_MODE, Setting.getDetailOpenMode());
-        runtimeSourceOnly = false;
-    }
-
-    private void applyRuntimeDetailMode(int mode) {
-        runtimeDetailMode = Setting.isTmdbMode(mode) || mode == SettingValues.DETAIL_OPEN_DIRECT ? mode : SettingValues.DETAIL_OPEN_DIRECT;
-    }
-
-    private int runtimeDetailMode() {
-        return runtimeDetailMode;
-    }
-
-    private int policyConfiguredMode() {
-        int override = getIntent().getIntExtra(EXTRA_DETAIL_RUNTIME_MODE, Integer.MIN_VALUE);
-        return override == SettingValues.DETAIL_OPEN_DIRECT ? SettingValues.DETAIL_OPEN_DIRECT : Setting.getDetailOpenMode();
-    }
-
-    private boolean isRuntimeFusionMode() {
-        return runtimeDetailMode() == SettingValues.DETAIL_OPEN_FUSION || getIntent().getBooleanExtra("fusion", false);
-    }
-
-    private boolean isRuntimeOriginalEnhancedMode() {
-        return runtimeDetailMode() == SettingValues.DETAIL_OPEN_ORIGINAL_ENHANCED;
-    }
-
-    private boolean isRuntimeDirectMode() {
-        return runtimeDetailMode() == SettingValues.DETAIL_OPEN_DIRECT;
-    }
-
-    private boolean shouldUseUpstreamNativeEpisodeModule() {
-        return isRuntimeDirectMode() && !isTmdbMode();
-    }
-
-    private boolean isTmdbSourceEnabled() {
-        if (isTmdbMode()) return true;
-        if (!Setting.isTmdbMode(runtimeDetailMode())) return false;
-        return TmdbSitePolicy.isEnabled(getKey(), getId());
-    }
-
-    private com.fongmi.android.tv.bean.TmdbItem getTmdbItem() {
-        return (com.fongmi.android.tv.bean.TmdbItem) getIntent().getSerializableExtra("tmdbItem");
-    }
-
-    /**
-     * 载入历史时返回完整 TMDB 身份，避免电影与剧集数字 ID 相同时串进度。
-     */
-    private TmdbItem getHistoryTmdbItem() {
-        if (!Setting.isHistoryAggregationEffective()) return null;
-        TmdbItem item = getMatchedTmdbItem();
-        if (item == null) item = getTmdbItem();
-        return item;
-    }
-
     private String getOsdTitle() {
-        String title = EpisodeTitleFormatter.buildPlaybackTitle(getPlaybackName(), getCurrentEpisodeTitle());
-        String episodeInfo = tmdbEpisodeCompactText();
-        return TextUtils.isEmpty(episodeInfo) ? title : title + " · " + episodeInfo;
+        return EpisodeTitleFormatter.buildPlaybackTitle(getPlaybackName(), getCurrentEpisodeTitle());
     }
 
     private String getPlaybackName() {
@@ -1481,7 +1119,6 @@ private boolean runtimeSourceOnly;
 
     private void applyServiceReadyResults() {
         if (!detailRequested && mViewModel != null) checkId();
-        flushPendingFastTmdbPlayback();
         if (mPendingDetail != null) {
             Result result = mPendingDetail;
             mPendingDetail = null;
@@ -1503,12 +1140,12 @@ private boolean runtimeSourceOnly;
         String id = Objects.toString(intent.getStringExtra("id"), "");
         if (TextUtils.isEmpty(id) || (id.equals(oldId) && key.equals(oldKey))) return;
         saveHistory();
-        getIntent().removeExtra(EXTRA_TMDB_PLAY_FLAG);
-        getIntent().removeExtra(EXTRA_TMDB_PLAY_FLAG_KEY);
-        getIntent().removeExtra(EXTRA_TMDB_PLAY_EPISODE_NAME);
-        getIntent().removeExtra(EXTRA_TMDB_PLAY_EPISODE_URL);
-        getIntent().removeExtra(EXTRA_TMDB_PLAY_SEASON_NUMBER);
-        getIntent().removeExtra(EXTRA_TMDB_PLAY_EPISODE_NUMBER);
+        getIntent().removeExtra(EXTRA_PLAY_FLAG);
+        getIntent().removeExtra(EXTRA_PLAY_FLAG_KEY);
+        getIntent().removeExtra(EXTRA_PLAY_EPISODE_NAME);
+        getIntent().removeExtra(EXTRA_PLAY_EPISODE_URL);
+        getIntent().removeExtra(EXTRA_PLAY_SEASON_NUMBER);
+        getIntent().removeExtra(EXTRA_PLAY_EPISODE_NUMBER);
         getIntent().removeExtra(EXTRA_RESUME_FROM_HISTORY);
         getIntent().removeExtra(EXTRA_RESUME_HISTORY_CID);
         getIntent().removeExtra(EXTRA_RESUME_HISTORY_KEY);
@@ -1532,10 +1169,6 @@ private boolean runtimeSourceOnly;
     protected void initView(Bundle savedInstanceState) {
         long start = System.currentTimeMillis();
         SpiderDebug.log("video-flow", "initView start sinceLaunch=%dms key=%s id=%s", getLaunchCost(start), getKey(), getId());
-        initializeRuntimeDetailMode();
-        mTmdbDetailTimeout = this::showTmdbDetailFallback;
-        mTmdbEpisodeTimeout = this::showTmdbEpisodeFallback;
-        initTmdbMode();
         super.initView(savedInstanceState);
         SpiderDebug.log("video-flow", "initView after playback cost=%dms", System.currentTimeMillis() - start);
         applyPlaybackOverlay();
@@ -1602,15 +1235,8 @@ private boolean runtimeSourceOnly;
         else mBinding.control.getRoot().setBackgroundResource(R.color.transparent);
     }
 
-    /**
-     * 在首帧揭开预览前先确定详情模式，避免原生增强异步详情回来前短暂显示普通详情按钮。
-     * 未配置好 TMDB 时仍保留普通详情入口。
-     */
     private void prepareInitialDetailShell() {
-        boolean tmdbDetail = shouldLoadTmdbDetail();
-        boolean enhancedDetail = tmdbDetail && (isRuntimeOriginalEnhancedMode() || isIntentTmdbPlayback());
-        setOriginalEnhancedActionVisibility(enhancedDetail);
-        if (enhancedDetail && shouldUseTmdbLayout()) suppressTmdbNativeTextFields();
+        setOriginalEnhancedActionVisibility(false);
     }
 
     @Override
@@ -1629,12 +1255,6 @@ private boolean runtimeSourceOnly;
             onGlobalSearch();
             return true;
         });
-        mBinding.tmdbRematch.setOnClickListener(view -> showManualTmdbMatchDialog());
-        mBinding.tmdbRematch.setOnLongClickListener(view -> {
-            showManualTmdbSeasonDialog();
-            return true;
-        });
-        mBinding.episodeTitle.setOnClickListener(view -> showManualTmdbSeasonDialog());
         mBinding.content.setOnClickListener(view -> onContent());
         mBinding.control.action.text.setOnClickListener(guardedView(this::onTrack));
         mBinding.control.action.audio.setOnClickListener(guardedView(this::onTrack));
@@ -1838,101 +1458,6 @@ private boolean runtimeSourceOnly;
         mBinding.control.parse.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
         mBinding.control.parse.setAdapter(mParseAdapter = new ParseAdapterTv(this));
         mParseAdapter.addAll(VodConfig.get().getParses());
-        setupTmdbGridViews();
-    }
-
-    private void setupTmdbGridViews() {
-        mBinding.tmdbCast.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbCast.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        mBinding.tmdbPhotos.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbPhotos.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        // 海报行此前漏配 rowHeight（拆分剧照/海报时新增，只加了布局没加这里的配置）：
-        // Leanback 的 HorizontalGridView 不设 rowHeight 时行高塌陷为 0，
-        // 于是“海报”标签正常显示但一张卡片都看不到。
-        mBinding.tmdbPosters.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbPosters.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        mBinding.tmdbCrew.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbCrew.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        mBinding.tmdbRecommendations.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbRecommendations.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        mBinding.tmdbRelatedVideos.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbRelatedVideos.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        mBinding.tmdbPersonalTmdbRecommendations.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbPersonalTmdbRecommendations.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        mBinding.tmdbPersonalDoubanRecommendations.setHorizontalSpacing(ResUtil.dp2px(12));
-        mBinding.tmdbPersonalDoubanRecommendations.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        attachRecommendationLazyLoader(mBinding.tmdbRecommendations, RecommendationRow.RECOMMENDATIONS);
-        attachRecommendationLazyLoader(mBinding.tmdbPersonalTmdbRecommendations, RecommendationRow.PERSONAL_TMDB);
-        attachRecommendationLazyLoader(mBinding.tmdbPersonalDoubanRecommendations, RecommendationRow.PERSONAL_DOUBAN);
-        for (HorizontalGridView row : tmdbMediaRows()) installRowCardFocusLinks(row);
-    }
-
-    /** TMDB 详情区块的横向行，顺序与 getEpisodeFocusOrders() 的纵向焦点链保持一致。 */
-    private List<HorizontalGridView> tmdbMediaRows() {
-        return Arrays.asList(
-                mBinding.tmdbCast,
-                mBinding.tmdbPhotos,
-                mBinding.tmdbPosters,
-                mBinding.tmdbRelatedVideos,
-                mBinding.tmdbCrew,
-                mBinding.tmdbRecommendations,
-                mBinding.tmdbPersonalTmdbRecommendations,
-                mBinding.tmdbPersonalDoubanRecommendations);
-    }
-
-    /**
-     * 卡片被 RecyclerView 回收后重新接入时，补写它自己的上下焦点目标。
-     * 只靠容器的 nextFocusDown 不生效：焦点此刻在卡片上，Android 优先读卡片自身的声明。
-     */
-    private void installRowCardFocusLinks(HorizontalGridView grid) {
-        grid.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
-            @Override
-            public void onChildViewAttachedToWindow(@NonNull View child) {
-                applyCardFocusLinks(grid, child);
-            }
-
-            @Override
-            public void onChildViewDetachedFromWindow(@NonNull View child) {
-            }
-        });
-    }
-
-    private void applyCardFocusLinks(HorizontalGridView grid, View card) {
-        card.setNextFocusUpId(grid.getNextFocusUpId());
-        card.setNextFocusDownId(grid.getNextFocusDownId());
-    }
-
-    /**
-     * 按当前可见行重排纵向焦点链：每行只指向上下相邻的可见行，跳过已隐藏的区块。
-     * 之前只给容器设 nextFocusDown，遥控在行内卡片上按向下会退回几何搜索，
-     * 于是出现“第一张剧照下不去、第二张可以”这类与横向位置相关的不确定行为。
-     */
-    private void applyTmdbRowFocusChain() {
-        List<HorizontalGridView> candidates = tmdbMediaRows();
-        boolean[] present = new boolean[candidates.size()];
-        for (int i = 0; i < candidates.size(); i++) {
-            HorizontalGridView row = candidates.get(i);
-            present[i] = row != null && row.getVisibility() == View.VISIBLE && row.getAdapter() != null && row.getAdapter().getItemCount() > 0;
-        }
-        // 空行（没数据或标签与行一起隐藏）被直接跳过：剧照下面没有海报就落到相关视频，
-        // 相关视频也没有就落到主创团队——焦点永远交给一个真实存在的行。
-        int[][] links = com.fongmi.android.tv.ui.helper.TmdbRowFocusChain.link(present);
-        int ratingsId = 0;
-        ViewGroup ratings = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatings);
-        if (ratings != null && isVisible(ratings)) ratingsId = R.id.tmdbOmdbRatings;
-        for (int i = 0; i < candidates.size(); i++) {
-            HorizontalGridView row = candidates.get(i);
-            if (row == null || !present[i]) continue;
-            int upIndex = links[i][0];
-            int downIndex = links[i][1];
-            int upId = upIndex < 0 ? ratingsId : candidates.get(upIndex).getId();
-            int downId = downIndex < 0 ? R.id.flag : candidates.get(downIndex).getId();
-            row.setNextFocusUpId(upId == 0 ? View.NO_ID : upId);
-            row.setNextFocusDownId(downId);
-            for (int child = 0; child < row.getChildCount(); child++) {
-                applyCardFocusLinks(row, row.getChildAt(child));
-            }
-        }
     }
 
     private void setVideoView() {
@@ -2070,7 +1595,8 @@ private boolean runtimeSourceOnly;
     }
 
     private int getEpisodeGridSpanCount() {
-        return TmdbEpisodeGridPolicy.tvAdaptiveSpanCount(getResources().getConfiguration().screenWidthDp);
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        return widthDp >= 1100 ? 5 : widthDp >= 600 ? 4 : 3;
     }
 
     private void setDecode() {
@@ -2176,34 +1702,20 @@ private boolean runtimeSourceOnly;
         detailRequested = true;
         if (getId().startsWith("push://")) getIntent().putExtra("key", SiteApi.PUSH).putExtra("id", getId().substring(7));
         if (getId().isEmpty() || getId().startsWith("msearch:")) setEmpty(false);
-        else if (!setCachedTmdbDetail()) getDetail();
+        else if (!setCachedDetail()) getDetail();
     }
 
-    private boolean setCachedTmdbDetail() {
-        Vod cached = VodDetailCache.take(getTmdbVodCacheKey());
+    private boolean setCachedDetail() {
+        Vod cached = VodDetailCache.take(Objects.toString(getIntent().getStringExtra(EXTRA_DETAIL_VOD_CACHE_KEY), ""));
         VodEventGuard.alignCachedIdentity(cached, getKey(), getId());
         if (cached == null) return false;
         detailStartTime = System.currentTimeMillis();
-        if (shouldRequestCachedDetailLoading()) mBinding.progressLayout.showProgress();
-        SpiderDebug.log("video-flow", "detail cache hit queued key=%s id=%s name=%s", getKey(), getId(), cached.getName());
-        if (tryStartFastTmdbPlayback(cached)) {
-            return true;
-        }
-        if (isIntentTmdbPlayback() && shouldWaitForPlaybackService()) {
-            queueFastTmdbPlaybackUntilServiceReady(cached);
-            return true;
-        }
-        applyCachedTmdbDetailNextFrame(cached);
+        mBinding.getRoot().post(() -> { if (!isFinishing() && !isDestroyed()) setDetail(cached); });
         return true;
     }
 
     private boolean shouldWaitForPlaybackService() {
         return service() == null || mViewModel == null;
-    }
-
-    private void queueFastTmdbPlaybackUntilServiceReady(Vod item) {
-        mPendingFastTmdbPlaybackVod = item;
-        SpiderDebug.log("video-flow", "fast tmdb playback pending service key=%s id=%s name=%s", getKey(), getId(), item.getName());
     }
 
     // C111: initView's heavy tail cannot run in the same tick that first requests the loading spinner,
@@ -2318,271 +1830,11 @@ private boolean runtimeSourceOnly;
     private boolean shouldRequestCachedDetailLoading() {
         if (shouldRevealShellWhileLoading()) return false;
         if (hasInitialPreview()) return false;
-        return !isIntentTmdbPlayback();
-    }
-
-    private void flushPendingFastTmdbPlayback() {
-        Vod item = mPendingFastTmdbPlaybackVod;
-        if (item == null) return;
-        mPendingFastTmdbPlaybackVod = null;
-        if (mFastTmdbPlaybackStarted) {
-            App.removeCallbacks(mPendingFastTmdbPlaybackStart);
-            App.post(mPendingFastTmdbPlaybackStart, TMDB_FAST_PLAYBACK_START_DELAY_MS);
-            return;
-        }
-        if (tryStartFastTmdbPlayback(item)) return;
-        applyCachedTmdbDetailNextFrame(item);
-    }
-
-    private void applyCachedTmdbDetailNextFrame(Vod item) {
-        mBinding.getRoot().postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            long start = System.currentTimeMillis();
-            setDetail(Result.vod(item));
-            SpiderDebug.log("video-flow", "detail cache apply cost=%dms key=%s id=%s name=%s", System.currentTimeMillis() - start, getKey(), getId(), item.getName());
-        }, TMDB_CACHED_DETAIL_APPLY_DELAY_MS);
-    }
-
-    private boolean tryStartFastTmdbPlayback(Vod item) {
-        if (!isIntentTmdbPlayback() || mFastTmdbPlaybackStarted || item == null) return false;
-        long start = System.currentTimeMillis();
-        mSourceEpisodeSeasonCache.clear();
-        mVod = item;
-        mFastTmdbPlaybackStarted = true;
-        mFastTmdbFullDetailBound = false;
-        takeFastTmdbDetailCache();
-        prepareFastTmdbPlaybackItem(item);
-        mBinding.name.setText(getFastTmdbPlaybackInitialName(item));
-        mBinding.widget.title.setText(getFastTmdbPlaybackInitialTitle(item));
-        mBinding.widget.title.setSelected(true);
-        setText(item);
-        hydrateFastTmdbPlaybackDetail(item);
-        requestInitialPlaybackFocus();
-        showProgress();
-        showFastTmdbPlaybackContent();
-        SpiderDebug.log("video-flow", "fast tmdb playback reveal cost=%dms key=%s episode=%s", System.currentTimeMillis() - start, getKey(), getIntentPlaybackEpisodeName());
-        if (shouldWaitForPlaybackService()) {
-            queueFastTmdbPlaybackUntilServiceReady(item);
-            return true;
-        }
-        App.removeCallbacks(mPendingFastTmdbPlaybackStart);
-        App.post(mPendingFastTmdbPlaybackStart, TMDB_FAST_PLAYBACK_START_DELAY_MS);
         return true;
-    }
-
-    private String getFastTmdbPlaybackInitialName(Vod item) {
-        return item == null || TextUtils.isEmpty(item.getName()) ? getName() : item.getName();
-    }
-
-    private CharSequence getFastTmdbPlaybackInitialTitle(Vod item) {
-        String name = getFastTmdbPlaybackInitialName(item);
-        String episode = TextUtils.isEmpty(getIntentPlaybackEpisodeName()) ? getMark() : getIntentPlaybackEpisodeName();
-        return TextUtils.isEmpty(episode) || TextUtils.equals(name, episode) ? name : getString(R.string.detail_title, name, episode);
-    }
-
-    private void showFastTmdbPlaybackContent() {
-        if (!mBinding.progressLayout.isContent()) {
-            mBinding.progressLayout.showContent();
-            SpiderDebug.log("video-flow", "fast tmdb playback content reveal key=%s id=%s", getKey(), getId());
-        }
-    }
-
-    private void startPendingFastTmdbPlayback() {
-        if (isFinishing() || isDestroyed() || !mFastTmdbPlaybackStarted || mVod == null) return;
-        if (service() == null || mViewModel == null) return;
-        long start = System.currentTimeMillis();
-        Vod item = mVod;
-        prepareFastTmdbPlaybackItem(item);
-        Flag flag = findFastTmdbPlaybackFlag(item);
-        Episode episode = findFastTmdbPlaybackEpisode(flag);
-        if (flag == null || episode == null || TextUtils.isEmpty(episode.getUrl())) {
-            mFastTmdbPlaybackStarted = false;
-            // 快速起播失败回落时从未起播，状态收圈路径全都到不了，这里必须显式收起加载圈，否则转圈永久残留。
-            hideProgress();
-            SpiderDebug.log("video-flow", "fast tmdb playback missing playable episode key=%s id=%s", getKey(), getId());
-            applyCachedTmdbDetailNextFrame(item);
-            return;
-        }
-        mFastPlaybackFlag = flag;
-        mFastPlaybackEpisode = episode;
-        if (!TextUtils.equals(mBinding.name.getText(), item.getName())) {
-            mBinding.name.setText(item.getName());
-        }
-        CharSequence playbackTitle = getPlaybackControlTitle(episode);
-        if (!TextUtils.equals(mBinding.widget.title.getText(), playbackTitle)) {
-            mBinding.widget.title.setText(playbackTitle);
-        }
-        playerStartTime = System.currentTimeMillis();
-        prepareFastTmdbPlaybackHistory(item, flag, episode);
-        SpiderDebug.log("video-flow", "fast tmdb playback start cost=%dms key=%s flag=%s episode=%s url=%s", System.currentTimeMillis() - start, getKey(), flag.getFlag(), episode.getName(), episode.getUrl());
-        // 快播路径不经过 getPlayer：不在这里补发，插件第一次点击就会读到上一集的上下文。
-        publishPluginEpisodeContext(episode);
-        beginPlayerContentRequest(getKey(), flag.getFlag(), episode.getUrl());
-        mPlaybackFlagKey = playbackFlagKey(flag);
-        mViewModel.playerContent(getKey(), flag.getFlag(), episode.getUrl(), applyHistoryPlayerKernel());
-        mBinding.getRoot().post(() -> hydrateFastTmdbPlaybackDetail(item));
-        applyFastTmdbPlaybackFullDetailNextFrame(item);
-    }
-
-    private void applyFastTmdbPlaybackFullDetailNextFrame(Vod item) {
-        if (mFastTmdbFullDetailBound) return;
-        mFastTmdbFullDetailBound = true;
-        mBinding.getRoot().postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            long start = System.currentTimeMillis();
-            prepareFastTmdbPlaybackItem(item);
-            setDetail(Result.vod(item));
-            SpiderDebug.log("video-flow", "fast tmdb full detail bind cost=%dms key=%s id=%s name=%s", System.currentTimeMillis() - start, getKey(), getId(), item.getName());
-        }, TMDB_CACHED_DETAIL_APPLY_DELAY_MS);
-    }
-
-    private void prepareFastTmdbPlaybackItem(Vod item) {
-        item.checkPic(firstNonEmpty(getPic(), getTmdbVodPic()));
-        item.checkName(getName());
-        item.checkContent(firstNonEmpty(item.getContent(), getTmdbVodContent(), getContent()));
-        setIfEmpty(item.getYear(), getTmdbVodYear(), item::setYear);
-        setIfEmpty(item.getArea(), getTmdbVodArea(), item::setArea);
-        setIfEmpty(item.getTypeName(), getTmdbVodType(), item::setTypeName);
-        setIfEmpty(item.getDirector(), getTmdbVodDirector(), item::setDirector);
-        setIfEmpty(item.getActor(), getTmdbVodActor(), item::setActor);
-    }
-
-    private void hydrateFastTmdbPlaybackDetail(Vod item) {
-        if (isFinishing() || isDestroyed() || item == null) return;
-        long start = System.currentTimeMillis();
-        boolean cacheHit = applyFastTmdbDetailCache(item);
-        String content = firstNonEmpty(item.getContent(), getTmdbVodContent(), getContent());
-        String artwork = firstNonEmpty(getInitialArtwork(item), getTmdbVodPic(), getPic());
-        String wall = firstNonEmpty(cachedFastTmdbBackdrop(), getWallPic(), mHistory == null ? "" : mHistory.getWallPic());
-        if (!TextUtils.isEmpty(content)) {
-            item.setContent(content);
-            mBinding.content.setTag(content);
-            if (isTmdbMode() && !isIntentTmdbPlayback()) {
-                suppressTmdbNativeTextFields();
-                mBinding.tmdbOverview.setSingleLine(false);
-                mBinding.tmdbOverview.setHorizontallyScrolling(false);
-                mBinding.tmdbOverview.setMaxLines(Integer.MAX_VALUE);
-                CharSequence overview = getString(R.string.detail_content, content);
-                if (!TextUtils.equals(mBinding.tmdbOverview.getText(), overview)) {
-                    mBinding.tmdbOverview.setText(overview);
-                }
-                mBinding.tmdbOverview.setVisibility(View.VISIBLE);
-                mBinding.tmdbOverview.post(this::updateTmdbOverviewButton);
-            }
-        }
-        if (!TextUtils.isEmpty(item.getName()) && !TextUtils.equals(mBinding.name.getText(), item.getName())) {
-            mBinding.name.setText(item.getName());
-        }
-        if (!TextUtils.isEmpty(wall)) setContextWall(wall);
-        if (mHistory != null) {
-            if (!TextUtils.isEmpty(item.getName())) mHistory.setVodName(historyVodName(item));
-            enrichHistoryMeta(item);
-            if (!TextUtils.isEmpty(wall)) mHistory.setWallPic(wall);
-            if (!TextUtils.isEmpty(artwork)) {
-                mHistory.setVodPic(artwork);
-                loadArtwork(artwork);
-                updateEpisodeFallbackStillUrl();
-            }
-            setMetadata();
-            PlaybackEventCollector.get().updateHistory(mHistory);
-        }
-        SpiderDebug.log("video-flow", "fast tmdb detail hydrate cost=%dms key=%s content=%s artwork=%s cache=%s", System.currentTimeMillis() - start, getKey(), !TextUtils.isEmpty(content), !TextUtils.isEmpty(artwork), cacheHit);
-    }
-
-    private boolean applyFastTmdbDetailCache(Vod item) {
-        TmdbDetailCache.Entry cached = takeFastTmdbDetailCache();
-        if (cached == null || item == null) return false;
-        mFastTmdbDetailCache = cached;
-        JsonObject detail = cached.getDetail();
-        String overview = cachedTmdbOverview(detail);
-        if (!TextUtils.isEmpty(overview) && (TextUtils.isEmpty(item.getContent()) || overview.length() > item.getContent().length())) {
-            item.setContent(overview);
-        }
-        String title = new com.fongmi.android.tv.service.TmdbService().preferredTitle(cached.getItem(), detail, currentTmdbConfig());
-        if (TextUtils.isEmpty(title)) title = firstNonEmpty(cachedTmdbString(detail, "title"), cachedTmdbString(detail, "name"), cached.getItem() == null ? "" : cached.getItem().getTitle());
-        if (!TextUtils.isEmpty(title) && TextUtils.isEmpty(item.getName())) item.setName(title);
-        String artwork = firstNonEmpty(cachedFastTmdbPoster(cached), cachedFastTmdbBackdrop(cached));
-        if (!TextUtils.isEmpty(artwork) && TextUtils.isEmpty(item.getPic())) item.setPic(artwork);
-        return true;
-    }
-
-    private String cachedFastTmdbBackdrop() {
-        return cachedFastTmdbBackdrop(mFastTmdbDetailCache);
-    }
-
-    private String cachedFastTmdbBackdrop(TmdbDetailCache.Entry cached) {
-        if (cached == null) return "";
-        return firstNonEmpty(cachedTmdbImage(cached.getDetail(), "backdrop_path", true), cached.getItem() == null ? "" : cached.getItem().getBackdropUrl());
     }
 
     private void setIfEmpty(String current, String value, java.util.function.Consumer<String> setter) {
         if (TextUtils.isEmpty(current) && !TextUtils.isEmpty(value)) setter.accept(value);
-    }
-
-    private String cachedFastTmdbPoster(TmdbDetailCache.Entry cached) {
-        if (cached == null) return "";
-        return firstNonEmpty(cachedTmdbImage(cached.getDetail(), "poster_path"), cached.getItem() == null ? "" : cached.getItem().getPosterUrl());
-    }
-
-    private TmdbDetailCache.Entry takeFastTmdbDetailCache() {
-        if (mFastTmdbDetailCacheChecked) return mFastTmdbDetailCache;
-        mFastTmdbDetailCacheChecked = true;
-        mFastTmdbDetailCache = TmdbDetailCache.take(getIntent().getStringExtra(TmdbDetailCache.EXTRA_KEY), getTmdbItem(), currentTmdbLanguage());
-        if (mFastTmdbDetailCache != null) {
-            TmdbItem item = mFastTmdbDetailCache.getItem();
-            SpiderDebug.log("video-flow", "fast tmdb detail memory-cache hit title=%s media=%s id=%d", item == null ? "" : item.getTitle(), item == null ? "" : item.getMediaType(), item == null ? 0 : item.getTmdbId());
-        }
-        return mFastTmdbDetailCache;
-    }
-
-    private String cachedTmdbOverview(JsonObject detail) {
-        try {
-            return new com.fongmi.android.tv.service.TmdbService().translatedOverview(detail, currentTmdbConfig());
-        } catch (Throwable e) {
-            return cachedTmdbString(detail, "overview");
-        }
-    }
-
-    private com.fongmi.android.tv.bean.TmdbConfig currentTmdbConfig() {
-        try {
-            return com.fongmi.android.tv.bean.TmdbConfig.effectiveCurrent();
-        } catch (Throwable e) {
-            return null;
-        }
-    }
-
-    private String currentTmdbLanguage() {
-        return TmdbLanguagePolicy.requestLanguage(currentTmdbConfig(), Setting.getLanguage());
-    }
-
-    private String cachedTmdbImage(JsonObject detail, String key) {
-        return cachedTmdbImage(detail, key, false);
-    }
-
-    private String cachedTmdbImage(JsonObject detail, String key, boolean backdrop) {
-        String path = cachedTmdbString(detail, key);
-        if (TextUtils.isEmpty(path)) return "";
-        if (path.startsWith("http://") || path.startsWith("https://")) return path;
-        String base = "";
-        try {
-            com.fongmi.android.tv.bean.TmdbConfig config = com.fongmi.android.tv.bean.TmdbConfig.effectiveCurrent();
-            base = backdrop ? config.getBackdropBase() : config.getImageBase();
-        } catch (Throwable ignored) {
-        }
-        return TextUtils.isEmpty(base) ? path : base + (path.startsWith("/") ? path : "/" + path);
-    }
-
-
-
-
-
-    private String cachedTmdbString(JsonObject object, String key) {
-        if (object == null || TextUtils.isEmpty(key) || !object.has(key) || object.get(key).isJsonNull()) return "";
-        try {
-            return object.get(key).getAsString();
-        } catch (Exception e) {
-            return "";
-        }
     }
 
     private String firstNonEmpty(String... values) {
@@ -2591,107 +1843,25 @@ private boolean runtimeSourceOnly;
         return "";
     }
 
-    private Flag findFastTmdbPlaybackFlag(Vod item) {
-        if (item == null) return null;
-        // 不再退回第一条线路：intent 选集失配时交给正常链路按历史身份重新定位，而不是静默播列表第一条。
-        return findIntentPlaybackFlag(item.getFlags(), getIntentPlaybackFlagKey(),
-                getIntentPlaybackFlag(), getIntentPlaybackEpisodeUrl());
-    }
-
-    private Episode findFastTmdbPlaybackEpisode(Flag flag) {
-        // 同上：定位不到就返回 null，由 startPendingFastTmdbPlayback 回落正常链路，绝不取第一集。
-        return findIntentPlaybackEpisode(flag, getIntentPlaybackEpisodeName(), getIntentPlaybackEpisodeUrl());
-    }
-
-    private void prepareFastTmdbPlaybackHistory(Vod item, Flag flag, Episode episode) {
-        mHistory = History.findPlayback(getHistoryKey(), List.of(item.getName(), getName()), item.getFlags(), getHistoryTmdbItem(), currentSourceSeasonNumber(item));
-        mHistory = mHistory == null ? createHistory(item) : mHistory;
-        if (!TextUtils.isEmpty(getWallPic())) mHistory.setWallPic(getWallPic());
-        if (!TextUtils.isEmpty(getMark())) mHistory.setVodRemarks(getMark());
-        mHistory.setVodName(historyVodName(item));
-        if (!TextUtils.isEmpty(getInitialArtwork(item))) mHistory.setVodPic(getInitialArtwork(item));
-        enrichHistoryMeta(item);
-        selectFastTmdbPlaybackEpisode(item, flag, episode);
-        updateFastTmdbPlaybackHistory(flag, episode);
-        setOpeningEndingText();
-        float speed = getPlaybackSpeed();
-        mBinding.control.action.speed.setText(player().setSpeed(speed));
-        PlaybackEventCollector.get().updateHistory(mHistory);
-    }
-
-    private void selectFastTmdbPlaybackEpisode(Vod item, Flag selectedFlag, Episode selectedEpisode) {
-        if (item == null || selectedFlag == null || selectedEpisode == null) return;
-        for (Flag flag : item.getFlags()) flag.toggle(flag == selectedFlag, selectedEpisode);
-    }
-
-    private void updateFastTmdbPlaybackHistory(Flag flag, Episode episode) {
-        Episode historyEpisode = withSourceSeasonEpisodeIdentity(withIntentTmdbEpisodeIdentity(episode));
-        // 快速 TMDB 播放在历史续播或聚合开启时，允许同一标准季集跨线路共享进度。
-        boolean crossSource = mHistory.isCrossSourcePlayback();
-        boolean shareEpisodeProgress = crossSource || isResumeFromHistory() || Setting.isHistoryAggregationEffective();
-        // 历史集 URL 能定位到当前线路条目（同集多版本并存）时才启用版本消歧；换线路/刷新保留集号容错。
-        boolean versionAware = flag.containsEpisodeUrl(mHistory.getEpisode());
-        boolean sameEpisode = historyEpisode.matchesPlayback(mHistory.getEpisode(), versionAware);
-        boolean compatibleFlag = shareEpisodeProgress || TextUtils.equals(mHistory.getVodFlag(), flag.getFlag());
-        if (!sameEpisode || !compatibleFlag) mIntroSkipPlayback.reset();
-        if (!sameEpisode || !compatibleFlag) {
-            EpisodePositionCache.EpisodePosition cached = skipEpisodePositionCache(flag) ? null : EpisodePositionCache.get().get(getKey(), getId(), flag.getFlag(), episodePositionCacheName(episode, currentSourceSeasonNumber()));
-            if (cached != null) {
-                mHistory.setPosition(cached.position);
-                mHistory.setDuration(cached.duration);
-            } else {
-                mHistory.setPosition(C.TIME_UNSET);
-                mHistory.setDuration(C.TIME_UNSET);
-            }
-        }
-        setHistoryFlag(flag);
-        mHistory.setVodRemarks(getHistoryEpisodeName(historyEpisode));
-        mHistory.setEpisodeUrl(episode.getUrl());
-        if (historyEpisode.getTmdbEpisode() != null || !sameEpisode) mHistory.setTmdbEpisodePosition(historyEpisode);
-    }
-
     private void resetDetailForNewIntent() {
-        if (mTmdbUIAdapter != null) mTmdbUIAdapter.beginDetailRequest();
         detailRequested = false;
         revealManualSearch = false;
         episodeGridMode = false;
         mPendingDetail = null;
         mPendingPlayer = null;
-        mPendingFastTmdbPlaybackVod = null;
-        App.removeCallbacks(mPendingFastTmdbPlaybackStart);
         mVod = null;
         mSourceVodName = "";
         mSourceEpisodeSeasonCache.clear();
-        mFastTmdbDetailCache = null;
-        mFastPlaybackFlag = null;
-        mFastPlaybackEpisode = null;
-        mFastTmdbPlaybackStarted = false;
-        mFastTmdbDetailCacheChecked = false;
-        mTmdbAutoDialogShown = false;
-        mTmdbDetailLoading = false;
-        mTmdbDetailRevealed = false;
-        mTmdbEpisodeFallbackReleased = false;
-        mPersonalRecommendationGeneration++;
-        mTmdbDialogGeneration++;
         App.removeCallbacks(mR4);
-        App.removeCallbacks(mTmdbDetailTimeout);
-        App.removeCallbacks(mTmdbEpisodeTimeout);
-        resetPendingTmdbBind();
-        stopBackdropAutoScroll();
-        mBackdropSignature = null;
-        mBackdropSlideshowActive = false;
         if (mViewModel != null) mViewModel.stopSearch();
         if (mViewModel != null) mViewModel.cancelPlayerContent();
         invalidatePlayerContent();
         if (mBroken != null) mBroken.clear();
         clearDetailAdapters();
-        clearTmdbDetailViews();
-        // 换条目/重新加载：手动播放状态归零，新条目的待播封面与待办焦点重新判定。
         mManualPlaybackStarted = false;
         mBinding.scroll.scrollTo(0, 0);
         mBinding.name.setText(getName());
         mBinding.widget.title.setText(getName());
-        // 换条目后初始焦点照旧交给预览框：手动模式下在预览框上按确认键即完成「全屏 + 起播」。
         requestInitialPlaybackFocus();
         updateVideoCover();
         if (service() != null) {
@@ -2700,7 +1870,6 @@ private boolean runtimeSourceOnly;
             player().clear();
         }
         updateNavigationKey();
-        // singleTop 切换条目时也要先按新 Intent 准备详情壳，不能沿用旧条目的操作按钮。
         prepareInitialDetailShell();
         mBinding.progressLayout.showProgress();
     }
@@ -2709,11 +1878,9 @@ private boolean runtimeSourceOnly;
         clearEpisodeGridDecoration();
         if (mFlagAdapter != null) mFlagAdapter.clear();
         if (mEpisodeAdapter != null) {
-            mEpisodeAdapter.setUseTmdbCard(false);
             mEpisodeAdapter.clear();
         }
         if (mEpisodeGridAdapter != null) {
-            mEpisodeGridAdapter.setUseTmdbCard(false);
             mEpisodeGridAdapter.clear();
         }
         if (mArrayAdapter != null) mArrayAdapter.clear();
@@ -2728,35 +1895,6 @@ private boolean runtimeSourceOnly;
         mBinding.quality.setVisibility(View.GONE);
     }
 
-    private void clearTmdbDetailViews() {
-        clearTmdbGrid(mBinding.tmdbCast, R.id.tmdbCastLabel);
-        clearTmdbGrid(mBinding.tmdbPhotos, R.id.tmdbPhotosLabel);
-        clearTmdbGrid(mBinding.tmdbPosters, R.id.tmdbPostersLabel);
-        clearTmdbGrid(mBinding.tmdbCrew, R.id.tmdbCrewLabel);
-        clearTmdbGrid(mBinding.tmdbRecommendations, R.id.tmdbRecommendationsLabel);
-        clearTmdbGrid(mBinding.tmdbRelatedVideos, R.id.tmdbRelatedVideosLabel);
-        clearNativePersonalRecommendations();
-        // 重置背景幻灯片去重签名：切换条目时 setupBackdropSlideshow 靠 signature 去重，
-        // 不清则新条目剧照与旧 signature 判定“相同”而跳过更新，导致背景海报不换。
-        stopBackdropAutoScroll();
-        mBackdropSignature = null;
-        mBinding.tmdbOverview.setText("");
-        mBinding.tmdbOverview.setVisibility(View.GONE);
-        mTmdbDetailFieldsApplied = false;
-        View ratingsLabel = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatingsLabel);
-        View ratings = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatings);
-        if (ratingsLabel != null) ratingsLabel.setVisibility(View.GONE);
-        if (ratings != null) ratings.setVisibility(View.GONE);
-        setTmdbRematchVisible(false);
-    }
-
-    private void clearTmdbGrid(RecyclerView grid, int labelId) {
-        grid.setAdapter(null);
-        grid.setVisibility(View.GONE);
-        View label = mBinding.getRoot().findViewById(labelId);
-        if (label != null) label.setVisibility(View.GONE);
-    }
-
     private void getDetail() {
         getDetail(false);
     }
@@ -2768,15 +1906,7 @@ private boolean runtimeSourceOnly;
         cancelKeySeek();
         detailStartTime = System.currentTimeMillis();
         SpiderDebug.log("video-flow", "detail start key=%s id=%s name=%s refresh=%s", getKey(), getId(), getName(), refresh);
-        prefetchDirectTmdbDetail();
         mViewModel.detailContent(getKey(), getId(), refresh);
-    }
-
-    private void prefetchDirectTmdbDetail() {
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isReady()) return;
-        mTmdbUIAdapter.beginDetailRequest();
-        com.fongmi.android.tv.bean.TmdbItem item = getTmdbItem();
-        if (item != null) mTmdbUIAdapter.prefetch(item);
     }
 
     private void getDetail(Vod item) {
@@ -2846,34 +1976,11 @@ private boolean runtimeSourceOnly;
         mSourceEpisodeSeasonCache.clear();
         mSourceVodName = item.getName();
         mVod = item;
-        resetPendingTmdbBind();
-        mTmdbAutoDialogShown = false;
-        mTmdbDetailFieldsApplied = false;
-        mTmdbEpisodeFallbackReleased = false;
-        App.removeCallbacks(mTmdbEpisodeTimeout);
         item.checkPic(getPic());
         item.checkName(getName());
         item.checkContent(getContent());
-        applyIntentTmdbVodRemark(item);
-        TmdbConfig tmdbConfig = TmdbConfig.effectiveCurrent();
-        TmdbSourcePayload sourcePayload = TmdbSourcePayloadParser.parse(item.getTmdb());
-        TmdbBundle sourceBundle = TmdbSourceAdapter.toBundle(sourcePayload, item, tmdbConfig);
-        TmdbSourceState sourceState = TmdbSourceAvailability.classify(item, sourcePayload, sourceBundle);
-        DetailRuntimeModePolicy.Decision decision = DetailRuntimeModePolicy.resolve(new DetailRuntimeModePolicy.Input(
-                policyConfiguredMode(),
-                tmdbConfig.isReady(),
-                TmdbSitePolicy.isEnabled(tmdbConfig, getKey(), getId()),
-                sourceState
-        ));
-        applyRuntimeDetailMode(decision.runtimeMode());
-        runtimeSourceOnly = decision.sourceOnly();
-        boolean loadTmdbDetail = shouldLoadTmdbDetail();
-        setOriginalEnhancedActionVisibility(loadTmdbDetail && (isRuntimeOriginalEnhancedMode() || isIntentTmdbPlayback()));
-        if (isIntentTmdbPlayback()) com.fongmi.android.tv.utils.TmdbEpisodeSorter.sort(item);
-        applyTmdbEpisodeTitles(item);
-        setTmdbRematchVisible(loadTmdbDetail && !runtimeSourceOnly);
-        // 非 TMDB：立即揭开，全部内容一次性出现；TMDB：继续停在 loading，等富集完成再揭开
-        if (!loadTmdbDetail) mBinding.progressLayout.showContent();
+        setOriginalEnhancedActionVisibility(false);
+        mBinding.progressLayout.showContent();
         mBinding.name.setText(item.getName());
         mFlagAdapter.addAll(item.getFlags());
         requestInitialPlaybackFocus();
@@ -2884,42 +1991,8 @@ private boolean runtimeSourceOnly;
         checkKeepImg();
         setText(item);
         updateKeep();
-        if (loadTmdbDetail) App.post(mTmdbEpisodeTimeout, TMDB_DETAIL_LOAD_TIMEOUT);
-        if (loadTmdbDetail) hideNativePersonalRecommendations();
-        else loadNativePersonalRecommendations(item);
-        if (loadTmdbDetail && shouldShowTmdbLoadingOverlay()) showTmdbDetailLoading();
-        else if (loadTmdbDetail) revealShellWhileTmdbLoads();
-
-        // TMDB 增强：自动匹配并增强 Vod
-        if (mTmdbUIAdapter != null && (mTmdbUIAdapter.isReady() || runtimeSourceOnly)) {
-            mTmdbUIAdapter.setActiveFlag(getFlag());
-            if (sourceState == TmdbSourceState.RENDERABLE && sourceBundle != null) {
-                SpiderDebug.log("tmdb-tv", "source-first load vodTitle=%s tmdbId=%d media=%s sourceOnly=%s", item.getName(), sourceBundle.item().getTmdbId(), sourceBundle.item().getMediaType(), runtimeSourceOnly);
-                mTmdbUIAdapter.loadSource(sourceBundle, item, sourcePayload);
-            } else {
-                com.fongmi.android.tv.bean.TmdbItem tmdbItem = getTmdbItem();
-                if (tmdbItem != null) {
-                    SpiderDebug.log("tmdb-tv", "direct load vodTitle=%s tmdbTitle=%s tmdbId=%d media=%s cache=%s", item.getName(), tmdbItem.getTitle(), tmdbItem.getTmdbId(), tmdbItem.getMediaType(), mFastTmdbDetailCache != null);
-                    mTmdbUIAdapter.load(tmdbItem, item, mFastTmdbDetailCache);
-                } else {
-                    mTmdbUIAdapter.autoMatch(item.getName(), item, getSearchKeyword());
-                }
-            }
-        }
     }
 
-    private boolean shouldLoadTmdbDetail() {
-        return mTmdbUIAdapter != null && (mTmdbUIAdapter.isReady() || runtimeSourceOnly);
-    }
-
-    private boolean shouldShowTmdbLoadingOverlay() {
-        return !mFastTmdbPlaybackStarted && !shouldRevealShellWhileLoading();
-    }
-
-    /**
-     * 原生增强把详情与播放放在同一页：进入即揭开页面骨架，加载态只由播放器窗口内那一层表达，
-     * 不再先整页转圈、揭开后再转一次，避免同一次进入出现两层「加载中」。
-     */
     private boolean shouldRevealShellWhileLoading() {
         // 影视原生与原生增强一样由播放器窗口表达加载态，避免进场后整页再转一次。
         return isRuntimeOriginalEnhancedMode() || isRuntimeDirectMode();
@@ -2933,185 +2006,12 @@ private boolean runtimeSourceOnly;
         mBinding.following.setNextFocusLeftId(R.id.keep);
     }
 
-    private void setTmdbRematchVisible(boolean visible) {
-        mBinding.tmdbRematch.setVisibility(visible ? View.VISIBLE : View.GONE);
-        mBinding.searchDetail.setNextFocusRightId(R.id.keep);
-        mBinding.change1.setNextFocusRightId(R.id.keep);
-        mBinding.keep.setNextFocusRightId(R.id.following);
-        mBinding.following.setNextFocusRightId(visible ? R.id.tmdbRematch : View.NO_ID);
-        mBinding.tmdbRematch.setNextFocusLeftId(R.id.following);
-        mBinding.tmdbRematch.setNextFocusRightId(View.NO_ID);
-    }
-
-    private void showTmdbDetailLoading() {
-        mTmdbDetailLoading = true;
-        mTmdbDetailRevealed = false;
-        // 全屏 loading：隐藏全部内容（含视频窗口），只留转圈，等 TMDB 富集完成或超时再一次性揭开
-        if (!mBinding.progressLayout.isProgress()) mBinding.progressLayout.showProgress();
-        // setText 等内容填充可能把 remark/actor 等子视图改回 VISIBLE，强制压回隐藏避免泄漏
-        mBinding.progressLayout.hideContent();
-        App.removeCallbacks(mTmdbDetailTimeout);
-        App.post(mTmdbDetailTimeout, TMDB_DETAIL_LOAD_TIMEOUT);
-        SpiderDebug.log("tmdb-tv", "detail loading show (full-screen progress)");
-    }
-
-    /**
-     * 不遮挡整页的加载方式：站源详情到手即揭开骨架（视频窗口、选集、线路都在位），
-     * TMDB 富集在原地补齐。会被 TMDB 覆盖的站源文本先压掉，避免揭开后再跳一次文本。
-     */
-    private void revealShellWhileTmdbLoads() {
-        boolean hiddenByLoading = !mBinding.progressLayout.isContent();
-        if (!mBinding.progressLayout.isContent()) mBinding.progressLayout.showContent();
-        if (shouldUseTmdbLayout()) suppressTmdbNativeTextFields();
-        if (hiddenByLoading && !mBinding.getRoot().hasFocus()) {
-            mBinding.video.post(() -> {
-                if (!mBinding.getRoot().hasFocus()) requestInitialPlaybackFocus();
-            });
-        }
-        SpiderDebug.log("tmdb-tv", "detail shell revealed while tmdb loads (single loading layer)");
-    }
-
-    // TMDB 数据成功返回：揭开内容（仅一次）并应用 TMDB 字段（每次都应用）
-    private void finishTmdbDetail() {
-        revealTmdbDetail();
-        if (mTmdbDetailFieldsApplied) return;
-        mTmdbDetailFieldsApplied = true;
-        applyTmdbDetailFields();
-    }
-
-    // 揭开全屏 loading、一次性显示全部内容，幂等（超时或数据到达都会调用，只执行一次）
-    private void revealTmdbDetail() {
-        if (mTmdbDetailRevealed) return;
-        boolean hiddenByLoading = !mBinding.progressLayout.isContent();
-        mTmdbDetailRevealed = true;
-        mTmdbDetailLoading = false;
-        App.removeCallbacks(mTmdbDetailTimeout);
-        mBinding.progressLayout.showContent();
-        // 内容从 INVISIBLE 恢复为 VISIBLE 后，焦点需要重新回到播放器。
-        // 骨架已经先揭开时不能再抢焦点，否则会把用户已经移到选集上的焦点拽回播放器。
-        if (hiddenByLoading) mBinding.video.post(this::requestInitialPlaybackFocus);
-        SpiderDebug.log("tmdb-tv", "detail loading reveal (show content)");
-    }
-
-    private void applyTmdbDetailFields() {
-        setTmdbRematchVisible(true);
-        // 炫彩详情已经在播放页显示前带入完整文本，异步 TMDB 完成时不要再切换右侧布局。
-        if (isIntentTmdbPlayback()) {
-            mBinding.video.setNextFocusRightId(R.id.content);
-            return;
-        }
-
-        // 去掉站源自带的集数/演员/导演，集数改用规范化后的 TMDB 信息。
-        suppressTmdbNativeTextFields();
-        String episodeInfo = mTmdbUIAdapter == null ? "" : mTmdbUIAdapter.getEpisodeDetailText();
-        setText(mBinding.remark, 0, episodeInfo);
-        mBinding.content.setVisibility(View.GONE);
-
-        // 年份、地区、类型取 TMDB
-        if (mTmdbUIAdapter != null) {
-            String year = mTmdbUIAdapter.getYear();
-            String area = mTmdbUIAdapter.getArea();
-            String genres = mTmdbUIAdapter.getGenresText();
-            if (!TextUtils.isEmpty(year)) setText(mBinding.year, R.string.detail_year, year);
-            if (!TextUtils.isEmpty(area)) setText(mBinding.area, R.string.detail_area, area);
-            if (!TextUtils.isEmpty(genres)) setText(mBinding.type, R.string.detail_type, genres);
-        }
-
-        // 简介移到站源行下方显示；内容相同时不重置 maxLines，避免播放页再次布局闪动。
-        updateOverviewPreview();
-
-        // 简介按钮默认隐藏，焦点先把视频右移到简介按钮（按钮显示时）或搜索按钮
-        mBinding.video.setNextFocusRightId(R.id.content);
-    }
-
-    /**
-     * 把详情文本（mBinding.content 的 tag）铺到简介区做「预览一部分」。
-     *
-     * 影视原生 (DIRECT) 模式下 mTmdbUIAdapter 为 null，applyTmdbDetailFields() 永不运行，
-     * 此前没有任何代码写这个节点，于是简介只能靠点按钮弹窗看，用户报告「简介不显示，
-     * 必须点击简介才能弹窗，以前这里会显示一部分」。
-     */
-    private void updateOverviewPreview() {
-        Object desc = mBinding.content.getTag();
-        String overview = desc == null ? "" : desc.toString();
-        if (TextUtils.isEmpty(overview)) {
-            mBinding.tmdbOverview.setText("");
-            mBinding.tmdbOverview.setVisibility(View.GONE);
-            return;
-        }
-        CharSequence overviewText = getString(R.string.detail_content, overview);
-        if (!TextUtils.equals(mBinding.tmdbOverview.getText(), overviewText)) {
-            mBinding.tmdbOverview.setSingleLine(false);
-            mBinding.tmdbOverview.setHorizontallyScrolling(false);
-            mBinding.tmdbOverview.setMaxLines(Integer.MAX_VALUE);
-            mBinding.tmdbOverview.setText(overviewText);
-        }
-        mBinding.tmdbOverview.setVisibility(View.VISIBLE);
-        mBinding.tmdbOverview.post(this::updateTmdbOverviewButton);
-    }
-
-    private void updateTmdbOverviewButton() {
-        if (isFinishing() || isDestroyed()) return;
-        TextView view = mBinding.tmdbOverview;
-        android.text.Layout layout = view.getLayout();
-        if (layout != null) {
-            int maxLines = getTmdbOverviewMaxLines(view, layout);
-            if (view.getMaxLines() != maxLines) {
-                view.setMaxLines(maxLines);
-                view.post(this::updateTmdbOverviewButton);
-                return;
-            }
-        }
-        boolean truncated = isTextTruncated(view);
-        // 影视原生没有 TMDB 那条「按钮由富集结果决定」的回显路径，简介按钮是看全文的唯一入口，
-        // 不能因为文字恰好没被截断就把它藏掉，否则简介区一旦放得下全文就再也点不开。
-        boolean directMode = !isTmdbSourceEnabled();
-        mBinding.content.setVisibility(truncated || directMode ? View.VISIBLE : View.GONE);
-        mBinding.video.setNextFocusRightId(truncated || directMode ? R.id.content : R.id.keep);
-    }
-
-    private int getTmdbOverviewMaxLines(TextView view, android.text.Layout layout) {
-        int rowTop = mBinding.row2.getTop();
-        int viewTop = view.getTop();
-        int verticalPadding = view.getCompoundPaddingTop() + view.getCompoundPaddingBottom();
-        int available = rowTop - viewTop - verticalPadding - ResUtil.dp2px(TMDB_OVERVIEW_ROW_GAP_DP + TMDB_OVERVIEW_BOTTOM_GUARD_DP);
-        int maxLines = 0;
-        for (int i = 0; i < layout.getLineCount(); i++) {
-            if (layout.getLineBottom(i) > available) break;
-            maxLines = i + 1;
-        }
-        return Math.max(1, maxLines);
-    }
-
     private boolean isTextTruncated(TextView view) {
         android.text.Layout layout = view.getLayout();
         if (layout == null) return false;
         int lines = layout.getLineCount();
         if (lines <= 0) return false;
         return layout.getEllipsisCount(lines - 1) > 0;
-    }
-
-    private void showTmdbDetailFallback() {
-        if (mTmdbDetailRevealed) return;
-        SpiderDebug.log("tmdb-tv", "detail loading overlay timeout fallback");
-        revealTmdbDetail();
-        suppressTmdbNativeTextFields();
-        showTmdbEpisodeFallback();
-    }
-
-    private void showTmdbEpisodeFallback() {
-        if (!isTmdbSourceEnabled() || mTmdbUIAdapter == null || !mTmdbUIAdapter.isReady()) return;
-        if (mTmdbUIAdapter.isEpisodeMetadataLoaded()) {
-            refreshEpisodeTitles();
-            return;
-        }
-        // 不能再以「占位符可见」为前提：选集现在会先上屏，占位符只在一集都没有时出现。
-        // 超时后必须置位 fallbackReleased，否则 tmdbEpisodeEnrichmentPending 永远为真，
-        // TMDB 匹配失败时表头会永久挂着。
-        mTmdbEpisodeFallbackReleased = true;
-        SpiderDebug.log("tmdb-tv", "episode metadata timeout fallback, reveal native list");
-        if (mBinding.episodeLoadingIndicator.getVisibility() == View.VISIBLE) finishEpisodeLoading();
-        else refreshEpisodeTitles();
     }
 
     private void setText(Vod item) {
@@ -3123,9 +2023,25 @@ private boolean runtimeSourceOnly;
         setText(mBinding.director, R.string.detail_director, item.getDirector());
         setText(mBinding.actor, R.string.detail_actor, item.getActor());
         setText(mBinding.remark, 0, item.getRemarks());
-        // TMDB 模式下简介区由 applyTmdbDetailFields() 按富集结果接管，此处只喂影视原生，
-        // 否则站源简介会先上屏、TMDB 到达后再换一次，产生用户可见的文本闪动。
-        if (!isTmdbSourceEnabled()) updateOverviewPreview();
+        updateOverviewPreview();
+    }
+
+    private void updateOverviewPreview() {
+        Object desc = mBinding.content.getTag();
+        String overview = desc == null ? "" : desc.toString();
+        if (TextUtils.isEmpty(overview)) {
+            mBinding.overview.setText("");
+            mBinding.overview.setVisibility(View.GONE);
+            return;
+        }
+        CharSequence overviewText = getString(R.string.detail_content, overview);
+        if (!TextUtils.equals(mBinding.overview.getText(), overviewText)) {
+            mBinding.overview.setSingleLine(false);
+            mBinding.overview.setHorizontallyScrolling(false);
+            mBinding.overview.setMaxLines(Integer.MAX_VALUE);
+            mBinding.overview.setText(overviewText);
+        }
+        mBinding.overview.setVisibility(View.VISIBLE);
     }
 
     private void setText(TextView view, int resId, String text) {
@@ -3136,7 +2052,6 @@ private boolean runtimeSourceOnly;
             // 于是详情页出现只有标签、没有内容的空行（用户截图所见）。
             // 保留旧文本则会在换集后泄漏上一条目的元数据，同样靠清空消掉。
             //
-            // resId == 0（remark）不走这条：它的文本可能由 TMDB 集数信息经另一条路径单独写入，
             // 无条件清空会把那条路径的结果抹掉，因此保留原来的"空值不覆盖已有文本"语义。
             if (resId > 0) {
                 if (!TextUtils.isEmpty(view.getText())) view.setText(null);
@@ -3160,40 +2075,6 @@ private boolean runtimeSourceOnly;
                 setRedirect(true);
             }
         };
-    }
-
-    private void applyTmdbEpisodeTitles(Vod vod) {
-        Map<Integer, String> titles = getEpisodeTitles();
-        if (vod == null || titles.isEmpty() || vod.getFlags() == null) return;
-        for (Flag flag : vod.getFlags()) {
-            for (Episode episode : flag.getEpisodes()) {
-                String title = titles.get(episode.getNumber());
-                if (TextUtils.isEmpty(title)) continue;
-                String displayName = EpisodeTitleFormatter.withSourceFileSize(episode.getName(), EpisodeTitleFormatter.formatTmdbTitle(episode.getNumber(), title), SettingSource.current().getBoolean("tmdb_episode_file_size", false));
-                if (TextUtils.equals(episode.getDisplayName(), displayName)) continue;
-                episode.setDisplayName(displayName);
-            }
-        }
-    }
-
-    private Map<Integer, String> getEpisodeTitles() {
-        Map<Integer, String> titles = new HashMap<>();
-        ArrayList<String> values = getIntent().getStringArrayListExtra("tmdb_episode_titles");
-        if (values == null) return titles;
-        for (String value : values) {
-            String[] parts = value.split("\t", 2);
-            if (parts.length != 2 || TextUtils.isEmpty(parts[1])) continue;
-            try {
-                titles.put(Integer.parseInt(parts[0]), parts[1]);
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return titles;
-    }
-
-    private boolean isIntentTmdbPlayback() {
-        ArrayList<String> values = getIntent().getStringArrayListExtra("tmdb_episode_titles");
-        return values != null && !values.isEmpty();
     }
 
     private void getPlayer(Flag flag, Episode episode) {
@@ -3233,9 +2114,7 @@ private boolean runtimeSourceOnly;
      */
     private void publishPluginEpisodeContext(Episode episode) {
         try {
-            com.fongmi.android.tv.bean.TmdbItem item = getMatchedTmdbItem();
-            if (item == null) item = getTmdbItem();
-            com.google.gson.JsonObject context = com.fongmi.android.tv.plugin.PluginEpisodePayload.of(item, mVod, episode);
+            com.google.gson.JsonObject context = com.fongmi.android.tv.plugin.PluginEpisodePayload.of(null, mVod, episode);
             com.fongmi.android.tv.plugin.PluginEpisodeContext.publish(getClass().getSimpleName(), context);
             // episode.changed 与上下文槽共用同一个 of() 结果：插件若从事件读到 A、点击时从槽里读到 B，
             // 表现就是"评论串台"，而这类错在日志里没有任何痕迹。这里传的是 JsonObject，
@@ -3348,19 +2227,6 @@ private boolean runtimeSourceOnly;
         return handled;
     }
 
-    private int danmakuTmdbId() {
-        TmdbItem item = getMatchedTmdbItem();
-        return item == null ? 0 : item.getTmdbId();
-    }
-
-    private int danmakuTmdbSeasonNumber() {
-        TmdbItem item = getMatchedTmdbItem();
-        if (item == null || !item.isTv()) return 0;
-        Episode episode = getEpisode();
-        TmdbEpisode tmdbEpisode = episode == null ? null : episode.getTmdbEpisode();
-        return tmdbEpisode == null ? 0 : tmdbEpisode.getSeasonNumber();
-    }
-
     private boolean canApplyPlayerResult() {
         if (mFlagAdapter != null && mFlagAdapter.getItemCount() > 0 && mEpisodeAdapter != null && mEpisodeAdapter.getItemCount() > 0) return true;
         return mFastPlaybackFlag != null && mFastPlaybackEpisode != null && mHistory != null;
@@ -3403,10 +2269,10 @@ private boolean runtimeSourceOnly;
 
     private String playbackFlagKey(Flag flag) {
         if (flag == null) return "";
-        int index = mVod == null ? -1 : com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagIndex(mVod.getFlags(), flag);
+        int index = mVod == null ? -1 : mVod.getFlags().indexOf(flag);
         if (index < 0 && mFlagAdapter != null) index = mFlagAdapter.indexOf(flag);
         if (index < 0) return "";
-        return com.fongmi.android.tv.ui.helper.TmdbUIAdapter.flagKey(flag, index);
+        return Flag.stableKey(flag, index);
     }
 
     private boolean isPlaybackFlag(Flag flag) {
@@ -3457,7 +2323,6 @@ private boolean runtimeSourceOnly;
         SpiderDebug.log("playback-action", "flag switch ui=leanback site=%s from=%s to=%s fullscreen=%s", getKey(), previous == null ? "" : previous.getFlag(), resolved.getFlag(), isFullscreen());
         int oldPosition = mFlagAdapter.getSelectedPosition();
         mFlagAdapter.setSelected(resolved);
-        if (mTmdbUIAdapter != null) mTmdbUIAdapter.setActiveFlag(resolved);
         rememberFlagSelection(resolved);
         int newPosition = mFlagAdapter.getSelectedPosition();
         if (newPosition != RecyclerView.NO_POSITION) mBinding.flag.setSelectedPosition(newPosition);
@@ -3469,7 +2334,6 @@ private boolean runtimeSourceOnly;
         boolean episodeChanged = seamless(resolved);
         if (initialBinding && !episodeChanged) onRefresh();
         else if (deferFlagSwitch && !episodeChanged) onRefresh();
-        loadTmdbRelatedVideosForCurrentEpisode();
         mDeferFlagSwitchPlayback = false;
     }
 
@@ -3485,76 +2349,13 @@ private boolean runtimeSourceOnly;
 
     private void setEpisodeAdapter(List<Episode> items, boolean scrollToCurrent, boolean updateEpisodeChrome) {
         updateEpisodeSeasonContext();
-        boolean isEmpty = items.isEmpty();
-        boolean hasMultiple = items.size() > 1;
-        boolean tmdbMode = isTmdbSourceEnabled();
-        boolean tmdbAdapterReady = mTmdbUIAdapter != null && mTmdbUIAdapter.isReady();
-        boolean tmdbEpisodeMetadataLoaded = mTmdbUIAdapter != null && mTmdbUIAdapter.isEpisodeMetadataLoaded();
-        if (tmdbEpisodeMetadataLoaded) App.removeCallbacks(mTmdbEpisodeTimeout);
-        // 富集是否仍在进行中。超时后保留已经揭开的原生列表，避免稍后的核心详情刷新再次把它隐藏。
-        boolean tmdbEpisodeEnrichmentPending = !mTmdbEpisodeFallbackReleased
-                && (mTmdbDetailLoading || (tmdbAdapterReady && !tmdbEpisodeMetadataLoaded));
-        // 站源集数已可渲染时不再隐藏列表：先出纯文本，TMDB 到达后由 updateFlag / refreshTmdbEpisodeTitles
-        // 原地换成卡片。只有一集都还没有时才需要占位符。
-        boolean waitTmdbEpisodes = EpisodeDisplayPolicy.shouldWaitForTmdbEpisodes(tmdbMode, tmdbEpisodeEnrichmentPending, tmdbAdapterReady, tmdbEpisodeMetadataLoaded, items);
-        // chrome 跟随「富集中」而非「隐藏中」：站源选集先上屏时表头就位，TMDB 卡片到达后
-        // 不再二次插入表头造成列表跳动。
-        boolean showTmdbEpisodeChrome = EpisodeDisplayPolicy.shouldShowTmdbEpisodeChrome(tmdbMode, tmdbEpisodeEnrichmentPending, items);
-        boolean useTmdbCards = EpisodeDisplayPolicy.shouldUseTmdbEpisodeCards(tmdbMode, items);
-        mBinding.episodeContainer.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        mBinding.episodeContainer.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         PlayerButtonSetting.apply(mBinding.control.action.episodes, PlayerButtonSetting.EPISODES, items.size() >= 2);
         applyActionButtonVisibility();
-
-        if (shouldUseUpstreamNativeEpisodeModule()) {
-            setUpstreamNativeEpisodeItems(items, scrollToCurrent);
-            return;
-        }
-
-        // 网格模式跟随「是否真有卡片数据」而非 chrome 可见性：富集中的纯文本选集若进了
-        // 按卡片宽度算 spanCount 的网格会明显错位，而此时 episodeViewMode 按钮又因
-        // useTmdbCards=false 被隐藏，用户无法切回列表。
-        if (useTmdbCards && hasMultiple) episodeGridMode = Setting.getTmdbEpisodeGridMode();
-        if (!useTmdbCards || !hasMultiple) episodeGridMode = false;
-        if (updateEpisodeChrome) {
-            mBinding.episodeHeader.setVisibility(showTmdbEpisodeChrome && !isEmpty ? View.VISIBLE : View.GONE);
-            mBinding.episodeReverse.setVisibility(showTmdbEpisodeChrome && hasMultiple ? View.VISIBLE : View.GONE);
-            mBinding.episodeViewMode.setVisibility(showTmdbEpisodeChrome && hasMultiple && useTmdbCards ? View.VISIBLE : View.GONE);
-            mBinding.episodeFileName.setVisibility(showTmdbEpisodeChrome && hasMultiple ? View.VISIBLE : View.GONE);
-        }
-        updateEpisodeFallbackStillUrl();
-        mEpisodeAdapter.setUseTmdbCard(useTmdbCards);
-        mEpisodeGridAdapter.setUseTmdbCard(useTmdbCards);
-        applyActionButtonVisibility();
-
-        // 优化：只加载当前集所在分段的数据，避免一次性渲染所有集数导致卡顿
-        int size = items.size();
-        int segmentSize = getEpisodeSegmentSize(size);
-        int selectedPosition = getSelectedEpisodePosition(items);
-        int segmentStart = EpisodeRangePolicy.segmentStart(size, selectedPosition, segmentSize);
-        List<Episode> initialItems = items.subList(segmentStart, Math.min(segmentStart + segmentSize, size));
-        mEpisodeAdapter.addAll(initialItems);
-        mEpisodeGridAdapter.addAll(initialItems);
-
-        applyEpisodeViewMode(false);
-
-        // 控制加载指示器和选集列表的显示
-        if (waitTmdbEpisodes) {
-            mBinding.episodeLoadingIndicator.setVisibility(View.VISIBLE);
-            setEpisodeContentVisible(false);
-        } else {
-            mBinding.episodeLoadingIndicator.setVisibility(View.GONE);
-            setEpisodeContentVisible(true);
-        }
-
-        setArrayAdapter(size);
-        selectEpisodeSegmentPosition(EpisodeRangePolicy.segmentIndex(size, selectedPosition, segmentSize) + 2);
-        updateFocus();
-        if (scrollToCurrent) scrollToCurrentEpisode();
-        setR2Callback();
-        flushPendingManualEpisodeFocus();
+        setNativeEpisodeItems(items, scrollToCurrent);
     }
 
-    private void setUpstreamNativeEpisodeItems(List<Episode> items, boolean scrollToCurrent) {
+    private void setNativeEpisodeItems(List<Episode> items, boolean scrollToCurrent) {
         episodeGridMode = true;
         int column = EpisodeAdapterTv.getColumn(items);
         mBinding.episodeHeader.setVisibility(View.GONE);
@@ -3566,16 +2367,12 @@ private boolean runtimeSourceOnly;
         mBinding.episodeGrid.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         RecyclerView.LayoutManager layoutManager = mBinding.episodeGrid.getLayoutManager();
         if (layoutManager instanceof GridLayoutManager gridLayoutManager) gridLayoutManager.setSpanCount(column);
-        mEpisodeAdapter.setUseTmdbCard(false);
-        mEpisodeGridAdapter.setUseTmdbCard(false);
         mEpisodeAdapter.setGridMode(false);
         mEpisodeAdapter.setVerticalGridMode(true);
         mEpisodeAdapter.setColumn(column);
         mEpisodeGridAdapter.setGridMode(true);
         mEpisodeGridAdapter.setVerticalGridMode(true);
         mEpisodeGridAdapter.setColumn(column);
-
-        // 优化：只加载当前集所在分段的数据，避免一次性渲染所有集数导致卡顿
         int size = items.size();
         int segmentSize = getEpisodeSegmentSize(size);
         int selectedPosition = getSelectedEpisodePosition(items);
@@ -3592,30 +2389,6 @@ private boolean runtimeSourceOnly;
         if (scrollToCurrent) scrollToCurrentEpisode();
         setR2Callback();
         flushPendingManualEpisodeFocus();
-    }
-
-    // 兜底：占位符只在站源一集都没返回时出现（有集数就直接上屏了）。这里负责在 TMDB
-    // 结束或超时后把它收掉，避免「正在加载剧集信息...」永久停留。
-    private void finishEpisodeLoading() {
-        if (mBinding.episodeLoadingIndicator.getVisibility() != View.VISIBLE) return;
-        if (isTmdbSourceEnabled()
-                && mTmdbUIAdapter != null
-                && mTmdbUIAdapter.isReady()
-                && !mTmdbEpisodeFallbackReleased
-                && !mTmdbUIAdapter.isEpisodeMetadataLoaded()) return;
-        episodeGridMode = false;
-        mEpisodeAdapter.setUseTmdbCard(false);
-        mEpisodeGridAdapter.setUseTmdbCard(false);
-        applyEpisodeViewMode(false);
-        mBinding.episodeHeader.setVisibility(View.GONE);
-        mBinding.episodeReverse.setVisibility(View.GONE);
-        mBinding.episodeViewMode.setVisibility(View.GONE);
-        mBinding.episodeFileName.setVisibility(View.GONE);
-        mBinding.episodeLoadingIndicator.setVisibility(View.GONE);
-        setEpisodeContentVisible(true);
-        if (mEpisodeAdapter != null) mEpisodeAdapter.notifyDataSetChanged();
-        if (mEpisodeGridAdapter != null) mEpisodeGridAdapter.notifyDataSetChanged();
-        SpiderDebug.log("tmdb-tv", "episode loading finished without tmdb episodes, reveal plain list");
     }
 
     private void refreshEpisodeTitles() {
@@ -3673,7 +2446,7 @@ private boolean runtimeSourceOnly;
     }
 
     private void onEpisodeLongClick(Episode item) {
-        com.fongmi.android.tv.ui.dialog.tv.EpisodeDetailDialog.show(this, item, getSite());
+        EpisodeTitlePopup.show(this, item);
     }
 
     private void selectEpisode(Episode item, boolean scrollToEpisode) {
@@ -3687,7 +2460,6 @@ private boolean runtimeSourceOnly;
         SpiderDebug.log("video-episode", "select old=%s new=%s focus=%s scroll=%s name=%s", oldPosition, newPosition, episodeFocused, scrollToEpisode, item.getName());
         if (scrollToEpisode && !episodeFocused) scrollToEpisode(newPosition);
         if (isFullscreen()) Notify.show(getString(R.string.play_ready, item.getName()));
-        loadTmdbRelatedVideosForCurrentEpisode();
         onRefresh();
     }
 
@@ -3753,7 +2525,6 @@ private boolean runtimeSourceOnly;
 
     private void reverseEpisode(boolean scroll) {
         mFlagAdapter.reverse();
-        // 倒序只改变列表顺序；保留已经显示的工具栏，避免一次重绑期间 TMDB 状态短暂未就绪时闪退。
         setEpisodeAdapter(getFlag().getEpisodes(), scroll, false);
         if (scroll) scrollToCurrentEpisode();
         else scrollToFirstEpisode();
@@ -3762,16 +2533,13 @@ private boolean runtimeSourceOnly;
     private void toggleEpisodeViewMode() {
         if (mBinding.episodeViewMode.getVisibility() != View.VISIBLE) return;
         episodeGridMode = !episodeGridMode;
-        Setting.putTmdbEpisodeGridMode(episodeGridMode);
+        Setting.putEpisodeGridMode(episodeGridMode);
         applyEpisodeViewMode(true);
     }
 
     private void toggleEpisodeFileName() {
         if (mBinding.episodeFileName.getVisibility() != View.VISIBLE) return;
-        boolean showScraped = !SettingSource.current().getBoolean("tmdb_episode_show_scraped_name", true);
-        Setting.putTmdbEpisodeShowScrapedName(showScraped);
-        // 原文件名只改变列表标题；工具栏可见性不应随这次重绑重新计算。
-        setEpisodeAdapter(getFlag().getEpisodes(), true, false);
+        onShortDisplay();
     }
 
     private void applyEpisodeViewMode(boolean scrollToCurrent) {
@@ -3807,8 +2575,8 @@ private boolean runtimeSourceOnly;
     }
 
     private void updateEpisodeFileNameButton() {
-        boolean showScraped = SettingSource.current().getBoolean("tmdb_episode_show_scraped_name", true);
-        mBinding.episodeFileName.setText(showScraped ? R.string.detail_episode_file_name_original : R.string.detail_episode_file_name_scraped);
+        boolean compact = SettingSource.current().getBoolean("compact_episode_title", false);
+        mBinding.episodeFileName.setText(compact ? R.string.play_short_display : R.string.detail_episode_file_name_original);
     }
 
     private void setEpisodeContentVisible(boolean visible) {
@@ -4026,15 +2794,6 @@ private boolean runtimeSourceOnly;
                 R.id.episodeFileName,
                 R.id.episode,
                 R.id.episodeGrid,
-                R.id.tmdbOmdbRatings,
-                R.id.tmdbCast,
-                R.id.tmdbPhotos,
-                R.id.tmdbPosters,
-                R.id.tmdbRelatedVideos,
-                R.id.tmdbCrew,
-                R.id.tmdbRecommendations,
-                R.id.tmdbPersonalTmdbRecommendations,
-                R.id.tmdbPersonalDoubanRecommendations,
                 R.id.part,
                 R.id.quick);
     }
@@ -4056,26 +2815,7 @@ private boolean runtimeSourceOnly;
         updateEpisodeHeaderFocus();
         mPartAdapter.setNextFocus(findFocusUp(part), findFocusDown(part));
         mQuickAdapter.setNextFocus(findFocusUp(quick), findFocusDown(quick));
-        updateRatingChipFocus();
         setDetailButtonsNextFocus(findFocusDown(-1));
-    }
-
-    /**
-     * “评分与数据”卡片纳入纵向焦点链：上接选集网格/列表，下接演员行。
-     * 卡片此前不是 focusable，遥控上下键会整行跳过，视觉上凭空少了一段。
-     */
-    private void updateRatingChipFocus() {
-        ViewGroup container = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatings);
-        if (container == null || !isVisible(container)) return;
-        int ratings = episodeFocusIndex(R.id.tmdbOmdbRatings);
-        int up = findFocusUp(ratings);
-        int down = findFocusDown(ratings);
-        for (int i = 0; i < container.getChildCount(); i++) {
-            View child = container.getChildAt(i);
-            if (!child.isFocusable()) continue;
-            child.setNextFocusUpId(up == 0 ? View.NO_ID : up);
-            child.setNextFocusDownId(down == 0 ? View.NO_ID : down);
-        }
     }
 
     private void updateEpisodeHeaderFocus() {
@@ -4268,23 +3008,6 @@ private boolean runtimeSourceOnly;
         return true;
     }
 
-    /**
-     * “评分与数据”行是选集列表声明式的下方邻居（见 getEpisodeFocusOrders）。
-     * 集数卡片由 adapter 动态构建，不会把 nextFocusDown 写回卡片项，所以末行向下需要显式接管。
-     */
-    private boolean focusRatingRow() {
-        ViewGroup container = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatings);
-        if (container == null || !isVisible(container)) return false;
-        for (int i = 0; i < container.getChildCount(); i++) {
-            View child = container.getChildAt(i);
-            if (child.isFocusable() && child.getVisibility() == View.VISIBLE) {
-                child.requestFocus(View.FOCUS_DOWN);
-                return true;
-            }
-        }
-        return false;
-    }
-
 
     private boolean onEpisodeKey(KeyEvent event) {
         if (!KeyUtil.isActionUp(event) && !KeyUtil.isActionDown(event)) return false;
@@ -4300,29 +3023,30 @@ private boolean runtimeSourceOnly;
         int focusedPosition = holder.getBindingAdapterPosition();
         if (focusedPosition == RecyclerView.NO_POSITION) return false;
         if (event.getRepeatCount() == 0) mEpisodeHoldTarget = RecyclerView.NO_POSITION;
-        int position = episodeGridMode ? TmdbEpisodeGridPolicy.holdBasePosition(focusedPosition, mEpisodeHoldTarget) : focusedPosition;
+        int position = episodeGridMode && mEpisodeHoldTarget != RecyclerView.NO_POSITION ? mEpisodeHoldTarget : focusedPosition;
         if (episodeGridMode) {
             RecyclerView.LayoutManager layoutManager = mBinding.episodeGrid.getLayoutManager();
             int spanCount = layoutManager instanceof GridLayoutManager gridLayoutManager ? gridLayoutManager.getSpanCount() : getEpisodeGridSpanCount();
             if (KeyUtil.isDownKey(event)) {
-                int target = TmdbEpisodeGridPolicy.verticalFocusTarget(position, spanCount, mEpisodeGridAdapter.getItemCount(), true);
-                if (target != TmdbEpisodeGridPolicy.NO_FOCUS_TARGET) return focusEpisodeGridPosition(target);
+                int target = position + spanCount;
+                if (target < mEpisodeGridAdapter.getItemCount()) return focusEpisodeGridPosition(target);
+                if (position / spanCount < (mEpisodeGridAdapter.getItemCount() - 1) / spanCount) return focusEpisodeGridPosition(mEpisodeGridAdapter.getItemCount() - 1);
                 // 长按撞到最后一排时停在原地，别让连续按键把焦点甩出网格。
                 if (event.getRepeatCount() > 0) return true;
                 // 单次按下到网格最后一行：必须落到“评分与数据”，否则焦点链在选集底部断掉，
                 // 用户报告“评分与数据下的卡片无法选中容易遥控跳过”。
-                return focusRatingRow();
+                return false;
             }
             if (KeyUtil.isUpKey(event)) {
-                int target = TmdbEpisodeGridPolicy.verticalFocusTarget(position, spanCount, mEpisodeGridAdapter.getItemCount(), false);
-                if (target != TmdbEpisodeGridPolicy.NO_FOCUS_TARGET) return focusEpisodeGridPosition(target);
+                int target = position - spanCount;
+                if (target >= 0) return focusEpisodeGridPosition(target);
                 if (event.getRepeatCount() > 0) return true;
             } else if (KeyUtil.isLeftKey(event) || KeyUtil.isRightKey(event)) {
                 // 集数卡片根视图不可聚焦、adapter 也没写水平 nextFocus，交回系统 FocusFinder 时
                 // 向左找不到同排邻居（按键无效）、向右直接跳出选集网格落到上方「简介」按钮
                 // （用户报告“再左遥控无效右遥控就跑到了简介按钮”）。这里在本排内显式移动。
-                int target = TmdbEpisodeGridPolicy.horizontalFocusTarget(position, spanCount, mEpisodeGridAdapter.getItemCount(), KeyUtil.isRightKey(event));
-                if (target == TmdbEpisodeGridPolicy.NO_FOCUS_TARGET) return true;
+                int target = position + (KeyUtil.isRightKey(event) ? 1 : -1);
+                if (target < 0 || target >= mEpisodeGridAdapter.getItemCount() || target / spanCount != position / spanCount) return true;
                 return focusEpisodeGridPosition(target);
             } else {
                 return false;
@@ -4660,11 +3384,7 @@ private boolean runtimeSourceOnly;
     private void onEpisodes() {
         if (mFlagAdapter.getItemCount() == 0 || mEpisodeAdapter.getItemCount() < 2) return;
         hideControl();
-        Flag flag = getFlag();
-        boolean tmdbCard = flag != null && EpisodeDisplayPolicy.shouldUseTmdbEpisodeCards(isTmdbSourceEnabled(), flag.getEpisodes());
-        EpisodeListDialogTv.create().flags(mFlagAdapter.getItems()).tmdbCard(tmdbCard)
-                .fallbackStill(getEpisodeFallbackStillUrl())
-                .seasons(getEpisodeDialogSeasons(), getEpisodeDialogSeasonCounts()).show(this);
+        EpisodeListDialogTv.create().flags(mFlagAdapter.getItems()).show(this);
     }
 
     /**
@@ -4676,15 +3396,6 @@ private boolean runtimeSourceOnly;
         Flag flag = getFlag();
         if (flag == null || flag.getEpisodes().isEmpty()) return;
         checkNext();
-    }
-
-    private java.util.List<Integer> getEpisodeDialogSeasons() {
-        return new java.util.ArrayList<>(getEpisodeDialogSeasonCounts().keySet());
-    }
-
-    private java.util.Map<Integer, Integer> getEpisodeDialogSeasonCounts() {
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()) return java.util.Map.of();
-        return mTmdbUIAdapter.getSeasonEpisodeCounts();
     }
 
     private void onRepeat() {
@@ -5163,7 +3874,7 @@ private boolean runtimeSourceOnly;
     }
 
     private void onDanmaku() {
-        DanmakuDialog.create().player(player()).identity(getKey(), getId(), mHistory == null ? "" : mHistory.getVodName(), getDanmakuEpisodeName()).tmdb(danmakuTmdbId(), danmakuTmdbSeasonNumber()).show(this);
+        DanmakuDialog.create().player(player()).identity(getKey(), getId(), mHistory == null ? "" : mHistory.getVodName(), getDanmakuEpisodeName()).show(this);
         hideControl();
     }
 
@@ -5291,7 +4002,6 @@ private boolean runtimeSourceOnly;
         if (mHistory != null) mHistory.setVodPic(url);
         loadArtwork(url);
         setContextWall(getContextWall());
-        updateEpisodeFallbackStillUrl();
     }
 
     private void setArtwork() {
@@ -5337,14 +4047,6 @@ private boolean runtimeSourceOnly;
     }
 
     private void setContextWall(String url) {
-        // TMDB 背景幻灯片激活时，contextWall 让位于底层跟随 TMDB 条目更新的 slideshow，
-        // 不再翻回顶层遮挡（否则背景固定为进入页时的 wallPic，切换条目不生效）。
-        if (mBackdropSlideshowActive) return;
-        if (!SettingSource.current().getBoolean("playback_artwork_wall", true)) {
-            mContextWallUrl = "";
-            hideContextWall();
-            return;
-        }
         String wall = lockContextWall(url);
         if (TextUtils.isEmpty(wall)) {
             mContextWallUrl = "";
@@ -5403,13 +4105,6 @@ private boolean runtimeSourceOnly;
         mBinding.flag.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
             startFlow();
-        } else if (mFastTmdbPlaybackStarted && mFastPlaybackFlag != null && mFastPlaybackEpisode != null) {
-            mFlagAdapter.setSelected(mFastPlaybackFlag);
-            mBinding.flag.setSelectedPosition(mFlagAdapter.indexOf(mFastPlaybackFlag));
-            notifyItemChanged(mBinding.flag, mFlagAdapter);
-            setEpisodeAdapter(mFastPlaybackFlag.getEpisodes(), false);
-            setQualityVisible(false);
-            if (mHistory.isRevSort()) reverseEpisode(true);
         } else {
             mProgrammaticFlagSwitch = true;
             onItemClick(resolveHistoryPlaybackFlag(item.getFlags()));
@@ -5419,7 +4114,6 @@ private boolean runtimeSourceOnly;
     }
 
     private boolean checkHistory(Vod item) {
-        TmdbItem tmdbItem = getHistoryTmdbItem();
         History resumeHistory = getIntentResumeHistory();
         if (hasIntentResumeHistory() && resumeHistory == null) {
             Notify.show(R.string.history_record_missing);
@@ -5427,7 +4121,7 @@ private boolean runtimeSourceOnly;
             return false;
         }
         mHistory = resumeHistory == null
-                ? History.findPlayback(getHistoryKey(), List.of(item.getName(), getName()), item.getFlags(), tmdbItem, currentSourceSeasonNumber(item))
+                ? History.findPlayback(getHistoryKey(), List.of(item.getName(), getName()), item.getFlags())
                 : isOriginSession() ? resumeHistory : resumeHistory.forPlaybackKey(getHistoryKey(), VodConfig.getCid());
         mHistory = mHistory == null ? createHistory(item) : mHistory;
         if (!TextUtils.isEmpty(getWallPic())) mHistory.setWallPic(getWallPic());
@@ -5466,46 +4160,6 @@ private boolean runtimeSourceOnly;
         if (!TextUtils.isEmpty(getPic())) return getPic();
         if (mHistory != null && !TextUtils.isEmpty(mHistory.getVodPic())) return mHistory.getVodPic();
         return "";
-    }
-
-    private void updateEpisodeFallbackStillUrl() {
-        String url = getEpisodeFallbackStillUrl();
-        if (mEpisodeAdapter != null) mEpisodeAdapter.setFallbackStillUrl(url);
-        if (mEpisodeGridAdapter != null) mEpisodeGridAdapter.setFallbackStillUrl(url);
-    }
-
-    private String getEpisodeFallbackStillUrl() {
-        // 分集无专属剧照时的兜底图按设备比例选：宽屏优先横向 backdrop，窄屏优先纵向海报，
-        // 首选比例缺图时退到另一种，避免宽卡片被竖海报撑裂或窄卡片留大片空白。
-        return EpisodeCardImagePolicy.fallbackFor(
-                getEpisodeFallbackBackdropUrl(), getEpisodeFallbackPosterUrl(), isWideScreen());
-    }
-
-    private String getEpisodeFallbackPosterUrl() {
-        // getPosterUrl() 内部已带 tmdbItem.getPosterUrl() 兜底。取当前 TMDB 条目自己的图，
-        // 切换条目后兜底图才会跟随当前剧集，而非停留在进场时固定的 getPic()/tmdb_vod_pic。
-        if (mTmdbUIAdapter != null && mTmdbUIAdapter.isLoaded()) {
-            String poster = mTmdbUIAdapter.getPosterUrl();
-            if (!TextUtils.isEmpty(poster)) return poster;
-        }
-        if (!TextUtils.isEmpty(getPic())) return getPic();
-        if (!TextUtils.isEmpty(getTmdbVodPic())) return getTmdbVodPic();
-        if (mVod != null && !TextUtils.isEmpty(mVod.getPic())) return mVod.getPic();
-        return mHistory == null ? "" : mHistory.getVodPic();
-    }
-
-    private String getEpisodeFallbackBackdropUrl() {
-        // 有 TMDB 条目时只认它自己的剧照：mHistory 的 wall 会被 cachedFastTmdbBackdrop() 写入，
-        // 重新匹配后残留的是上一条匹配的横图；退它等于让旧背景图挡在当前条目的海报前面。
-        // 没有 TMDB 条目（纯原生源）才退 intent 的 wallPic —— 它随 onNewIntent 的 putExtras
-        // 跟随条目刷新，且全仓只喂给 setContextWall，是这里唯一可信的横图，宽卡片靠它免吃竖海报。
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()) return getWallPic();
-        java.util.List<String> photos = mTmdbUIAdapter.getPhotos();
-        return photos == null || photos.isEmpty() ? "" : photos.get(0);
-    }
-
-    private boolean isWideScreen() {
-        return ResUtil.getScreenWidth(this) >= ResUtil.getScreenHeight(this);
     }
 
     /**
@@ -5567,7 +4221,6 @@ private boolean runtimeSourceOnly;
     }
 
     private String videoCoverUrl() {
-        if (!TextUtils.isEmpty(getTmdbVodPic())) return getTmdbVodPic();
         if (!TextUtils.isEmpty(getPic())) return getPic();
         if (mVod != null && !TextUtils.isEmpty(mVod.getPic())) return mVod.getPic();
         return mHistory == null ? "" : mHistory.getVodPic();
@@ -5596,7 +4249,7 @@ private boolean runtimeSourceOnly;
         PushParser.Parsed push = PushParser.fromId(getId());
         if (push.hasExplicitTitle()) return push.getTitle();
         String intentName = getName();
-        return TmdbMatchPolicy.shouldAutoMatchPushTitle(intentName) ? intentName : name;
+        return !TextUtils.isEmpty(intentName) ? intentName : name;
     }
 
     private History createHistory(Vod item) {
@@ -5612,16 +4265,10 @@ private boolean runtimeSourceOnly;
 
     /**
      * 补齐历史记录的富集元数据（题材/地区/演员/主创/年份）。
-     * 炫彩详情模式优先用 TMDB extra，否则用源站 Vod。仅补空字段，新老记录统一走此路径。
      */
     private void enrichHistoryMeta(Vod item) {
         if (mHistory == null || item == null) return;
-        String year = TextUtils.isEmpty(getTmdbVodYear()) ? item.getYear() : getTmdbVodYear();
-        String area = TextUtils.isEmpty(getTmdbVodArea()) ? item.getArea() : getTmdbVodArea();
-        String type = TextUtils.isEmpty(getTmdbVodType()) ? item.getTypeName() : getTmdbVodType();
-        String director = TextUtils.isEmpty(getTmdbVodDirector()) ? item.getDirector() : getTmdbVodDirector();
-        String actor = TextUtils.isEmpty(getTmdbVodActor()) ? item.getActor() : getTmdbVodActor();
-        mHistory.enrichMeta(type, area, actor, director, year);
+        mHistory.enrichMeta(item.getTypeName(), item.getArea(), item.getActor(), item.getDirector(), item.getYear());
     }
 
     private void applyIntentPlaybackSelection(Vod item) {
@@ -5639,10 +4286,9 @@ private boolean runtimeSourceOnly;
         Flag flag = findIntentPlaybackFlag(item.getFlags(), playFlagKey, playFlag, playUrl);
         if (flag == null) return;
         Episode episode = findIntentPlaybackEpisode(flag, playName, playUrl);
-        Episode historyEpisode = withSourceSeasonEpisodeIdentity(withIntentTmdbEpisodeIdentity(episode));
-        // 历史续播、跨源复制或 TMDB 聚合开启时共享标准剧集进度；否则普通显式选集保持原始剧集身份。
+        Episode historyEpisode = episode;
         boolean crossSource = mHistory.isCrossSourcePlayback();
-        boolean shareEpisodeProgress = crossSource || isResumeFromHistory() || Setting.isHistoryAggregationEffective();
+        boolean shareEpisodeProgress = crossSource || isResumeFromHistory();
         boolean compatibleFlag = shareEpisodeProgress || TextUtils.equals(mHistory.getVodFlag(), flag.getFlag());
         // 历史集 URL 能定位到当前线路条目（同集多版本并存）时才启用版本消歧；换线路/刷新保留集号容错。
         boolean versionAware = flag.containsEpisodeUrl(mHistory.getEpisode());
@@ -5657,7 +4303,6 @@ private boolean runtimeSourceOnly;
         if (episode == null) return;
         mHistory.setVodRemarks(getHistoryEpisodeName(historyEpisode));
         mHistory.setEpisodeUrl(episode.getUrl());
-        if (historyEpisode.getTmdbEpisode() != null || !sameEpisode) mHistory.setTmdbEpisodePosition(historyEpisode);
     }
 
     private Episode findFolderPlaybackEpisode(Vod item) {
@@ -5675,8 +4320,7 @@ private boolean runtimeSourceOnly;
     }
 
     private Flag findIntentPlaybackFlag(List<Flag> flags, String playFlagKey, String playFlag, String playUrl) {
-        return com.fongmi.android.tv.ui.helper.TmdbUIAdapter.selectPlaybackFlag(
-                flags, playFlagKey, playUrl, playFlag);
+        return Flag.selectPlaybackFlag(flags, playFlagKey, playUrl, playFlag);
     }
 
     private Episode findIntentPlaybackEpisode(Flag flag, String playName, String playUrl) {
@@ -5703,7 +4347,7 @@ private boolean runtimeSourceOnly;
         if (isOriginSession()) { persistOriginProgress(exit); return; }
         if (mHistory == null || SettingSource.current().getBoolean("incognito", false)) return;
         if (service() != null && isOwner()) {
-            if (!tmdbHistoryResumePending) {
+            {
                 // 播放位置缓存继续使用源站集名，避免刮削展示名变化后无法恢复。
                 String cacheName = getCurrentHistoryEpisodeCacheName();
                 if (!TextUtils.isEmpty(cacheName) && !skipEpisodePositionCache()) {
@@ -5766,13 +4410,12 @@ private boolean runtimeSourceOnly;
                 + "|" + h.isRevSort() + "|" + h.isRevPlay() + "|" + h.getOpening() + "|" + h.getEnding()
                 + "|" + h.getSpeed() + "|" + h.getSpeedOverride() + "|" + h.getScale() + "|" + h.getPlayer()
                 + "|" + h.getKernelByFlag() + "|" + h.getSubtitleSource() + "|" + h.getTypeName() + "|" + h.getArea()
-                + "|" + h.getActor() + "|" + h.getDirector() + "|" + h.getYear() + "|" + h.getTmdbId()
-                + "|" + h.getMediaType() + "|" + h.getLegacyKey() + "|" + h.getTmdbSeasonNumber() + "|" + h.getTmdbEpisodeNumber();
+                + "|" + h.getActor() + "|" + h.getDirector() + "|" + h.getYear() + "|" + h.getMediaType();
     }
 
     private void updateHistory(Episode item) {
         // 换线路或源站刷新时同一集的 URL、集名格式可能变化，统一按播放恢复规则识别。
-        Episode historyEpisode = withSourceSeasonEpisodeIdentity(item);
+        Episode historyEpisode = item;
         // 历史里那集的 URL 仍能定位到当前线路条目时（同集多版本并存）才启用版本消歧；
         // 换线路/换源/源站刷新后 URL 必然失配，必须保留集号容错，否则跨线路续播会丢失进度。
         boolean versionAware = getFlag().containsEpisodeUrl(mHistory.getEpisode());
@@ -5780,7 +4423,7 @@ private boolean runtimeSourceOnly;
         boolean sameFlag = TextUtils.equals(mHistory.getVodFlag(), getFlag().getFlag());
         if (!sameEpisode || !sameFlag) mIntroSkipPlayback.reset();
         if ((!sameEpisode || !sameFlag) && service() != null) {
-            if (!tmdbHistoryResumePending) {
+            {
                 // 播放位置缓存继续使用源站集名，History 仅负责展示刮削后的标题。
                 String cacheName = getCurrentHistoryEpisodeCacheName();
                 if (!TextUtils.isEmpty(cacheName) && !skipEpisodePositionCache()) {
@@ -5798,7 +4441,7 @@ private boolean runtimeSourceOnly;
             PlaybackEventCollector.get().onStop(player());
         }
 
-        if (!sameEpisode && !tmdbHistoryResumePending) {
+        if (!sameEpisode) {
             // updatePlaybackHistoryPosition() 刚把旧集进度写回 History；切换新集前必须先覆盖，
             // 否则新集没有独立缓存时会继承旧集进度并从错误位置开始播放。
             EpisodePositionCache.EpisodePosition cached = skipEpisodePositionCache() ? null : EpisodePositionCache.get().get(
@@ -5820,7 +4463,6 @@ private boolean runtimeSourceOnly;
         setHistoryFlag(getFlag());
         mHistory.setVodRemarks(getHistoryEpisodeName(item));
         mHistory.setEpisodeUrl(item.getUrl());
-        if (historyEpisode.getTmdbEpisode() != null || !sameEpisode) mHistory.setTmdbEpisodePosition(historyEpisode);
         PlaybackEventCollector.get().updateHistory(mHistory);
     }
 
@@ -5946,120 +4588,31 @@ private boolean runtimeSourceOnly;
                 if (keyChanged) mHistory.replace(nextKey);
             }
         }
-        boolean historyReloaded = reloadHistoryAfterTmdbMatch();
-        if (name) mHistory.setVodName(historyVodName(item));
-        if (name && !TextUtils.equals(mBinding.name.getText(), item.getName())) {
-            mBinding.name.setText(item.getName());
-        }
-        // 原生增强：TMDB 富集完成后回写题材/地区/演员/主创到 History（enrichVod 已填充 item），仅补空字段
+        if (name && mHistory != null) mHistory.setVodName(historyVodName(item));
+        if (name && !TextUtils.equals(mBinding.name.getText(), item.getName())) mBinding.name.setText(item.getName());
         if (mHistory != null) mHistory.enrichMeta(item.getTypeName(), item.getArea(), item.getActor(), item.getDirector(), item.getYear());
-        // 跨源聚合：TMDB 匹配完成后把 tmdbId 盖章到 History，供列表去重与跨源续播使用（不依赖脆弱的名称回查缓存）
-        boolean tmdbIdStamped = stampHistoryTmdbId();
         updateFlag(getFlag(), item.getFlags());
-        if (historyReloaded) resumeHistoryAfterTmdbMatch();
         boolean episodeTitleChanged = refreshCurrentHistoryEpisodeTitle();
         CharSequence playbackTitle = getPlaybackControlTitle();
         if (!TextUtils.equals(mBinding.widget.title.getText(), playbackTitle)) mBinding.widget.title.setText(playbackTitle);
         if (pic) setArtwork(item.getPic());
         if (pic || name) setMetadata();
-        // key 迁移后必须写回，避免 replace 删旧 key 后未 save 导致历史消失
-        if (keyChanged || pic || name || episodeTitleChanged || tmdbIdStamped) syncHistory();
+        if (keyChanged || pic || name || episodeTitleChanged) syncHistory();
         if (pic || name) updateKeep();
         if (id) updateNavigationKey();
         if (name) setPartAdapter();
         PlaybackEventCollector.get().updateHistory(mHistory);
         setText(item);
-        if (shouldUseTmdbLayout()) suppressTmdbNativeTextFields();
-    }
-
-    private boolean reloadHistoryAfterTmdbMatch() {
-        return reloadHistoryAfterTmdbMatch(getHistoryTmdbItem());
-    }
-
-    private boolean reloadHistoryAfterTmdbMatch(TmdbItem matched) {
-        Vod item = mVod;
-        if (item == null || matched == null || hasIntentResumeHistory()) return false;
-        if (mHistory != null && mHistory.isCrossSourcePlayback()
-                && mHistory.getTmdbId() == matched.getTmdbId()
-                && TextUtils.equals(mHistory.getMediaType(), matched.getMediaType())) return false;
-        History resolved = History.findPlayback(getHistoryKey(), List.of(item.getName(), getName()), item.getFlags(), matched, currentSourceSeasonNumber(item));
-        if (resolved == null) return false;
-        mHistory = resolved;
-        return resolved.isCrossSourcePlayback();
-    }
-
-    private void resumeHistoryAfterTmdbMatch() {
-        if (mHistory == null || mFlagAdapter == null || mFlagAdapter.isEmpty()) return;
-        Flag targetFlag = resolveHistoryPlaybackFlag(mFlagAdapter.getItems());
-        Episode targetEpisode = targetFlag.find(mHistory.getEpisode(), true);
-        if (targetEpisode == null) return;
-
-        long position = Math.max(mHistory.getOpening(), mHistory.getPosition());
-        if (position > 0) {
-            pendingResumeSeekMs = position;
-            tmdbHistoryResumePending = true;
-        }
-        if (!targetFlag.isSelected() || !targetEpisode.isSelected()) {
-            mProgrammaticFlagSwitch = true;
-            onItemClick(targetFlag);
-            mProgrammaticFlagSwitch = false;
-            return;
-        }
-
-        alignHistoryWithSelectedEpisode(targetFlag, targetEpisode);
-        if (position > 0) {
-            setPosition();
-            applyPendingResumeSeek();
-        }
     }
 
     private void alignHistoryWithSelectedEpisode(Flag flag, Episode episode) {
-        Episode identity = withSourceSeasonEpisodeIdentity(episode);
         setHistoryFlag(flag);
         mHistory.setVodRemarks(getHistoryEpisodeName(episode));
         mHistory.setEpisodeUrl(episode.getUrl());
-        if (identity.getTmdbEpisode() != null) mHistory.setTmdbEpisodePosition(identity);
-    }
-
-    /**
-     * TMDB 匹配完成后把 tmdbId/mediaType 盖章到当前 History。
-     * 直接用已匹配的 TmdbItem，绕开 enrichTmdbId 依赖的脆弱名称回查缓存，
-     * 保证每条历史都能可靠打上 tmdbId，供列表去重与跨源续播使用。
-     *
-     * @return 是否有写入（需要 syncHistory 持久化）
-     */
-    private boolean stampHistoryTmdbId() {
-        if (mHistory == null || !Setting.isHistoryAggregationEffective()) return false;
-        TmdbItem item = getMatchedTmdbItem();
-        if (item == null || item.getTmdbId() <= 0) return false;
-        if (mHistory.getTmdbId() == item.getTmdbId() && TextUtils.equals(mHistory.getMediaType(), item.getMediaType())) return false;
-        mHistory.setTmdbId(item.getTmdbId());
-        mHistory.setMediaType(item.getMediaType());
-        return true;
-    }
-
-    private boolean shouldUseTmdbLayout() {
-        return mTmdbUIAdapter != null && mTmdbUIAdapter.isReady();
-    }
-
-    private String tmdbEpisodeCompactText() {
-        return mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()
-                ? "" : mTmdbUIAdapter.getEpisodeCompactText();
-    }
-
-    private void suppressTmdbNativeTextFields() {
-        if (isIntentTmdbPlayback()) return;
-        mBinding.remark.setVisibility(View.GONE);
-        mBinding.actor.setVisibility(View.GONE);
-        mBinding.director.setVisibility(View.GONE);
     }
 
     private String getHistoryEpisodeName(Episode episode) {
-        return EpisodeHistoryTitleResolver.resolve(
-                episode,
-                getEpisodeTitles(),
-                SettingSource.current().getBoolean("tmdb_episode_show_scraped_name", true),
-                SettingSource.current().getBoolean("tmdb_episode_file_size", false));
+        return episode == null ? "" : episode.getName();
     }
 
     private String getCurrentHistoryEpisodeCacheName() {
@@ -6068,23 +4621,18 @@ private boolean runtimeSourceOnly;
         for (Flag flag : mFlagAdapter.getItems()) {
             if (!TextUtils.equals(flag.getFlag(), mHistory.getVodFlag())) continue;
             Episode episode = flag.find(historyEpisode, true);
-            if (episode != null) return episodePositionCacheName(episode, mHistory.getTmdbEpisodeNumber() > 0 ? mHistory.getTmdbSeasonNumber() : -1);
+            if (episode != null) return episodePositionCacheName(episode, -1);
         }
         if (!TextUtils.isEmpty(historyEpisode.getUrl())) {
             for (Flag flag : mFlagAdapter.getItems()) {
                 for (Episode episode : flag.getEpisodes()) {
-                    if (TextUtils.equals(episode.getUrl(), historyEpisode.getUrl())) return episodePositionCacheName(episode, mHistory.getTmdbEpisodeNumber() > 0 ? mHistory.getTmdbSeasonNumber() : -1);
+                    if (TextUtils.equals(episode.getUrl(), historyEpisode.getUrl())) return episodePositionCacheName(episode, -1);
                 }
             }
         }
         return "";
     }
 
-    /**
-     * 季号不可靠且该线路混排多季时，放弃集数播放位置缓存。
-     * 这种线路里两季都有"第01集"，裸集名会让没看过的一集读到另一季已看完的进度、直接跳到结尾。
-     * 从头开始播比跳到错误位置好。写入侧一并跳过，避免继续污染这些有歧义的槽位。
-     */
     private boolean skipEpisodePositionCache() {
         return skipEpisodePositionCache(getFlag());
     }
@@ -6096,13 +4644,10 @@ private boolean runtimeSourceOnly;
     private String episodePositionCacheName(Episode episode, int preferredSeason) {
         if (episode == null) return "";
         int season = preferredSeason;
-        TmdbEpisode tmdbEpisode = episode.getTmdbEpisode();
-        if (season < 0 && tmdbEpisode != null && tmdbEpisode.getNumber() > 0 && tmdbEpisode.getSeasonNumber() >= 0) {
-            season = tmdbEpisode.getSeasonNumber();
-        }
         if (season < 0) season = currentSourceSeasonNumber();
         return EpisodeSeasonPolicy.episodePositionCacheKey(season, episode.getName());
     }
+
     private boolean refreshCurrentHistoryEpisodeTitle() {
         if (mHistory == null || mFlagAdapter == null || mFlagAdapter.getItemCount() == 0) return false;
         Flag flag = getFlag();
@@ -6110,8 +4655,7 @@ private boolean runtimeSourceOnly;
         Episode episode = flag.find(mHistory.getEpisode(), true);
         if (episode == null) return false;
         String title = getHistoryEpisodeName(episode);
-        Episode historyEpisode = withSourceSeasonEpisodeIdentity(episode);
-        boolean changed = historyEpisode.getTmdbEpisode() != null && mHistory.setTmdbEpisodePosition(historyEpisode);
+        boolean changed = false;
         if (!TextUtils.isEmpty(title) && !TextUtils.equals(title, mHistory.getVodRemarks())) {
             mHistory.setVodRemarks(title);
             changed = true;
@@ -6127,8 +4671,6 @@ private boolean runtimeSourceOnly;
         items.forEach(item -> mFlagAdapter.getItems().stream()
                 .filter(item::equals).findFirst().ifPresentOrElse(target -> {
                     target.mergeEpisodes(item.getEpisodes(), mHistory.isRevSort());
-                    // 选集不再等 TMDB 才上屏，占位符只在「一集都没有」时出现，与「已有卡片数据」
-                    // 互斥，原先那条淡入分支已无法命中，故只保留常规刷新。
                     if (target.equals(activated)) setEpisodeAdapter(target.getEpisodes());
                 }, () -> mFlagAdapter.add(item)));
     }
@@ -6455,7 +4997,7 @@ private boolean runtimeSourceOnly;
     }
 
     private void updatePlaybackHistoryPosition() {
-        if (mHistory == null || tmdbHistoryResumePending) return;
+        if (mHistory == null) return;
         if (hasDiscNavigationTimeline()) return;
         long position = player().getPosition();
         long duration = player().getDuration();
@@ -6470,387 +5012,23 @@ private boolean runtimeSourceOnly;
         if (event.getType() == RefreshEvent.Type.DETAIL) getDetail(true);
         else if (event.getType() == RefreshEvent.Type.PLAYER) onRefresh();
         else if (event.getType() == RefreshEvent.Type.VOD_CORE) {
-            if (!isCurrentVodEvent(event.getVod())) {
-                SpiderDebug.log("tmdb-tv", "drop stale vod event current=%s/%s event=%s/%s", getKey(), getId(), event.getVod() == null ? "" : event.getVod().getSiteKey(), event.getVod() == null ? "" : event.getVod().getId());
-                return;
-            }
-            queueTmdbBind(event.getVod());
+            if (!isCurrentVodEvent(event.getVod())) return;
+            updateVod(event.getVod());
             updateEpisodeSeasonContext();
             updateFocus();
-            maybeShowPendingTmdbSeasonDialog();
-        }
-        else if (event.getType() == RefreshEvent.Type.VOD_RECOMMENDATIONS) {
-            if (!isCurrentVodEvent(event.getVod())) return;
-            refreshTmdbRecommendations();
-        }
-        else if (event.getType() == RefreshEvent.Type.VOD_PERSONAL) {
-            if (!isCurrentVodEvent(event.getVod())) return;
-            refreshTmdbPersonalRecommendations();
-        }
-        else if (event.getType() == RefreshEvent.Type.VOD_EPISODE_TITLES) {
-            if (!isCurrentVodEvent(event.getVod())) return;
-            mergeTmdbEpisodeMetadata(event.getVod());
-            refreshTmdbEpisodeTitles();
-        }
-        else if (event.getType() == RefreshEvent.Type.VOD_RELATED_VIDEOS) {
-            if (!isCurrentVodEvent(event.getVod())) return;
-            refreshTmdbRelatedVideos();
         }
         else if (event.getType() == RefreshEvent.Type.SUBTITLE) player().setSub(Sub.from(event.getPath()));
         else if (event.getType() == RefreshEvent.Type.DANMAKU) {
             invalidateAutoDanmaku();
             player().reloadDanmaku(Danmaku.from(event.getPath()));
         }
-        else if (event.getType() == RefreshEvent.Type.HISTORY) refreshPersonalRecommendationsForHistory();
     }
 
     private boolean isCurrentVodEvent(Vod item) {
         return VodEventGuard.matches(item, getKey(), getId(), mVod == null ? "" : mVod.getId());
     }
 
-    private void loadNativePersonalRecommendations(Vod item) {
-        if (isPlaybackExiting() || isFinishing() || isDestroyed()) return;
-        mPersonalRecommendationTasks.cancelAll();
-        int generation = ++mPersonalRecommendationGeneration;
-        if (!Setting.isPersonalRecommendation()) {
-            clearNativePersonalRecommendations();
-            return;
-        }
-        clearNativePersonalRecommendations();
-        mPersonalRecommendationTasks.submit(() -> {
-            PersonalRecommendationService.RecommendationPages recommendations = PersonalRecommendationService.RecommendationPages.empty();
-            PersonalRecommendationService service = new PersonalRecommendationService();
-            try {
-                recommendations = service.loadPage(item, null, null, 0, PersonalRecommendationService.DEFAULT_PAGE_SIZE);
-            } catch (Throwable e) {
-                SpiderDebug.log("personal-rec", "tv native core failed error=%s", e.getMessage());
-            }
-            if (Thread.currentThread().isInterrupted()) return;
-            PersonalRecommendationService.RecommendationPages loaded = recommendations;
-            runOnUiThread(() -> {
-                if (isPlaybackExiting() || isFinishing() || isDestroyed() || generation != mPersonalRecommendationGeneration) return;
-                bindNativePersonalRecommendations(loaded);
-            });
-            if (Thread.currentThread().isInterrupted()) return;
-            service.enrichTmdbPageRatingsAsync(loaded.getTmdb(), enriched -> applyNativePersonalTmdbRatings(enriched, generation));
-        });
-    }
-
-    private void bindNativePersonalRecommendations(PersonalRecommendationService.RecommendationPages recommendations) {
-        mNativePersonalTmdbPage = recommendations == null ? PersonalRecommendationService.RecommendationPage.empty("") : recommendations.getTmdb();
-        mNativePersonalDoubanPage = recommendations == null ? PersonalRecommendationService.RecommendationPage.empty("") : recommendations.getDouban();
-        boolean hasTmdb = bindRecommendationGrid(mBinding.tmdbPersonalTmdbRecommendations, mBinding.tmdbPersonalTmdbRecommendationsLabel, mNativePersonalTmdbPage.getItems(), RecommendationRow.PERSONAL_TMDB);
-        boolean hasDouban = bindRecommendationGrid(mBinding.tmdbPersonalDoubanRecommendations, mBinding.tmdbPersonalDoubanRecommendationsLabel, mNativePersonalDoubanPage.getItems(), RecommendationRow.PERSONAL_DOUBAN);
-        setNativePersonalRecommendationFocus(hasTmdb, hasDouban);
-    }
-
-
-    private void applyNativePersonalTmdbRatings(PersonalRecommendationService.RecommendationPage page, int generation) {
-        runOnUiThread(() -> {
-            if (isFinishing() || isDestroyed() || generation != mPersonalRecommendationGeneration || page == null) return;
-            List<TmdbItem> current = new ArrayList<>();
-            if (mPersonalTmdbObjectAdapter != null) {
-                for (int index = 0; index < mPersonalTmdbObjectAdapter.size(); index++) {
-                    Object item = mPersonalTmdbObjectAdapter.get(index);
-                    if (item instanceof TmdbItem) current.add((TmdbItem) item);
-                }
-            }
-            if (mPersonalTmdbObjectAdapter == null) return;
-            boolean changed = com.fongmi.android.tv.ui.helper.TmdbUIAdapter.mergeRecommendationRatings(current, page.getItems());
-            mNativePersonalTmdbPage = page.withItems(current);
-            if (changed && mPersonalTmdbObjectAdapter != null) {
-                for (int index = 0; index < Math.min(current.size(), mPersonalTmdbObjectAdapter.size()); index++) {
-                    mPersonalTmdbObjectAdapter.replace(index, current.get(index));
-                }
-            }
-        });
-    }
-
-    private boolean bindTmdbVideoGrid(HorizontalGridView grid, View label, List<TmdbVideo> items) {
-        if (items == null || items.isEmpty()) {
-            grid.setAdapter(null);
-            grid.setVisibility(View.GONE);
-            label.setVisibility(View.GONE);
-            return false;
-        }
-        ArrayObjectAdapter adapter = new ArrayObjectAdapter(new com.fongmi.android.tv.ui.presenter.TmdbVideoPresenter(this::onTmdbRelatedVideoClick));
-        adapter.addAll(0, items);
-        grid.setAdapter(new ItemBridgeAdapter(adapter));
-        grid.setVisibility(View.VISIBLE);
-        label.setVisibility(View.VISIBLE);
-        return true;
-    }
-
-    private void onTmdbRelatedVideoClick(TmdbVideo item) {
-        TmdbVideoPlayback.play(this, item);
-    }
-
-    private boolean bindRecommendationGrid(HorizontalGridView grid, View label, List<TmdbItem> items) {
-        return bindRecommendationGrid(grid, label, items, RecommendationRow.NONE);
-    }
-
-    private boolean bindRecommendationGrid(HorizontalGridView grid, View label, List<TmdbItem> items, RecommendationRow row) {
-        if (items == null || items.isEmpty()) {
-            grid.setVisibility(View.GONE);
-            label.setVisibility(View.GONE);
-            rememberRecommendationAdapter(row, null);
-            return false;
-        }
-        com.fongmi.android.tv.ui.presenter.TmdbRecommendationPresenter presenter;
-        if (row == RecommendationRow.PERSONAL_TMDB) {
-            presenter = new com.fongmi.android.tv.ui.presenter.TmdbRecommendationPresenter(this::onTmdbRecommendationClick, item -> onRecommendationLongClick(item, "tmdb"), null);
-        } else if (row == RecommendationRow.PERSONAL_DOUBAN) {
-            presenter = new com.fongmi.android.tv.ui.presenter.TmdbRecommendationPresenter(this::onTmdbRecommendationClick, item -> onRecommendationLongClick(item, "douban"), null);
-        } else if (row == RecommendationRow.RECOMMENDATIONS) {
-            presenter = new com.fongmi.android.tv.ui.presenter.TmdbRecommendationPresenter(this::onTmdbRecommendationClick, item -> onRecommendationLongClick(item, "related"), null);
-        } else {
-            presenter = new com.fongmi.android.tv.ui.presenter.TmdbRecommendationPresenter(this::onTmdbRecommendationClick);
-        }
-        ArrayObjectAdapter adapter = new ArrayObjectAdapter(presenter);
-        adapter.addAll(0, items);
-        grid.setAdapter(new ItemBridgeAdapter(adapter));
-        rememberRecommendationAdapter(row, adapter);
-        grid.setVisibility(View.VISIBLE);
-        label.setVisibility(View.VISIBLE);
-        return true;
-    }
-
-    private void hideNativePersonalRecommendations() {
-        mPersonalRecommendationGeneration++;
-        mPersonalRecommendationTasks.cancelAll();
-        clearNativePersonalRecommendations();
-    }
-
-    private void clearNativePersonalRecommendations() {
-        mNativePersonalTmdbPage = null;
-        mNativePersonalDoubanPage = null;
-        mNativePersonalTmdbLoading = false;
-        mNativePersonalDoubanLoading = false;
-        mPersonalTmdbObjectAdapter = null;
-        mPersonalDoubanObjectAdapter = null;
-        mBinding.tmdbPersonalTmdbRecommendations.setVisibility(View.GONE);
-        mBinding.tmdbPersonalTmdbRecommendationsLabel.setVisibility(View.GONE);
-        mBinding.tmdbPersonalDoubanRecommendations.setVisibility(View.GONE);
-        mBinding.tmdbPersonalDoubanRecommendationsLabel.setVisibility(View.GONE);
-        setNativePersonalRecommendationFocus(false, false);
-    }
-
-    private boolean onRecommendationLongClick(TmdbItem item, String source) {
-        com.fongmi.android.tv.ui.dialog.RecommendationInfoDialog.show(this, item, source, this::onRecommendationNotInterested);
-        return true;
-    }
-
-    private void onRecommendationNotInterested(TmdbItem item) {
-        if (mTmdbUIAdapter != null) mTmdbUIAdapter.removeRecommendation(item);
-        if (mTmdbRecommendationsObjectAdapter != null) mTmdbRecommendationsObjectAdapter.remove(item);
-        if (mPersonalTmdbObjectAdapter != null) mPersonalTmdbObjectAdapter.remove(item);
-        if (mPersonalDoubanObjectAdapter != null) mPersonalDoubanObjectAdapter.remove(item);
-        if (mVod != null) loadNativePersonalRecommendations(mVod);
-    }
-
-
-
-    private void setNativePersonalRecommendationFocus(boolean hasTmdb, boolean hasDouban) {
-        int next = hasTmdb ? R.id.tmdbPersonalTmdbRecommendations : hasDouban ? R.id.tmdbPersonalDoubanRecommendations : R.id.flag;
-        setDetailButtonsNextFocus(next);
-        mBinding.tmdbPersonalTmdbRecommendations.setNextFocusDownId(hasDouban ? R.id.tmdbPersonalDoubanRecommendations : R.id.flag);
-        mBinding.tmdbPersonalDoubanRecommendations.setNextFocusDownId(R.id.flag);
-        applyTmdbRowFocusChain();
-    }
-
-    private void attachRecommendationLazyLoader(HorizontalGridView grid, RecommendationRow row) {
-        grid.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
-            @Override
-            public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
-                RecyclerView.Adapter<?> adapter = parent.getAdapter();
-                if (adapter == null || position < 0 || adapter.getItemCount() - position > 4) return;
-                loadMoreRecommendationRow(row);
-            }
-        });
-    }
-
-    private void loadMoreRecommendationRow(RecommendationRow row) {
-        if (row == RecommendationRow.RECOMMENDATIONS) {
-            if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded() || mTmdbRecommendationsLoading || !mTmdbUIAdapter.hasMoreRecommendations()) return;
-            mTmdbRecommendationsLoading = true;
-            mTmdbUIAdapter.loadMoreRecommendations(changed -> {
-                mTmdbRecommendationsLoading = false;
-                if (changed) appendLeanbackItems(mTmdbRecommendationsObjectAdapter, mTmdbUIAdapter.getRecommendations());
-            });
-            return;
-        }
-        if (mTmdbUIAdapter != null && mTmdbUIAdapter.isLoaded()) {
-            loadMoreTmdbPersonalRecommendationRow(row);
-        } else {
-            loadMoreNativePersonalRecommendations(row == RecommendationRow.PERSONAL_TMDB);
-        }
-    }
-
-    private void loadMoreTmdbPersonalRecommendationRow(RecommendationRow row) {
-        if (row == RecommendationRow.PERSONAL_TMDB) {
-            if (mPersonalTmdbLoading || !mTmdbUIAdapter.hasMorePersonalTmdbRecommendations()) return;
-            mPersonalTmdbLoading = true;
-            mTmdbUIAdapter.loadMorePersonalTmdbRecommendations(changed -> {
-                mPersonalTmdbLoading = false;
-                if (changed) appendLeanbackItems(mPersonalTmdbObjectAdapter, mTmdbUIAdapter.getPersonalTmdbRecommendations());
-            });
-        } else if (row == RecommendationRow.PERSONAL_DOUBAN) {
-            if (mPersonalDoubanLoading || !mTmdbUIAdapter.hasMorePersonalDoubanRecommendations()) return;
-            mPersonalDoubanLoading = true;
-            mTmdbUIAdapter.loadMorePersonalDoubanRecommendations(changed -> {
-                mPersonalDoubanLoading = false;
-                if (changed) appendLeanbackItems(mPersonalDoubanObjectAdapter, mTmdbUIAdapter.getPersonalDoubanRecommendations());
-            });
-        }
-    }
-
-    private void loadMoreNativePersonalRecommendations(boolean tmdb) {
-        PersonalRecommendationService.RecommendationPage page = tmdb ? mNativePersonalTmdbPage : mNativePersonalDoubanPage;
-        if (isPlaybackExiting() || isFinishing() || isDestroyed()) return;
-        if (page == null || !page.hasMore() || (tmdb ? mNativePersonalTmdbLoading : mNativePersonalDoubanLoading) || mVod == null) return;
-        int generation = mPersonalRecommendationGeneration;
-        if (tmdb) mNativePersonalTmdbLoading = true;
-        else mNativePersonalDoubanLoading = true;
-        mPersonalRecommendationTasks.submit(() -> {
-            PersonalRecommendationService.RecommendationPage nextPage;
-            PersonalRecommendationService service = new PersonalRecommendationService();
-            try {
-                nextPage = tmdb
-                        ? service.loadTmdbPage(mVod, null, null, page.getNextOffset(), PersonalRecommendationService.DEFAULT_PAGE_SIZE)
-                        : service.loadDoubanPage(mVod, page.getNextOffset(), PersonalRecommendationService.DEFAULT_PAGE_SIZE);
-            } catch (Throwable e) {
-                SpiderDebug.log("personal-rec", "tv native load more failed tmdb=%s error=%s", tmdb, e.getMessage());
-                nextPage = page;
-            }
-            if (Thread.currentThread().isInterrupted()) return;
-            PersonalRecommendationService.RecommendationPage loadedPage = nextPage;
-            runOnUiThread(() -> {
-                if (isPlaybackExiting() || isFinishing() || isDestroyed() || generation != mPersonalRecommendationGeneration) return;
-                if (tmdb) {
-                    mNativePersonalTmdbLoading = false;
-                    mNativePersonalTmdbPage = loadedPage;
-                    appendLeanbackItems(mPersonalTmdbObjectAdapter, loadedPage.getItems());
-                } else {
-                    mNativePersonalDoubanLoading = false;
-                    mNativePersonalDoubanPage = loadedPage;
-                    appendLeanbackItems(mPersonalDoubanObjectAdapter, loadedPage.getItems());
-                }
-            });
-            if (tmdb && !Thread.currentThread().isInterrupted()) service.enrichTmdbPageRatingsAsync(loadedPage, enriched -> applyNativePersonalTmdbRatings(enriched, generation));
-        });
-    }
-
-    private void appendLeanbackItems(ArrayObjectAdapter adapter, List<TmdbItem> items) {
-        if (adapter == null || items == null || items.size() <= adapter.size()) return;
-        adapter.addAll(adapter.size(), new ArrayList<>(items.subList(adapter.size(), items.size())));
-    }
-
-    private void refreshPersonalRecommendationsForHistory() {
-        if (isPlaybackExiting() || isFinishing() || isDestroyed()) return;
-        if (!Setting.isPersonalRecommendation() || mVod == null || mTmdbDetailLoading) return;
-        if (mTmdbUIAdapter != null && mTmdbUIAdapter.isLoaded()) {
-            mTmdbUIAdapter.refreshPersonalRecommendations(changed -> {
-                if (!changed) return;
-                bindRecommendationGrid(mBinding.tmdbPersonalTmdbRecommendations, mBinding.tmdbPersonalTmdbRecommendationsLabel, mTmdbUIAdapter.getPersonalTmdbRecommendations(), RecommendationRow.PERSONAL_TMDB);
-                bindRecommendationGrid(mBinding.tmdbPersonalDoubanRecommendations, mBinding.tmdbPersonalDoubanRecommendationsLabel, mTmdbUIAdapter.getPersonalDoubanRecommendations(), RecommendationRow.PERSONAL_DOUBAN);
-                applyTmdbRowFocusChain();
-            });
-        } else {
-            loadNativePersonalRecommendations(mVod);
-        }
-    }
-
-
-    // 细粒度刷新：相关推荐（“猜你喜欢”）异步到达时只重绑该列表，不触碰详情头部与集数，
-    // 避免整页重绑造成的闪烁与二次全屏 loading。
-    private void refreshTmdbRecommendations() {
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded() || mTmdbDetailLoading) return;
-        bindRecommendationGrid(mBinding.tmdbRecommendations, mBinding.tmdbRecommendationsLabel, mTmdbUIAdapter.getRecommendations(), RecommendationRow.RECOMMENDATIONS);
-        applyTmdbRowFocusChain();
-    }
-
-    // 细粒度刷新：个性化推荐（TMDB / 豆瓣）异步到达时只重绑这两个列表。
-    private void refreshTmdbRelatedVideos() {
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded() || mTmdbDetailLoading) return;
-        bindTmdbVideoGrid(mBinding.tmdbRelatedVideos, mBinding.tmdbRelatedVideosLabel, mTmdbUIAdapter.getRelatedVideos());
-        applyTmdbRowFocusChain();
-        updateFocus();
-    }
-
-    private void loadTmdbRelatedVideosForCurrentEpisode() {
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()) return;
-        Episode episode = getEpisode();
-        TmdbEpisode tmdbEpisode = episode == null ? null : episode.getTmdbEpisode();
-        int seasonNumber = tmdbEpisode != null && tmdbEpisode.getSeasonNumber() >= 0
-                ? tmdbEpisode.getSeasonNumber() : currentSourceSeasonNumber();
-        int episodeNumber = tmdbEpisode == null ? (episode == null ? -1 : episode.getNumber()) : tmdbEpisode.getNumber();
-        if (episodeNumber <= 0) episodeNumber = -1;
-        mTmdbUIAdapter.loadRelatedVideosAsync(seasonNumber, episodeNumber);
-        refreshTmdbRelatedVideos();
-    }
-
-    private void refreshTmdbPersonalRecommendations() {
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded() || mTmdbDetailLoading) return;
-        bindRecommendationGrid(mBinding.tmdbPersonalTmdbRecommendations, mBinding.tmdbPersonalTmdbRecommendationsLabel, mTmdbUIAdapter.getPersonalTmdbRecommendations(), RecommendationRow.PERSONAL_TMDB);
-        bindRecommendationGrid(mBinding.tmdbPersonalDoubanRecommendations, mBinding.tmdbPersonalDoubanRecommendationsLabel, mTmdbUIAdapter.getPersonalDoubanRecommendations(), RecommendationRow.PERSONAL_DOUBAN);
-        applyTmdbRowFocusChain();
-    }
-
-    // 细粒度刷新：集数标题异步补全。useTmdbCard 由 shouldUseTmdbEpisodeCards(hasTmdbEpisodeData)
-    // 决定，首次进入时集数先以纯文本渲染，TMDB 数据是此刻才补齐的——只 notify 不会重算卡片模式，
-    // 会卡在文本态。这里重算卡片模式与 chrome 可见性即可，不走完整 setEpisodeAdapter：那会把
-    // 列表拽回第一个分段（它只装载 items 的首段），用户停在 81-120 段时会被拉回 1-40。
-    private void mergeTmdbEpisodeMetadata(Vod item) {
-        if (item == null || item.getFlags() == null || mFlagAdapter == null || mFlagAdapter.isEmpty()) return;
-        Flag current = getFlag();
-        if (current == null) return;
-        for (Flag source : item.getFlags()) {
-            if (source == null || !current.equals(source) || source.getEpisodes() == null) continue;
-            current.mergeEpisodes(source.getEpisodes(), mHistory != null && mHistory.isRevSort());
-            return;
-        }
-    }
-    private void refreshTmdbEpisodeTitles() {
-        mSourceEpisodeSeasonCache.clear();
-        updateEpisodeSeasonContext();
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded() || mTmdbDetailLoading) return;
-        if (mEpisodeAdapter == null || mEpisodeGridAdapter == null) return;
-        if (mFlagAdapter == null || mFlagAdapter.getItemCount() == 0) return;
-        Flag flag = getFlag();
-        if (flag == null) return;
-        List<Episode> items = flag.getEpisodes();
-        boolean hasMultiple = items.size() > 1;
-        boolean tmdbMode = isTmdbSourceEnabled();
-        boolean useTmdbCards = EpisodeDisplayPolicy.shouldUseTmdbEpisodeCards(tmdbMode, items);
-        boolean showTmdbEpisodeChrome = EpisodeDisplayPolicy.shouldShowTmdbEpisodeChrome(tmdbMode, false, items);
-        // 与 setEpisodeAdapter 保持同一判据：网格模式只跟随「真有卡片数据」。此处 chrome
-        // 参数传 false 时两者恰好等价，显式写成 useTmdbCards 是为了以后改策略时不会漏掉这里。
-        if (useTmdbCards && hasMultiple) episodeGridMode = Setting.getTmdbEpisodeGridMode();
-        if (!useTmdbCards || !hasMultiple) episodeGridMode = false;
-        mBinding.episodeHeader.setVisibility(showTmdbEpisodeChrome && !items.isEmpty() ? View.VISIBLE : View.GONE);
-        mBinding.episodeReverse.setVisibility(showTmdbEpisodeChrome && hasMultiple ? View.VISIBLE : View.GONE);
-        mBinding.episodeViewMode.setVisibility(showTmdbEpisodeChrome && hasMultiple && useTmdbCards ? View.VISIBLE : View.GONE);
-        mBinding.episodeFileName.setVisibility(showTmdbEpisodeChrome && hasMultiple ? View.VISIBLE : View.GONE);
-        updateEpisodeFallbackStillUrl();
-        // setUseTmdbCard 内部对相同值无操作，变化时才 notifyDataSetChanged 触发卡片重绑
-        mEpisodeAdapter.setUseTmdbCard(useTmdbCards);
-        mEpisodeGridAdapter.setUseTmdbCard(useTmdbCards);
-        applyEpisodeViewMode(false);
-        applyActionButtonVisibility();
-        // 卡片模式未变化时 setUseTmdbCard 不会 notify，仍需刷新标题/日期等已补齐的字段
-        mEpisodeAdapter.notifyDataSetChanged();
-        mEpisodeGridAdapter.notifyDataSetChanged();
-        updateFocus();
-    }
-
-    private void rememberRecommendationAdapter(RecommendationRow row, ArrayObjectAdapter adapter) {
-        if (row == RecommendationRow.RECOMMENDATIONS) mTmdbRecommendationsObjectAdapter = adapter;
-        else if (row == RecommendationRow.PERSONAL_TMDB) mPersonalTmdbObjectAdapter = adapter;
-        else if (row == RecommendationRow.PERSONAL_DOUBAN) mPersonalDoubanObjectAdapter = adapter;
-    }
-
     private enum RecommendationRow {
-        NONE, RECOMMENDATIONS, PERSONAL_TMDB, PERSONAL_DOUBAN
     }
 
     private void setDetailButtonsNextFocus(int fallback) {
@@ -6862,895 +5040,6 @@ private boolean runtimeSourceOnly;
         mBinding.keep.setNextFocusDownId(target);
         mBinding.following.setNextFocusDownId(target);
         mBinding.change1.setNextFocusDownId(target);
-        mBinding.tmdbRematch.setNextFocusDownId(target);
-    }
-
-    private void bindTmdbData() {
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()) return;
-        loadTmdbRelatedVideosForCurrentEpisode();
-
-        boolean hasTmdbContent = false;
-        View lastVisibleGrid = null;
-
-        // 演员
-        java.util.List<com.fongmi.android.tv.bean.TmdbPerson> cast = mTmdbUIAdapter.getCast();
-        if (!cast.isEmpty()) {
-            androidx.leanback.widget.ArrayObjectAdapter castAdapter = new androidx.leanback.widget.ArrayObjectAdapter(
-                new com.fongmi.android.tv.ui.presenter.TmdbCastPresenter(this::onTmdbPersonClick)
-            );
-            castAdapter.addAll(0, cast);
-            mBinding.tmdbCast.setAdapter(new androidx.leanback.widget.ItemBridgeAdapter(castAdapter));
-            mBinding.tmdbCast.setVisibility(View.VISIBLE);
-            View castLabel = mBinding.getRoot().findViewById(R.id.tmdbCastLabel);
-            if (castLabel != null) castLabel.setVisibility(View.VISIBLE);
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbCast);
-            lastVisibleGrid = mBinding.tmdbCast;
-            hasTmdbContent = true;
-        } else {
-            mBinding.tmdbCast.setVisibility(View.GONE);
-            View castLabel = mBinding.getRoot().findViewById(R.id.tmdbCastLabel);
-            if (castLabel != null) castLabel.setVisibility(View.GONE);
-        }
-
-        // 剧照
-        java.util.List<String> photos = mTmdbUIAdapter.getPhotos();
-        if (!photos.isEmpty()) {
-            androidx.leanback.widget.ArrayObjectAdapter photosAdapter = new androidx.leanback.widget.ArrayObjectAdapter(
-                new com.fongmi.android.tv.ui.presenter.TmdbPhotoPresenter(this::onTmdbPhotoClick)
-            );
-            photosAdapter.addAll(0, photos);
-            mBinding.tmdbPhotos.setAdapter(new androidx.leanback.widget.ItemBridgeAdapter(photosAdapter));
-            mBinding.tmdbPhotos.setVisibility(View.VISIBLE);
-            View photosLabel = mBinding.getRoot().findViewById(R.id.tmdbPhotosLabel);
-            if (photosLabel != null) photosLabel.setVisibility(View.VISIBLE);
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbPhotos);
-
-            // 动态设置上一个Grid的nextFocusDown
-            if (lastVisibleGrid != null) {
-                lastVisibleGrid.setNextFocusDownId(R.id.tmdbPhotos);
-            }
-            lastVisibleGrid = mBinding.tmdbPhotos;
-            if (!hasTmdbContent) hasTmdbContent = true;
-        } else {
-            mBinding.tmdbPhotos.setVisibility(View.GONE);
-            View photosLabel = mBinding.getRoot().findViewById(R.id.tmdbPhotosLabel);
-            if (photosLabel != null) photosLabel.setVisibility(View.GONE);
-        }
-
-        // 海报
-        java.util.List<String> posters = mTmdbUIAdapter.getPosters();
-        if (!posters.isEmpty()) {
-            androidx.leanback.widget.ArrayObjectAdapter postersAdapter = new androidx.leanback.widget.ArrayObjectAdapter(
-                new com.fongmi.android.tv.ui.presenter.TmdbPhotoPresenter(this::onTmdbPosterClick, true)
-            );
-            postersAdapter.addAll(0, posters);
-            mBinding.tmdbPosters.setAdapter(new androidx.leanback.widget.ItemBridgeAdapter(postersAdapter));
-            mBinding.tmdbPosters.setVisibility(View.VISIBLE);
-            View postersLabel = mBinding.getRoot().findViewById(R.id.tmdbPostersLabel);
-            if (postersLabel != null) postersLabel.setVisibility(View.VISIBLE);
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbPosters);
-
-            if (lastVisibleGrid != null) {
-                lastVisibleGrid.setNextFocusDownId(R.id.tmdbPosters);
-            }
-            lastVisibleGrid = mBinding.tmdbPosters;
-            if (!hasTmdbContent) hasTmdbContent = true;
-        } else {
-            mBinding.tmdbPosters.setVisibility(View.GONE);
-            View postersLabel = mBinding.getRoot().findViewById(R.id.tmdbPostersLabel);
-            if (postersLabel != null) postersLabel.setVisibility(View.GONE);
-        }
-
-        // TMDB related videos
-        java.util.List<TmdbVideo> relatedVideos = mTmdbUIAdapter.getRelatedVideos();
-        if (bindTmdbVideoGrid(mBinding.tmdbRelatedVideos, mBinding.tmdbRelatedVideosLabel, relatedVideos)) {
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbRelatedVideos);
-            if (lastVisibleGrid != null) lastVisibleGrid.setNextFocusDownId(R.id.tmdbRelatedVideos);
-            lastVisibleGrid = mBinding.tmdbRelatedVideos;
-            if (!hasTmdbContent) hasTmdbContent = true;
-        }
-
-
-        // 主创团队
-        java.util.List<com.fongmi.android.tv.bean.TmdbPerson> creators = mTmdbUIAdapter.getCreators();
-        if (!creators.isEmpty()) {
-            androidx.leanback.widget.ArrayObjectAdapter crewAdapter = new androidx.leanback.widget.ArrayObjectAdapter(
-                new com.fongmi.android.tv.ui.presenter.TmdbCastPresenter(this::onTmdbPersonClick)
-            );
-            crewAdapter.addAll(0, creators);
-            mBinding.tmdbCrew.setAdapter(new androidx.leanback.widget.ItemBridgeAdapter(crewAdapter));
-            mBinding.tmdbCrew.setVisibility(View.VISIBLE);
-            View crewLabel = mBinding.getRoot().findViewById(R.id.tmdbCrewLabel);
-            if (crewLabel != null) crewLabel.setVisibility(View.VISIBLE);
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbCrew);
-
-            // 动态设置上一个Grid的nextFocusDown
-            if (lastVisibleGrid != null) {
-                lastVisibleGrid.setNextFocusDownId(R.id.tmdbCrew);
-            }
-            lastVisibleGrid = mBinding.tmdbCrew;
-            if (!hasTmdbContent) hasTmdbContent = true;
-        } else {
-            mBinding.tmdbCrew.setVisibility(View.GONE);
-            View crewLabel = mBinding.getRoot().findViewById(R.id.tmdbCrewLabel);
-            if (crewLabel != null) crewLabel.setVisibility(View.GONE);
-        }
-
-        // 猜你喜欢
-        java.util.List<com.fongmi.android.tv.bean.TmdbItem> recommendations = mTmdbUIAdapter.getRecommendations();
-        if (bindRecommendationGrid(mBinding.tmdbRecommendations, mBinding.tmdbRecommendationsLabel, recommendations, RecommendationRow.RECOMMENDATIONS)) {
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbRecommendations);
-            if (lastVisibleGrid != null) lastVisibleGrid.setNextFocusDownId(R.id.tmdbRecommendations);
-            lastVisibleGrid = mBinding.tmdbRecommendations;
-            if (!hasTmdbContent) hasTmdbContent = true;
-        }
-
-        java.util.List<com.fongmi.android.tv.bean.TmdbItem> personalTmdbRecommendations = mTmdbUIAdapter.getPersonalTmdbRecommendations();
-        if (bindRecommendationGrid(mBinding.tmdbPersonalTmdbRecommendations, mBinding.tmdbPersonalTmdbRecommendationsLabel, personalTmdbRecommendations, RecommendationRow.PERSONAL_TMDB)) {
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbPersonalTmdbRecommendations);
-            if (lastVisibleGrid != null) lastVisibleGrid.setNextFocusDownId(R.id.tmdbPersonalTmdbRecommendations);
-            lastVisibleGrid = mBinding.tmdbPersonalTmdbRecommendations;
-            if (!hasTmdbContent) hasTmdbContent = true;
-        }
-
-        // 个性推荐 · 豆瓣
-        java.util.List<com.fongmi.android.tv.bean.TmdbItem> personalDoubanRecommendations = mTmdbUIAdapter.getPersonalDoubanRecommendations();
-        if (bindRecommendationGrid(mBinding.tmdbPersonalDoubanRecommendations, mBinding.tmdbPersonalDoubanRecommendationsLabel, personalDoubanRecommendations, RecommendationRow.PERSONAL_DOUBAN)) {
-            if (lastVisibleGrid == null) setDetailButtonsNextFocus(R.id.tmdbPersonalDoubanRecommendations);
-            if (lastVisibleGrid != null) lastVisibleGrid.setNextFocusDownId(R.id.tmdbPersonalDoubanRecommendations);
-            lastVisibleGrid = mBinding.tmdbPersonalDoubanRecommendations;
-            if (!hasTmdbContent) hasTmdbContent = true;
-        }
-
-        // 设置最后一个Grid的nextFocusDown到flag
-        if (lastVisibleGrid != null) {
-            lastVisibleGrid.setNextFocusDownId(R.id.flag);
-        }
-
-        // 如果没有TMDB内容，确保按钮焦点指向flag
-        if (!hasTmdbContent) {
-            mBinding.content.setNextFocusDownId(R.id.flag);
-            mBinding.keep.setNextFocusDownId(R.id.flag);
-            mBinding.searchDetail.setNextFocusDownId(R.id.flag);
-            mBinding.change1.setNextFocusDownId(R.id.flag);
-            mBinding.tmdbRematch.setNextFocusDownId(R.id.flag);
-        }
-
-        SpiderDebug.log("tmdb-tv", "绑定完成: 演员=%d 剧照=%d 海报=%d 主创=%d 推荐=%d 个性TMDB=%d 个性豆瓣=%d", cast.size(), photos.size(), posters.size(), creators.size(), recommendations.size(), personalTmdbRecommendations.size(), personalDoubanRecommendations.size());
-        applyTmdbRowFocusChain();
-        updateFocus();
-
-        // TMDB / OMDB 多来源评分（TMDB / IMDb / 烂番茄 / Metacritic 等）
-        bindTmdbOmdbRatings();
-
-        // 设置背景幻灯片
-        setupBackdropSlideshow(mTmdbUIAdapter.getBackgroundPhotos());
-
-        // TMDB 数据全部绑定完成，揭开遮罩并应用 TMDB 字段
-        finishTmdbDetail();
-        requestIntroSkipPlan();
-    }
-
-    private void queueTmdbBind(Vod item) {
-        if (item == null) return;
-        mPendingTmdbBindVod = item;
-        mTmdbBindPending = true;
-        schedulePendingTmdbBindAfterContentReveal();
-    }
-
-    private void schedulePendingTmdbBindAfterContentReveal() {
-        if (!mTmdbBindPending) return;
-        App.removeCallbacks(mPendingTmdbBind);
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()) {
-            App.post(mPendingTmdbBind, 0);
-            return;
-        }
-        App.post(mPendingTmdbBind, TMDB_BIND_AFTER_REVEAL_DELAY_MS);
-        SpiderDebug.log("tmdb-tv", "detail bind scheduled after content reveal delay=%dms", TMDB_BIND_AFTER_REVEAL_DELAY_MS);
-    }
-
-    private void flushPendingTmdbBind() {
-        if (!mTmdbBindPending) return;
-        Vod item = mPendingTmdbBindVod;
-        mTmdbBindPending = false;
-        mPendingTmdbBindVod = null;
-        if (!isCurrentVodEvent(item)) return;
-        updateVod(item);
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()) {
-            revealTmdbDetail();
-            loadNativePersonalRecommendations(item);
-            if (shouldShowAutoTmdbMatchDialog(item)) showManualTmdbMatchDialog();
-            finishEpisodeLoading();
-            return;
-        }
-        finishTmdbDetail();
-        finishEpisodeLoading();
-        mTmdbDataBindPending = true;
-        App.post(mDeferredTmdbDataBind, TMDB_BIND_AFTER_REVEAL_DELAY_MS);
-        SpiderDebug.log("tmdb-tv", "detail bind reveal first, data bind delay=%dms", TMDB_BIND_AFTER_REVEAL_DELAY_MS);
-    }
-
-    private void applyDeferredTmdbDataBind() {
-        if (!mTmdbDataBindPending || isFinishing() || isDestroyed()) return;
-        mTmdbDataBindPending = false;
-        long start = System.currentTimeMillis();
-        bindTmdbData();
-        SpiderDebug.log("tmdb-tv", "detail bind deferred cost=%dms", System.currentTimeMillis() - start);
-    }
-
-    private void resetPendingTmdbBind() {
-        App.removeCallbacks(mPendingTmdbBind, mDeferredTmdbDataBind);
-        mTmdbBindPending = false;
-        mTmdbDataBindPending = false;
-        mPendingTmdbBindVod = null;
-    }
-
-    /**
-     * 绑定多来源评分（TMDB / IMDb / 烂番茄 / Metacritic 等）。
-     * TMDB 匹配成功时优先显示 TMDB 分，OMDB 可用时再追加 IMDb 等外部来源。
-     */
-    private void bindTmdbOmdbRatings() {
-        View label = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatingsLabel);
-        ViewGroup container = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatings);
-        if (container == null || mTmdbUIAdapter == null) {
-            hideTmdbRatingChips(label, container);
-            return;
-        }
-        if (runtimeSourceOnly) {
-            renderTmdbRatingChips(label, container, buildTmdbRatingChips());
-            return;
-        }
-
-        TmdbItem ratingItem = mTmdbUIAdapter.getTmdbItem();
-        String ratingContextKey = ratingItem == null ? "" : ratingItem.getMediaType() + "|" + ratingItem.getTmdbId();
-        if (!TextUtils.equals(mTmdbRatingContextKey, ratingContextKey)) {
-            mTmdbRatingContextKey = ratingContextKey;
-            mTmdbRatingTasks.cancelAll();
-        }
-
-        com.google.gson.JsonObject detail = mTmdbUIAdapter.getTmdbDetail();
-        if (detail == null) {
-            hideTmdbRatingChips(label, container);
-            SpiderDebug.log("tmdb-omdb", "跳过：detail 为空");
-            return;
-        }
-
-        java.util.List<String[]> baseChips = buildTmdbRatingChips();
-        fetchTmdbDoubanRating();
-
-        com.google.gson.JsonObject externalIds = detail.has("external_ids") && !detail.get("external_ids").isJsonNull()
-                ? detail.getAsJsonObject("external_ids") : null;
-        if (externalIds == null || !externalIds.has("imdb_id") || externalIds.get("imdb_id").isJsonNull()) {
-            renderTmdbRatingChips(label, container, baseChips);
-            SpiderDebug.log("tmdb-omdb", "跳过：无 imdb_id，detail keys=%s", detail.keySet());
-            return;
-        }
-        String imdbId = externalIds.get("imdb_id").getAsString();
-        if (TextUtils.isEmpty(imdbId)) {
-            renderTmdbRatingChips(label, container, baseChips);
-            return;
-        }
-
-        com.fongmi.android.tv.bean.TmdbConfig tmdbConfig = com.fongmi.android.tv.bean.TmdbConfig.objectFrom(Setting.getTmdbConfig());
-        String omdbApiKey = tmdbConfig.getOmdbApiKey();
-        if (TextUtils.isEmpty(omdbApiKey)) {
-            renderTmdbRatingChips(label, container, baseChips);
-            SpiderDebug.log("tmdb-omdb", "跳过：未配置 OMDB API Key");
-            return;
-        }
-
-        String cacheKey = omdbRatingCacheKey(imdbId, omdbApiKey);
-        java.util.List<String[]> cached = mTmdbOmdbRatingCache.get(cacheKey);
-        if (cached != null) {
-            container.setTag(cacheKey);
-            renderTmdbRatingChips(label, container, mergeRatingChips(baseChips, cached));
-            return;
-        }
-        if (mTmdbOmdbRatingLoading.contains(cacheKey)) {
-            container.setTag(cacheKey);
-            renderTmdbRatingChips(label, container, baseChips);
-            SpiderDebug.log("tmdb-omdb", "跳过：请求进行中 imdbId=%s", imdbId);
-            return;
-        }
-
-        container.setTag(cacheKey);
-        renderTmdbRatingChips(label, container, baseChips);
-        mTmdbOmdbRatingLoading.add(cacheKey);
-        SpiderDebug.log("tmdb-omdb", "开始请求 imdbId=%s", imdbId);
-        fetchTmdbOmdbRatings(imdbId, omdbApiKey, cacheKey, label, container);
-    }
-
-    private boolean shouldShowAutoTmdbMatchDialog(Vod item) {
-        if (item == null || mTmdbAutoDialogShown) return false;
-        if (!Setting.isTmdbMatchDialog() || getTmdbItem() != null) return false;
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isReady()) return false;
-        mTmdbAutoDialogShown = true;
-        return true;
-    }
-
-    private void maybeShowPendingTmdbSeasonDialog() {
-        if (mPendingTmdbSeasonChoice == null || mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded()) return;
-        TmdbItem loaded = mTmdbUIAdapter.getTmdbItem();
-        if (loaded == null) return;
-        boolean sameItem = loaded.getTmdbId() == mPendingTmdbSeasonChoice.getTmdbId()
-                && TextUtils.equals(loaded.getMediaType(), mPendingTmdbSeasonChoice.getMediaType());
-        mPendingTmdbSeasonChoice = null;
-        if (!sameItem || !loaded.isTv() || mTmdbUIAdapter.getSeasonOptions().size() <= 1) return;
-        mBinding.getRoot().post(this::showManualTmdbSeasonDialog);
-    }
-
-    private void showManualTmdbSeasonDialog() {
-        if (runtimeSourceOnly) return;
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isLoaded() || mTmdbUIAdapter.getTmdbItem() == null || !mTmdbUIAdapter.getTmdbItem().isTv()) {
-            Notify.show(R.string.detail_tmdb_empty);
-            return;
-        }
-        java.util.List<Integer> seasons = new java.util.ArrayList<>();
-        java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
-        for (com.fongmi.android.tv.ui.helper.TmdbUIAdapter.SeasonOption option : mTmdbUIAdapter.getSeasonOptions()) {
-            seasons.add(option.getSeasonNumber());
-            counts.put(option.getSeasonNumber(), option.getEpisodeCount());
-        }
-        com.fongmi.android.tv.ui.dialog.ChoiceDialog.showTmdbSeason(this, seasons, counts, mTmdbUIAdapter.getSeasonResolution(), new com.fongmi.android.tv.ui.dialog.ChoiceDialog.OnTmdbSeasonChoice() {
-            @Override
-            public void onAuto() {
-                if (mTmdbUIAdapter.clearManualSeasonBinding()) refreshTmdbEpisodeTitles();
-                Notify.show(R.string.tmdb_season_match_saved);
-            }
-
-            @Override
-            public void onTmdbCounts() {
-                if (mTmdbUIAdapter.applyValidatedFlatSeasonMapping()) {
-                    refreshTmdbEpisodeTitles();
-                    Notify.show(R.string.tmdb_season_match_saved);
-                } else {
-                    Notify.show(R.string.tmdb_season_auto_by_counts_failed);
-                }
-            }
-
-            @Override
-            public void onFlat() {
-                if (mTmdbUIAdapter.keepOriginalEpisodeList()) refreshTmdbEpisodeTitles();
-                Notify.show(R.string.tmdb_season_match_saved);
-            }
-
-            @Override
-            public void onSeason(int seasonNumber) {
-                if (mTmdbUIAdapter.applyManualSeason(seasonNumber)) refreshTmdbEpisodeTitles();
-                Notify.show(R.string.tmdb_season_match_saved);
-            }
-        });
-    }
-
-
-
-
-
-
-    private void showManualTmdbMatchDialog() {
-        if (runtimeSourceOnly) return;
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isReady()) {
-            Notify.show(R.string.detail_tmdb_need_key);
-            return;
-        }
-        if (!isTmdbSourceEnabled()) {
-            Notify.show(R.string.detail_tmdb_site_disabled);
-            return;
-        }
-        String query = getTmdbSearchQuery();
-        if (TextUtils.isEmpty(query)) {
-            Notify.show(R.string.detail_tmdb_empty);
-            return;
-        }
-        Notify.show(R.string.detail_tmdb_searching);
-        int generation = ++mTmdbDialogGeneration;
-        Task.execute(() -> {
-            try {
-                List<TmdbItem> items = mTmdbUIAdapter.search(query, mVod);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || generation != mTmdbDialogGeneration) return;
-                    showTmdbMatchDialog(query, items);
-                });
-            } catch (Throwable e) {
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || generation != mTmdbDialogGeneration) return;
-                    Notify.show(TextUtils.isEmpty(e.getMessage()) ? getString(R.string.detail_tmdb_empty) : e.getMessage());
-                });
-            }
-        });
-    }
-
-    private void showTmdbMatchDialog(String query, List<TmdbItem> items) {
-        TmdbSearchDialog.create(this)
-                .title(getString(R.string.detail_tmdb_match_title))
-                .query(query)
-                .items(items)
-                .listener(this::applyManualTmdb)
-                .searchListener(this::searchTmdb)
-                .show();
-    }
-
-    private void searchTmdb(String keyword, TmdbSearchDialog dialog) {
-        if (runtimeSourceOnly) return;
-        if (mTmdbUIAdapter == null || !mTmdbUIAdapter.isReady()) return;
-        dialog.loading();
-        int generation = ++mTmdbDialogGeneration;
-        Task.execute(() -> {
-            try {
-                List<TmdbItem> items = mTmdbUIAdapter.search(keyword, mVod);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || generation != mTmdbDialogGeneration) return;
-                    dialog.updateItems(items);
-                });
-            } catch (Throwable e) {
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || generation != mTmdbDialogGeneration) return;
-                    dialog.updateItems(new ArrayList<>());
-                    Notify.show(TextUtils.isEmpty(e.getMessage()) ? getString(R.string.detail_tmdb_empty) : e.getMessage());
-                });
-            }
-        });
-    }
-
-    private void applyManualTmdb(TmdbItem item) {
-        if (runtimeSourceOnly) return;
-        if (mTmdbUIAdapter == null || mVod == null || item == null) return;
-        mTmdbDialogGeneration++;
-        // 手动重新匹配是从已揭示的详情页触发的，细粒度事件（VOD_CORE/推荐/个性/集数标题）
-        // 已能就地替换各区域，无需再盖全屏 loading（那会隐藏含视频窗口的全部内容、造成
-        // “整页加载中”观感并重放揭示动画）。这里只清空旧的 TMDB 展示与背景 signature，
-        // 让新数据到达时由 VOD_CORE 就地重绑，空区域走各自 else 分支隐藏、不残留旧数据。
-        clearTmdbDetailViews();
-        mPendingTmdbSeasonChoice = item.isTv() ? item : null;
-        mTmdbUIAdapter.rememberManualMatch(mVod, item);
-        if (reloadHistoryAfterTmdbMatch(item)) resumeHistoryAfterTmdbMatch();
-        mTmdbUIAdapter.load(item, mVod);
-        Notify.show(R.string.detail_tmdb_match_saved);
-    }
-
-    private String getTmdbSearchQuery() {
-        if (mTmdbUIAdapter != null && mTmdbUIAdapter.getTmdbItem() != null && !TextUtils.isEmpty(mTmdbUIAdapter.getTmdbItem().getTitle())) {
-            return mTmdbUIAdapter.getTmdbItem().getTitle();
-        }
-        String name = mVod != null && !TextUtils.isEmpty(mVod.getName()) ? mVod.getName() : getName();
-        return mTmdbUIAdapter == null ? name : mTmdbUIAdapter.cleanSearchQuery(name);
-    }
-
-    private void fetchTmdbOmdbRatings(String imdbId, String omdbApiKey, String cacheKey, View label, ViewGroup container) {
-        mTmdbRatingTasks.submit(() -> {
-            try {
-                com.google.gson.JsonObject jsonObj = OmdbService.fetch(imdbId, omdbApiKey);
-                if (jsonObj == null) {
-                    SpiderDebug.log("tmdb-omdb", "请求失败");
-                    return;
-                }
-                if (jsonObj.has("Response") && "False".equals(jsonObj.get("Response").getAsString())) {
-                    SpiderDebug.log("tmdb-omdb", "返回 Response=False");
-                    return;
-                }
-
-                java.util.List<String[]> omdbChips = buildOmdbRatingChips(jsonObj);
-                SpiderDebug.log("tmdb-omdb", "评分卡片数=%d", omdbChips.size());
-                if (omdbChips.isEmpty()) return;
-                mTmdbOmdbRatingCache.put(cacheKey, omdbChips);
-
-                runOnUiThread(() -> {
-                    if (isPlaybackExiting() || isFinishing() || isDestroyed()) return;
-                    if (!cacheKey.equals(container.getTag())) return;
-                    renderTmdbRatingChips(label, container, mergeRatingChips(buildTmdbRatingChips(), omdbChips));
-                });
-            } catch (Exception e) {
-                SpiderDebug.log("tmdb-omdb", "获取失败: %s", e.getMessage());
-            } finally {
-                mTmdbOmdbRatingLoading.remove(cacheKey);
-            }
-        });
-    }
-    private void hideTmdbRatingChips(View label, ViewGroup container) {
-        if (label != null) label.setVisibility(View.GONE);
-        if (container == null) return;
-        container.setVisibility(View.GONE);
-        container.setTag(null);
-        container.removeAllViews();
-        updateRatingChipFocus();
-        // 评分行是本行的邻居，它的显隐变化必须重算行链：
-        // 否则第一行 TMDB 区块的 up 目标会停留在已隐藏的评分行上。
-        applyTmdbRowFocusChain();
-    }
-
-    private String omdbRatingCacheKey(String imdbId, String omdbApiKey) {
-        return imdbId + "|" + omdbApiKey;
-    }
-
-    private void renderTmdbRatingChips(View label, ViewGroup container, java.util.List<String[]> chips) {
-        if (container == null) return;
-        container.removeAllViews();
-        if (chips == null || chips.isEmpty()) {
-            if (label != null) label.setVisibility(View.GONE);
-            container.setVisibility(View.GONE);
-            updateRatingChipFocus();
-            applyTmdbRowFocusChain();
-            return;
-        }
-        for (String[] chip : chips) {
-            container.addView(createOmdbRatingChip(chip[0], chip[1], chip[2]));
-        }
-        if (label != null) label.setVisibility(View.VISIBLE);
-        container.setVisibility(View.VISIBLE);
-        // 卡片是异步到达的（OMDB 回包），到达后必须重算焦点链，
-        // 否则选集下方仍然指向旧的下一行。
-        updateRatingChipFocus();
-        applyTmdbRowFocusChain();
-    }
-
-    private java.util.List<String[]> buildTmdbRatingChips() {
-        java.util.List<String[]> chips = new java.util.ArrayList<>();
-        if (mTmdbUIAdapter == null) return chips;
-        String tmdbRating = mTmdbUIAdapter.getRatingText();
-        if (!TextUtils.isEmpty(tmdbRating)) {
-            chips.add(new String[]{"TMDB", tmdbRating + "/10", "#21D07A"});
-        }
-        String[] boxOffice = buildBoxOfficeChip();
-        if (boxOffice != null) chips.add(boxOffice);
-        PersonalRecommendationService.DoubanRating doubanRating = mTmdbDoubanRatingCache.get(currentTmdbDoubanRatingKey());
-        if (doubanRating != null && !doubanRating.isEmpty()) {
-            String rating = formatRating(doubanRating.getRating());
-            if (!TextUtils.isEmpty(rating)) chips.add(new String[]{"豆瓣", rating + "/10", "#00B51D"});
-        }
-        return chips;
-    }
-
-    private String[] buildBoxOfficeChip() {
-        if (mTmdbUIAdapter == null) return null;
-        com.google.gson.JsonObject detail = mTmdbUIAdapter.getTmdbDetail();
-        if (detail == null) return null;
-        String mediaType = currentTmdbMediaType();
-        if (!"movie".equalsIgnoreCase(mediaType)) return null;
-        long revenue = 0;
-        try {
-            if (detail.has("revenue") && !detail.get("revenue").isJsonNull()) {
-                revenue = detail.get("revenue").getAsLong();
-            }
-        } catch (Exception ignored) {
-        }
-        if (revenue <= 0) return null;
-        return new String[]{"票房", formatBoxOffice(revenue), "#9C27B0"};
-    }
-
-    private String formatBoxOffice(long revenue) {
-        if (revenue >= 1_000_000_000L) {
-            return String.format(java.util.Locale.US, "$%.2fB", revenue / 1_000_000_000.0);
-        } else if (revenue >= 1_000_000L) {
-            return String.format(java.util.Locale.US, "$%.2fM", revenue / 1_000_000.0);
-        } else {
-            return String.format(java.util.Locale.US, "$%,d", revenue);
-        }
-    }
-
-    private void fetchTmdbDoubanRating() {
-        if (mTmdbUIAdapter == null || mTmdbUIAdapter.getTmdbItem() == null) return;
-        String title = currentTmdbDoubanTitle();
-        if (TextUtils.isEmpty(title)) return;
-        String mediaType = currentTmdbMediaType();
-        int year = parseTmdbYear(mTmdbUIAdapter.getYear());
-        String cacheKey = tmdbDoubanRatingCacheKey(title, mediaType, year);
-        if (mTmdbDoubanRatingCache.containsKey(cacheKey) || !mTmdbDoubanRatingLoading.add(cacheKey)) return;
-        mTmdbRatingTasks.submit(() -> {
-            try {
-                PersonalRecommendationService.DoubanRating rating;
-                try {
-                    rating = new PersonalRecommendationService().loadDoubanRating(title, mediaType, year);
-                } catch (java.util.concurrent.CancellationException e) {
-                    return;
-                } catch (Throwable e) {
-                    SpiderDebug.log("tmdb-douban", "评分获取失败 title=%s error=%s", title, e.getMessage());
-                    rating = PersonalRecommendationService.DoubanRating.empty();
-                }
-                if (Thread.currentThread().isInterrupted()) return;
-                mTmdbDoubanRatingCache.put(cacheKey, rating);
-                runOnUiThread(() -> {
-                    if (isPlaybackExiting() || isFinishing() || isDestroyed()) return;
-                    if (!cacheKey.equals(currentTmdbDoubanRatingKey())) return;
-                    bindTmdbOmdbRatings();
-                });
-            } finally {
-                mTmdbDoubanRatingLoading.remove(cacheKey);
-            }
-        });
-    }
-    private String currentTmdbDoubanRatingKey() {
-        return tmdbDoubanRatingCacheKey(currentTmdbDoubanTitle(), currentTmdbMediaType(), parseTmdbYear(mTmdbUIAdapter == null ? "" : mTmdbUIAdapter.getYear()));
-    }
-
-    private String currentTmdbDoubanTitle() {
-        TmdbItem item = mTmdbUIAdapter == null ? null : mTmdbUIAdapter.getTmdbItem();
-        return item == null ? "" : item.getTitle();
-    }
-
-    private String currentTmdbMediaType() {
-        TmdbItem item = mTmdbUIAdapter == null ? null : mTmdbUIAdapter.getTmdbItem();
-        return item == null ? "" : item.getMediaType();
-    }
-
-    private String tmdbDoubanRatingCacheKey(String title, String mediaType, int year) {
-        return nullToEmpty(mediaType) + "|" + nullToEmpty(title).toLowerCase(Locale.ROOT) + "|" + year;
-    }
-
-    private int parseTmdbYear(String year) {
-        if (TextUtils.isEmpty(year)) return 0;
-        try {
-            return Integer.parseInt(year);
-        } catch (NumberFormatException ignored) {
-            return 0;
-        }
-    }
-
-    private String formatRating(double rating) {
-        return rating <= 0 ? "" : String.format(Locale.US, "%.1f", rating);
-    }
-
-    private String nullToEmpty(String value) {
-        return value == null ? "" : value.trim();
-    }
-
-    private java.util.List<String[]> mergeRatingChips(java.util.List<String[]> baseChips, java.util.List<String[]> extraChips) {
-        java.util.List<String[]> chips = new java.util.ArrayList<>();
-        if (baseChips != null) chips.addAll(baseChips);
-        if (extraChips != null) chips.addAll(extraChips);
-        return chips;
-    }
-
-    /**
-     * 从 OMDB 响应组装评分卡片数据：每项为 {平台名, 评分文本, 颜色}。
-     */
-    private java.util.List<String[]> buildOmdbRatingChips(com.google.gson.JsonObject jsonObj) {
-        java.util.List<String[]> chips = new java.util.ArrayList<>();
-
-        String imdbRating = optOmdbString(jsonObj, "imdbRating");
-        if (!TextUtils.isEmpty(imdbRating)) {
-            String votes = optOmdbString(jsonObj, "imdbVotes");
-            String text = buildImdbRatingText(imdbRating, votes);
-            chips.add(new String[]{"IMDB", text, "#F5C518"});
-        }
-
-        if (jsonObj.has("Ratings") && jsonObj.get("Ratings").isJsonArray()) {
-            for (com.google.gson.JsonElement el : jsonObj.getAsJsonArray("Ratings")) {
-                if (!el.isJsonObject()) continue;
-                com.google.gson.JsonObject rating = el.getAsJsonObject();
-                String source = optOmdbString(rating, "Source");
-                String value = optOmdbString(rating, "Value");
-                if (TextUtils.isEmpty(source) || TextUtils.isEmpty(value)) continue;
-                if ("Internet Movie Database".equals(source)) continue;
-                if ("Rotten Tomatoes".equals(source)) chips.add(new String[]{"烂番茄", value, "#FA320A"});
-                else if ("Metacritic".equals(source)) chips.add(new String[]{"Metacritic", value, "#FFCC33"});
-                else chips.add(new String[]{source, value, "#21D07A"});
-            }
-        }
-
-        String metascore = optOmdbString(jsonObj, "Metascore");
-        boolean hasMetacritic = false;
-        for (String[] chip : chips) if ("Metacritic".equals(chip[0])) hasMetacritic = true;
-        if (!TextUtils.isEmpty(metascore) && !hasMetacritic) {
-            chips.add(new String[]{"Metascore", metascore + "/100", "#FFCC33"});
-        }
-
-        return chips;
-    }
-
-    private String optOmdbString(com.google.gson.JsonObject obj, String key) {
-        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return "";
-        String value = obj.get(key).getAsString();
-        return (TextUtils.isEmpty(value) || "N/A".equals(value)) ? "" : value.trim();
-    }
-
-    private String buildImdbRatingText(String rating, String votes) {
-        if (TextUtils.isEmpty(votes)) return rating;
-        String fullText = rating + " (" + votes + ")";
-        if (fullText.length() <= OMDB_FULL_RATING_TEXT_MAX_LENGTH) return fullText;
-        String compactVotes = compactOmdbVoteCount(votes);
-        return rating + " (" + (TextUtils.isEmpty(compactVotes) ? votes : compactVotes) + ")";
-    }
-
-    private String compactOmdbVoteCount(String votes) {
-        if (TextUtils.isEmpty(votes)) return "";
-        String digits = votes.replaceAll("[^0-9]", "");
-        if (TextUtils.isEmpty(digits)) return "";
-        try {
-            long count = Long.parseLong(digits);
-            if (count >= 1_000_000_000L) return formatOmdbCompactCount(count / 1_000_000_000d, "B");
-            if (count >= 1_000_000L) return formatOmdbCompactCount(count / 1_000_000d, "M");
-            if (count >= 1_000L) return formatOmdbCompactCount(count / 1_000d, "K");
-        } catch (NumberFormatException ignored) {
-            return "";
-        }
-        return votes;
-    }
-
-    private String formatOmdbCompactCount(double value, String suffix) {
-        String text = String.format(Locale.US, "%.1f", value);
-        if (text.endsWith(".0")) text = text.substring(0, text.length() - 2);
-        return text + suffix;
-    }
-
-    /**
-     * 创建多来源评分卡片：平台名在上，评分在下。
-     */
-    private View createOmdbRatingChip(String platform, String value, String color) {
-        androidx.appcompat.widget.LinearLayoutCompat chip = new androidx.appcompat.widget.LinearLayoutCompat(this);
-        chip.setOrientation(androidx.appcompat.widget.LinearLayoutCompat.VERTICAL);
-        chip.setGravity(android.view.Gravity.CENTER);
-        chip.setMinimumWidth(ResUtil.dp2px(120));
-        chip.setPadding(ResUtil.dp2px(16), ResUtil.dp2px(10), ResUtil.dp2px(16), ResUtil.dp2px(10));
-        // 评分卡片必须可被遥控选中：此前是纯装饰 LinearLayout，上下键会直接跳过整行
-        // “评分与数据”，视觉上像凭空跳了一段。
-        chip.setFocusable(true);
-        chip.setFocusableInTouchMode(false);
-        chip.setClickable(true);
-        chip.setTag(R.id.tmdbOmdbRatings, platform);
-
-        TextView platformView = new TextView(this);
-        platformView.setText(platform);
-        platformView.setTextColor(0xE6FFFFFF);
-        platformView.setTextSize(13);
-        platformView.setGravity(android.view.Gravity.CENTER);
-        platformView.setSingleLine(true);
-        platformView.setIncludeFontPadding(false);
-        platformView.setMinWidth(ResUtil.dp2px(56));
-        chip.addView(platformView);
-
-        TextView valueView = new TextView(this);
-        valueView.setText(value);
-        valueView.setTextColor(android.graphics.Color.parseColor(color));
-        valueView.setTextSize(17);
-        valueView.setTypeface(null, android.graphics.Typeface.BOLD);
-        valueView.setGravity(android.view.Gravity.CENTER);
-        valueView.setSingleLine(true);
-        valueView.setIncludeFontPadding(false);
-        androidx.appcompat.widget.LinearLayoutCompat.LayoutParams valueParams =
-                new androidx.appcompat.widget.LinearLayoutCompat.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        valueParams.topMargin = ResUtil.dp2px(4);
-        valueView.setLayoutParams(valueParams);
-        chip.addView(valueView);
-
-        androidx.appcompat.widget.LinearLayoutCompat.LayoutParams params =
-                new androidx.appcompat.widget.LinearLayoutCompat.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMarginEnd(ResUtil.dp2px(12));
-        chip.setLayoutParams(params);
-        styleRatingChipBackground(chip, false);
-        chip.setOnFocusChangeListener((view, focused) -> styleRatingChipBackground(view, focused));
-        return chip;
-    }
-
-    /**
-     * 评分卡片背景。常态保留原有深色玻璃底（0x6610141A）+ 1dp 半透明描边，
-     * 让白/黄文字在明亮剧照上依旧可读；只在获得焦点时换成统一的
-     * 3dp @color/tv_item_focus_ring 圆环，与选集/线路/推荐卡保持同一种“停下”视觉。
-     */
-    private void styleRatingChipBackground(View view, boolean focused) {
-        if (view == null) return;
-        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
-        background.setColor(0x6610141A);
-        background.setCornerRadius(ResUtil.dp2px(8));
-        if (focused) {
-            background.setStroke(ResUtil.dp2px(TV_ITEM_FOCUS_WIDTH_DP), getColor(R.color.tv_item_focus_ring));
-        } else {
-            background.setStroke(ResUtil.dp2px(1), 0x33FFFFFF);
-        }
-        view.setBackground(background);
-        View label = mBinding.getRoot().findViewById(R.id.tmdbOmdbRatingsLabel);
-        if (label instanceof TextView text) {
-            text.setTextColor(focused ? getColor(R.color.tv_item_focus_ring) : getColor(android.R.color.white));
-        }
-    }
-
-    private void setupBackdropSlideshow(java.util.List<String> photos) {
-        if (photos == null || photos.isEmpty()) {
-            // 无可用 TMDB 背景图：清除幻灯片激活标志并隐藏 pager，恢复 contextWall 作为后备背景。
-            mBackdropSignature = null;
-            mBackdropSlideshowActive = false;
-            if (mBinding.backdropPager != null) {
-                mBinding.backdropPager.setVisibility(View.GONE);
-            }
-            setContextWall(getContextWall());
-            return;
-        }
-        // contextWall（ImageView）叠在 backdropPager 之上，其图源是进入页时固定的 wallPic，
-        // 与 TMDB 条目无关。有可用 TMDB 背景图时以幻灯片为背景权威：隐藏 contextWall、露出会随
-        // TMDB 切换更新的 slideshow，并置标志阻止后续 setArtwork 把 contextWall 翻回顶层。
-        mBackdropSlideshowActive = true;
-        hideContextWall();
-        String signature = backdropSignature(photos);
-        if (TextUtils.equals(mBackdropSignature, signature)) {
-            if (mBinding.backdropPager != null) mBinding.backdropPager.setVisibility(View.VISIBLE);
-            SpiderDebug.log("backdrop", "背景幻灯片复用: %d张图片", photos.size());
-            return;
-        }
-
-        // 初始化适配器
-        if (mBackdropAdapter == null) {
-            mBackdropAdapter = new BackdropAdapter();
-            if (mBinding.backdropPager != null) {
-                mBinding.backdropPager.setAdapter(mBackdropAdapter);
-                mBinding.backdropPager.setOffscreenPageLimit(1);
-            }
-        }
-
-        // 设置图片数据；切换条目时重置轮播页码，避免停在越界或旧位置
-        mCurrentBackdropPage = 0;
-        mBackdropAdapter.setItems(photos);
-        mBackdropSignature = signature;
-        if (mBinding.backdropPager != null) {
-            mBinding.backdropPager.setCurrentItem(0, false);
-            mBinding.backdropPager.setVisibility(View.VISIBLE);
-        }
-
-        // 启动自动轮播
-        startBackdropAutoScroll();
-
-        SpiderDebug.log("backdrop", "背景幻灯片启动: %d张图片", photos.size());
-    }
-
-    private String backdropSignature(java.util.List<String> photos) {
-        return TextUtils.join("\n", photos);
-    }
-
-    private void startBackdropAutoScroll() {
-        stopBackdropAutoScroll();
-
-        if (mBackdropAdapter == null || mBackdropAdapter.getItemCount() == 0) return;
-
-        mBackdropRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (mBackdropAdapter == null || mBackdropAdapter.getItemCount() == 0) return;
-
-                mCurrentBackdropPage++;
-                if (mCurrentBackdropPage >= mBackdropAdapter.getItemCount()) {
-                    mCurrentBackdropPage = 0;
-                }
-
-                if (mBinding.backdropPager != null) {
-                    mBinding.backdropPager.setCurrentItem(mCurrentBackdropPage, true);
-                }
-
-                App.post(mBackdropRunnable, 5000); // 5秒切换一次
-            }
-        };
-
-        App.post(mBackdropRunnable, 5000);
-    }
-
-    private void stopBackdropAutoScroll() {
-        if (mBackdropRunnable != null) {
-            App.removeCallbacks(mBackdropRunnable);
-            mBackdropRunnable = null;
-        }
-    }
-
-    private void onTmdbPersonClick(com.fongmi.android.tv.bean.TmdbPerson person) {
-        if (person == null) return;
-        com.fongmi.android.tv.ui.dialog.TmdbPersonDialog.show(this, person, getSite());
-    }
-
-    private void onTmdbPhotoClick(String url, int position) {
-        if (TextUtils.isEmpty(url)) return;
-        java.util.List<String> photos = mTmdbUIAdapter.getPhotos();
-        int selected = Math.max(0, photos.indexOf(url));
-        com.fongmi.android.tv.ui.dialog.PhotoViewerDialog.show(this, photos, selected, null);
-    }
-
-
-    private void onTmdbPosterClick(String url, int position) {
-       if (TextUtils.isEmpty(url)) return;
-        java.util.List<String> posters = mTmdbUIAdapter.getPosters();
-        int selected = Math.max(0, posters.indexOf(url));
-        com.fongmi.android.tv.ui.dialog.PhotoViewerDialog.show(this, posters, selected, null);
-   }
-
-    private void onTmdbRecommendationClick(com.fongmi.android.tv.bean.TmdbItem item) {
-        TmdbNavigation.open(this, item, getSite());
     }
 
     private void requestIntroSkipPlan() {
@@ -7784,62 +5073,45 @@ private boolean runtimeSourceOnly;
     }
 
     private IntroSkipService.Query buildIntroSkipQuery() {
-        TmdbItem item = getIntroSkipTmdbItem();
-        if (item == null || item.getTmdbId() <= 0) return null;
+        String imdbId = getIntroSkipImdbId();
+        if (imdbId.isEmpty()) return null;
         Episode episode = getEpisode();
-        int season = 0;
-        int number = 0;
-        if (item.isTv()) {
-            TmdbEpisode tmdbEpisode = episode == null ? null : episode.getTmdbEpisode();
-            season = tmdbEpisode == null ? 1 : tmdbEpisode.getSeasonNumber();
-            number = tmdbEpisode == null ? (episode == null ? 0 : episode.getNumber()) : tmdbEpisode.getNumber();
-            if (season < 0 || number <= 0) return null;
+        int season = currentSourceSeasonNumber();
+        int number = episode == null ? 0 : episode.getNumber();
+        String mediaType = season >= 0 || number > 0 ? "tv" : "movie";
+        if ("tv".equals(mediaType)) {
+            if (season < 0) season = 1;
+            if (number <= 0) return null;
         }
         long duration = player() == null ? 0 : Math.max(0, player().getDuration());
-        return new IntroSkipService.Query(item.getTmdbId(), getIntroSkipImdbId(), item.getMediaType(), season, number, duration);
+        return new IntroSkipService.Query(imdbId, mediaType, season, number, duration);
     }
 
-    /**
-     * 预热前后各一集。查询不需要时长（IntroDB 不收，TheIntroDB 可选），所以这里传 0 即可；
-     * 缓存只按剧集身份存原始段，等那一集真开播时按其实际时长折算，不会再走网络。
-     */
     private void preloadAdjacentIntroSkipPlans() {
         if (!Setting.isIntroSkipEnabled()) return;
-        TmdbItem item = getIntroSkipTmdbItem();
-        if (item == null || item.getTmdbId() <= 0 || !item.isTv()) return;
         String imdbId = getIntroSkipImdbId();
+        if (imdbId.isEmpty()) return;
         Episode current = getEpisode();
+        int season = currentSourceSeasonNumber();
+        if (season < 0) season = 1;
         for (int offset : new int[]{1, -1}) {
             Episode neighbour = getAdjacentEpisode(offset);
-            // getAdjacentEpisode 越界时会夹回当前集，那样预热就是给本集重发一次请求
             if (neighbour == null || neighbour == current) continue;
-            TmdbEpisode tmdbEpisode = neighbour.getTmdbEpisode();
-            if (tmdbEpisode == null) continue;
-            int season = tmdbEpisode.getSeasonNumber();
-            int number = tmdbEpisode.getNumber();
-            if (season < 0 || number <= 0) continue;
-            IntroSkipService.Query query = new IntroSkipService.Query(item.getTmdbId(), imdbId, item.getMediaType(), season, number, 0);
-            mIntroSkipPlayback.preload(query);
+            int number = neighbour.getNumber();
+            if (number <= 0) continue;
+            mIntroSkipPlayback.preload(new IntroSkipService.Query(imdbId, "tv", season, number, 0));
         }
-    }
-
-    private TmdbItem getIntroSkipTmdbItem() {
-        TmdbItem item = mTmdbUIAdapter == null ? null : mTmdbUIAdapter.getTmdbItem();
-        return item == null ? getTmdbItem() : item;
     }
 
     private String getIntroSkipImdbId() {
-        JsonObject detail = mTmdbUIAdapter == null ? null : mTmdbUIAdapter.getTmdbDetail();
-        JsonObject externalIds = detail != null && detail.has("external_ids") && !detail.get("external_ids").isJsonNull()
-                ? detail.getAsJsonObject("external_ids") : null;
-        if (externalIds == null || !externalIds.has("imdb_id") || externalIds.get("imdb_id").isJsonNull()) return "";
-        return externalIds.get("imdb_id").getAsString();
+        String text = (mVod == null ? "" : mVod.getContent()) + " " + getName();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("tt\\d{7,}").matcher(text);
+        return matcher.find() ? matcher.group() : "";
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onConfigEvent(ConfigEvent event) {
         if (isRedirect() || !event.isVod()) return;
-        if (mTmdbUIAdapter != null) mTmdbUIAdapter.invalidateSubscription();
         if (mParseAdapter != null) mParseAdapter.addAll(VodConfig.get().getParses());
         if (player() != null) player().dropStaleBundleDanmaku();
     }
@@ -7861,7 +5133,6 @@ private boolean runtimeSourceOnly;
         if (pendingResumeSeekMs == C.TIME_UNSET || controller() == null) return false;
         long target = pendingResumeSeekMs;
         pendingResumeSeekMs = C.TIME_UNSET;
-        tmdbHistoryResumePending = false;
         if (Math.abs(player().getPosition() - target) < 1500) return false;
         controller().seekTo(target);
         return true;
@@ -7877,7 +5148,6 @@ private boolean runtimeSourceOnly;
             return;
         }
         if (position == C.TIME_UNSET || position <= 0) {
-            tmdbHistoryResumePending = false;
             mInitialPlaybackPosition = C.TIME_UNSET;
             return;
         }
@@ -7885,7 +5155,6 @@ private boolean runtimeSourceOnly;
         if (mInitialPlaybackPosition == position) {
             SpiderDebug.log("video-flow", "skip duplicate restore seek position=%d key=%s", position, getHistoryKey());
             mInitialPlaybackPosition = C.TIME_UNSET;
-            tmdbHistoryResumePending = false;
             return;
         }
         mInitialPlaybackPosition = C.TIME_UNSET;
@@ -7894,7 +5163,6 @@ private boolean runtimeSourceOnly;
             long start = System.currentTimeMillis();
             player().seekTo(position);
             SpiderDebug.log("video-flow", "restore seek position=%d cost=%dms key=%s", position, System.currentTimeMillis() - start, getHistoryKey());
-            tmdbHistoryResumePending = false;
         }
     }
 
@@ -8112,20 +5380,6 @@ private boolean runtimeSourceOnly;
         PlayerButtonSetting.apply(mBinding.control.action.fullscreen, PlayerButtonSetting.FULLSCREEN, !fullscreen);
         mBinding.control.action.fullscreen.setText(R.string.play_fullscreen);
         applyActionButtonVisibility();
-    }
-
-    private void initTmdbMode() {
-        // TMDB 模式：通过全局开关或 Intent 参数启用
-        if (!isTmdbSourceEnabled()) return;
-
-        mTmdbUIAdapter = new com.fongmi.android.tv.ui.helper.TmdbUIAdapter(this);
-        if (!mTmdbUIAdapter.isReady()) {
-            SpiderDebug.log("TMDB 增强等待源内嵌数据或 API Key");
-        }
-        com.fongmi.android.tv.bean.TmdbItem tmdbItem = getTmdbItem();
-        if (tmdbItem != null) {
-            SpiderDebug.log("TMDB 模式: 使用传入的 TmdbItem");
-        }
     }
 
     @Override
@@ -8700,7 +5954,6 @@ private boolean runtimeSourceOnly;
         mPlayerUi.onStop();
         if (PlayerSetting.isBackgroundOff()) mClock.stop();
         // 取消延迟播放，防止 Activity 进入后台后才触发播放导致声音残留
-        App.removeCallbacks(mPendingFastTmdbPlaybackStart);
         if (mOriginFallbackPending && !isChangingConfigurations()) finish();
     }
 
@@ -8735,11 +5988,6 @@ private boolean runtimeSourceOnly;
         if (isPlaybackExiting()) return;
         super.markPlaybackExiting();
         mIntroSkipPlayback.reset();
-        mPersonalRecommendationGeneration++;
-        mPersonalRecommendationTasks.close();
-        mTmdbRatingTasks.close();
-        if (mTmdbHeaderView != null) mTmdbHeaderView.onDestroy();
-        if (mTmdbUIAdapter != null) mTmdbUIAdapter.release();
     }
     @Override
     protected void onPause() {
@@ -8766,21 +6014,11 @@ private boolean runtimeSourceOnly;
         }
         subtitlePlaybackSession.stop(this);
         mPlayerUi.release();
-        mPersonalRecommendationGeneration++;
-        mPersonalRecommendationTasks.close();
-        mTmdbRatingTasks.close();
-        if (mTmdbHeaderView != null) mTmdbHeaderView.onDestroy();
-        if (mTmdbUIAdapter != null) mTmdbUIAdapter.release();
         saveHistory(true);
         DanmakuApi.cancel(mDanmakuOwnerTag);
-        stopBackdropAutoScroll();
         dismissQuickSearchDialog();
         RefreshEvent.keep();
         App.removeCallbacks(mR1, mR2, mR3, mR4, mSeekProgressFallback);
-        App.removeCallbacks(mPendingFastTmdbPlaybackStart);
-        App.removeCallbacks(mTmdbDetailTimeout);
-        App.removeCallbacks(mTmdbEpisodeTimeout);
-        resetPendingTmdbBind();
         if (mViewModel != null) {
             mViewModel.getResult().removeObserver(mObserveDetail);
             mViewModel.getPlayer().removeObserver(mObservePlayer);
@@ -8808,18 +6046,6 @@ private boolean runtimeSourceOnly;
     @Override
     public Episode getSubtitleEpisode() {
         return getEpisode();
-    }
-
-    @Override
-    public TmdbItem getSubtitleTmdbItem() {
-        TmdbItem item = mTmdbUIAdapter == null ? null : mTmdbUIAdapter.getTmdbItem();
-        return item == null ? getTmdbItem() : item;
-    }
-
-    @Override
-    public TmdbEpisode getSubtitleTmdbEpisode() {
-        Episode episode = getEpisode();
-        return episode == null ? null : episode.getTmdbEpisode();
     }
 
     @Override
@@ -8864,24 +6090,20 @@ public void onLutSelected(LutPreset preset) {
     }
 private void setVideoDetailsVisible(boolean visible) {
         int value = visible ? View.VISIBLE : View.GONE;
-        boolean showNativeMetadata = visible && (!shouldUseTmdbLayout() || isIntentTmdbPlayback());
+        boolean showNativeMetadata = visible;
         mBinding.name.setVisibility(value);
         mBinding.remark.setVisibility(shouldShowVideoDetailRemark(visible) ? View.VISIBLE : View.GONE);
         mBinding.row1.setVisibility(value);
         mBinding.director.setVisibility(showNativeMetadata && !TextUtils.isEmpty(mBinding.director.getText()) ? View.VISIBLE : View.GONE);
         mBinding.actor.setVisibility(showNativeMetadata && !TextUtils.isEmpty(mBinding.actor.getText()) ? View.VISIBLE : View.GONE);
         // 简介区必须跟着一起收，避免在播放器右侧留一块详情文本。
-        mBinding.tmdbOverview.setVisibility(visible && !TextUtils.isEmpty(mBinding.tmdbOverview.getText()) ? View.VISIBLE : View.GONE);
+        mBinding.overview.setVisibility(visible && !TextUtils.isEmpty(mBinding.overview.getText()) ? View.VISIBLE : View.GONE);
         mBinding.row2.setVisibility(value);
         mBinding.scroll.setVisibility(value);
     }
 
 private boolean shouldShowVideoDetailRemark(boolean visible) {
-        if (!visible || TextUtils.isEmpty(mBinding.remark.getText())) return false;
-        if (!shouldUseTmdbLayout() || isIntentTmdbPlayback()) return true;
-        if (mTmdbUIAdapter == null) return false;
-        String episodeInfo = mTmdbUIAdapter.getEpisodeDetailText();
-        return !TextUtils.isEmpty(episodeInfo) && TextUtils.equals(mBinding.remark.getText(), episodeInfo);
+        return visible && !TextUtils.isEmpty(mBinding.remark.getText());
     }
 
 private String getEpisodeArtwork(Episode episode) {

@@ -6,7 +6,6 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.R;
@@ -21,8 +20,6 @@ public class FlagAdapterPhone extends RecyclerView.Adapter<FlagAdapterPhone.View
 
     private final OnClickListener listener;
     private final List<Flag> mItems;
-    private boolean tmdbStyle;
-    private boolean tmdbLight = true;
 
     public FlagAdapterPhone(OnClickListener listener) {
         this.listener = listener;
@@ -32,18 +29,6 @@ public class FlagAdapterPhone extends RecyclerView.Adapter<FlagAdapterPhone.View
     public interface OnClickListener {
 
         void onItemClick(Flag item);
-    }
-
-    public void setTmdbStyle(boolean tmdbStyle) {
-        if (this.tmdbStyle == tmdbStyle) return;
-        this.tmdbStyle = tmdbStyle;
-        notifyItemRangeChanged(0, getItemCount());
-    }
-
-    public void setTmdbLight(boolean tmdbLight) {
-        if (this.tmdbLight == tmdbLight) return;
-        this.tmdbLight = tmdbLight;
-        notifyItemRangeChanged(0, getItemCount());
     }
 
     public void addAll(List<Flag> items) {
@@ -106,14 +91,10 @@ public class FlagAdapterPhone extends RecyclerView.Adapter<FlagAdapterPhone.View
     }
 
     @Override
-    public int getItemViewType(int position) {
-        return tmdbStyle ? 1 : 0;
-    }
-
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        int layout = viewType == 1 ? R.layout.adapter_flag_tmdb_phone : R.layout.adapter_flag_phone;
+        int layout = R.layout.adapter_flag_phone;
         return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(layout, parent, false));
     }
 
@@ -122,14 +103,7 @@ public class FlagAdapterPhone extends RecyclerView.Adapter<FlagAdapterPhone.View
         Flag item = mItems.get(position);
         holder.text.setText(item.getShow());
         holder.text.setSelected(item.isSelected());
-        applyTmdbTheme(holder.text);
         holder.text.setOnClickListener(v -> listener.onItemClick(item));
-    }
-
-    private void applyTmdbTheme(TextView text) {
-        if (!tmdbStyle) return;
-        text.setBackgroundResource(tmdbLight ? R.drawable.selector_tmdb_flag_item : R.drawable.selector_tmdb_flag_item_dark);
-        text.setTextColor(ContextCompat.getColorStateList(text.getContext(), tmdbLight ? R.color.selector_tmdb_flag_text : R.color.selector_tmdb_flag_text_dark));
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {

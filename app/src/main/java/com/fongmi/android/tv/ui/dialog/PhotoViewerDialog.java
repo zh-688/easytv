@@ -36,8 +36,7 @@ import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.fongmi.android.tv.utils.TmdbImageSelector;
-import com.fongmi.android.tv.utils.TmdbImageSaver;
+import com.fongmi.android.tv.utils.ImageSaver;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
 
@@ -252,7 +251,7 @@ public class PhotoViewerDialog {
         }
         Notify.show(R.string.detail_image_saving);
         String highResUrl = convertToHighRes(url);
-        TmdbImageSaver.save((androidx.fragment.app.FragmentActivity) activity, highResUrl, new TmdbImageSaver.Callback() {
+        ImageSaver.save((androidx.fragment.app.FragmentActivity) activity, highResUrl, new ImageSaver.Callback() {
             @Override
             public void success(String name) {
                 Notify.show(activity.getString(R.string.detail_image_save_success, name));
@@ -266,12 +265,8 @@ public class PhotoViewerDialog {
         });
     }
 
-    /**
-     * 转换为高清图片 URL（original 尺寸）。
-     * 兼容 TMDB 官方域名和自定义代理。
-     */
     private String convertToHighRes(String url) {
-        return TmdbImageSelector.originalUrl(url);
+        return url;
     }
 
     /**

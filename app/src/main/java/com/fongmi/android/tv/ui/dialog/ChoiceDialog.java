@@ -32,7 +32,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.theme.ThemeController;
 import com.fongmi.android.tv.theme.ThemeEditorUi;
 import com.fongmi.android.tv.theme.ThemeTokens;
-import com.fongmi.android.tv.ui.helper.TmdbSeasonResolver;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.google.android.material.button.MaterialButton;
@@ -105,59 +104,6 @@ public final class ChoiceDialog extends DialogFragment {
      */
     public interface OnHeaderAction {
         boolean[] onHeaderAction(int which, boolean[] checked);
-    }
-
-    public interface OnTmdbSeasonChoice {
-        void onAuto();
-
-        void onTmdbCounts();
-
-        void onFlat();
-
-
-        void onSeason(int seasonNumber);
-    }
-
-    public static void showTmdbSeason(
-            FragmentActivity activity,
-            List<Integer> seasonNumbers,
-            Map<Integer, Integer> episodeCounts,
-            TmdbSeasonResolver.Resolution resolution,
-            OnTmdbSeasonChoice listener) {
-        if (activity == null || listener == null) return;
-        List<Integer> seasons = new ArrayList<>();
-        if (seasonNumbers != null) {
-            for (Integer season : seasonNumbers) {
-                if (season != null && season >= 0 && !seasons.contains(season)) seasons.add(season);
-            }
-        }
-        CharSequence[] items = new CharSequence[seasons.size() + 3];
-        items[0] = activity.getString(R.string.tmdb_season_auto);
-        items[1] = activity.getString(R.string.tmdb_season_auto_by_counts);
-        items[2] = activity.getString(R.string.tmdb_season_keep_original);
-        for (int index = 0; index < seasons.size(); index++) {
-            int season = seasons.get(index);
-            int count = episodeCounts == null ? 0 : Math.max(0, episodeCounts.getOrDefault(season, 0));
-            items[index + 3] = season == 0
-                    ? activity.getString(R.string.tmdb_season_special, count)
-                    : activity.getString(R.string.tmdb_season_option, season, count);
-        }
-        int selected = selectedTmdbSeasonIndex(seasons, resolution);
-        showSingle(activity.getSupportFragmentManager(), activity.getString(R.string.tmdb_season_match_title), items, selected, which -> {
-            if (which == 0) listener.onAuto();
-            else if (which == 1) listener.onTmdbCounts();
-            else if (which == 2) listener.onFlat();
-            else if (which - 3 < seasons.size()) listener.onSeason(seasons.get(which - 3));
-        });
-    }
-
-    private static int selectedTmdbSeasonIndex(List<Integer> seasons, TmdbSeasonResolver.Resolution resolution) {
-        if (resolution == null) return 0;
-        if (resolution.getSource() == TmdbSeasonResolver.Source.MANUAL_MULTI_SLICE) return 1;
-        if (resolution.getSource() == TmdbSeasonResolver.Source.MANUAL_FLAT) return 2;
-        if (resolution.getSource() != TmdbSeasonResolver.Source.MANUAL || resolution.getSelectedSeason() == null) return 0;
-        int index = seasons.indexOf(resolution.getSelectedSeason());
-        return index < 0 ? 0 : index + 3;
     }
 
     public static void showSingle(Fragment fragment, int titleRes, CharSequence[] items, int selected, OnChoice choice) {
