@@ -23,6 +23,7 @@ import com.fongmi.android.tv.cache.CacheScheduler;
 import com.fongmi.android.tv.player.MediaBadgeCatalog;
 import com.fongmi.android.tv.player.PlaybackMemoryMonitor;
 import com.fongmi.android.tv.player.PlaybackSystemConditionMonitor;
+import com.fongmi.android.tv.player.exo.MediaSourceFactory;
 import com.fongmi.android.tv.playstate.PlaybackRecoveryMonitor;
 import com.fongmi.android.tv.plugin.PluginBootstrap;
 import com.fongmi.android.tv.plugin.PluginController;
@@ -358,6 +359,10 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 字幕提供方注册表改为按需：过去这里预热一次会无条件启动 CPython 并 import 三个内置 py
         // 字幕源（约 0.9s），现在推迟到用户真正查字幕时（SubtitleMatchService 的懒访问器）。
         warmMediaBadgePatterns();
+        // EXO 磁盘缓存首次构建要递归扫目录+加载索引，提前到启动后台线程，
+        // 首次起播不再串行等它；没建好时起播走委托缓存直连上游、不阻塞。
+        // 非 EXO 内核不预建，进播放页时 PlaybackActivity 还会再触发一次。
+        if (PlayerSetting.getActivePlayer() == PlayerSetting.EXO) Task.execute(MediaSourceFactory::prewarmCache);
         // 插件装载会读盘并初始化脚本引擎（阻塞），必须离开主线程；失败也已在本层吞掉。
         Task.execute(PluginBootstrap::installAndReloadQuietly);
         post(() -> CacheScheduler.get().start(), 30_000L);

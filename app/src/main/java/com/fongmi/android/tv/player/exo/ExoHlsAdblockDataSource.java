@@ -46,6 +46,15 @@ final class ExoHlsAdblockDataSource implements DataSource {
     public long open(DataSpec dataSpec) throws IOException {
         long upstreamLength = upstream.open(dataSpec);
         if (!isManifestRequest(dataSpec.uri.toString(), upstream.getResponseHeaders())) return upstreamLength;
+        // 去广告关（或无规则且 legacy 兜底也关）时管线结果必然是原样清单：直接流式透传，
+        // 不整表缓冲 + 解码/重编码，起播少等一次全量读取。manifest 保持 null，read 走上游。
+        List<HlsManifestCleaner.Rule> rules = List.of();
+        boolean legacyFallback = false;
+        if (SettingSource.current().getBoolean(SettingKeys.ADBLOCK, true)) {
+            rules = HlsRuleConfig.getRules();
+            legacyFallback = HlsRuleConfig.isLegacyFallbackEnabled();
+        }
+        if (rules.isEmpty() && !legacyFallback) return upstreamLength;
         try {
             byte[] original = readAll();
             if (!looksLikePlaylist(original)) {
@@ -58,12 +67,6 @@ final class ExoHlsAdblockDataSource implements DataSource {
                 return manifest.length;
             }
             String text = new String(original, StandardCharsets.UTF_8);
-            List<HlsManifestCleaner.Rule> rules = List.of();
-            boolean legacyFallback = false;
-            if (SettingSource.current().getBoolean(SettingKeys.ADBLOCK, true)) {
-                rules = HlsRuleConfig.getRules();
-                legacyFallback = HlsRuleConfig.isLegacyFallbackEnabled();
-            }
             HlsAdblockPipeline.Outcome outcome = HlsAdblockPipeline.apply(
                     dataSpec.uri.toString(), text, rules, legacyFallback);
             manifest = outcome.manifest().getBytes(StandardCharsets.UTF_8);

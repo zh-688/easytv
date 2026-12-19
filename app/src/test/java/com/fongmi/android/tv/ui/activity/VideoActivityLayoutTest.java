@@ -1405,7 +1405,7 @@ public class VideoActivityLayoutTest {
         Path servicePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "service", "PlaybackService.java"));
         String activity = new String(Files.readAllBytes(activityPath), StandardCharsets.UTF_8);
         String service = new String(Files.readAllBytes(servicePath), StandardCharsets.UTF_8);
-        String bind = methodBody(activity, "private void bindPlaybackService()", "private void bindPlaybackServiceAfterFirstFrame()");
+        String bind = methodBody(activity, "private void bindPlaybackService()", "private void buildControllerAsync(SessionToken token)");
         String build = methodBody(activity, "private void buildControllerAsync(SessionToken token)", "private void handleControllerConnectionFailure(Exception e)");
         String failure = methodBody(activity, "private void handleControllerConnectionFailure(Exception e)", "protected void onControllerConnected()");
         String handle = methodBody(activity, "private void handleControllerConnected()", "private boolean shouldRejectPlaybackConnection()");
@@ -1490,7 +1490,7 @@ public class VideoActivityLayoutTest {
         Path servicePath = findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "service", "PlaybackService.java"));
         String activity = new String(Files.readAllBytes(activityPath), StandardCharsets.UTF_8);
         String service = new String(Files.readAllBytes(servicePath), StandardCharsets.UTF_8);
-        String bind = methodBody(activity, "private void bindPlaybackService()", "private void bindPlaybackServiceAfterFirstFrame()");
+        String bind = methodBody(activity, "private void bindPlaybackService()", "private void buildControllerAsync(SessionToken token)");
         String controller = methodBody(activity, "private void handleControllerConnected()", "private PendingIntent buildSessionIntent()");
         String connected = methodBody(activity, "public void onServiceConnected(ComponentName name, IBinder binder)", "public void onServiceDisconnected(ComponentName name)");
         String release = methodBody(activity, "private void releaseService(boolean owner)", "private void detach()");

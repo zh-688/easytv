@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 动画时长三档：退场 150 / 常规 200 / 页面 220。本文件：页面档 220ms。 -->
+<!-- 动画时长三档：退场 150 / 常规 200 / 页面 120（与底栏 nav_fade 同档，起播入场不拖）。本文件：页面档 120ms。 -->
 <!-- 页面打开：旧页轻微左移 + 淡出到 0.6，避免全黑闪烁 -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:anim/decelerate_interpolator"
     android:shareInterpolator="true">
-    <alpha android:fromAlpha="1.0" android:toAlpha="0.6" android:duration="220" />
-    <translate android:fromXDelta="0" android:toXDelta="-3%" android:duration="220" />
+    <alpha android:fromAlpha="1.0" android:toAlpha="0.6" android:duration="120" />
+    <translate android:fromXDelta="0" android:toXDelta="-3%" android:duration="120" />
 </set>
