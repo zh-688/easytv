@@ -54,7 +54,7 @@ public class GlobalHistorySettingSourceTest {
     }
 
     @Test
-    public void backupIncludesBothGlobalAndTmdbHistoryPreferences() throws Exception {
+    public void backupIncludesGlobalHistoryAndDeadTmdbKey() throws Exception {
         String source = read("app/src/main/java/com/fongmi/android/tv/bean/Backup.java");
 
         assertTrue(source.contains("\"global_history_mode\""));

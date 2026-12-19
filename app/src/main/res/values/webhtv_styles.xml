@@ -223,7 +223,7 @@
         Standalone dialog input.
 
         Every caller applies this directly to a bare TextInputEditText - there is no
-        TextInputLayout container anywhere in the tree (dialog_tmdb_source,
+        TextInputLayout container anywhere in the tree (dialog_detail_source,
         dialog_group_rule_edit). So this must
         be an edit-field style. Its former parent,
         Widget.Material3.TextInputLayout.OutlinedBox, is a *container* style: it draws the

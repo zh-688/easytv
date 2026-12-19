@@ -19,7 +19,7 @@ public class SubtitleContextBuilderTest {
     public void refreshDuration_usesTimeDiscoveredDuringProviderSearchAndPreservesIdentity() {
         long[] known = {0L};
         SubtitleRequest request = SubtitleRequest.builder().vodName("战狼2").vodYear("2017")
-                .preferredLanguage("zh-Hans").allowTmdbLookup(false).build()
+                .preferredLanguage("zh-Hans").build()
                 .withDurationSource(() -> known[0]);
         SubtitleContext beforeSearch = new SubtitleContextBuilder().build(request);
         assertEquals(0L, beforeSearch.getDurationMs());
@@ -36,30 +36,29 @@ public class SubtitleContextBuilderTest {
     }
 
     @Test
-    public void buildWithoutTmdb_usesSourceMetadataFallbackForMovie() {
+    public void build_usesSourceMetadataFallbackForMovie() {
         SubtitleRequest request = SubtitleRequest.builder()
                 .siteKey("test")
                 .vodId("movie-1")
                 .vodName("想见你 (2019) 1080P")
                 .vodYear("2019")
-                .allowTmdbLookup(false)
+                
                 .build();
 
         SubtitleContext context = new SubtitleContextBuilder().build(request);
         assertEquals("movie", context.getMediaType());
         assertEquals("想见你", context.getCanonicalTitle());
         assertEquals(2019, context.getYear());
-        assertFalse(context.hasTmdbIdentity());
     }
 
     @Test
-    public void buildWithoutTmdb_usesEpisodeMetadataFallbackForTv() {
+    public void build_usesEpisodeMetadataFallbackForTv() {
         SubtitleRequest request = SubtitleRequest.builder()
                 .siteKey("test")
                 .vodId("tv-1")
                 .vodName("最后生还者 第二季")
                 .episodeName("S02E03 漫长漫长时光")
-                .allowTmdbLookup(false)
+                
                 .build();
 
         SubtitleContext context = new SubtitleContextBuilder().build(request);
@@ -76,7 +75,7 @@ public class SubtitleContextBuilderTest {
                 .vodId("movie-1")
                 .vodName("想见你")
                 .preferredLanguage("en")
-                .allowTmdbLookup(false)
+                
                 .build();
 
         SubtitleContext context = new SubtitleContextBuilder().build(request);
@@ -90,7 +89,7 @@ public class SubtitleContextBuilderTest {
                 .vodId("movie-1")
                 .vodName("想见你")
                 .playUrl("file:///sdcard/Movies/movie.mkv")
-                .allowTmdbLookup(false)
+                
                 .build();
 
         SubtitleContext context = new SubtitleContextBuilder().build(request);
@@ -107,7 +106,7 @@ public class SubtitleContextBuilderTest {
                 .vodId("movie-1")
                 .vodName("战狼2")
                 .vodYear("2017")
-                .allowTmdbLookup(false)
+                
                 .build()
                 .withDurationSource(() -> known[0]);
 
@@ -124,7 +123,7 @@ public class SubtitleContextBuilderTest {
                 .siteKey("test")
                 .vodId("live-1")
                 .vodName("新闻直播")
-                .allowTmdbLookup(false)
+                
                 .build()
                 .withDurationSource(() -> 0L);
 
@@ -139,7 +138,7 @@ public class SubtitleContextBuilderTest {
                 .vodId("movie-1")
                 .vodName("想见你")
                 .durationMs(100L)
-                .allowTmdbLookup(false)
+                
                 .build()
                 .withDurationSource(() -> 999L);
 
@@ -155,7 +154,7 @@ public class SubtitleContextBuilderTest {
                 .vodId("movie-1")
                 .vodName("战狼2")
                 .vodYear("2017")
-                .allowTmdbLookup(false)
+                
                 .build()
                 .withDurationSource(() -> known[0]);
         known[0] = 123L * 60L * 1000L;
@@ -180,7 +179,7 @@ public class SubtitleContextBuilderTest {
                 .vodId("movie-1")
                 .vodName("想见你")
                 .playUrl("https://example.com/movie.mkv")
-                .allowTmdbLookup(false)
+                
                 .build();
 
         SubtitleContext context = new SubtitleContextBuilder().build(request);

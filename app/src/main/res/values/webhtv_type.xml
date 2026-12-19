@@ -6,7 +6,7 @@
     resolve the attribute through TypedArray.getColorStateList, and an unassigned attr throws
     UnsupportedOperationException inside the View constructor - so every dialog using
     Widget.WebHTV.Label/Helper/SliderLabel crashed while inflating (reported as "clicking
-    TMDB data configuration kills the app", TmdbSourceDialog.show -> dialog_tmdb_source).
+    detail data configuration kills the app", detail.show -> dialog_detail_source).
     Theme.WebHTV maps the standard Material attrs to exactly the same tokens
     (colorOnSurface -> @color/webhtv_color_on_surface,
     colorOnSurfaceVariant -> @color/webhtv_color_on_surface_variant), so reference those.

@@ -198,7 +198,7 @@ public class SubtitleRankerTest {
     }
 
     @Test
-    public void pickBest_rejectsSequelWhenTmdbIdentityIsKnown() {
+    public void pickBest_rejectsSequelWhenIdentityIsKnown() {
         SubtitleContext context = SubtitleContext.builder()
                 .mediaType("movie")
                 .canonicalTitle("误杀")

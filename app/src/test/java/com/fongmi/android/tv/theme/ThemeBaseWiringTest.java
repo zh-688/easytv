@@ -487,47 +487,6 @@ public class ThemeBaseWiringTest {
                 "1dp", attribute(stroke, "android:width"));
     }
 
-    /**
-     * The TMDB source chips must keep a constant translucent fill for the dark-page
-     * variant.
-     *
-     * <p>{@code FlagAdapter.applyTmdbTheme} swaps the chip between two variants:
-     * {@code selector_tmdb_flag_item} (light page, dark text) and
-     * {@code selector_tmdb_flag_item_dark} (dark page, light text
-     * {@code #F3F7FA} / {@code #8FE7B6}). Commit {@code e1ea7ab34} moved the dark variant
-     * onto the palette-following surfaces {@code webhtv_color_surface_container*} and
-     * {@code webhtv_color_success_container}. In the mobile day table those resolve to
-     * {@code #ECEEF4} / {@code #E7E8EF} / {@code #C4EED0}, so the dark variant became
-     * light-fill + near-white text: measured 1.08:1 and 1.16:1.
-     *
-     * <p>The chip that the player shows by default therefore lost its contrast, so the
-     * dark variant must stay on constant translucent white. Its light sibling keeps the
-     * semantic surfaces because there the text is dark.
-     *
-     * <p>Both files are stripped of XML comments before matching, so the prose in either
-     * file cannot satisfy or defeat an assertion.
-     */
-    @Test
-    public void tmdbDarkChipVariantKeepsAConstantTranslucentFill() throws Exception {
-        String dark = withoutComments(read("src/main/res/drawable/selector_tmdb_flag_item_dark.xml"));
-        for (String surface : new String[]{
-                "webhtv_color_surface_container", "webhtv_color_success_container",
-                "webhtv_color_primary_container", "webhtv_color_outline_variant"}) {
-            assertFalse("the dark-page chip must not follow the palette surface " + surface,
-                    dark.contains("@color/" + surface));
-        }
-        for (String fill : new String[]{"#26FFFFFF", "#33FFFFFF", "#664B8F72"}) {
-            assertTrue("the dark-page chip must keep the constant translucent fill " + fill,
-                    dark.contains(fill));
-        }
-        // Its paired text state list is the light-on-dark one; keep the two in step.
-        String text = withoutComments(read("src/main/res/color/selector_tmdb_flag_text_dark.xml"));
-        assertTrue(text.contains("#F3F7FA"));
-        String light = withoutComments(read("src/main/res/drawable/selector_tmdb_flag_item.xml"));
-        assertTrue("the light-page chip keeps its semantic light surface",
-                light.contains("@color/webhtv_color_surface_container"));
-    }
-
     /** Drops XML comments so file prose cannot satisfy or defeat a source assertion. */
     private static String withoutComments(String source) {
         return source.replaceAll("(?s)<!--.*?-->", "");

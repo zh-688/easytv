@@ -28,7 +28,7 @@
     <color name="display_option_focused">@color/webhtv_color_player_control</color>
     <color name="display_option_bg_selected">@color/webhtv_color_player_control_active</color>
     <!--
-        原生增强播放页统一焦点/选中语义色。详情页(TmdbDetailActivity)、TV 播放页(leanback
+        原生增强播放页统一焦点/选中语义色。详情页(VideoActivity)、TV 播放页(leanback
         VideoActivity) 和集数卡片此前各自用白、黄、无描边三套规则；这三项是唯一的取值来源，
         新增可选控件必须引用它们，不要再写死十六进制。
         - focus   获得焦点：3dp 圆环
@@ -114,14 +114,6 @@
     <color name="fixed_light_accent">#0B57D0</color>
     <color name="fixed_light_success">#146C2E</color>
     <color name="fixed_light_error">#B3261E</color>
-    <!--
-        TMDB 豆瓣评分徽标前景：徽标底是固定的半透明黑（shape_episode_card_badge /
-        shape_tmdb_rating），压在任意海报图上，与调色板无关。因此前景必须是两套色板
-        恒定的浅绿；若走 @color/webhtv_color_success（日间 #146C2E 深绿），日间模式下
-        会变成深绿压深底（实测 1.31–3.10:1）。与 TmdbRailAdapter 里既有的 0xFF78E08F
-        保持一致。
-    -->
-    <color name="tmdb_douban_rating_green">#78E08F</color>
     <!--
         全局弹窗色板（名字沿用 dialog_dark_*，实际随深浅模式变换）：
         浅色 = 薰衣草紫卡 + 半透明淡紫行 + 深梅字 + 紫选中（与紫色壁纸同族，不用纯白）；

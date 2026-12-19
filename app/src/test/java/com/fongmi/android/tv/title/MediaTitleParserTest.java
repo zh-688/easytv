@@ -38,7 +38,7 @@ public class MediaTitleParserTest {
                 "tv",
                 0,
                 2,
-                MediaTitleLearningExample.SOURCE_TMDB_MANUAL);
+                MediaTitleLearningExample.SOURCE_DANMAKU_MANUAL);
 
         MediaTitleResolution resolution = new MediaTitleParser().parse(
                 MediaTitleRequest.builder()
@@ -60,7 +60,7 @@ public class MediaTitleParserTest {
                 "tv",
                 0,
                 -1,
-                MediaTitleLearningExample.SOURCE_TMDB_MANUAL);
+                MediaTitleLearningExample.SOURCE_DANMAKU_MANUAL);
         MediaTitleLearningExample related = MediaTitleLearningExample.manual(
                 "qyn 第二季",
                 "qyn",
@@ -68,7 +68,7 @@ public class MediaTitleParserTest {
                 "tv",
                 0,
                 2,
-                MediaTitleLearningExample.SOURCE_TMDB_MANUAL);
+                MediaTitleLearningExample.SOURCE_DANMAKU_MANUAL);
 
         MediaTitleResolution resolution = new MediaTitleParser().parse(
                 MediaTitleRequest.builder()
@@ -178,7 +178,7 @@ public class MediaTitleParserTest {
                 "tv",
                 0,
                 -1,
-                MediaTitleLearningExample.SOURCE_TMDB_MANUAL);
+                MediaTitleLearningExample.SOURCE_DANMAKU_MANUAL);
 
         MediaTitleResolution resolution = new MediaTitleParser().parse(
                 MediaTitleRequest.builder()

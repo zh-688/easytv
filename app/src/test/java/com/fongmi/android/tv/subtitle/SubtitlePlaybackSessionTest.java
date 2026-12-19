@@ -4,8 +4,6 @@ import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Sub;
-import com.fongmi.android.tv.bean.TmdbEpisode;
-import com.fongmi.android.tv.bean.TmdbItem;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.subtitle.model.SubtitleAsset;
 import com.fongmi.android.tv.subtitle.model.SubtitleCandidate;
@@ -108,7 +106,7 @@ public class SubtitlePlaybackSessionTest {
     public void getManualSearchKeyword_returnsKeywordAfterSessionStopped() {
         FakeController controller = new FakeController();
         FakeRequestFactory requestFactory = new FakeRequestFactory();
-        requestFactory.tmdbTitle = "镖人：风起大漠";
+        requestFactory.vodTitle = "镖人：风起大漠";
         requestFactory.vodYear = "2026";
         FakeHost host = new FakeHost();
         SubtitlePlaybackSession session = new SubtitlePlaybackSession(host, controller, requestFactory, new SubtitleInjector(), new FakeResultApplier());
@@ -297,10 +295,10 @@ public class SubtitlePlaybackSessionTest {
     }
 
     @Test
-    public void getManualSearchKeyword_prefersTmdbTitleAndYear() {
+    public void getManualSearchKeyword_usesVodTitleAndYear() {
         FakeController controller = new FakeController();
         FakeRequestFactory requestFactory = new FakeRequestFactory();
-        requestFactory.tmdbTitle = "镖人：风起大漠";
+        requestFactory.vodTitle = "镖人：风起大漠";
         requestFactory.vodYear = "2026";
         FakeHost host = new FakeHost();
         SubtitlePlaybackSession session = new SubtitlePlaybackSession(host, controller, requestFactory, new SubtitleInjector(), new FakeResultApplier());
@@ -418,25 +416,23 @@ public class SubtitlePlaybackSessionTest {
     private static final class FakeRequestFactory extends SubtitleRequestFactory {
 
         private final List<SubtitleTrigger> triggers = new ArrayList<>();
-        private String tmdbTitle = "";
+        private String vodTitle = "";
         private String vodYear = "";
 
         @Override
-        public SubtitleRequest create(String playbackKey, Site site, Vod vod, Episode episode, Result result, TmdbItem tmdbItem, TmdbEpisode tmdbEpisode, SubtitleTrigger trigger) {
+        public SubtitleRequest create(String playbackKey, Site site, Vod vod, Episode episode, Result result, SubtitleTrigger trigger) {
             triggers.add(trigger);
             return SubtitleRequest.builder()
                     .playbackKey(playbackKey)
                     .siteKey(site == null ? "" : "test")
                     .vodId(vod == null ? "" : "vod-1")
-                    .vodName(vod == null ? "" : "想见你")
+                    .vodName(vodTitle.isEmpty() ? (vod == null ? "" : "想见你") : vodTitle)
                     .vodYear(vodYear)
                     .episodeName(episode == null ? "" : "第1集")
                     .playUrl(result == null ? "" : "https://play/test.m3u8")
                     .playHeaders(Map.of())
                     .preferredLanguage("zh")
                     .trigger(trigger)
-                    .allowTmdbLookup(false)
-                    .tmdbItem(tmdbTitle.isEmpty() ? null : new TmdbItem(1, "movie", tmdbTitle, "", "", "", ""))
                     .build();
         }
     }
@@ -500,16 +496,6 @@ public class SubtitlePlaybackSessionTest {
         @Override
         public Episode getSubtitleEpisode() {
             return episode;
-        }
-
-        @Override
-        public TmdbItem getSubtitleTmdbItem() {
-            return null;
-        }
-
-        @Override
-        public TmdbEpisode getSubtitleTmdbEpisode() {
-            return null;
         }
 
         @Override

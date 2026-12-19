@@ -62,12 +62,6 @@ public class EpisodeRangePolicyTest {
     }
 
     @Test
-    public void gridFallbackImagesRemainAvailableForCardPagesWithoutEpisodeArtwork() {
-        assertTrue(TmdbEpisodeGridPolicy.shouldUseFallbackImage(true, 50, false));
-        assertTrue(TmdbEpisodeGridPolicy.shouldUseFallbackImage(true, 50, true));
-    }
-
-    @Test
     public void segmentIndex_selectsThePageContainingCurrentEpisode() {
         assertEquals(80, EpisodeRangePolicy.segmentStart(131, 82, 40));
         assertEquals(2, EpisodeRangePolicy.segmentIndex(131, 82, 40));

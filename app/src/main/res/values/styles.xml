@@ -51,7 +51,7 @@
         <item name="android:windowBackground">@color/tab_window_bg</item>
     </style>
 
-    <!-- 详情页（VideoActivity 壳 / VideoActivityPhone / TmdbDetailActivity）专用：
+    <!-- 详情页（VideoActivity 壳 / VideoActivityPhone / VideoActivity）专用：
          转场对齐 webhtv——它没设 windowAnimationStyle，播系统默认整页滑入/滑出；
          这里把 Theme.WebHTV 绑的自定义 120ms 轻移+淡入换回系统
          @android:style/Animation.Activity，其余属性全部继承 Theme.App 不动

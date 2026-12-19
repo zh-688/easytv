@@ -20,7 +20,7 @@ public class MediaTitleLearningStoreTest {
                 "tv",
                 0,
                 -1,
-                MediaTitleLearningExample.SOURCE_TMDB_MANUAL));
+                MediaTitleLearningExample.SOURCE_DANMAKU_MANUAL));
         store.getItems().put("exact", MediaTitleLearningExample.manual(
                 "qyn 第二季",
                 "qyn",
@@ -28,7 +28,7 @@ public class MediaTitleLearningStoreTest {
                 "tv",
                 0,
                 2,
-                MediaTitleLearningExample.SOURCE_TMDB_MANUAL).identity("site-a", "vod-1"));
+                MediaTitleLearningExample.SOURCE_DANMAKU_MANUAL).identity("site-a", "vod-1"));
 
         List<MediaTitleLearningExample> examples = store.find(MediaTitleRequest.builder()
                 .siteKey("site-a")

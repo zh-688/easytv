@@ -59,10 +59,10 @@ public class PlayerDisplaySettingSyncTest {
         int methodEnd = source.indexOf("\n    }", method);
         String body = source.substring(method, methodEnd);
 
-        assertTrue("top-left OSD text must stay white over themed TMDB surfaces", body.contains("topLeft.setTextColor(0xFFFFFFFF)"));
-        assertTrue("top-right OSD text must stay white over themed TMDB surfaces", body.contains("topRight.setTextColor(0xFFFFFFFF)"));
-        assertTrue("bottom-left OSD text must stay white over themed TMDB surfaces", body.contains("bottomLeft.setTextColor(0xFFFFFFFF)"));
-        assertTrue("bottom-right OSD text must stay white over themed TMDB surfaces", body.contains("bottomRight.setTextColor(0xFFFFFFFF)"));
+        assertTrue("top-left OSD text must stay white over themed detail surfaces", body.contains("topLeft.setTextColor(0xFFFFFFFF)"));
+        assertTrue("top-right OSD text must stay white over themed detail surfaces", body.contains("topRight.setTextColor(0xFFFFFFFF)"));
+        assertTrue("bottom-left OSD text must stay white over themed detail surfaces", body.contains("bottomLeft.setTextColor(0xFFFFFFFF)"));
+        assertTrue("bottom-right OSD text must stay white over themed detail surfaces", body.contains("bottomRight.setTextColor(0xFFFFFFFF)"));
     }
 
     @Test
@@ -242,8 +242,6 @@ public class PlayerDisplaySettingSyncTest {
                     page.contains("return VideoActivity" + suffix + ".this.isFullscreen();"));
         }
 
-        String tmdb = read(mainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java")));
-        assertTrue("详情页内嵌小窗只有真正全屏后才显示媒体信息", tmdb.contains("return inlineState.fullscreen;"));
     }
 
     /**

@@ -194,7 +194,6 @@
     <string name="setting_danmaku">Danmaku setting</string>
     <string name="setting_subtitle">Subtitle setting</string>
     <string name="setting_enhance">Enhancements</string>
-    <string name="setting_tmdb">TMDB metadata</string>
     <string name="setting_personal">Personal</string>
     <string name="setting_group_rule">Group rules</string>
     <string name="setting_group_rule_summary">Enabled %1$d / %2$d</string>
@@ -223,7 +222,6 @@
    <string name="setting_playback_overlay">Control bar background gradient</string>
    <string name="setting_play_speed">Playback speed</string>
     <string name="setting_episode_history">Remember episode progress</string>
-    <string name="setting_history_aggregation">Aggregate history by TMDB</string>
     <string name="setting_global_history">Resume history across configs</string>
     <string name="history_other_config">Other config</string>
     <string name="history_source_unavailable">Source unavailable</string>
@@ -243,7 +241,6 @@
     <string name="setting_recommendation_feedback">Not interested management</string>
     <string name="setting_recommendation_feedback_count">%1$d items · auto-restore after 90 days</string>
     <string name="setting_recommendation_feedback_empty">None · auto-restore after 90 days</string>
-    <string name="setting_tmdb_episode_file_size">Keep file size in TMDB episodes</string>
     <string name="setting_auto_skip_intro_outro">Auto skip intro/outro</string>
     <string name="intro_skip_confirm_title">Skip intro/outro?</string>
     <string name="intro_skip_confirm_intro">Skip intro</string>
@@ -305,7 +302,6 @@
     <string name="setting_csp_warmup_select_site">Select sites to warm up</string>
     <string name="setting_csp_warmup_no_site">No jar sites available to warm up</string>
     <string name="setting_csp_warmup_select_required">Select at least one site</string>
-    <string name="setting_playback_artwork_wall">Playback stills</string>
     <string name="setting_viewing_record_sync">Viewing record sync</string>
     <string name="playback_remote_sync">Remote sync</string>
     <string name="playback_webhook">Webhook reporting</string>
@@ -1394,12 +1390,6 @@
         <item>2 items</item>
     </string-array>
 
-    <string-array name="select_tmdb_match_mode">
-        <item>Strict</item>
-        <item>Smart</item>
-        <item>Strict + dialog</item>
-        <item>Smart + dialog</item>
-    </string-array>
 
     <string-array name="select_global_history_mode">
         <item>Off</item>
@@ -1526,10 +1516,7 @@
     </string-array>
     <string name="select_secondary_subtitle_track">Select secondary subtitle</string>
 
-    <string name="setting_tmdb_source">TMDB data config</string>
-    <string name="setting_tmdb_match_mode">TMDB match mode</string>
     <string name="setting_detail_open_mode">Detail page mode</string>
-    <string name="setting_detail_open_native">TMDB embedded enhancement</string>
     <string name="setting_detail_open_original_enhanced">Native enhancement</string>
     <string name="setting_detail_open_fusion">Immersive fusion</string>
     <string name="setting_detail_open_enhanced">Colorful detail</string>
@@ -1542,71 +1529,10 @@
     <string name="setting_detail_theme_cinema">Cinema stage</string>
     <string name="setting_configured">Configured</string>
     <string name="setting_unconfigured">Unconfigured</string>
-    <string name="detail_tmdb_need_key">Configure TMDB data first</string>
-    <string name="detail_tmdb_empty">No TMDB data</string>
-    <string name="detail_tmdb_match_title">Match TMDB title</string>
-    <string name="detail_tmdb_rematch">TMDB match</string>
-    <string name="tmdb_season_match_title">Match TMDB season</string>
-    <string name="tmdb_season_button">Season</string>
-    <string name="tmdb_season_match_current">Choose TMDB season. %1$s</string>
-    <string name="tmdb_season_auto">Automatic (clear manual binding)</string>
-    <string name="tmdb_season_auto_by_counts">Split by episode number keys</string>
-    <string name="tmdb_season_auto_by_counts_failed">Cannot safely auto-split this source with the current TMDB season counts</string>
-    <string name="tmdb_season_keep_original">Keep original episode list</string>
-    <string name="tmdb_season_special">Specials · %1$d episodes</string>
-    <string name="tmdb_season_option">Season %1$d · %2$d episodes</string>
-    <string name="tmdb_season_match_saved">TMDB season match saved</string>
-    <string name="detail_tmdb_match_saved">TMDB match saved</string>
-    <string name="detail_tmdb_current_match">Current match</string>
-    <string name="detail_tmdb_searching">Searching TMDB...</string>
-    <string name="detail_tmdb_search_hint">Search title</string>
-    <string name="detail_tmdb_search_action">Search</string>
-    <string name="detail_tmdb_result_count">%1$d results</string>
-    <string name="detail_tmdb_skip">Skip</string>
-    <string name="detail_tmdb_site_disabled">TMDB matching is disabled for this source</string>
-    <string name="dialog_tmdb_api_key_label">TMDB API Key or Access Token</string>
-    <string name="dialog_tmdb_api_key_hint">Enter API Key or v4 Access Token</string>
-    <string name="dialog_tmdb_api_key_tip">Get your free API key at: https://www.themoviedb.org/settings/api</string>
-    <string name="dialog_tmdb_language_label">TMDB language</string>
-    <string name="dialog_tmdb_language_hint">For example zh-CN</string>
-    <string name="dialog_tmdb_api_host_label">TMDB API route</string>
-    <string name="dialog_tmdb_image_itv666">itv666 image mirror</string>
-    <string name="dialog_tmdb_image_direct">Official images (direct)</string>
-    <string name="dialog_tmdb_api_itv666">itv666 API mirror</string>
-    <string name="dialog_tmdb_api_direct">Official API (direct)</string>
-    <string name="dialog_tmdb_api_auto">Auto (latency priority, failover)</string>
-    <string name="dialog_tmdb_image_auto">Auto (latency priority, failover)</string>
-    <string name="dialog_tmdb_image_wsrv">wsrv.nl image proxy</string>
-    <string name="dialog_tmdb_route_custom">Custom</string>
-    <string name="dialog_tmdb_api_custom_hint">Custom API base URL, e.g. https://api.tmdb.org</string>
-    <string name="dialog_tmdb_image_custom_hint">Custom image base URL, e.g. https://images.tmdb.org</string>
-    <string name="dialog_tmdb_proxy_host_help">API and image routes can be selected independently. Auto ranks the verified routes by latency and switches after failure; itv666 and wsrv.nl are included, and custom endpoints are supported.</string>
-    <string name="dialog_tmdb_image_host_label">TMDB image route</string>
-    <string name="dialog_tmdb_section_data">Data source</string>
-    <string name="dialog_tmdb_section_ratings">Ratings</string>
-    <string name="dialog_tmdb_section_rules">Source rules</string>
     <string name="dialog_omdb_api_key_label">OMDb API Key (Optional, for IMDB ratings)</string>
     <string name="dialog_omdb_api_key_hint">Enter OMDb API Key</string>
     <string name="dialog_omdb_api_key_tip">Get free API Key (1000/day): https://www.omdbapi.com/apikey.aspx</string>
-    <string name="dialog_tmdb_enable_tip">This dialog only configures TMDB data, language, image host, and source rules. Detail page mode controls whether TMDB is used.</string>
-    <string name="dialog_tmdb_enabled_sites_label">Enabled sources</string>
-    <string name="dialog_tmdb_disabled_sites_label">Exclude rules</string>
-    <string name="dialog_tmdb_add_rule_hint">Add keyword or source…</string>
-    <string name="dialog_tmdb_add_disabled_rule_hint">Add excluded keyword or source…</string>
-    <string name="dialog_tmdb_add">Add</string>
-    <string name="dialog_tmdb_all_sites">All sources</string>
-    <string name="dialog_tmdb_site_manage">Select sources</string>
-    <string name="dialog_tmdb_reset_default">Reset to default</string>
-    <string name="tmdb_cast_label">Cast</string>
-    <string name="tmdb_loading_episodes">Loading episodes...</string>
-    <string name="tmdb_powered_by">Powered by TMDB</string>
-    <string name="tmdb_photos_label">Backdrops</string>
-    <string name="tmdb_posters_label">Posters</string>
-    <string name="tmdb_crew_label">Crew</string>
-    <string name="tmdb_recommendations_label">You May Like</string>
-    <string name="tmdb_related_videos_label">Related Videos</string>
-    <string name="tmdb_personal_recommendations_tmdb_label">Personal Picks - TMDB</string>
-    <string name="tmdb_personal_recommendations_douban_label">Personal Picks - Douban</string>
+    <string name="detail_loading_episodes">Loading episodes...</string>
     <string name="recommendation_info_title">Recommendation details</string>
     <string name="recommendation_reason_label">Recommendation reason</string>
     <string name="recommendation_not_interested">Not interested</string>
@@ -1622,10 +1548,8 @@
     <string name="recommendation_overview_label">Overview</string>
     <string name="recommendation_overview_unavailable">No synopsis is available in the current cache.</string>
     <string name="recommendation_source_ai">Smart recommendation</string>
-    <string name="recommendation_source_tmdb">Personalized · TMDB</string>
     <string name="recommendation_source_douban">Personalized · Douban</string>
     <string name="recommendation_source_related">You may also like</string>
-    <string name="recommendation_data_tmdb">TMDB #%1$d</string>
     <string name="recommendation_data_douban_matched">Douban rating matched</string>
     <string name="recommendation_data_douban_unavailable">No Douban rating match</string>
     <string name="recommendation_data_douban_only">Douban item matched</string>
@@ -1644,11 +1568,7 @@
     <string name="detail_external_open_external">System or external browser</string>
     <string name="detail_image_permission_denied">Storage permission denied</string>
 
-    <string name="detail_tmdb_photos">Stills</string>
-    <string name="detail_tmdb_posters">Posters</string>
     <string name="detail_image_rotate">Rotate</string>
-    <string name="tmdb_external_links_label">External links</string>
-    <string name="tmdb_ratings_label">Ratings</string>
     <string name="control_display">Display</string>
     <string name="display_time">Time</string>
     <string name="display_traffic">Speed</string>
@@ -1682,27 +1602,6 @@
     <string name="detail_media_movie">Movie</string>
     <string name="detail_media_tv">Series</string>
     <string name="detail_media_unknown">Detail</string>
-    <string name="tmdb_episode_complete">All %1$d episodes</string>
-    <string name="tmdb_episode_total">%1$d episodes</string>
-    <string name="tmdb_episode_ongoing">Aired through episode %1$d</string>
-    <string name="tmdb_episode_ongoing_total">Aired %1$d of %2$d episodes</string>
-    <string name="tmdb_episode_series_ongoing">Aired through S%1$dE%2$d</string>
-    <string name="tmdb_episode_series_ongoing_total">Aired through S%1$dE%2$d · %3$d episodes</string>
-    <string name="tmdb_episode_season_complete">Season %1$d · all %2$d episodes</string>
-    <string name="tmdb_episode_season_total">Season %1$d · %2$d episodes</string>
-    <string name="tmdb_episode_season_ongoing">Season %1$d · episode %2$d</string>
-    <string name="tmdb_episode_season_ongoing_total">Season %1$d · %2$d of %3$d episodes</string>
-    <string name="tmdb_episode_planned">Upcoming</string>
-    <string name="tmdb_episode_planned_total">Upcoming · %1$d episodes planned</string>
-    <string name="tmdb_episode_canceled">Canceled · %1$d episodes</string>
-    <string name="tmdb_episode_compact_total">TMDB %1$d eps</string>
-    <string name="tmdb_episode_compact_progress">TMDB %1$d/%2$d eps</string>
-    <string name="tmdb_episode_compact_episode">TMDB E%1$d</string>
-    <string name="tmdb_episode_compact_series">TMDB S%1$dE%2$d</string>
-    <string name="tmdb_episode_compact_series_total">TMDB S%1$dE%2$d · %3$d eps</string>
-    <string name="tmdb_episode_compact_season">TMDB S%1$d · %2$d eps</string>
-    <string name="tmdb_episode_compact_season_progress">TMDB S%1$d %2$d/%3$d eps</string>
-    <string name="tmdb_episode_compact_planned">TMDB upcoming</string>
     <string name="detail_source_current">Current source: %1$s</string>
     <string name="detail_source_route_chip">Switch · %1$s</string>
     <string name="detail_source_route_chip_entry">Same site · %1$s</string>
@@ -1711,10 +1610,6 @@
     <string name="detail_source_searching">Searching sources...</string>
     <string name="detail_theme_dark">Dark</string>
     <string name="detail_theme_light">Light</string>
-    <string name="detail_tmdb_cast">Cast</string>
-    <string name="detail_tmdb_creators">Creators</string>
-    <string name="detail_tmdb_works">You Might Like</string>
-    <string name="detail_tmdb_loading_detail">Loading TMDB details...</string>
     <string name="detail_episode_guests">Guest Cast</string>
     <string name="detail_episode_crew">Crew</string>
     <string name="detail_person_biography">Biography</string>
@@ -2049,14 +1944,6 @@
     <string name="setting_ad_group_rule">Rules and stats</string>
     <string name="setting_ad_group_segment">Segment skipping</string>
     <string name="setting_ad_master">Ad blocking master switch</string>
-    <string name="dialog_tmdb_test_config">Test configuration</string>
-    <string name="dialog_tmdb_test_result_title">Configuration test</string>
-    <string name="dialog_tmdb_test_api_success">TMDB API: connected and returned valid data (%1$d ms)</string>
-    <string name="dialog_tmdb_test_api_failed">TMDB API: failed (%1$s, %2$d ms)</string>
-    <string name="dialog_tmdb_test_image_success">Image domain: connected and returned a valid image (%1$d ms)</string>
-    <string name="dialog_tmdb_test_image_failed">Image domain: failed (%1$s, %2$d ms)</string>
-    <string name="dialog_tmdb_test_omdb_success">OMDb API: connected and returned valid data (%1$d ms)</string>
-    <string name="dialog_tmdb_test_omdb_failed">OMDb API: failed (%1$s, %2$d ms)</string>
     <string name="nav_following">Following</string>
     <string name="home_following">Following</string>
     <string name="following">Follow</string>
@@ -2324,7 +2211,7 @@
     <string name="control_lock">Lock screen</string>
     <string name="control_rotate">Rotate screen</string>
     <string name="backup_credentials_title">Backup options</string>
-    <string name="backup_include_credentials">Include login state and credentials (drive cookies, TMDB key, sync/webhook tokens, proxy password, etc. Do not check before sharing the backup)</string>
+    <string name="backup_include_credentials">Include login state and credentials (drive cookies, sync/webhook tokens, proxy password, etc. Do not check before sharing the backup)</string>
     <string name="error_config_certificate">Configuration blocked: the server\'s HTTPS certificate failed verification (expired, self-signed, or possibly intercepted). Check the interface address or switch interfaces.</string>
     <string name="update_failed_certificate">Update blocked: the update server\'s HTTPS certificate failed verification (expired, self-signed, or possibly intercepted). Check/download stopped.</string>
     <string name="setting_http_cache">Interface response cache</string>

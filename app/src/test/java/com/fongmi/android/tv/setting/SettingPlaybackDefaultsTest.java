@@ -54,13 +54,10 @@ public class SettingPlaybackDefaultsTest {
         String leanbackSetting = read(root.resolve(Path.of("src",  "main", "java", "com", "fongmi", "android", "tv", "ui", "activity", "SettingActivity.java")));
         String leanbackManifest = read(root.resolve(Path.of("src", "main", "AndroidManifest.xml")));
 
-        assertTrue(mobileHome.contains("case 7 -> SettingTmdbFragment.newInstance()"));
-        assertTrue(mobileHome.contains("mManager.isVisible(7)"));
-        assertTrue(mobileHome.contains("mManager.isVisible(8)"));
+        assertFalse(mobileHome.contains("SettingTmdbFragment"));
         assertTrue(mobileSetting.contains("getRoot().change(7)"));
-        assertTrue(mobileSetting.contains("getRoot().change(8)"));
-        assertTrue(leanbackSetting.contains("SettingTmdbActivity.start(this)"));
-        assertTrue(leanbackManifest.contains(".ui.activity.SettingTmdbActivity"));
+        assertFalse(leanbackSetting.contains("SettingTmdbActivity"));
+        assertFalse(leanbackManifest.contains(".ui.activity.SettingTmdbActivity"));
     }
 
     @Test
