@@ -12,9 +12,19 @@
       "enabled": 1,
       "priority": 30,
       "protocolVersion": 1,
-      "params": {"token": "${ASSRT_TOKEN}"},
-      "languages": ["zh", "en"],
-      "formats": ["srt", "ass", "ssa", "vtt"]
+      "params": {
+        "token": "${ASSRT_TOKEN}"
+      },
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "formats": [
+        "srt",
+        "ass",
+        "ssa",
+        "vtt"
+      ]
     },
     {
       "key": "xunlei",
@@ -25,8 +35,16 @@
       "enabled": 1,
       "priority": 20,
       "protocolVersion": 1,
-      "languages": ["zh", "en"],
-      "formats": ["srt", "ass", "ssa", "vtt"]
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "formats": [
+        "srt",
+        "ass",
+        "ssa",
+        "vtt"
+      ]
     },
     {
       "key": "shooter",
@@ -38,8 +56,71 @@
       "priority": 10,
       "queryIndependent": true,
       "protocolVersion": 1,
-      "languages": ["zh", "en"],
-      "formats": ["srt", "ass", "ssa", "vtt"]
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "formats": [
+        "srt",
+        "ass",
+        "ssa",
+        "vtt"
+      ]
+    },
+    {
+      "key": "subhd",
+      "name": "SubHD",
+      "type": 3,
+      "api": "py",
+      "ext": "assets://subtitle_sources/builtin/subhd.py",
+      "enabled": 1,
+      "priority": 25,
+      "protocolVersion": 1,
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "formats": [
+        "srt",
+        "ass",
+        "ssa",
+        "vtt"
+      ]
+    },
+    {
+      "key": "opensubtitles",
+      "name": "OpenSubtitles",
+      "type": 3,
+      "api": "py",
+      "ext": "assets://subtitle_sources/builtin/opensubtitles.py",
+      "enabled": 1,
+      "priority": 15,
+      "protocolVersion": 1,
+      "languages": [
+        "zh"
+      ],
+      "formats": [
+        "srt",
+        "ass",
+        "ssa",
+        "vtt"
+      ]
+    },
+    {
+      "key": "subtitlecat",
+      "name": "SubtitleCat",
+      "type": 3,
+      "api": "py",
+      "ext": "assets://subtitle_sources/builtin/subtitlecat.py",
+      "enabled": 1,
+      "priority": 5,
+      "protocolVersion": 1,
+      "languages": [
+        "zh"
+      ],
+      "formats": [
+        "srt"
+      ]
     }
   ]
 }
