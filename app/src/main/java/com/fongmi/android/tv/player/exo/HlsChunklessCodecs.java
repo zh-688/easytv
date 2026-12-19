@@ -285,20 +285,35 @@ public final class HlsChunklessCodecs {
      * 默认 CODECS 注入可能与真实编码不符，该 host 7 天内不再默认注入，
      * 回原 chunkful 路径，避免每次首播重复出错。
      */
-    public static void forgetLearned(@Nullable String url) {
+    public static void forgetLearned(@Nullable String url, int errorCode) {
+        // 只对声明可归因的错误毒化：解码器初始化/格式不支持/容器与清单解析类。
+        // IO/HTTP/超时等网络错误与 CODECS 声明无关，此前一律毒化全部 attempt
+        // host 并删 learned，造成 media未记忆+学习已记反复共存、默认包装永不触发。
+        if (!isDeclarationError(errorCode)) return;
         String specHost = hostOf(url);
         java.util.Set<String> hosts = attemptHosts(specHost);
-        boolean injected;
+        java.util.Set<String> injected = new java.util.HashSet<>();
         synchronized (injectedHosts) {
-            injected = hosts.stream().anyMatch(injectedHosts::contains);
+            for (String host : hosts) if (injectedHosts.contains(host)) injected.add(host);
             injectedHosts.removeAll(hosts);
         }
-        // 本次没注入过就出错（网络/源站/解码器）与声明不符无关，不遗忘不毒化。
-        if (!injected) return;
-        for (String host : hosts) {
+        // 只毒化本次实际注入的 host，不波及 180 秒内其他源的 host。
+        for (String host : injected) {
             forget(host);
             markGenericDisabled(host);
         }
+    }
+
+    private static boolean isDeclarationError(int errorCode) {
+        return errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED
+                || errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED;
     }
 
     static boolean isGenericDisabled(@Nullable String host) {

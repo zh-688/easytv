@@ -9058,7 +9058,7 @@ public void resetTrack(int type) {
             // 轨道发布前就出错：注入的记忆 codecs 可能与真实编码不符，忘掉后
             // 下次回原路径重新学习，避免错误声明反复拖死起播。
             if (isExo() && !initTrack && spec != null) {
-                HlsChunklessCodecs.forgetLearned(spec.getUrl());
+                HlsChunklessCodecs.forgetLearned(spec.getUrl(), e.getErrorCode());
             }
             if (handleExoDecoderResourcesReclaimed(e)) return;
             completeIjkBufferManagedReload(
