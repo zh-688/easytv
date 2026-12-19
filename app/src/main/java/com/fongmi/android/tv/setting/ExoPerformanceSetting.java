@@ -1,16 +1,8 @@
 package com.fongmi.android.tv.setting;
 
-import android.os.SystemClock;
-
 import androidx.media3.common.C;
 
-import com.fongmi.android.tv.player.PlaybackAutoContext;
-import com.fongmi.android.tv.player.PlaybackAutoContextStore;
-import com.fongmi.android.tv.player.PlaybackHostIdentityPolicy;
-import com.fongmi.android.tv.player.PlaybackSystemConditionMonitor;
-import com.fongmi.android.tv.trace.PlaybackTrace;
 import com.fongmi.android.tv.player.exo.ExoNetworkProtectionPolicy;
-import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Prefers;
 
 public final class ExoPerformanceSetting {
@@ -28,13 +20,12 @@ public final class ExoPerformanceSetting {
     private static final String KEY_START_BUFFER_MS = "perf_exo_start_buffer_ms";
     private static final String KEY_REBUFFER_MS = "perf_exo_rebuffer_ms";
     private static final String KEY_PRIORITIZE_TIME = "perf_exo_prioritize_time";
-    private static final String KEY_AUTO_REBUFFER_MS = "perf_exo_auto_rebuffer_ms";
-    private static final String KEY_AUTO_CLEAN_STREAK = "perf_exo_auto_clean_streak";
     private static final String KEY_NETWORK_PROTECTION_MODE = "perf_exo_network_protection_mode";
-    private static final ExoRebufferLearningCoordinator REBUFFER_LEARNING =
-            new ExoRebufferLearningCoordinator(
-                    new ExoRebufferLearningStore(
-                            new ExoRebufferLearningPreferences()));
+
+    /** 起播阈值固定默认值：自动档不再学习/自适应，未手动改过时恒为此值。 */
+    static final int DEFAULT_START_BUFFER_MS = 1_500;
+    /** 重缓冲恢复自动档的配置基准值（自适应门槛以此为中心锁定）。 */
+    static final int DEFAULT_REBUFFER_MS = 3_000;
 
     private ExoPerformanceSetting() {
     }
@@ -86,24 +77,20 @@ public final class ExoPerformanceSetting {
     }
 
     public static int getStartBufferMs() {
-        return normalizeStart(Prefers.getInt(KEY_START_BUFFER_MS, startBufferForPreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED)));
+        // 起播阈值只有固定值：自动档未覆盖时恒为默认 1.5 秒，
+        // 不读旧的固定值残留（曾选过自动学习的用户回退到 1.5 秒）；
+        // 手动选过固定值的用户走 override，数值原样保留。
+        if (PlaybackPerformanceSetting.isAuto(
+                PlayerSetting.EXO,
+                PlaybackPerformanceCatalog.EXO_START_BUFFER)) {
+            return DEFAULT_START_BUFFER_MS;
+        }
+        return normalizeStart(Prefers.getInt(KEY_START_BUFFER_MS, DEFAULT_START_BUFFER_MS));
     }
 
     public static void putStartBufferMs(int value) {
         Prefers.put(KEY_START_BUFFER_MS, normalizeStart(value));
         PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.EXO_START_BUFFER);
-    }
-
-    /** 回到自动学习：清掉该项 override，固定值保留作下次手动选择的起点。 */
-    public static void putStartBufferAuto() {
-        PlaybackPerformanceSetting.setOverride(
-                PlaybackPerformanceCatalog.EXO_START_BUFFER, false);
-    }
-
-    public static boolean isStartBufferAuto() {
-        return PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO,
-                PlaybackPerformanceCatalog.EXO_START_BUFFER);
     }
 
     public static int nextStartBufferMs() {
@@ -120,9 +107,9 @@ public final class ExoPerformanceSetting {
         if (PlaybackPerformanceSetting.isAuto(
                 PlayerSetting.EXO,
                 PlaybackPerformanceCatalog.EXO_REBUFFER)) {
-            return getAutoSessionRebufferMs();
+            return DEFAULT_REBUFFER_MS;
         }
-        return normalizeRebuffer(Prefers.getInt(KEY_REBUFFER_MS, rebufferForPreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED)));
+        return normalizeRebuffer(Prefers.getInt(KEY_REBUFFER_MS, DEFAULT_REBUFFER_MS));
     }
 
     public static void putRebufferMs(int value) {
@@ -199,204 +186,14 @@ public final class ExoPerformanceSetting {
         applyStartBufferPreset(PlaybackPerformanceSetting.PROFILE_AUTO);
         applyRebufferPreset(PlaybackPerformanceSetting.PROFILE_AUTO);
         applyPrioritizeTimePreset(PlaybackPerformanceSetting.PROFILE_AUTO);
-        resetAutoAdaptiveValues();
-    }
-
-    public static void recordAutoSession(
-            String traceId,
-            int rebufferCount,
-            long rebufferTotalMs,
-            long positionMs,
-            long mediaBitrate,
-            long bandwidthEstimate) {
-        if (!PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO,
-                PlaybackPerformanceCatalog.EXO_REBUFFER)) {
-            REBUFFER_LEARNING.discard(traceId);
-            return;
-        }
-        ExoRebufferLearningCoordinator.FinishResult result =
-                REBUFFER_LEARNING.finish(
-                        traceId,
-                        currentNetworkDigest(),
-                        rebufferCount,
-                        rebufferTotalMs,
-                        positionMs,
-                        mediaBitrate,
-                        bandwidthEstimate,
-                        System.currentTimeMillis());
-        logLearning(
-                result.action(),
-                result.key(),
-                result.rebufferMs(),
-                result.sampleCount());
-    }
-
-    public static void discardAutoSession(String traceId) {
-        REBUFFER_LEARNING.discard(traceId);
-    }
-
-    public static int updateAutoSession(
-            String traceId,
-            int rebufferCount,
-            long rebufferTotalMs,
-            long positionMs,
-            long mediaBitrate,
-            long bandwidthEstimate) {
-        if (!PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO,
-                PlaybackPerformanceCatalog.EXO_REBUFFER)) {
-            return getRebufferMs();
-        }
-        return REBUFFER_LEARNING.update(
-                traceId,
-                rebufferCount,
-                rebufferTotalMs,
-                positionMs,
-                mediaBitrate,
-                bandwidthEstimate).rebufferMs();
-    }
-
-    public static void beginAutoSession(String url) {
-        PlaybackAutoContext context = PlaybackAutoContextStore.process().snapshot();
-        if (!PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO,
-                PlaybackPerformanceCatalog.EXO_REBUFFER)) {
-            REBUFFER_LEARNING.discard(context.session().traceId());
-            return;
-        }
-        clearLegacyAutoLearning();
-        long nowElapsedMs = SystemClock.elapsedRealtime();
-        String hostDigest = PlaybackHostIdentityPolicy.digest(
-                PlaybackHostIdentityPolicy.identityOf(url));
-        ExoRebufferLearningKey.Key key = ExoRebufferLearningKey.resolve(
-                context,
-                currentNetworkDigest(),
-                hostDigest,
-                nowElapsedMs);
-        ExoRebufferLearningCoordinator.BeginResult result =
-                REBUFFER_LEARNING.begin(
-                        context.session().traceId(),
-                        key,
-                        hostDigest,
-                        System.currentTimeMillis());
-        logLearning(
-                result.action(),
-                result.key(),
-                result.rebufferMs(),
-                result.sampleCount());
-    }
-
-    public static void refreshAutoSession(String traceId) {
-        if (!PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO,
-                PlaybackPerformanceCatalog.EXO_REBUFFER)
-                || !REBUFFER_LEARNING.hasSession(traceId)) {
-            return;
-        }
-        PlaybackAutoContext context = PlaybackAutoContextStore.process().snapshot();
-        if (!context.session().active()
-                || !context.session().traceId().equals(
-                PlaybackTrace.normalize(traceId))) {
-            return;
-        }
-        String networkDigest = REBUFFER_LEARNING.needsBinding(traceId)
-                ? currentNetworkDigest()
-                : "";
-        ExoRebufferLearningCoordinator.BindResult result =
-                REBUFFER_LEARNING.bind(
-                        traceId,
-                        ExoRebufferLearningKey.resolve(
-                                context,
-                                networkDigest,
-                                REBUFFER_LEARNING.sessionHostDigest(traceId),
-                                SystemClock.elapsedRealtime()),
-                        System.currentTimeMillis());
-        if (result.action()
-                == ExoRebufferLearningCoordinator.Action.LATE_BOUND
-                || result.action()
-                == ExoRebufferLearningCoordinator.Action.LATE_HIT) {
-            logLearning(
-                    result.action(),
-                    result.key(),
-                    result.rebufferMs(),
-                    result.sampleCount());
-        }
-    }
-
-    public static int getAutoSessionRebufferMs() {
-        return REBUFFER_LEARNING.currentRebufferMs();
-    }
-
-    public static int getAutoSessionStartBufferMs() {
-        return AutoRebufferPolicy.startBufferMs(getAutoSessionRebufferMs());
     }
 
     public static int getEffectiveStartBufferMs() {
-        if (!PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO,
-                PlaybackPerformanceCatalog.EXO_START_BUFFER)) {
-            return getStartBufferMs();
-        }
-        return AutoRebufferPolicy.startBufferMs(getEffectiveRebufferMs());
+        return getStartBufferMs();
     }
 
     public static int getEffectiveRebufferMs() {
-        return PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.EXO,
-                PlaybackPerformanceCatalog.EXO_REBUFFER)
-                ? getAutoSessionRebufferMs()
-                : normalizeRebuffer(Prefers.getInt(
-                KEY_REBUFFER_MS,
-                rebufferForPreset(PlaybackPerformanceSetting.PROFILE_AUTO)));
-    }
-
-    public static int getAutoDefaultStartBufferMs() {
-        return AutoRebufferPolicy.DEFAULT_START_BUFFER_MS;
-    }
-
-    private static void resetAutoAdaptiveValues() {
-        clearLegacyAutoLearning();
-        REBUFFER_LEARNING.clear();
-    }
-
-    private static String currentNetworkDigest() {
-        return PlaybackSystemConditionMonitor.process()
-                .currentNetworkIdentityDigest();
-    }
-
-    private static void clearLegacyAutoLearning() {
-        Prefers.remove(KEY_AUTO_REBUFFER_MS);
-        Prefers.remove(KEY_AUTO_CLEAN_STREAK);
-        Prefers.remove(ExoRebufferLearningPreferences.LEGACY_KEY);
-    }
-
-    public static int getAutoLearningEntryCount() {
-        return REBUFFER_LEARNING.entryCount(System.currentTimeMillis());
-    }
-
-    public static void resetAutoLearning() {
-        clearLegacyAutoLearning();
-        REBUFFER_LEARNING.clear();
-    }
-
-    private static void logLearning(
-            ExoRebufferLearningCoordinator.Action action,
-            ExoRebufferLearningKey.Key key,
-            int rebufferMs,
-            int sampleCount) {
-        if (!SpiderDebug.isEnabled()) return;
-        SpiderDebug.log(
-                "exo-buffer",
-                "learning action=%s network=%s host=%s path=%s protocol=%s stream=%s rebufferMs=%d samples=%d",
-                action == null ? "unknown" : action.label(),
-                key == null ? "unknown" : "known",
-                key == null ? "unknown" : "known",
-                key == null ? "unknown" : key.pathKind().label(),
-                key == null ? "unknown" : key.protocol().label(),
-                key == null ? "unknown" : key.streamKind().label(),
-                Math.max(0, rebufferMs),
-                Math.max(0, sampleCount));
+        return getRebufferMs();
     }
 
     public static void applyCompatible() {

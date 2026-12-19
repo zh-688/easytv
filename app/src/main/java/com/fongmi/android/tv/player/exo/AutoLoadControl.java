@@ -24,7 +24,6 @@ final class AutoLoadControl implements LoadControl {
     private final AutoTargetLoadControl delegate;
     private final int fallbackStreamingStartBufferMs;
     private final ExoPlaybackThresholdCoordinator thresholdCoordinator;
-    private final boolean automaticStartBuffer;
     private final boolean automaticRebuffer;
 
     AutoLoadControl(
@@ -34,20 +33,17 @@ final class AutoLoadControl implements LoadControl {
                 delegate,
                 configuration,
                 ExoPlaybackThresholdCoordinator.process(),
-                true,
                 true);
     }
 
     AutoLoadControl(
             AutoTargetLoadControl delegate,
             ExoLoadControlPolicy.AutomaticConfiguration configuration,
-            boolean automaticStartBuffer,
             boolean automaticRebuffer) {
         this(
                 delegate,
                 configuration,
                 ExoPlaybackThresholdCoordinator.process(),
-                automaticStartBuffer,
                 automaticRebuffer);
     }
 
@@ -55,19 +51,17 @@ final class AutoLoadControl implements LoadControl {
             AutoTargetLoadControl delegate,
             ExoLoadControlPolicy.AutomaticConfiguration configuration,
             ExoPlaybackThresholdCoordinator thresholdCoordinator) {
-        this(delegate, configuration, thresholdCoordinator, true, true);
+        this(delegate, configuration, thresholdCoordinator, true);
     }
 
     AutoLoadControl(
             AutoTargetLoadControl delegate,
             ExoLoadControlPolicy.AutomaticConfiguration configuration,
             ExoPlaybackThresholdCoordinator thresholdCoordinator,
-            boolean automaticStartBuffer,
             boolean automaticRebuffer) {
         this.delegate = delegate;
         this.fallbackStreamingStartBufferMs = configuration.streamingStartBufferMs();
         this.thresholdCoordinator = thresholdCoordinator;
-        this.automaticStartBuffer = automaticStartBuffer;
         this.automaticRebuffer = automaticRebuffer;
     }
 
@@ -118,7 +112,9 @@ final class AutoLoadControl implements LoadControl {
     public boolean shouldStartPlayback(Parameters parameters) {
         boolean delegateReady = delegate.shouldStartPlayback(parameters);
         if (PlayerId.PRELOAD.equals(parameters.playerId)) return delegateReady;
-        if (parameters.rebuffering ? !automaticRebuffer : !automaticStartBuffer) {
+        // 起播阈值是固定值，直接用 delegate 的配置门槛；
+        // 自适应门槛只保留给重缓冲恢复。
+        if (!parameters.rebuffering || !automaticRebuffer) {
             return delegateReady;
         }
         ExoLoadControlModePolicy.Decision mode = delegate.currentModeDecision(parameters.playerId);

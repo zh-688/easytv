@@ -90,6 +90,21 @@ public class PlaybackPerformanceSetting {
         // rollback could restore a removed profile behind the new UI.
         migrateAutoLightProfiles();
         migrateAudioPassthroughDefault();
+        removeStartupLearningData();
+    }
+
+    /**
+     * 起播学习已删除：清掉本机残留的学习数据键，旧备份恢复带回来的
+     * 也会在下次初始化时被清掉，不会复活学习状态。
+     */
+    private static void removeStartupLearningData() {
+        for (String key : new String[]{
+                "perf_exo_rebuffer_learning_v1",
+                "perf_exo_rebuffer_learning_v2",
+                "perf_exo_auto_rebuffer_ms",
+                "perf_exo_auto_clean_streak"}) {
+            if (Prefers.getPrefers().contains(key)) Prefers.remove(key);
+        }
     }
 
     public static int getProfile() {
@@ -507,9 +522,8 @@ public class PlaybackPerformanceSetting {
 
     public static String getExoStartBufferText() {
         ensureInitialized();
-        return isAuto(PlayerSetting.EXO, PlaybackPerformanceCatalog.EXO_START_BUFFER)
-                ? "自动 · 0.5～3秒"
-                : secondsText(ExoPerformanceSetting.getStartBufferMs());
+        // 起播阈值只有固定值（自动档未覆盖时为默认 1.5 秒）。
+        return secondsText(ExoPerformanceSetting.getStartBufferMs());
     }
 
     public static String getExoRebufferText() {

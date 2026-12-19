@@ -117,8 +117,11 @@ public class Backup {
             "site_mode",
             // 远程托管已删除（含中转令牌，旧备份恢复不复活）
             "remote_trust_store",
-            // v1 起播学习格式已废弃（无 host 聚合），旧备份恢复不复活
+            // 起播学习已删除：学习数据与旧自动值键永不备份/恢复，旧备份带不回来
             "perf_exo_rebuffer_learning_v1",
+            "perf_exo_rebuffer_learning_v2",
+            "perf_exo_auto_rebuffer_ms",
+            "perf_exo_auto_clean_streak",
             // 同步/观影同步/NSD/站点健康/卡拉OK/音乐有声书/小说漫画听书/短剧已删除
             "audio_config",
             "short_drama_config",
@@ -184,9 +187,7 @@ public class Backup {
      */
     private static final Set<String> SECURITY_LOCAL_PREFS = Set.of(
             "server_lan", "server_access_token",
-            "subtitle_assrt_token", "subtitle_source_environment", "plugin_environment",
-            // EXO 起播学习：本机/本网络派生状态，含主机哈希；永不备份/同步/恢复
-            "perf_exo_rebuffer_learning_v2");
+            "subtitle_assrt_token", "subtitle_source_environment", "plugin_environment");
 
     /**
      * 设备本地状态：不同步（同步恢复不写），但全量备份保留，

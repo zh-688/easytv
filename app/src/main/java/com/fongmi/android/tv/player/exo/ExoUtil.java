@@ -759,9 +759,6 @@ public class ExoUtil {
             boolean automaticBackBuffer = PlaybackPerformanceSetting.isAuto(
                     PlayerSetting.EXO,
                     PlaybackPerformanceCatalog.BACK_BUFFER);
-            boolean automaticStartBuffer = PlaybackPerformanceSetting.isAuto(
-                    PlayerSetting.EXO,
-                    PlaybackPerformanceCatalog.EXO_START_BUFFER);
             boolean automaticRebuffer = PlaybackPerformanceSetting.isAuto(
                     PlayerSetting.EXO,
                     PlaybackPerformanceCatalog.EXO_REBUFFER);
@@ -770,7 +767,7 @@ public class ExoUtil {
                     PlaybackPerformanceCatalog.EXO_PRIORITIZE_TIME);
             ExoLoadControlPolicy.AutomaticConfiguration defaults =
                     ExoLoadControlPolicy.automatic(
-                            ExoPerformanceSetting.getAutoDefaultStartBufferMs());
+                            ExoPerformanceSetting.getStartBufferMs());
             ExoLoadControlPolicy.BufferDurations configuredDurations =
                     ExoLoadControlPolicy.resolve(
                             PlaybackPerformanceSetting.PROFILE_CUSTOM,
@@ -785,15 +782,11 @@ public class ExoUtil {
                                     ? defaults.streaming() : configuredDurations,
                             automaticBufferTime
                                     ? defaults.local() : configuredDurations,
-                            automaticStartBuffer
-                                    ? defaults.streamingStartBufferMs()
-                                    : ExoPerformanceSetting.getStartBufferMs(),
+                            ExoPerformanceSetting.getStartBufferMs(),
                             automaticRebuffer
                                     ? defaults.streamingRebufferMs()
                                     : ExoPerformanceSetting.getRebufferMs(),
-                            automaticStartBuffer
-                                    ? defaults.localStartBufferMs()
-                                    : ExoPerformanceSetting.getStartBufferMs(),
+                            ExoPerformanceSetting.getStartBufferMs(),
                             automaticRebuffer
                                     ? defaults.localRebufferMs()
                                     : ExoPerformanceSetting.getRebufferMs(),
@@ -803,7 +796,7 @@ public class ExoUtil {
                             automaticPrioritizeTime
                                     ? defaults.localPrioritizeTime()
                                     : configuredPrioritizeTime);
-            ExoPlaybackDiagnostics.logAutoLoadControl(profile, configuration, budget, backBufferMs, automaticStartBuffer, automaticRebuffer);
+            ExoPlaybackDiagnostics.logAutoLoadControl(profile, configuration, budget, backBufferMs, automaticRebuffer);
             AutoTargetLoadControl loadControl = new AutoTargetLoadControl(
                     configuration,
                     backBufferMs,
@@ -814,7 +807,6 @@ public class ExoUtil {
             return new AutoLoadControl(
                     loadControl,
                     configuration,
-                    automaticStartBuffer,
                     automaticRebuffer);
         }
         ExoLoadControlPolicy.BufferDurations durations = getBufferDurations();

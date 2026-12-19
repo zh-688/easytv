@@ -953,11 +953,6 @@
     <string name="player_preload_pause_always">始终</string>
     <string name="player_auto_play">点播自动播放</string>
     <string name="player_kernel_prewarm">播放内核预热</string>
-    <string name="player_performance_exo_learning_reset_title">清除起播学习记录</string>
-    <string name="player_performance_exo_learning_reset_message">将删除按站点/主机记住的重缓冲阈值，起播回到默认。手动设置不受影响。</string>
-    <string name="player_performance_exo_learning_reset_done">已清除起播学习记录</string>
-    <string name="player_performance_exo_learning_count">已记录 %1$d 个站点/主机</string>
-    <string name="player_performance_exo_learning_empty">无记录</string>
     <string name="player_live_source_fallback">直播源失效自动切换</string>
     <string name="player_auto_change">自动换源</string>
     <string name="player_defer_flag_switch">切换线路不自动播放</string>
