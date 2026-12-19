@@ -18,6 +18,7 @@ import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.github.catvod.crawler.SpiderDebug;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textview.MaterialTextView;
 
 public final class DebugLogDialog {
@@ -39,6 +40,7 @@ public final class DebugLogDialog {
         if (!Server.get().isLanBound()) message += "\n\n" + activity.getString(R.string.server_lan_disabled_hint);
         MaterialTextView content = new MaterialTextView(activity);
         content.setText(message);
+        content.setTextIsSelectable(true);
         // 说明文字是次要前景：跟随调色板的 onSurfaceVariant。原先硬编码 #5F6368，
         // 而承载它的 shape_shell_proxy_dialog 面板是 ?attr/colorSurfaceContainerHigh
         // （日间浅色、夜间深色），于是夜间变成深底深字（实测 2.23:1）。
@@ -47,6 +49,8 @@ public final class DebugLogDialog {
         content.setLineSpacing(ResUtil.dp2px(2), 1f);
         android.widget.LinearLayout panel = new android.widget.LinearLayout(activity); panel.setOrientation(android.widget.LinearLayout.VERTICAL);
         panel.addView(content);
+        addCopyButton(panel, activity, R.string.debug_log_copy_lan_url, lanUrl);
+        addCopyButton(panel, activity, R.string.debug_log_copy_local_url, localUrl);
         for (com.github.catvod.crawler.diagnostics.DiagnosticCategories.Category category : com.github.catvod.crawler.diagnostics.DiagnosticCategories.Category.values()) {
             androidx.appcompat.widget.SwitchCompat toggle = new androidx.appcompat.widget.SwitchCompat(activity);
             toggle.setText(category.title);
@@ -79,6 +83,20 @@ public final class DebugLogDialog {
         android.widget.ScrollView scroll = new android.widget.ScrollView(activity); scroll.addView(panel);
         android.app.Dialog dialog = LightDialog.create(activity, activity.getString(R.string.setting_debug_log), scroll, activity.getString(R.string.debug_log_open_browser), v -> open(activity, localUrl), activity.getString(R.string.dialog_negative), null, activity.getString(R.string.debug_log_copy_url), v -> copy(activity, lanUrl));
         dialog.show();
+    }
+
+    private static void addCopyButton(android.widget.LinearLayout panel, FragmentActivity activity, int textRes, String url) {
+        MaterialButton button = new MaterialButton(activity);
+        button.setText(textRes);
+        button.setFocusable(true);
+        button.setAllCaps(false);
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = ResUtil.dp2px(8);
+        button.setLayoutParams(params);
+        button.setOnClickListener(v -> copy(activity, url));
+        panel.addView(button);
     }
 
     private static void open(FragmentActivity activity, String url) {
