@@ -1,5 +1,3 @@
-# TV
--keep class androidx.leanback.widget.** { *; }
 -keep class com.fongmi.quickjs.method.** { *; }
 
 # MPV JNI bridge
@@ -120,3 +118,45 @@
 # Zxing
 -keep class com.google.zxing.** { *; }
 
+
+# --- Formal package (R8) conservative keeps, audited 2026-12-19 ---
+# Danmaku engine (reflection/JNI-adjacent, parser factories by name)
+-keep class master.flame.danmaku.** { *; }
+# MPV native bridge beyond MPVLib (event/property callbacks from native)
+-keep class is.xyz.mpv.** { *; }
+-keep class androidx.media3.mpvplayer.** { *; }
+# NextLib media3 extension (ffmpeg decoder factories)
+-keep class io.github.anilbeesetti.** { *; }
+# QuickJS JNI + JS spider host (literal class/method names from JS)
+-keep class com.fongmi.quickjs.** { *; }
+# CatVod host reached by py/js spiders and external jar spiders by name
+-keep class com.github.catvod.** { *; }
+# Chaquopy Python runtime (JNI + reflective class loading)
+-keep class com.chaquo.python.** { *; }
+-dontwarn com.chaquo.python.**
+# Room generated implementations are instantiated reflectively
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class **_Impl { *; }
+# EventBus subscriber index / reflective delivery
+-keepattributes *Annotation*
+-keepclassmembers class ** {
+    @org.greenrobot.eventbus.Subscribe <methods>;
+}
+-keep enum org.greenrobot.eventbus.ThreadMode { *; }
+# Glide generated module + model loaders
+-keep public class * extends com.bumptech.glide.module.AppGlideModule
+-keep class com.bumptech.glide.** { *; }
+-dontwarn com.bumptech.glide.**
+# JNI native methods everywhere
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+# Parcelable creators
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final ** CREATOR;
+}
+# Enum values/valueOf reflective access
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
