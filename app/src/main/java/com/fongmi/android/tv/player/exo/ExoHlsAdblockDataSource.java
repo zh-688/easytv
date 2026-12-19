@@ -33,6 +33,11 @@ final class ExoHlsAdblockDataSource implements DataSource {
     private final DataSource upstream;
     private byte[] manifest;
     private int position;
+    // 伪装成 .m3u8 的分片探头缓冲：探明不是播放列表后先吐这段，再流式读上游，
+    // 不整段 readAll——否则首分片要下完才出帧，起播多等整段传输时间。
+    private byte[] prefix;
+    private int prefixLength;
+    private int prefixPosition;
 
     ExoHlsAdblockDataSource(DataSource upstream) {
         this.upstream = upstream;
@@ -59,16 +64,18 @@ final class ExoHlsAdblockDataSource implements DataSource {
         }
         if (rules.isEmpty() && !legacyFallback) return upstreamLength;
         try {
-            byte[] original = readAll();
-            if (!looksLikePlaylist(original)) {
-                // 实测（2026-10，本地包直播）：分片地址会顶着 .m3u8 后缀返回 TS 字节
-                // （形如 /xxx.m3u8?ts=<base64 的 .ts>）。按后缀当播放列表改写会把整段分片
-                // 吃掉，EXO 只剩一条轨、画面全黑。这里按原样透传。
-                manifest = original;
-                position = 0;
-                if (SpiderDebug.isEnabled()) SpiderDebug.log(TAG, "not-a-playlist bytes=%d url=%s", original.length, dataSpec.uri);
-                return manifest.length;
+            // 先探头：分片地址会顶着 .m3u8 后缀返回 TS 字节（实测 2026-10 本地包直播，
+            // 形如 /xxx.m3u8?ts=<base64 的 .ts>）。探明不是播放列表就流式透传，
+            // 只缓冲探头几字节；整段 readAll 会让首分片下完才出帧。
+            byte[] head = readHead();
+            if (!looksLikePlaylist(head)) {
+                prefix = head;
+                prefixLength = head.length;
+                prefixPosition = 0;
+                if (SpiderDebug.isEnabled()) SpiderDebug.log(TAG, "not-a-playlist stream url=%s", dataSpec.uri);
+                return upstreamLength;
             }
+            byte[] original = readRest(head);
             String text = new String(original, StandardCharsets.UTF_8);
             HlsAdblockPipeline.Outcome outcome = HlsAdblockPipeline.apply(
                     dataSpec.uri.toString(), text, rules, legacyFallback);
@@ -89,7 +96,19 @@ final class ExoHlsAdblockDataSource implements DataSource {
 
     @Override
     public int read(byte[] buffer, int offset, int length) throws IOException {
-        if (manifest == null) return upstream.read(buffer, offset, length);
+        if (prefix != null && prefixPosition < prefixLength) {
+            int count = Math.min(length, prefixLength - prefixPosition);
+            System.arraycopy(prefix, prefixPosition, buffer, offset, count);
+            prefixPosition += count;
+            if (prefixPosition >= prefixLength) prefix = null;
+            if (count > 0) StartupTiming.mark(StartupTiming.Stage.SEGMENT_DATA);
+            return count;
+        }
+        if (manifest == null) {
+            int count = upstream.read(buffer, offset, length);
+            if (count > 0) StartupTiming.mark(StartupTiming.Stage.SEGMENT_DATA);
+            return count;
+        }
         if (position >= manifest.length) return C.RESULT_END_OF_INPUT;
         int count = Math.min(length, manifest.length - position);
         System.arraycopy(manifest, position, buffer, offset, count);
@@ -112,6 +131,9 @@ final class ExoHlsAdblockDataSource implements DataSource {
     public void close() throws IOException {
         manifest = null;
         position = 0;
+        prefix = null;
+        prefixLength = 0;
+        prefixPosition = 0;
         upstream.close();
     }
 
@@ -187,8 +209,21 @@ final class ExoHlsAdblockDataSource implements DataSource {
         return new Result(outcome.manifest(), outcome.structured() || outcome.legacy(), notice(outcome));
     }
 
-    private byte[] readAll() throws IOException {
+    /** 读够判定 #EXTM3U 的探头字节（BOM+空白+7 字节）即停，不等整段。 */
+    private byte[] readHead() throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        while (output.size() < 16) {
+            int count = upstream.read(buffer, 0, buffer.length);
+            if (count == C.RESULT_END_OF_INPUT) break;
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+    }
+
+    private byte[] readRest(byte[] head) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        output.write(head, 0, head.length);
         byte[] buffer = new byte[8192];
         int count;
         while ((count = upstream.read(buffer, 0, buffer.length)) != C.RESULT_END_OF_INPUT) {

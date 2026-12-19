@@ -73,7 +73,7 @@ public class ExoPlaybackThresholdPolicyTest {
     }
 
     @Test
-    public void hlsVodThresholdsAlignToCompleteSegment() {
+    public void hlsVodStartKeepsBaselineRebufferAlignsToSegment() {
         PlaybackAutoContext.ManifestFacts manifest = manifest(
                 6_000L, null, null, false);
         ExoPlaybackThresholdPolicy.Decision decision = resolve(inputs(
@@ -97,7 +97,8 @@ public class ExoPlaybackThresholdPolicyTest {
                 -1));
 
         assertEquals(6_000, decision.boundaryMs());
-        assertEquals(3_000, decision.startBufferMs());
+        // 起播不对齐分片时长：基线 1500 不再被 6s 分片抬到 3000 封顶。
+        assertEquals(1_500, decision.startBufferMs());
         assertEquals(6_000, decision.rebufferMs());
         assertTrue(decision.segmented());
     }

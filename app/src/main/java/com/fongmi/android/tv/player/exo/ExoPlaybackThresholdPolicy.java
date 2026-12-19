@@ -113,8 +113,12 @@ final class ExoPlaybackThresholdPolicy {
 
         boolean segmented = segmented(protocol, transferUnit);
         if (segmented && boundaryMs > 0) {
+            // 起播不对齐分片时长：常见 targetDuration 4-10s 时 alignUp 会把
+            // 1500ms 基线恒抬到 3000ms 封顶，等于每次起播都要攒满 3 秒媒体，
+            // 与 FongMi 的固定 1000ms 差距全在这里。分片粒度只影响卡顿恢复，
+            // 故只对 rebuffer 做对齐；慢网二次缓冲由 rebuffer 阈值与学习兜底。
             selected = new ThresholdPair(
-                    alignUp(selected.startMs(), boundaryMs, MAX_STREAMING_START_MS),
+                    selected.startMs(),
                     alignUp(selected.rebufferMs(), boundaryMs, MAX_STREAMING_REBUFFER_MS));
         }
         ThresholdPair beforeLiveCap = selected;

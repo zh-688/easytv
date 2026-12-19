@@ -8887,6 +8887,7 @@ public void resetTrack(int type) {
                             true, "ready", SystemClock.elapsedRealtime(), true);
                 }
                 playbackTrace.mark(PlaybackTrace.Stage.READY, "player=" + playerType);
+                StartupTiming.mark(StartupTiming.Stage.READY);
                 markStartupCompletion(true, getCurrentTracks());
                 hardDecodeSwitchRetryArmed = false;
                 clearLutWarmupRecovery();
@@ -8982,6 +8983,7 @@ public void resetTrack(int type) {
             if (isExo()) scheduleNetworkProtection(0);
             if (!tracks.isEmpty() && !initTrack) {
                 playbackTrace.mark(PlaybackTrace.Stage.TRACKS, trackSummary(tracks));
+                StartupTiming.mark(StartupTiming.Stage.TRACKS);
                 restoreTrackSelection(Track.find(getKey()));
                 if (engine instanceof MpvPlayerEngine mpv) {
                     mpv.completeInitialSubtitleTrackRestore();

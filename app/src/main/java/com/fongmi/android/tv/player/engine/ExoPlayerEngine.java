@@ -1231,9 +1231,12 @@ public class ExoPlayerEngine implements PlayerEngine {
         item = com.fongmi.android.tv.player.exo.ExoDiagnosticCollector.prepare(player, item, spec.getPlaybackTraceId());
         subtitleSession.reset();
         player.setMediaItem(item, position);
-        preCache.start(player, item, spec.getPlaybackTraceId(), spec.getPlaybackRoute());
         player.prepare();
         if (playWhenReady) player.play();
+        // 预载 helper 构建（renderers factory + 外置 ffmpeg 检查）在主线程，
+        // 放 prepare 之后：前台加载已在播放线程跑起来，不再串行挡起播。
+        // 预载本身有首帧门控，晚这一步不影响它抢带宽的时机。
+        preCache.start(player, item, spec.getPlaybackTraceId(), spec.getPlaybackRoute());
     }
 
     private void finishDecoderRuntimeAttempt() {

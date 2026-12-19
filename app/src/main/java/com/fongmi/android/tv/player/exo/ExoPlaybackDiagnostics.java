@@ -24,10 +24,12 @@ final class ExoPlaybackDiagnostics {
             int profile,
             ExoLoadControlPolicy.AutomaticConfiguration configuration,
             ExoBufferBudget.Budget budget,
-            int backBufferMs) {
+            int backBufferMs,
+            boolean automaticStartBuffer,
+            boolean automaticRebuffer) {
         if (!SpiderDebug.isEnabled()) return;
-        SpiderDebug.log("exo-buffer", "loadControl profile=%s targetMode=dynamic streamingMin=%d streamingMax=%d streamingStart=%d streamingRebufferMax=%d streamingPrioritizeTime=%s localMin=%d localMax=%d localStart=%d localRebuffer=%d localPrioritizeTime=%s back=%d requestedBytes=%d heapBudgetBytes=%d fallbackEffectiveBytes=%d guardBytes=%d",
-                profileName(profile),
+        SpiderDebug.log("exo-buffer", "loadControl profile=%s targetMode=dynamic automaticStartBuffer=%s automaticRebuffer=%s streamingMin=%d streamingMax=%d streamingStart=%d streamingRebufferMax=%d streamingPrioritizeTime=%s localMin=%d localMax=%d localStart=%d localRebuffer=%d localPrioritizeTime=%s back=%d requestedBytes=%d heapBudgetBytes=%d fallbackEffectiveBytes=%d guardBytes=%d",
+                profileName(profile), automaticStartBuffer, automaticRebuffer,
                 configuration.streaming().minBufferMs(), configuration.streaming().maxBufferMs(),
                 configuration.streamingStartBufferMs(), configuration.streamingRebufferMs(),
                 configuration.streamingPrioritizeTime(),

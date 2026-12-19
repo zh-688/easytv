@@ -21,6 +21,9 @@ public final class StartupTiming {
         PARSE_DONE("地址解析"),
         MANIFEST("首清单"),
         SEGMENT("首分片"),
+        SEGMENT_DATA("首数据"),
+        TRACKS("轨道"),
+        READY("就绪"),
         FIRST_FRAME("首帧");
 
         final String label;
@@ -72,7 +75,8 @@ public final class StartupTiming {
             if (previous > 0 || stage != Stage.ENTER) {
                 builder.append("(+").append(Math.max(0, elapsed - previous)).append(')');
             }
-            previous = elapsed;
+            // 就绪/首帧顺序可能互换，增量不为负、基准只前进不后退。
+            previous = Math.max(previous, elapsed);
         }
         return builder.toString();
     }

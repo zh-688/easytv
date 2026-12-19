@@ -800,7 +800,7 @@ public class ExoUtil {
                             automaticPrioritizeTime
                                     ? defaults.localPrioritizeTime()
                                     : configuredPrioritizeTime);
-            ExoPlaybackDiagnostics.logAutoLoadControl(profile, configuration, budget, backBufferMs);
+            ExoPlaybackDiagnostics.logAutoLoadControl(profile, configuration, budget, backBufferMs, automaticStartBuffer, automaticRebuffer);
             AutoTargetLoadControl loadControl = new AutoTargetLoadControl(
                     configuration,
                     backBufferMs,
@@ -892,7 +892,20 @@ public class ExoUtil {
      * System.loadLibrary("media3ext") then becomes a no-op and Exo soft decode still works.
      * Missing core simply leaves FfmpegLibrary.isAvailable() false (platform MediaCodec fallback).
      */
+    private static volatile boolean externalFfmpegEnsured;
+
     private static void ensureExternalFfmpeg() {
+        // 每进程只做一次：此前每次建 renderers（含每次起播的预载 helper）
+        // 都在主线程走文件检查 + System.load，纯串行开销。
+        if (externalFfmpegEnsured) return;
+        synchronized (ExoUtil.class) {
+            if (externalFfmpegEnsured) return;
+            ensureExternalFfmpegOnce();
+            externalFfmpegEnsured = true;
+        }
+    }
+
+    private static void ensureExternalFfmpegOnce() {
         android.content.Context app = AppContext.current().context();
         String[] order = {"avutil", "swresample", "swscale", "avcodec", "media3ext"};
         for (String abi : android.os.Build.SUPPORTED_ABIS) {
