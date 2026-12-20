@@ -335,14 +335,16 @@ public class SettingFragment extends BaseFragment implements ConfigListener<Conf
                 Notify.show(R.string.backup_permission_denied);
                 return;
             }
-            // 凭据默认不进备份，勾选才带（分享备份前不要勾）；自动备份永远不含凭据
+            // 凭据与源数据默认不进备份，勾选才带（分享备份前不要勾）；
+            // 自动备份永远两者都不含。源数据是各站点 self.local 的内容，可能含登录态。
             ChoiceDialog.showMulti(this, R.string.backup_credentials_title,
-                    new CharSequence[]{getString(R.string.backup_include_credentials)},
-                    new boolean[]{false}, checked -> startBackup(checked[0]));
+                    new CharSequence[]{getString(R.string.backup_include_credentials),
+                            getString(R.string.backup_include_spider_local)},
+                    new boolean[]{false, false}, checked -> startBackup(checked[0], checked[1]));
         });
     }
 
-    private void startBackup(boolean includeCredentials) {
+    private void startBackup(boolean includeCredentials, boolean includeSpiderLocal) {
         BackupProgressDialog progress = BackupProgressDialog.open(getParentFragmentManager(), "备份应用数据");
         AppDatabase.backup(new Callback() {
             @Override
@@ -356,7 +358,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener<Conf
                 progress.finish();
                 Notify.show(R.string.backup_fail);
             }
-        }, progress::update, includeCredentials);
+        }, progress::update, includeCredentials, includeSpiderLocal);
     }
 
     private void onRestore(View view) {

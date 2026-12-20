@@ -78,7 +78,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public static void autoBackup() {
         if (!beginAutoBackup()) return;
         try {
-            backup(new com.fongmi.android.tv.impl.Callback(), null, true, false);
+            // 自动备份永远不含凭据与源数据
+            backup(new com.fongmi.android.tv.impl.Callback(), null, true, false, false);
         } catch (RuntimeException e) {
             finishAutoBackup();
             throw e;
@@ -90,21 +91,29 @@ public abstract class AppDatabase extends RoomDatabase {
     }
 
     public static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress) {
-        backup(callback, progress, false, false);
+        backup(callback, progress, false, false, false);
     }
 
     /** includeCredentials 只来自手动备份的勾选（默认不勾）；自动备份永远不含凭据。 */
     public static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean includeCredentials) {
-        backup(callback, progress, false, includeCredentials);
+        backup(callback, progress, false, includeCredentials, false);
     }
 
-    private static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean automatic, boolean includeCredentials) {
+    /**
+     * includeCredentials / includeSpiderLocal 只来自手动备份的勾选（默认都不勾）；
+     * 源数据可能含登录态，与凭据同级，自动备份永远两者都不含。
+     */
+    public static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean includeCredentials, boolean includeSpiderLocal) {
+        backup(callback, progress, false, includeCredentials, includeSpiderLocal);
+    }
+
+    private static void backup(com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress, boolean automatic, boolean includeCredentials, boolean includeSpiderLocal) {
         Task.execute(() -> {
             try {
                 synchronized (BACKUP_LOCK) {
                     File temporary = new File(Path.tv(), BACKUP_TEMP_FILE);
                     try {
-                        AppBackup.CreateResult result = AppBackup.create(temporary, progress, includeCredentials && !automatic);
+                        AppBackup.CreateResult result = AppBackup.create(temporary, progress, includeCredentials && !automatic, includeSpiderLocal && !automatic);
                         File target = new File(Path.tv(), AppBackup.uniqueFileName(Path.tv(), result.hasWarning()));
                         publishBackup(temporary, target);
                         App.post(() -> {

@@ -74,6 +74,35 @@ public class AppBackupTest {
         assertEquals("20260718-222600", AppBackup.backupSortKey("bak-20260718-222600-pre-restore.zip"));
     }
 
+    /**
+     * 源数据（self.local）与凭据同级：只有手动勾选才进备份，
+     * 自动备份永远不含。源码守卫，防止以后改签名时把门控改丢。
+     */
+    @Test
+    public void spiderLocalOnlyEntersBackupWhenManuallyChecked() throws Exception {
+        String database = readSource("db/AppDatabase.java");
+        assertTrue(database.contains(
+                "AppBackup.create(temporary, progress, includeCredentials && !automatic, includeSpiderLocal && !automatic)"));
+        assertTrue(database.contains(
+                "backup(new com.fongmi.android.tv.impl.Callback(), null, true, false, false)"));
+        String setting = readSource("ui/fragment/SettingFragment.java");
+        assertTrue(setting.contains("R.string.backup_include_spider_local"));
+        assertTrue(setting.contains("new boolean[]{false, false}"));
+    }
+
+    private static String readSource(String relative) throws Exception {
+        for (String root : new String[]{
+                "src/main/java/com/fongmi/android/tv/",
+                "app/src/main/java/com/fongmi/android/tv/"}) {
+            java.nio.file.Path path = java.nio.file.Path.of(root + relative);
+            if (java.nio.file.Files.isRegularFile(path)) {
+                return new String(java.nio.file.Files.readAllBytes(path),
+                        java.nio.charset.StandardCharsets.UTF_8);
+            }
+        }
+        throw new IllegalStateException("cannot locate " + relative);
+    }
+
     @Test
     public void uniqueFileNameDoesNotOverwriteSameSecondBackup() throws Exception {
         java.nio.file.Path directory = java.nio.file.Files.createTempDirectory("webhtv-backup-unique-");

@@ -1397,6 +1397,7 @@
     <string name="control_rotate">旋转屏幕</string>
     <string name="backup_credentials_title">备份选项</string>
     <string name="backup_include_credentials">包含登录态与凭据（网盘 cookie、同步 token、代理密码等，分享备份前勿勾选）</string>
+    <string name="backup_include_spider_local">包含源数据（各站点 self.local 保存的登录态与设置等，分享备份前勿勾选）</string>
     <string name="error_config_certificate">配置加载被拦截：接口服务器的 HTTPS 证书校验失败（可能已过期、自签，或连接被拦截）。请确认接口地址，或更换接口。</string>
     <string name="setting_http_cache">接口响应缓存</string>
     <string name="cache_module_http_response">接口响应缓存</string>

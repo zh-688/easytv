@@ -1369,6 +1369,7 @@
     <string name="control_rotate">旋轉螢幕</string>
     <string name="backup_credentials_title">備份選項</string>
     <string name="backup_include_credentials">包含登入狀態與憑據（網盤 cookie、同步 token、代理密碼等，分享備份前勿勾選）</string>
+    <string name="backup_include_spider_local">包含源資料（各站點 self.local 保存的登入狀態與設定等，分享備份前勿勾選）</string>
     <string name="error_config_certificate">配置載入被攔截：介面伺服器的 HTTPS 憑證驗證失敗（可能已過期、自簽，或連線被攔截）。請確認介面位址，或更換介面。</string>
     <string name="setting_http_cache">介面回應快取</string>
     <string name="cache_module_http_response">介面回應快取</string>

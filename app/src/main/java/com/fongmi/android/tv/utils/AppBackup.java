@@ -7,8 +7,11 @@ import com.fongmi.android.tv.bean.Backup;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.github.catvod.crawler.SpiderDebug;
+import com.github.catvod.utils.Local;
 import com.github.catvod.utils.Path;
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -20,7 +23,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.lang.reflect.Type;
 import java.util.Locale;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
@@ -42,6 +47,10 @@ public final class AppBackup {
     private static final String MANIFEST = "manifest.json";
     private static final String SHARED = "shared-files.zip";
     private static final String LOGIN = "login-state.zip";
+    // 源数据段：各站点 self.local 的全部键值（spider_local_* prefs）。
+    // 可能含登录态，按凭据级处理：默认不写、手动勾选才写、自动备份永不写；
+    // 旧备份无此段，恢复时不触碰本机现有源数据。
+    private static final String SPIDER_LOCAL = "spider-local.json";
     private static final String APP_FILES = "app-files/";
     private static final int BUFFER_SIZE = 128 * 1024;
     // 恢复上限：防损坏/恶意 zip 撑爆内存或磁盘（正常备份远小于此）
@@ -131,17 +140,24 @@ public final class AppBackup {
         return create(target, null);
     }
 
-    /** 默认不含凭据：自动备份、恢复前快照、更新前备份都走这里。 */
+    /** 默认不含凭据与源数据：自动备份、更新前备份都走这里。 */
     public static CreateResult create(File target, Progress progress) throws IOException {
-        return create(target, progress, false);
+        return create(target, progress, false, false);
+    }
+
+    public static CreateResult create(File target, Progress progress, boolean includeCredentials) throws IOException {
+        return create(target, progress, includeCredentials, false);
     }
 
     /**
-     * includeCredentials 只由手动备份的勾选传入（默认不勾）：为 true 才写入
-     * login-state.zip、凭据偏好与疑似凭据的共享文件；为 false 时三者都不进包。
-     * 恢复不看这个开关：旧备份里有什么就恢复什么。
+     * includeCredentials / includeSpiderLocal 只由手动备份的勾选传入
+     * （默认都不勾）：为 true 才写入凭据偏好、疑似凭据的共享文件与
+     * 源数据段（spider-local.json）；为 false 时都不进包。恢复不看
+     * 这两个开关：备份里有什么就恢复什么，没有源数据段就不触碰本机源数据。
+     * 唯一例外是恢复前快照：来备份含源数据段时快照也带上，否则恢复
+     * 失败后无从回滚源数据（见 createPreRestoreSnapshot）。
      */
-    public static synchronized CreateResult create(File target, Progress progress, boolean includeCredentials) throws IOException {
+    public static synchronized CreateResult create(File target, Progress progress, boolean includeCredentials, boolean includeSpiderLocal) throws IOException {
         SyncFiles.Archive shared = null;
         try {
             notifyProgress(progress, "整理数据库和设置", 5, 0, 0);
@@ -163,16 +179,32 @@ public final class AppBackup {
                 SpiderDebug.log("backup", "shared archive warning error=%s", e.getMessage());
                 SpiderDebug.log("backup", e);
             }
-            notifyProgress(progress, includeCredentials ? "整理凭据" : "跳过凭据", 30, shared == null ? 0 : shared.getZipSize(), 0);
+            notifyProgress(progress, includeCredentials || includeSpiderLocal ? "整理凭据与源数据" : "跳过凭据与源数据", 30, shared == null ? 0 : shared.getZipSize(), 0);
+            byte[] spiderLocalData = null;
+            int spiderLocalSites = 0;
+            if (includeSpiderLocal) {
+                try {
+                    Map<String, Map<String, String>> spiderLocal = Local.snapshotAll();
+                    spiderLocalData = spiderLocalJson(spiderLocal).getBytes(StandardCharsets.UTF_8);
+                    spiderLocalSites = spiderLocal.size();
+                } catch (Throwable e) {
+                    // 勾了却没写进去必须显式警告并标 partial，不能静默缺段。
+                    // 只记错误信息，绝不打印源数据内容（可能含登录态）。
+                    appendWarning(warning, "源数据未写入备份");
+                    SpiderDebug.log("backup", "spider local snapshot warning error=%s", e.getMessage());
+                }
+            }
             String warningText = warning.toString();
             byte[] data = backup.toString().getBytes(StandardCharsets.UTF_8);
-            byte[] manifest = manifest(shared, customCspSourceFiles, customCspFiles, warningText, includeCredentials).getBytes(StandardCharsets.UTF_8);
+            byte[] manifest = manifest(shared, customCspSourceFiles, customCspFiles, warningText, includeCredentials, spiderLocalData != null, spiderLocalSites).getBytes(StandardCharsets.UTF_8);
             long total = data.length + manifest.length + appFilesSize(Path.files(), Path.files());
+            if (spiderLocalData != null) total += spiderLocalData.length;
             if (shared != null) total += shared.getFile().length();
             Counter counter = new Counter(total, progress);
             try (ZipOutputStream output = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(Path.create(target)), BUFFER_SIZE))) {
                 addBytes(output, DATA, data, counter);
                 addBytes(output, MANIFEST, manifest, counter);
+                if (spiderLocalData != null) addBytes(output, SPIDER_LOCAL, spiderLocalData, counter);
                 if (shared != null) addFile(output, SHARED, shared.getFile(), counter);
                 addAppFiles(output, Path.files(), Path.files(), counter);
             }
@@ -195,12 +227,14 @@ public final class AppBackup {
      * 快照是尽力而为：当前没有可备份配置（例如全新安装第一次恢复）时
      * create() 会抛错，此时返回 null 并继续恢复，不阻断用户。
      */
-    private static File createPreRestoreSnapshot(File source, Progress progress) {
+    private static File createPreRestoreSnapshot(File source, Progress progress, boolean includeSpiderLocal) {
         File directory = Path.tv();
         File temporary = new File(directory, PRE_RESTORE_TEMP_FILE);
         try {
             notifyProgress(progress, "恢复前自动备份当前数据", 48, 0, 0);
-            CreateResult result = create(temporary, null);
+            // 来备份含源数据段时快照必须也含：恢复会整体替换源数据，
+            // 快照不带就等于失败后回滚不回源数据。凭据仍按既有决定不进快照。
+            CreateResult result = create(temporary, null, false, includeSpiderLocal);
             String base = PREFIX + LocalDateTime.now().format(STAMP);
             File target = new File(directory, uniqueName(directory, base, PRE_RESTORE_MARK));
             if (!temporary.renameTo(target)) throw new IOException("Unable to publish pre-restore snapshot: " + target.getAbsolutePath());
@@ -242,7 +276,7 @@ public final class AppBackup {
         return restore(source, null);
     }
 
-    public static RestoreResult restore(File source, Progress progress) throws IOException {
+    public static synchronized RestoreResult restore(File source, Progress progress) throws IOException {
         long sourceSize = source == null ? 0 : source.length();
         notifyProgress(progress, "读取备份文件", 5, sourceSize, sourceSize);
         if (!isZip(source)) return restoreLegacy(source, progress);
@@ -254,6 +288,7 @@ public final class AppBackup {
         File staging = new File(Path.cache(), "restore-staging-" + System.currentTimeMillis());
         String json = "";
         String manifestJson = "";
+        String spiderLocalJson = null;
         int stagedFiles = 0;
         long[] total = {0};
         byte[] buffer = new byte[BUFFER_SIZE];
@@ -270,6 +305,8 @@ public final class AppBackup {
                         json = new String(readEntry(input, buffer, total), StandardCharsets.UTF_8);
                     } else if (MANIFEST.equals(name)) {
                         manifestJson = new String(readEntry(input, buffer, total), StandardCharsets.UTF_8);
+                    } else if (SPIDER_LOCAL.equals(name)) {
+                        spiderLocalJson = new String(readEntry(input, buffer, total), StandardCharsets.UTF_8);
                     } else if (SHARED.equals(name)) {
                         shared = extractTemp(input, "webhtv-shared-restore-", buffer, total);
                     } else if (LOGIN.equals(name)) {
@@ -292,10 +329,13 @@ public final class AppBackup {
             notifyProgress(progress, "校验备份内容", 45, sourceSize, sourceSize);
             Backup backup = Backup.objectFrom(json);
             if (backup.getConfig().isEmpty()) throw new IOException("备份缺少接口配置数据");
-            String warning = validateManifest(manifestJson, shared, backup);
+            // 源数据段先解析校验：损坏/非法时在改动任何现状之前整体失败，
+            // 不留恢复了一半的状态。旧备份无此段为 null，恢复不触碰源数据。
+            Map<String, Map<String, String>> spiderLocal = spiderLocalJson == null ? null : parseSpiderLocal(spiderLocalJson);
+            String warning = validateManifest(manifestJson, shared, backup, spiderLocal != null);
             StringBuilder restoreWarning = new StringBuilder(warning);
             // 校验通过、真正改动现状之前，先给当前状态留一份可回滚的快照
-            snapshot = createPreRestoreSnapshot(source, progress);
+            snapshot = createPreRestoreSnapshot(source, progress, spiderLocal != null);
             // 校验通过，暂存的 app-files 才落位
             int appFiles = stagedFiles == 0 ? 0 : moveStaged(staging, Path.files());
             notifyProgress(progress, "恢复共享数据文件", 55, sourceSize, sourceSize);
@@ -309,12 +349,24 @@ public final class AppBackup {
             int loginFiles = 0;
             notifyProgress(progress, "恢复数据库和设置", 85, sourceSize, sourceSize);
             backup.restore();
+            int spiderLocalSites = 0;
+            if (spiderLocal != null) {
+                try {
+                    // 整体替换且事务安全：先快照、失败回滚（见 Local.replaceAll），
+                    // 失败时本机源数据保持原样，只警告不推翻已恢复的其余数据。
+                    Local.replaceAll(spiderLocal);
+                    spiderLocalSites = spiderLocal.size();
+                } catch (Throwable e) {
+                    appendWarning(restoreWarning, "源数据未能恢复");
+                    SpiderDebug.log("backup", "spider local restore warning error=%s", e.getMessage());
+                }
+            }
             reload();
             if (restoreWarning.length() > 0) restoreWarning.append("，其余可用数据已恢复");
             String warningText = restoreWarning.toString();
             notifyProgress(progress, warningText.isEmpty() ? "恢复完成" : "恢复完成，但部分数据缺失", 100, sourceSize, sourceSize);
-            SpiderDebug.log("backup", "restore complete shared=%d login=%d app=%d warning=%s", sharedFiles, loginFiles, appFiles, warningText);
-            return new RestoreResult(sharedFiles, loginFiles, appFiles, false, warningText);
+            SpiderDebug.log("backup", "restore complete shared=%d login=%d app=%d spiderLocalSites=%d warning=%s", sharedFiles, loginFiles, appFiles, spiderLocalSites, warningText);
+            return new RestoreResult(sharedFiles, loginFiles, appFiles, spiderLocalSites, false, warningText);
         } catch (Throwable e) {
             notifyRestoreFailed(snapshot);
             if (e instanceof IOException) throw (IOException) e;
@@ -377,12 +429,13 @@ public final class AppBackup {
             FileUtil.gzipDecompress(source, restore);
             Backup backup = Backup.objectFrom(Path.read(restore));
             if (backup.getConfig().isEmpty()) throw new IOException("旧备份文件无有效配置数据");
-            snapshot = createPreRestoreSnapshot(source, progress);
+            // 旧版备份无源数据段：快照不带、恢复不触碰本机源数据
+            snapshot = createPreRestoreSnapshot(source, progress, false);
             notifyProgress(progress, "恢复旧版数据库和设置", 75, source.length(), source.length());
             backup.restore();
             reload();
             notifyProgress(progress, "恢复完成", 100, source.length(), source.length());
-            return new RestoreResult(0, 0, 0, true, "");
+            return new RestoreResult(0, 0, 0, 0, true, "");
         } catch (Throwable e) {
             notifyRestoreFailed(snapshot);
             if (e instanceof IOException) throw (IOException) e;
@@ -400,13 +453,17 @@ public final class AppBackup {
         RefreshEvent.home();
     }
 
-    private static String manifest(SyncFiles.Archive shared, int customCspSourceFiles, int customCspFiles, String warning, boolean credentialsIncluded) {
+    private static String manifest(SyncFiles.Archive shared, int customCspSourceFiles, int customCspFiles, String warning, boolean credentialsIncluded, boolean spiderLocalIncluded, int spiderLocalSites) {
         JsonObject object = new JsonObject();
         object.addProperty("app", "WebHTV");
         object.addProperty("version", 3);
         object.addProperty("createdAt", System.currentTimeMillis());
         // 仅供人查看/排查：恢复不依赖它，旧备份无此字段照常恢复其中凭据
         object.addProperty("credentialsIncluded", credentialsIncluded);
+        // 源数据段是否实际写入与站点数（不含内容）：恢复校验靠它发现缺段，
+        // 旧备份无此字段按未包含处理，不警告、不触碰本机源数据
+        object.addProperty("spiderLocalIncluded", spiderLocalIncluded);
+        object.addProperty("spiderLocalSites", spiderLocalSites);
         object.addProperty("sharedFiles", shared == null ? 0 : shared.getCount());
         object.addProperty("loginStateFiles", 0);
         object.addProperty("customCspSourceFiles", customCspSourceFiles);
@@ -415,7 +472,7 @@ public final class AppBackup {
         return App.gson().toJson(object);
     }
 
-    private static String validateManifest(String text, File shared, Backup backup) {
+    private static String validateManifest(String text, File shared, Backup backup, boolean spiderLocalPresent) {
         if (text == null || text.isEmpty()) return "";
         JsonObject object;
         try {
@@ -426,6 +483,7 @@ public final class AppBackup {
         }
         if (object == null || integer(object, "version") < 3) return "";
         StringBuilder warning = new StringBuilder(string(object, "warning"));
+        if (bool(object, "spiderLocalIncluded") && !spiderLocalPresent) appendWarning(warning, "源数据不完整");
         int expectedCustomCsp = Math.max(integer(object, "customCspSourceFiles"), integer(object, "customCspFiles"));
         try {
             int actualCustomCsp = SyncFiles.countArchiveFiles(shared, SyncFiles.CUSTOM_CSP_PATH);
@@ -456,6 +514,40 @@ public final class AppBackup {
         } catch (Throwable e) {
             return "";
         }
+    }
+
+    private static boolean bool(JsonObject object, String key) {
+        try {
+            return object.has(key) && object.get(key).isJsonPrimitive() && object.get(key).getAsBoolean();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** 源数据段编码：{spider_local_<hash>: {键: 值}}，值即 self.local 存的 JSON 文本。 */
+    static String spiderLocalJson(Map<String, Map<String, String>> spiderLocal) {
+        return new Gson().toJson(spiderLocal);
+    }
+
+    /**
+     * 源数据段解码并校验。任何损坏/非法都抛错，由恢复流程在改动现状
+     * 之前整体失败；错误信息不带段内容（可能含登录态）。
+     */
+    static Map<String, Map<String, String>> parseSpiderLocal(String json) throws IOException {
+        if (json == null || json.isBlank()) throw new IOException("备份源数据段损坏");
+        Type type = new TypeToken<Map<String, Map<String, String>>>() {}.getType();
+        Map<String, Map<String, String>> spiderLocal;
+        try {
+            spiderLocal = new Gson().fromJson(json, type);
+        } catch (Throwable e) {
+            throw new IOException("备份源数据段损坏");
+        }
+        try {
+            Local.validateSnapshot(spiderLocal);
+        } catch (IllegalArgumentException e) {
+            throw new IOException("备份源数据段损坏");
+        }
+        return spiderLocal;
     }
 
     private static void addAppFiles(ZipOutputStream output, File root, File file, Counter counter) throws IOException {
@@ -642,13 +734,16 @@ public final class AppBackup {
         public final int sharedFiles;
         public final int loginFiles;
         public final int appFiles;
+        /** 恢复的源数据站点数；备份无源数据段时为 0（未触碰本机源数据）。 */
+        public final int spiderLocalSites;
         public final boolean legacy;
         public final String warning;
 
-        private RestoreResult(int sharedFiles, int loginFiles, int appFiles, boolean legacy, String warning) {
+        private RestoreResult(int sharedFiles, int loginFiles, int appFiles, int spiderLocalSites, boolean legacy, String warning) {
             this.sharedFiles = sharedFiles;
             this.loginFiles = loginFiles;
             this.appFiles = appFiles;
+            this.spiderLocalSites = spiderLocalSites;
             this.legacy = legacy;
             this.warning = warning == null ? "" : warning;
         }
