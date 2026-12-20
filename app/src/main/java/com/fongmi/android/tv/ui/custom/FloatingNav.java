@@ -260,16 +260,42 @@ public final class FloatingNav {
         }
     }
 
+    /** 已装过宽度监听的胶囊，避免每次 applyCapsuleMargins 重复装。 */
+    private static final java.util.Set<View> CAPSULE_WIRED =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     /**
      * 胶囊左右边距按项数自适应：纯图标无标签挤压，边距比带文字时放宽，
      * 项少时留白大、胶囊约占屏宽七成半（参考图比例）；5 项时仍有足够点击宽。
-     * 菜单重建后调用（首页/直播/最近观看/收藏四页一致），底边距保持布局的 14dp。
+     * 菜单重建后调用（首页/最近观看/收藏一致），底边距保持布局的 14dp。
+     *
+     * <p>大屏（平板/横屏）限宽居中：边距固定时胶囊会被拉满整屏、图标散得老远，
+     * 故胶囊宽度封顶（3 项 340dp / 4 项 400dp / 5 项 440dp，约手机竖屏的
+     * 胶囊宽），多出来的宽度均分到左右边距——match_parent + 对称边距在
+     * RelativeLayout/FrameLayout 下都自然居中，不用改各页布局。手机竖屏
+     * 屏宽减封顶为负，边距仍是原来的固定值，观感不变。旋转时页面不重建
+     * （configChanges），靠宽度监听重算边距；重算以父容器宽为准，边距改完
+     * 触发的二次布局算出同一边距，不再改参数，不会循环。
      */
     public static void applyCapsuleMargins(BottomNavigationView navigation) {
         if (navigation == null) return;
+        if (!CAPSULE_WIRED.contains(navigation)) {
+            CAPSULE_WIRED.add(navigation);
+            navigation.addOnLayoutChangeListener((view, left, top, right, bottom,
+                    oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (right - left != oldRight - oldLeft)
+                    applyCapsuleMargins((BottomNavigationView) view);
+            });
+        }
         int count = navigation.getMenu().size();
         int marginDp = count <= 3 ? 52 : count == 4 ? 40 : 28;
-        int margin = Math.round(marginDp * navigation.getResources().getDisplayMetrics().density);
+        int maxWidthDp = count <= 3 ? 340 : count == 4 ? 400 : 440;
+        float density = navigation.getResources().getDisplayMetrics().density;
+        int availableDp = navigation.getParent() instanceof View parent && parent.getWidth() > 0
+                ? Math.round(parent.getWidth() / density)
+                : navigation.getResources().getConfiguration().screenWidthDp;
+        marginDp = Math.max(marginDp, (availableDp - maxWidthDp) / 2);
+        int margin = Math.round(marginDp * density);
         ViewGroup.LayoutParams params = navigation.getLayoutParams();
         if (params instanceof ViewGroup.MarginLayoutParams marginParams
                 && (marginParams.leftMargin != margin || marginParams.rightMargin != margin)) {
