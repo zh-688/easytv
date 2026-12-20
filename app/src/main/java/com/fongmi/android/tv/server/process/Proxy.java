@@ -38,46 +38,75 @@ public class Proxy implements Process {
             Map<String, String> params = session.getParms();
             params.putAll(session.getHeaders());
             params.putAll(files);
-            SpiderDebug.log("proxy", "request uri=%s method=%s do=%s params=%s", url, session.getMethod(), params.get("do"), params);
+            // Params carry request headers (Cookie/Authorization) and
+            // signed URLs: log keys only, never values.
+            SpiderDebug.log("proxy", "request uri=%s method=%s do=%s site=%s paramKeys=%s", url, session.getMethod(), params.get("do"), params.get("siteKey"), params.keySet());
             return createResponse(params, url, BaseLoader.get().proxy(params));
         } catch (Throwable e) {
             e.printStackTrace();
-            SpiderDebug.log("proxy", e);
+            SpiderDebug.log("proxy", "failed error=%s", e.getClass().getName());
             return Nano.error(Objects.toString(e.getMessage(), e.toString()));
         }
     }
 
     private Response createResponse(Map<String, String> params, String url, Object[] rs) {
-        if (rs == null || rs.length == 0) {
-            SpiderDebug.log("proxy", "response invalid do=%s uri=%s reason=null_or_empty", params.get("do"), url);
-            return Nano.error(INVALID_RESPONSE);
-        }
-        if (rs[0] instanceof Response response) {
-            SpiderDebug.log("proxy", "response object do=%s type=%s", params.get("do"), rs[0].getClass().getName());
-            return response;
-        }
-        if (rs.length < 3 || !(rs[0] instanceof Integer code)) {
-            SpiderDebug.log("proxy", "response invalid do=%s status=%s mime=%s body=%s headers=%s", params.get("do"), rs.length > 0 ? rs[0] : null, rs.length > 1 ? rs[1] : null, rs.length > 2 ? rs[2] : null, rs.length > 3 ? rs[3] : null);
-            return Nano.error(INVALID_RESPONSE);
-        }
-        InputStream stream = rs[2] instanceof InputStream candidate ? candidate : null;
-        if (stream == null && !canResponseHaveEmptyBody(code)) {
-            SpiderDebug.log("proxy", "response invalid do=%s status=%s mime=%s body=%s headers=%s", params.get("do"), code, rs[1], rs[2], rs.length > 3 ? rs[3] : null);
-            return Nano.error(INVALID_RESPONSE);
-        }
-        Map<String, String> headers = headers(rs.length > 3 ? rs[3] : null);
-        if (stream == null && (headers == null || header(headers, "Location") == null)) {
-            SpiderDebug.log("proxy", "response invalid do=%s status=%s mime=%s body=%s headers=%s", params.get("do"), code, rs[1], rs[2], headers);
-            return Nano.error(INVALID_RESPONSE);
-        }
-        SpiderDebug.log("proxy", "response do=%s status=%s mime=%s body=%s headers=%s", params.get("do"), code, rs[1], rs[2] == null ? "empty" : rs[2].getClass().getName(), rs.length > 3 ? rs[3] : null);
+        InputStream stream = null;
+        boolean handedOff = false;
+        try {
+            if (rs == null || rs.length == 0) {
+                SpiderDebug.log("proxy", "response invalid do=%s uri=%s reason=null_or_empty", params.get("do"), url);
+                return Nano.error(INVALID_RESPONSE);
+            }
+            if (rs[0] instanceof Response response) {
+                SpiderDebug.log("proxy", "response object do=%s type=%s", params.get("do"), rs[0].getClass().getName());
+                // A stray stream alongside a Response object is not
+                // handed to NanoHTTPD; finally{} closes it.
+                stream = rs.length > 2 && rs[2] instanceof InputStream candidate ? candidate : null;
+                handedOff = stream == null;
+                return response;
+            }
+            stream = rs.length > 2 && rs[2] instanceof InputStream candidate ? candidate : null;
+            if (rs.length < 3 || !(rs[0] instanceof Integer code)) {
+                SpiderDebug.log("proxy", "response invalid do=%s statusType=%s mime=%s bodyType=%s headerKeys=%s", params.get("do"), typeOf(rs[0]), rs.length > 1 ? rs[1] : null, typeOf(rs.length > 2 ? rs[2] : null), headerKeys(rs.length > 3 ? rs[3] : null));
+                return Nano.error(INVALID_RESPONSE);
+            }
+            if (stream == null && !canResponseHaveEmptyBody(code)) {
+                SpiderDebug.log("proxy", "response invalid do=%s status=%s mime=%s bodyType=%s headerKeys=%s", params.get("do"), code, rs[1], typeOf(rs[2]), headerKeys(rs.length > 3 ? rs[3] : null));
+                return Nano.error(INVALID_RESPONSE);
+            }
+            Map<String, String> headers = headers(rs.length > 3 ? rs[3] : null);
+            if (stream == null && (headers == null || header(headers, "Location") == null)) {
+                SpiderDebug.log("proxy", "response invalid do=%s status=%s mime=%s bodyType=%s headerKeys=%s", params.get("do"), code, rs[1], typeOf(rs[2]), headers == null ? null : headers.keySet());
+                return Nano.error(INVALID_RESPONSE);
+            }
+            SpiderDebug.log("proxy", "response do=%s status=%s mime=%s body=%s headerKeys=%s", params.get("do"), code, rs[1], rs[2] == null ? "empty" : rs[2].getClass().getName(), headers == null ? null : headers.keySet());
 
-        if (stream != null) stream = wrapStream(params, headers, stream);
-        Response response = NanoHTTPD.newChunkedResponse(toStatus(code), Objects.toString(rs[1], null), stream == null ? new ByteArrayInputStream(new byte[0]) : stream);
-        addHeaders(response, headers);
-        long rangeStart = ProxyRangeResponsePolicy.resolveStart(code, first(params.get("range"), params.get("Range")));
-        if (rangeStart >= 0) response.addHeader(ProxyRangeResponsePolicy.HEADER_RANGE_START, String.valueOf(rangeStart));
-        return response;
+            InputStream body = stream == null ? null : wrapStream(params, headers, stream);
+            Response response = NanoHTTPD.newChunkedResponse(toStatus(code), Objects.toString(rs[1], null), body == null ? new ByteArrayInputStream(new byte[0]) : body);
+            addHeaders(response, headers);
+            long rangeStart = ProxyRangeResponsePolicy.resolveStart(code, first(params.get("range"), params.get("Range")));
+            if (rangeStart >= 0) response.addHeader(ProxyRangeResponsePolicy.HEADER_RANGE_START, String.valueOf(rangeStart));
+            handedOff = true;
+            return response;
+        } finally {
+            // Any path that does not hand the stream to NanoHTTPD
+            // (invalid shape, header failure, ...) must close it, or
+            // the upstream connection behind it leaks.
+            if (!handedOff && stream != null) {
+                try {
+                    stream.close();
+                } catch (IOException | RuntimeException ignored) {
+                }
+            }
+        }
+    }
+
+    private static String typeOf(Object value) {
+        return value == null ? "null" : value.getClass().getName();
+    }
+
+    private static Object headerKeys(Object headers) {
+        return headers instanceof Map<?, ?> map ? map.keySet() : null;
     }
 
     private static boolean canResponseHaveEmptyBody(int code) {
@@ -86,10 +115,24 @@ public class Proxy implements Process {
 
     private static void addHeaders(Response response, Map<String, String> headers) {
         if (headers == null) return;
-        for (Map.Entry<String, String> entry : headers.entrySet()) {
-            if (ProxyRangeResponsePolicy.HEADER_RANGE_START.equalsIgnoreCase(entry.getKey())) continue;
+        // The response is chunked: a forwarded Content-Length or
+        // Transfer-Encoding would contradict the framing NanoHTTPD
+        // writes and can truncate or hang the player.
+        for (Map.Entry<String, String> entry : sanitizedHeaders(headers).entrySet()) {
             response.addHeader(entry.getKey(), entry.getValue());
         }
+    }
+
+    static Map<String, String> sanitizedHeaders(Map<String, String> headers) {
+        Map<String, String> result = new LinkedHashMap<>();
+        if (headers == null) return result;
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            if (ProxyRangeResponsePolicy.HEADER_RANGE_START.equalsIgnoreCase(entry.getKey())) continue;
+            if ("Content-Length".equalsIgnoreCase(entry.getKey())) continue;
+            if ("Transfer-Encoding".equalsIgnoreCase(entry.getKey())) continue;
+            result.put(entry.getKey(), entry.getValue());
+        }
+        return result;
     }
 
     private static IStatus toStatus(int code) {
@@ -132,7 +175,21 @@ public class Proxy implements Process {
     }
 
     private static String label(Map<String, String> params) {
-        return shorten(first(params.get("url"), params.get("playUrl"), params.get("thread"), params.get("siteKey")), 120);
+        return streamLabel(params);
+    }
+
+    /** Host only: full stream URLs routinely carry signed query tokens. */
+    static String streamLabel(Map<String, String> params) {
+        String value = first(params.get("url"), params.get("playUrl"));
+        if (value != null) {
+            try {
+                String host = java.net.URI.create(value).getHost();
+                if (host != null && !host.isEmpty()) return host;
+            } catch (RuntimeException ignored) {
+            }
+            return "-";
+        }
+        return shorten(first(params.get("thread"), params.get("siteKey")), 120);
     }
 
     private static String header(Map<String, String> headers, String name) {
@@ -221,7 +278,7 @@ public class Proxy implements Process {
         }
 
         private void onError(IOException e) {
-            SpiderDebug.log("proxy-stream", "error id=%s bytes=%d elapsed=%dms speed=%.2fMiB/s error=%s", id, bytes, elapsedMs(System.nanoTime()), speedMiB(System.nanoTime()), e.getMessage());
+            SpiderDebug.log("proxy-stream", "error id=%s bytes=%d elapsed=%dms speed=%.2fMiB/s error=%s", id, bytes, elapsedMs(System.nanoTime()), speedMiB(System.nanoTime()), e.getClass().getSimpleName());
         }
 
         private void log(String event) {

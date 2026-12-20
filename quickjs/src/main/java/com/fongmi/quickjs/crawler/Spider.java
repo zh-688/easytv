@@ -33,7 +33,7 @@ import dalvik.system.DexClassLoader;
 
 public class Spider extends com.github.catvod.crawler.Spider {
 
-    private final ExecutorService executor;
+    private ExecutorService executor;
     private final DexClassLoader dex;
     private final String api;
 
@@ -58,6 +58,8 @@ public class Spider extends com.github.catvod.crawler.Spider {
 
     @Override
     public void init(Context context, String extend) throws Exception {
+        ensureHostTools();
+        if (executor.isShutdown()) executor = Executors.newSingleThreadExecutor();
         initializeJS();
         call("init", submit(() -> getExt(extend)).get());
     }
@@ -139,6 +141,7 @@ public class Spider extends com.github.catvod.crawler.Spider {
         } catch (Throwable e) {
             e.printStackTrace();
         } finally {
+            close();
             executor.shutdownNow();
         }
     }

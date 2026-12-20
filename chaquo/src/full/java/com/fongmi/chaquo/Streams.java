@@ -21,6 +21,7 @@ import java.util.Set;
 public final class Streams implements AutoCloseable {
 
     private final Set<ProxyBody> bodies = new HashSet<>();
+    private final Set<StreamReader> readers = new HashSet<>();
     private boolean closed;
 
     @Keep
@@ -28,7 +29,20 @@ public final class Streams implements AutoCloseable {
         synchronized (bodies) {
             if (closed) throw new IOException("Stream owner closed");
         }
-        return new StreamReader(net.openStream(url, NetOptions.from(options)));
+        StreamReader reader = new StreamReader(net.openStream(url, NetOptions.from(options)));
+        synchronized (bodies) {
+            if (closed) {
+                reader.close();
+                throw new IOException("Stream owner closed");
+            }
+            readers.add(reader);
+        }
+        reader.setCloseHook(() -> {
+            synchronized (bodies) {
+                readers.remove(reader);
+            }
+        });
+        return reader;
     }
 
     @Keep
@@ -41,6 +55,12 @@ public final class Streams implements AutoCloseable {
         }
     }
 
+    boolean isClosed() {
+        synchronized (bodies) {
+            return closed;
+        }
+    }
+
     void release(ProxyBody body) {
         synchronized (bodies) {
             bodies.remove(body);
@@ -50,11 +70,20 @@ public final class Streams implements AutoCloseable {
     @Override
     public void close() {
         ArrayList<ProxyBody> pending;
+        ArrayList<StreamReader> open;
         synchronized (bodies) {
             if (closed) return;
             closed = true;
             pending = new ArrayList<>(bodies);
             bodies.clear();
+            open = new ArrayList<>(readers);
+            readers.clear();
+        }
+        for (StreamReader reader : open) {
+            try {
+                reader.close();
+            } catch (RuntimeException | Error ignored) {
+            }
         }
         for (ProxyBody body : pending) {
             try {

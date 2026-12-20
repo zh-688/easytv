@@ -20,9 +20,14 @@ public final class StreamReader extends InputStream {
     private final Net.StreamResult response;
     private final AtomicBoolean closed = new AtomicBoolean();
     private volatile boolean eof;
+    private volatile Runnable closeHook;
 
     StreamReader(Net.StreamResult response) {
         this.response = response;
+    }
+
+    void setCloseHook(Runnable hook) {
+        closeHook = hook;
     }
 
     @Keep
@@ -59,6 +64,9 @@ public final class StreamReader extends InputStream {
     @Override
     public void close() {
         if (!closed.compareAndSet(false, true)) return;
+        Runnable hook = closeHook;
+        closeHook = null;
+        if (hook != null) hook.run();
         try {
             response.close();
         } catch (IOException ignored) {

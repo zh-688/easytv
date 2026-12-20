@@ -80,6 +80,10 @@ public final class Dialog implements AutoCloseable {
         return result;
     }
 
+    public boolean isClosed() {
+        return closed;
+    }
+
     @Override
     public void close() {
         closed = true;

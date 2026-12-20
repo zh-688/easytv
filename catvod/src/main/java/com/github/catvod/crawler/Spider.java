@@ -27,10 +27,11 @@ public abstract class Spider implements AutoCloseable {
 
     public String siteKey;
     /** New-style host tools, bound by the runtime before init(). */
-    public Net net;
+    public volatile Net net;
     public Local local;
-    public final Js js = new Js();
-    private final Dialog dialog = new Dialog();
+    public volatile Js js = new Js();
+    private volatile Dialog dialog = new Dialog();
+    private final Object hostLock = new Object();
 
     public JSONObject dialog(JSONObject options) throws Exception {
         return dialog.show(options, null);
@@ -41,7 +42,35 @@ public abstract class Spider implements AutoCloseable {
     }
 
     public final void closeDialog() {
-        dialog.close();
+        Dialog current;
+        synchronized (hostLock) {
+            current = dialog;
+            // A dismissed dialog must not poison later dialog() calls:
+            // swap in a fresh one, close the old outside the lock.
+            dialog = new Dialog();
+        }
+        current.close();
+    }
+
+    /**
+     * Rebuild host tools closed by a previous destroy()/close() so a
+     * re-init of the same spider instance works, and bind net/local
+     * to the current siteKey (a net bound to another site is closed
+     * and replaced rather than reused with a stale identity).
+     */
+    public final void ensureHostTools() {
+        synchronized (hostLock) {
+            if (js == null || js.isClosed()) js = new Js();
+            if (dialog == null || dialog.isClosed()) dialog = new Dialog();
+            if (net != null && (net.isClosed() || !net.siteKey().equals(siteKey == null ? "" : siteKey))) {
+                net.close();
+                net = null;
+            }
+            if (siteKey != null && !siteKey.isEmpty()) {
+                if (net == null) net = new Net(null, siteKey);
+                local = new Local(siteKey);
+            }
+        }
     }
 
     public Activity getActivity() {
@@ -87,13 +116,24 @@ public abstract class Spider implements AutoCloseable {
 
     @Override
     public void close() {
-        closeDialog();
+        Dialog currentDialog;
+        Js currentJs;
+        Net currentNet;
+        synchronized (hostLock) {
+            currentDialog = dialog;
+            currentJs = js;
+            currentNet = net;
+        }
         try {
-            js.close();
+            if (currentDialog != null) currentDialog.close();
         } catch (RuntimeException | Error ignored) {
         }
         try {
-            if (net != null) net.close();
+            if (currentJs != null) currentJs.close();
+        } catch (RuntimeException | Error ignored) {
+        }
+        try {
+            if (currentNet != null) currentNet.close();
         } catch (RuntimeException | Error ignored) {
         }
     }
@@ -107,6 +147,7 @@ public abstract class Spider implements AutoCloseable {
     }
 
     public void init(Context context) throws Exception {
+        ensureHostTools();
     }
 
     public void init(Context context, String extend) throws Exception {
@@ -162,5 +203,6 @@ public abstract class Spider implements AutoCloseable {
     }
 
     public void destroy() {
+        close();
     }
 }

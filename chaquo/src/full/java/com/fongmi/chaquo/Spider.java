@@ -33,8 +33,8 @@ public class Spider extends com.github.catvod.crawler.Spider {
     private final PyObject obj;
     private final String api;
     private final Gson gson;
-    private final Streams streams = new Streams();
-    private final UserAgent userAgent = new UserAgent(null);
+    private Streams streams = new Streams();
+    private final UserAgent userAgent = new UserAgent(Net::defaultUserAgent);
 
     public Spider(PyObject app, PyObject obj, String api) {
         this.gson = new Gson();
@@ -75,8 +75,17 @@ public class Spider extends com.github.catvod.crawler.Spider {
         obj.put("siteKey", siteKey);
         // New-style host injection: net (shared OkHttp/cookies/proxy),
         // local (per-site storage), js (QuickJS), dialog, streams.
-        // Old-style spiders ignore these attributes entirely.
-        if (net == null) net = new Net(null, siteKey);
+        // Old-style spiders ignore these attributes entirely. After a
+        // destroy() the closed tools are rebuilt here so re-init of
+        // the same instance works; a net bound to another siteKey is
+        // closed and replaced rather than reused with stale identity.
+        ensureHostTools();
+        if (streams.isClosed()) streams = new Streams();
+        if (net != null && !net.siteKey().equals(siteKey == null ? "" : siteKey)) {
+            net.close();
+            net = null;
+        }
+        if (net == null) net = new Net(null, siteKey, userAgent::getUserAgent);
         local = new Local(siteKey);
         app.callAttr("bindNet", obj, net, userAgent, local, streams, js);
         app.callAttr("init", obj, extend);
@@ -228,7 +237,10 @@ public class Spider extends com.github.catvod.crawler.Spider {
 
         @Keep
         public String getUserAgent() {
-            if (supplier != null) return supplier.get();
+            if (supplier != null) {
+                String value = supplier.get();
+                if (value != null && !value.isEmpty()) return value;
+            }
             String agent = System.getProperty("http.agent");
             return agent == null ? "" : agent;
         }

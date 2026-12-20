@@ -3,6 +3,9 @@ package com.github.catvod.utils;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import androidx.preference.PreferenceManager;
 
 import com.github.catvod.Init;
@@ -105,6 +108,14 @@ public class Prefers {
         } else if (obj instanceof Number val) {
             if (val.toString().contains(".")) put(key, val.floatValue());
             else put(key, val.intValue());
+        }
+    }
+
+    public static Set<String> keys() {
+        try {
+            return new HashSet<>(getPrefers().getAll().keySet());
+        } catch (Exception e) {
+            return new HashSet<>();
         }
     }
 

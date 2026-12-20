@@ -17,6 +17,13 @@ final class SpiderCleanup {
             } catch (Throwable e) {
                 SpiderDebug.log(tag, "destroy failed key=%s class=%s error=%s:%s", key, spider.getClass().getName(), e.getClass().getSimpleName(), e.getMessage());
                 SpiderDebug.log(tag, e);
+            } finally {
+                // Cascade even when a subclass destroy() never calls
+                // super/close(): net/js/dialog must not outlive it.
+                try {
+                    spider.close();
+                } catch (Throwable ignored) {
+                }
             }
         });
     }

@@ -6,6 +6,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import okhttp3.Response;
 import okhttp3.WebSocket;
@@ -31,6 +32,8 @@ public final class NetSocket {
     private final Listener listener;
     private final AtomicBoolean closed = new AtomicBoolean();
     private volatile WebSocket socket;
+    private volatile Consumer<Response> handshakeHook;
+    private volatile Runnable closeHook;
 
     NetSocket(Listener listener) {
         this.listener = listener;
@@ -41,6 +44,7 @@ public final class NetSocket {
             @Override
             public void onOpen(WebSocket webSocket, Response response) {
                 socket = webSocket;
+                handshake(response);
                 emit("open", false, "");
             }
 
@@ -62,12 +66,15 @@ public final class NetSocket {
             @Override
             public void onClosed(WebSocket webSocket, int code, String reason) {
                 closed.set(true);
+                runCloseHook();
                 emit("closed", false, reason == null ? "" : reason);
             }
 
             @Override
             public void onFailure(WebSocket webSocket, Throwable error, Response response) {
                 closed.set(true);
+                handshake(response);
+                runCloseHook();
                 emit("failure", false, error == null ? "" : String.valueOf(error.getMessage()));
             }
         };
@@ -75,6 +82,31 @@ public final class NetSocket {
 
     void attach(WebSocket webSocket) {
         socket = webSocket;
+    }
+
+    /** Receives the handshake response (open or failure) so the owner can save its cookies. */
+    void setHandshakeHook(Consumer<Response> hook) {
+        handshakeHook = hook;
+    }
+
+    /** Runs once when the socket ends, so the owner can drop its reference. */
+    void setCloseHook(Runnable hook) {
+        closeHook = hook;
+    }
+
+    private void handshake(Response response) {
+        Consumer<Response> hook = handshakeHook;
+        if (hook == null || response == null) return;
+        try {
+            hook.accept(response);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void runCloseHook() {
+        Runnable hook = closeHook;
+        closeHook = null;
+        if (hook != null) hook.run();
     }
 
     private void emit(String type, boolean binary, Object content) {
@@ -101,6 +133,7 @@ public final class NetSocket {
     @Keep
     public void close() {
         closed.set(true);
+        runCloseHook();
         WebSocket current = socket;
         if (current != null) current.close(1000, null);
     }
@@ -108,6 +141,7 @@ public final class NetSocket {
     @Keep
     public void cancel() {
         closed.set(true);
+        runCloseHook();
         WebSocket current = socket;
         if (current != null) current.cancel();
     }

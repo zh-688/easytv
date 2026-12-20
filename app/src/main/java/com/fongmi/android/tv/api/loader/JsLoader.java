@@ -63,6 +63,7 @@ public class JsLoader {
         return SpiderInit.load(spiders, BaseLoader.slot(namespace, key),
                 () -> loader().spider(api, BaseLoader.get().dex(jar)), spider -> {
                 spider.siteKey = key;
+                spider.ensureHostTools();
                 spider.init(AppContext.current().context(), ext);
                 }, e -> {
                 SpiderDebug.log("JsLoader", "JS spider init failed: key=%s api=%s", key, api);

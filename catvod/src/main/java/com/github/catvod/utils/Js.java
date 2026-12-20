@@ -67,6 +67,10 @@ public final class Js implements AutoCloseable {
         pending.remove(result);
     }
 
+    public synchronized boolean isClosed() {
+        return closed;
+    }
+
     @Override
     public void close() {
         List<CompletableFuture<String>> active;

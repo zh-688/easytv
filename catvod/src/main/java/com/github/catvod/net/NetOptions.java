@@ -14,7 +14,7 @@ import java.util.Map;
  * Request options for the new-style spider net API. Field names and
  * defaults mirror the FongMi upstream host so new-style python/js
  * spiders behave the same here: timeout/callTimeout in milliseconds,
- * buffer 0=text 1=json-ish list 2=base64-ish list 3=bytes (python side
+ * buffer 0=text 1=byte list 2=base64 text 3=bytes (python side
  * interprets), redirect 1=follow, postType json|form, cookie opt-in.
  */
 public class NetOptions {
