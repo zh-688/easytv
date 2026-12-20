@@ -20,6 +20,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.DanmakuMatchCache;
+import com.fongmi.android.tv.utils.SyncFiles;
 import com.fongmi.android.tv.utils.WebViewUtil;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.crawler.DebugLogStore;
@@ -315,7 +316,7 @@ public class Setting {
 
 
     public static String getSyncPaths() {
-        return Prefers.getString("sync_paths", "TV\nTVBox\nTVData");
+        return Prefers.getString("sync_paths", SyncFiles.DEFAULT_PATHS);
     }
 
     public static void putSyncPaths(String paths) {

@@ -25,8 +25,10 @@ import com.google.gson.JsonParser;
 import com.google.gson.ToNumberPolicy;
 import com.google.gson.annotations.SerializedName;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +50,7 @@ public class Backup {
     private static final Set<String> APP_PREFS = Set.of(
             "doh", "ua", "wall", "wall_type", "reset",
             "site_block_keys", "site_names", "search_column", "sync_paths", "incognito",
-            "touch_optimized", "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title",
+            "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title",
             "user_ad_rules", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
             "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
@@ -58,22 +60,18 @@ public class Backup {
             "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
             "preload", "preload_threads", "preload_size", "preload_time", "player_auto_change", "player_failure_fallback",
             "background", "speed", "play_speed", "caption", "tunnel",
-            "playback_performance_profile", "playback_performance_initialized", "perf_codec_async_queueing", "perf_dynamic_scheduling", "perf_video_duration_progress", "perf_late_drop_input",
-            "perf_load_only_selected_tracks", "perf_surface_fixed_size", "perf_decoder_fallback", "perf_soft_video_tune", "perf_high_buffer", "perf_bandwidth_meter",
-            "perf_exo_network_protection_mode", "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac",
+            // playback_performance_*/perf_*/player_stats_*/danmaku_*/lut_* 由 isAppPref 前缀规则覆盖，不逐键列
+            "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac",
             "subtitle_text_size", "subtitle_position", "display_time", "display_traffic", "display_size", "display_progress",
             "display_mini", "display_title", "player_osd_title", "player_osd_resolution", "player_osd_time", "player_osd_progress",
-            "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics", "player_stats_show_error", "player_stats_show_video", "player_stats_show_audio",
-            "player_stats_show_network", "player_stats_show_network_protection", "player_stats_show_mpv_render", "player_stats_show_mpv_runtime", "player_stats_show_gpu", "player_stats_show_cpu",
-            "player_stats_show_memory", "player_stats_show_frame_timing", "player_stats_show_playback", "player_stats_show_config", "player_stats_show_startup", "player_stats_show_conclusion",
-            "player_stats_show_device", "player_stats_show_system", "player_stats_show_chip", "player_stats_show_screen", "player_stats_show_webview", "player_stats_show_network_env",
-            "player_stats_font_sp", "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
+            "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics",
+            "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
             "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "playback_bluray_menu",
-            "perf_track_limit", "perf_adaptive_downgrade", "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "detail_backdrop",
+            "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "audio_pass_through",
             "auto_backup", "csp_warmup", "csp_warmup_mode",
-            "csp_warmup_sites", "episode_column", "fullscreen_menu_key",
+            "csp_warmup_sites", "episode_column", "episode_grid_mode", "fullscreen_menu_key",
             "home_button", "home_button_sorted", "home_history", "home_menu_key", "home_site_lock", "home_vod_auto_load",
             "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode",
             "language", "live_list_style",
@@ -87,8 +85,8 @@ public class Backup {
 
     /**
      * 已删除功能的死键黑名单：备份、恢复、同步共用，逐键列明，永不写出、永不落盘。
-     * 每一键都已确认现仓无读取方（旧 AI 分组/广告规则 ai_group_rules、user_group_rules、
-     * user_ad_rules 是活数据，不在此列）。旧备份里若还带着这些键，恢复时会被剔掉，
+     * 每一键都已确认现仓无读取方（user_ad_rules 是活数据，不在此列；
+     * ai_group_rules/user_group_rules 随分组规则功能删除，已列入下表）。旧备份里若还带着这些键，恢复时会被剔掉，
      * 不会再把已删功能（尤其可能含旧 API Key 的 ai_config）复活。
      */
     private static final Set<String> DEAD_PREFS = Set.of(
@@ -115,6 +113,8 @@ public class Backup {
             "git_cloud_accounts", "git_cloud_favorite_repos",
             // site_mode 无任何读取方（getSiteMode 已删）
             "site_mode",
+            // touch_optimized 的访问器与电视端 UI 已删除，无读取方
+            "touch_optimized",
             // exo_4k_compat / night_mode_default 访问器已删，无读取方
             "exo_4k_compat", "night_mode_default", "sync_mode",
             // 弹幕同屏上限/滚动区域改设备形态常量，无 UI 写入方
@@ -199,7 +199,10 @@ public class Backup {
      */
     private static final Set<String> DEVICE_LOCAL_PREFS = Set.of(
             "ad_block_stats",
-            "audio_mini_player_y",
+            // HLS chunkless 轨道学习/负记忆与标题学习是本机实测结果：
+            // 同步到另一台设备等于替它下结论，故不同步；全量备份保留
+            "hls_chunkless_codecs_v1", "hls_chunkless_generic_disabled_v5",
+            "media_title_learning",
             "player_brightness",
             "crash_restart_skip_config_once", "debug_last_process_exit_timestamp",
             // 调试日志开关与分类是本机诊断状态：同步过去等于替另一台设备开日志，
@@ -217,7 +220,7 @@ public class Backup {
     /**
      * 凭据类偏好：默认不进备份文件（手动/自动/恢复前快照都一样），手动备份时
      * 用户勾选「包含登录态与凭据」才写入；一键同步则由登录态勾选（默认不勾）
-     * 一并门控。备份 zip 落在公共 /TV/ 目录，分享备份不应等于分享登录态。
+     * 一并门控。备份 zip 落在公共 /Ziying/ 目录，分享备份不应等于分享登录态。
      * 与 SECURITY_LOCAL_PREFS 的区别：那批永不离开本机；这批是用户可主动
      * 选择带走的凭据，恢复旧备份（含凭据）时照常落盘。
      *
@@ -713,18 +716,54 @@ public class Backup {
                 || values.containsKey("perf_ijk_profile");
     }
 
+    /**
+     * 以 Long 存储的偏好键。备份 JSON 里数字不带类型（Gson 解析成
+     * LazilyParsedNumber），恢复时若按 int 落盘，读取方的 getLong 会因
+     * 类型不符抛 ClassCastException 并回退默认值——缓存限额、弹幕时长等
+     * 设置等于恢复后被悄悄重置。故逐键列明，恢复时强制 putLong。
+     * 新增 getLong 键必须登记到这里（或下面的前缀规则）。
+     */
+    private static final Set<String> LONG_PREFS = Set.of(
+            // DanmakuSetting
+            "danmaku_duration", "danmaku_fixed_duration", "danmaku_time_offset",
+            // CachePolicyStore 总限额；各模块限额走 cache_mgmt_limit_ 前缀
+            "cache_mgmt_total_limit_bytes",
+            // CacheScheduler 的时间戳/字节统计
+            "cache_mgmt_last_auto_ms", "cache_mgmt_last_limit_ms",
+            "cache_mgmt_total_blocked_bytes",
+            // PreviousProcessExitLogger
+            "debug_last_process_exit_timestamp");
+
+    private static boolean isLongPref(String key) {
+        return LONG_PREFS.contains(key)
+                || key.startsWith("cache_mgmt_limit_")
+                // AudioActivity 已删除，但旧备份里的歌词偏移仍按 Long 落盘，
+                // 避免类型不符的残留值毒化同名键
+                || key.startsWith("audio_lyric_offset_");
+    }
+
     private static void putPrefers(SharedPreferences.Editor editor, Map<String, ?> values) {
         for (Map.Entry<String, ?> entry : values.entrySet()) {
+            String key = entry.getKey();
             Object value = entry.getValue();
-            if (value instanceof String) editor.putString(entry.getKey(), (String) value);
-            else if (value instanceof Boolean) editor.putBoolean(entry.getKey(), (Boolean) value);
-            else if (value instanceof Float) editor.putFloat(entry.getKey(), (Float) value);
-            else if (value instanceof Integer) editor.putInt(entry.getKey(), (Integer) value);
-            else if (value instanceof Long) editor.putLong(entry.getKey(), (Long) value);
-            else if (value instanceof Number) {
+            if (value instanceof String) editor.putString(key, (String) value);
+            else if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
+            else if (value instanceof Float) editor.putFloat(key, (Float) value);
+            else if (value instanceof Collection) {
+                // StringSet 偏好在备份 JSON 里是数组（Gson 解析成 List），
+                // 此前被静默丢弃：perf_*_auto_overrides_v1 等恢复后消失。
+                Set<String> set = new HashSet<>();
+                for (Object item : (Collection<?>) value) {
+                    if (item != null) set.add(String.valueOf(item));
+                }
+                editor.putStringSet(key, set);
+            } else if (value instanceof Number) {
                 Number number = (Number) value;
-                if (number.toString().contains(".")) editor.putFloat(entry.getKey(), number.floatValue());
-                else editor.putInt(entry.getKey(), number.intValue());
+                if (isLongPref(key)) editor.putLong(key, number.longValue());
+                else if (value instanceof Long) editor.putLong(key, (Long) value);
+                else if (value instanceof Integer) editor.putInt(key, (Integer) value);
+                else if (number.toString().contains(".")) editor.putFloat(key, number.floatValue());
+                else editor.putInt(key, number.intValue());
             }
         }
     }

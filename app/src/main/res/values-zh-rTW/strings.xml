@@ -520,7 +520,7 @@
     <string name="cache_management_total_blocked">仍超限 %1$s（受保護內容）</string>
     <string name="cache_cleanup_confirm_title">確認清理暫存？</string>
     <string name="cache_cleanup_confirm_light">清理過期節目表、暫存檔與遺留暫存？</string>
-    <string name="cache_cleanup_confirm_standard">清理圖片、歌詞與 K 歌等可重建暫存？\n\n收藏、歷史與設定不會受到影響。</string>
+    <string name="cache_cleanup_confirm_standard">清理圖片等可重建暫存？\n\n收藏、歷史與設定不會受到影響。</string>
     <string name="cache_cleanup_confirm_deep">清理播放暫存及其他深度暫存？\n\n正在播放的內容會受保護；之後播放可能需要重新下載與緩衝。</string>
     <string name="cache_cleanup_confirm_deep_final">深度清理無法復原，確定現在開始？</string>
     <string name="cache_cleanup_deep_start">開始深度清理</string>
@@ -1743,7 +1743,7 @@
     <string name="control_lock">鎖定螢幕</string>
     <string name="control_rotate">旋轉螢幕</string>
     <string name="backup_credentials_title">備份選項</string>
-    <string name="backup_include_credentials">包含登入狀態與憑據（網盤 cookie、同步/webhook token、代理密碼等，分享備份前勿勾選）</string>
+    <string name="backup_include_credentials">包含登入狀態與憑據（網盤 cookie、同步 token、代理密碼等，分享備份前勿勾選）</string>
     <string name="error_config_certificate">配置載入被攔截：介面伺服器的 HTTPS 憑證驗證失敗（可能已過期、自簽，或連線被攔截）。請確認介面位址，或更換介面。</string>
     <string name="setting_http_cache">介面回應快取</string>
     <string name="cache_module_http_response">介面回應快取</string>

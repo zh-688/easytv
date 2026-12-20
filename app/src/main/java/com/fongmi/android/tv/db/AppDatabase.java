@@ -148,7 +148,12 @@ public abstract class AppDatabase extends RoomDatabase {
     public static void restore(File file, com.fongmi.android.tv.impl.Callback callback, AppBackup.Progress progress) {
         Task.execute(() -> {
             try {
-                AppBackup.RestoreResult result = AppBackup.restore(file, progress);
+                // 与备份创建共用 BACKUP_LOCK：恢复（含恢复前快照）期间不允许
+                // 自动/手动备份插进来读到恢复一半的库与设置，反之亦然。
+                AppBackup.RestoreResult result;
+                synchronized (BACKUP_LOCK) {
+                    result = AppBackup.restore(file, progress);
+                }
                 App.post(() -> {
                     callback.success();
                     if (result.hasWarning()) Notify.show(result.warning);

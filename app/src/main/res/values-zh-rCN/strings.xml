@@ -562,7 +562,7 @@
     <string name="cache_management_total_blocked">仍超限 %1$s（受保护内容）</string>
     <string name="cache_cleanup_confirm_title">确认清理缓存？</string>
     <string name="cache_cleanup_confirm_light">清理过期节目单、临时文件和遗留缓存？</string>
-    <string name="cache_cleanup_confirm_standard">清理图片、歌词和 K 歌等可重建缓存？\n\n收藏、历史和设置不会受影响。</string>
+    <string name="cache_cleanup_confirm_standard">清理图片等可重建缓存？\n\n收藏、历史和设置不会受影响。</string>
     <string name="cache_cleanup_confirm_deep">清理播放缓存及其他深度缓存？\n\n正在播放的内容会受保护；之后播放可能需要重新下载和缓冲。</string>
     <string name="cache_cleanup_confirm_deep_final">深度清理不可撤销，确定现在开始？</string>
     <string name="cache_cleanup_deep_start">开始深度清理</string>
@@ -1773,7 +1773,7 @@
     <string name="control_lock">锁定屏幕</string>
     <string name="control_rotate">旋转屏幕</string>
     <string name="backup_credentials_title">备份选项</string>
-    <string name="backup_include_credentials">包含登录态与凭据（网盘 cookie、同步/webhook token、代理密码等，分享备份前勿勾选）</string>
+    <string name="backup_include_credentials">包含登录态与凭据（网盘 cookie、同步 token、代理密码等，分享备份前勿勾选）</string>
     <string name="error_config_certificate">配置加载被拦截：接口服务器的 HTTPS 证书校验失败（可能已过期、自签，或连接被拦截）。请确认接口地址，或更换接口。</string>
     <string name="setting_http_cache">接口响应缓存</string>
     <string name="cache_module_http_response">接口响应缓存</string>

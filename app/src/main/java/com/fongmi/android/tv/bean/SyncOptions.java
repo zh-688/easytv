@@ -30,7 +30,7 @@ public class SyncOptions {
     @SerializedName("mpvConfig")
     private boolean mpvConfig;
     @SerializedName("paths")
-    private String paths = SettingSource.current().getString(SettingKeys.SYNC_PATHS, "TV\nTVBox\nTVData");
+    private String paths = SettingSource.current().getString(SettingKeys.SYNC_PATHS, com.fongmi.android.tv.utils.SyncFiles.DEFAULT_PATHS);
 
     public static SyncOptions defaults() {
         return new SyncOptions();
@@ -138,7 +138,7 @@ public class SyncOptions {
     }
 
     public String getPaths() {
-        return paths == null ? SettingSource.current().getString(SettingKeys.SYNC_PATHS, "TV\nTVBox\nTVData") : paths;
+        return paths == null ? SettingSource.current().getString(SettingKeys.SYNC_PATHS, com.fongmi.android.tv.utils.SyncFiles.DEFAULT_PATHS) : paths;
     }
 
     public SyncOptions paths(String paths) {

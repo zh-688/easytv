@@ -37,7 +37,7 @@ public final class SettingKeys {
 
     // ---------------------------------------------------------------- server 包
 
-    /** 同步路径列表（换行分隔）。默认 {@code "TV\nTVBox\nTVData"}。 */
+    /** 同步路径列表（换行分隔）。默认见 SyncFiles.DEFAULT_PATHS（Ziying 版）。 */
     public static final String SYNC_PATHS = "sync_paths";
 
     // ------------------------------------------- playback / service / server

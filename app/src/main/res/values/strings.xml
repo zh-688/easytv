@@ -567,7 +567,7 @@
     <string name="cache_management_total_blocked">still %1$s over (protected content)</string>
     <string name="cache_cleanup_confirm_title">Clean cache?</string>
     <string name="cache_cleanup_confirm_light">Remove expired EPG, temporary, and legacy cache data?</string>
-    <string name="cache_cleanup_confirm_standard">Clean rebuildable modules such as images, lyrics, and karaoke cache?\n\nFavorites, history, and settings are not affected.</string>
+    <string name="cache_cleanup_confirm_standard">Clean rebuildable modules such as images and other cache?\n\nFavorites, history, and settings are not affected.</string>
     <string name="cache_cleanup_confirm_deep">Clean playback and other deep cache data?\n\nActive playback is protected. Future playback may need to download and buffer again.</string>
     <string name="cache_cleanup_confirm_deep_final">Deep cleanup cannot be undone. Continue now?</string>
     <string name="cache_cleanup_deep_start">Start deep cleanup</string>
@@ -1817,7 +1817,7 @@
     <string name="control_lock">Lock screen</string>
     <string name="control_rotate">Rotate screen</string>
     <string name="backup_credentials_title">Backup options</string>
-    <string name="backup_include_credentials">Include login state and credentials (drive cookies, sync/webhook tokens, proxy password, etc. Do not check before sharing the backup)</string>
+    <string name="backup_include_credentials">Include login state and credentials (drive cookies, sync tokens, proxy password, etc. Do not check before sharing the backup)</string>
     <string name="error_config_certificate">Configuration blocked: the server\'s HTTPS certificate failed verification (expired, self-signed, or possibly intercepted). Check the interface address or switch interfaces.</string>
     <string name="setting_http_cache">Interface response cache</string>
     <string name="cache_module_http_response">Interface response cache</string>
