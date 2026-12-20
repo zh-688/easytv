@@ -80,6 +80,49 @@ public final class DanmakuUrlPolicy {
      * spider/本地包现役接口返回的地址（如手动匹配缓存 xml），必须放行；
      * 其余回环地址视为已删除 Node bundle 的残留。
      */
+    /**
+     * 本地服务端口段（Server 在 9978–9998 内选空闲端口）。弹幕 spider 常把
+     * 9978 写死进返回地址，端口被其他应用占用时本机服务实际在 9979+，
+     * 写死端口与当前端口对不上就会被误杀；这类 /proxy、/file 地址改写到
+     * 当前端口即可正常加载。
+     */
+    public static String rewriteLocalPort(String url, int localPort) {
+        if (url == null || url.isBlank() || localPort <= 0 || !isLoopback(url)) return url;
+        try {
+            URI uri = URI.create(url.trim());
+            int port = uri.getPort();
+            if (port == localPort || !isLocalServicePort(port) || !isLocalServicePath(uri.getRawPath())) return url;
+            // 只换 authority 里的端口，其余原样保留，避免 URI 重组把已编码的
+            // 路径/query 二次编码。
+            String value = url.trim();
+            int authorityStart = value.indexOf("://");
+            if (authorityStart < 0) return url;
+            authorityStart += 3;
+            int authorityEnd = value.length();
+            for (int i = authorityStart; i < value.length(); i++) {
+                char c = value.charAt(i);
+                if (c == '/' || c == '?' || c == '#') {
+                    authorityEnd = i;
+                    break;
+                }
+            }
+            String authority = value.substring(authorityStart, authorityEnd);
+            int colon = authority.lastIndexOf(':');
+            if (colon < 0) return url;
+            return value.substring(0, authorityStart) + authority.substring(0, colon + 1) + localPort + value.substring(authorityEnd);
+        } catch (IllegalArgumentException e) {
+            return url;
+        }
+    }
+
+    private static boolean isLocalServicePort(int port) {
+        return port >= 9978 && port <= 9998;
+    }
+
+    private static boolean isLocalServicePath(String path) {
+        return path != null && (path.startsWith("/proxy") || path.startsWith("/file"));
+    }
+
     public static boolean isStaleLoopback(String url, String apiUrl, int localPort) {
         if (!isLoopback(url)) return false;
         try {
@@ -87,6 +130,10 @@ public final class DanmakuUrlPolicy {
             // file://、proxy:// 经 UrlUtil.convert 变成当前本地服务端口的回环地址，
             // 与弹幕接口 authority 无关；只比接口会把这类现役地址误杀。
             if (localPort > 0 && result.getPort() == localPort) return false;
+            // spider 写死 9978 等本地服务段端口的 /proxy、/file 地址是现役地址，
+            // 已由 rewriteLocalPort 改到当前端口；改写不了时也放行让加载报错，
+            // 不要静默清掉。
+            if (isLocalServicePort(result.getPort()) && isLocalServicePath(result.getRawPath())) return false;
             if (apiUrl == null || apiUrl.isBlank()) return true;
             URI api = URI.create(apiUrl.trim());
             if (sameAuthority(api, result)) return false;

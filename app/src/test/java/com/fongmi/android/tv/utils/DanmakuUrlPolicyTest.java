@@ -74,6 +74,24 @@ public class DanmakuUrlPolicyTest {
     }
 
     @Test
+    public void hardcodedLocalServicePortIsRewrittenAndNotStale() {
+        // spider 写死 9978、本机服务实际在 9979（9978 被占用）时不能误杀。
+        assertEquals("http://127.0.0.1:9979/proxy?do=danmaku&file=a%20b.xml",
+                DanmakuUrlPolicy.rewriteLocalPort("http://127.0.0.1:9978/proxy?do=danmaku&file=a%20b.xml", 9979));
+        assertEquals("http://localhost:9979/file/cache.xml",
+                DanmakuUrlPolicy.rewriteLocalPort("http://localhost:9998/file/cache.xml", 9979));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/proxy?do=danmaku", "", 9979));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/file/cache.xml", "https://example.com/danmaku", -1));
+        // 段外端口、非本地服务路径仍按残留处理，改写也不动。
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/proxy?do=danmaku", "", 9979));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/other.xml", "", 9979));
+        assertEquals("http://127.0.0.1:5266/proxy?do=danmaku",
+                DanmakuUrlPolicy.rewriteLocalPort("http://127.0.0.1:5266/proxy?do=danmaku", 9979));
+        assertEquals("https://example.com:9978/proxy?do=danmaku",
+                DanmakuUrlPolicy.rewriteLocalPort("https://example.com:9978/proxy?do=danmaku", 9979));
+    }
+
+    @Test
     public void identifiesLoopbackAndPrivateLanHostsForDirectRouting() {
         assertTrue(DanmakuUrlPolicy.isDirectHost("127.0.0.1"));
         assertTrue(DanmakuUrlPolicy.isDirectHost("192.168.1.9"));

@@ -1421,9 +1421,21 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         return DanmakuUrlPolicy.isStaleLoopback(url, DanmakuSetting.getValidApiUrl(), com.github.catvod.Proxy.getPort());
     }
 
+    private static String rewriteDanmakuLocalPort(String url) {
+        return DanmakuUrlPolicy.rewriteLocalPort(url, com.github.catvod.Proxy.getPort());
+    }
+
+    private static void logStaleDanmakuReject(String url) {
+        if (SpiderDebug.isEnabled()) SpiderDebug.log("danmaku", "reject stale %s localPort=%d api=%s",
+                DanmakuUrlPolicy.logSummary(url), com.github.catvod.Proxy.getPort(),
+                DanmakuUrlPolicy.logSummary(DanmakuSetting.getValidApiUrl()));
+    }
+
     private void restoreDanmakuDataSource() {
         if (danmakuController == null || TextUtils.isEmpty(currentDanmakuUrl)) return;
+        currentDanmakuUrl = rewriteDanmakuLocalPort(currentDanmakuUrl);
         if (isStaleBundleDanmaku(currentDanmakuUrl)) {
+            logStaleDanmakuReject(currentDanmakuUrl);
             clearDanmaku("stale_bundle_source");
             return;
         }
@@ -5123,8 +5135,9 @@ public void resetTrack(int type) {
             return;
         }
         if (danmakuController == null) return;
-        String url = DanmakuUrlPolicy.normalize(DanmakuSetting.getValidApiUrl(), item.getRealUrl());
+        String url = rewriteDanmakuLocalPort(DanmakuUrlPolicy.normalize(DanmakuSetting.getValidApiUrl(), item.getRealUrl()));
         if (isStaleBundleDanmaku(url)) {
+            logStaleDanmakuReject(url);
             clearDanmaku("stale_bundle_source");
             return;
         }
