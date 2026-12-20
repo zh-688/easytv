@@ -1,0 +1,43 @@
+name: Apply viewing report removal
+# 一次性清理（2026-12-20）：删最近观看页右上角「观影报告」统计功能残留。
+# 入口（菜单项/TV 按钮/HistoryActivity 逻辑/manifest 声明）已由代码推送先行移除；
+# 本文件删 10 个零入口文件 + 三语 strings 里 27 条 viewing_report_*/menu_viewing_report。
+# 顺序：先 pull 代码推送，再上传本文件到 .github/workflows/ 手动运行一次，跑完再 pull 编译。
+# 代码推送后、跑本文件前也能编译（被删文件与字符串都还在）；重复运行无副作用。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete viewing report files and strings
+        run: |
+          files=(
+            "app/src/main/java/com/fongmi/android/tv/ui/activity/ViewingReportActivity.java"
+            "app/src/main/java/com/fongmi/android/tv/ui/dialog/ViewingReportRangeDialog.java"
+            "app/src/main/java/com/fongmi/android/tv/viewing/ViewingReport.java"
+            "app/src/main/java/com/fongmi/android/tv/viewing/ViewingReportCache.java"
+            "app/src/main/java/com/fongmi/android/tv/viewing/ViewingReportGenerator.java"
+            "app/src/main/java/com/fongmi/android/tv/viewing/ViewingReportRange.java"
+            "app/src/main/res/layout/activity_viewing_report.xml"
+            "app/src/main/res/layout/dialog_viewing_report_range.xml"
+            "app/src/main/res/drawable/ic_action_report.xml"
+            "app/src/main/res/drawable-television/ic_action_report.xml"
+          )
+          for f in "${files[@]}"; do
+            if [ -f "$f" ]; then echo "delete: $f ($(stat -c%s "$f") bytes)"; else echo "already gone: $f"; fi
+            git rm -q --ignore-unmatch -- "$f"
+          done
+          for f in app/src/main/res/values/strings.xml app/src/main/res/values-zh-rCN/strings.xml app/src/main/res/values-zh-rTW/strings.xml; do
+            before=$(grep -c 'name="viewing_report_\|name="menu_viewing_report"' "$f" || true)
+            sed -i '/name="viewing_report_/d; /name="menu_viewing_report"/d' "$f"
+            after=$(grep -c 'name="viewing_report_\|name="menu_viewing_report"' "$f" || true)
+            echo "strings: $f $before -> $after"
+            git add -- "$f"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then echo "no changes, nothing to commit"; else git diff --cached --stat; git commit -m "Remove viewing report feature residue (10 files + strings)"; git push; echo done; fi
