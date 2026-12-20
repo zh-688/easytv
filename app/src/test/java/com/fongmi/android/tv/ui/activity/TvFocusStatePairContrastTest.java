@@ -163,14 +163,6 @@ public class TvFocusStatePairContrastTest {
                 "播放层按钮文字：填充 selector_control_sheet_button 自带亮化层与 ?attr/tvPlayerRing，属视频层分区（审计 §9.8）");
         // c6 合并两侧 res 后，以下 mobile 资产首次进入本审计；它们都叠在视频画面或
         // 固定深色玻璃上，恒定浅色前景是设计要求。
-        EXEMPT_FOREGROUNDS.put("main/color/selector_live_action_icon.xml",
-                "直播控制层图标：宿主固定在视频画面上，恒白是设计意图");
-        EXEMPT_FOREGROUNDS.put("main/color/selector_live_classic.xml",
-                "直播经典版图标底：宿主固定在视频画面上");
-        EXEMPT_FOREGROUNDS.put("main/color/selector_live_text.xml",
-                "直播控制层文字：宿主固定在视频画面上");
-        EXEMPT_FOREGROUNDS.put("main/color/selector_live_text_classic.xml",
-                "直播经典版文字：宿主固定在视频画面上");
         EXEMPT_FOREGROUNDS.put("main/color/selector_nav.xml",
                 "底部导航图标：宿主是固定深色导航条");
         EXEMPT_FOREGROUNDS.put("main/color/yellow.xml",
@@ -287,8 +279,6 @@ public class TvFocusStatePairContrastTest {
                 "设计系统状态色（当前无消费者），由 UiStyleSourceTest 覆盖");
         EXEMPT_FOREGROUNDS.put("main/color/webhtv_selector_tmdb_search_item.xml",
                 "设计系统状态色（当前无消费者），由 UiStyleSourceTest 覆盖");
-        EXEMPT_FOREGROUNDS.put("mobile/color/selector_live_action_icon.xml",
-                "手机端直播图标 tint，不是文字");
         EXEMPT_FOREGROUNDS.put("mobile/color/selector_quick_search_item.xml",
                 "手机端快捷搜索条目文字：填充随表变，由手机端契约覆盖");
 
