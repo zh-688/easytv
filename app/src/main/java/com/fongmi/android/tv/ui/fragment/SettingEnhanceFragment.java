@@ -80,7 +80,6 @@ public class SettingEnhanceFragment extends BaseFragment {
             }
             return false;
         });
-        mBinding.driveCheck.setOnClickListener(this::setDriveCheck);
         mBinding.siteName.setOnClickListener(this::setSiteName);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
         mBinding.serverLan.setOnClickListener(this::setServerLan);
@@ -103,7 +102,6 @@ public class SettingEnhanceFragment extends BaseFragment {
                 mBinding.serverLan,
                 mBinding.managePage,
                 mBinding.cspWarmup,
-                mBinding.driveCheck,
                 mBinding.siteName,
                 mBinding.debugLog
         };
@@ -113,7 +111,6 @@ public class SettingEnhanceFragment extends BaseFragment {
 
     private void setText() {
         if (!canSetText()) return;
-        safeSet("driveCheck", mBinding.driveCheckText, () -> getSwitch(Setting.isDriveCheck()));
         safeSet("siteName", mBinding.siteNameText, () -> getString(R.string.setting_site_name_summary, SiteNameStore.count()));
         safeSet("debugLog", mBinding.debugLogText, () -> getSwitch(Setting.isDebugLog()));
         safeSet("serverLan", mBinding.serverLanText, () -> getSwitch(Setting.isServerLan()));
@@ -205,11 +202,6 @@ public class SettingEnhanceFragment extends BaseFragment {
 
     private interface TextSupplier {
         CharSequence get();
-    }
-
-    private void setDriveCheck(View view) {
-        Setting.putDriveCheck(!Setting.isDriveCheck());
-        setSummary(mBinding.driveCheckText, getSwitch(Setting.isDriveCheck()));
     }
 
     private void setDebugLog(View view) {
