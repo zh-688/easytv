@@ -126,13 +126,16 @@ public final class AdBlockLogFilterDialog {
                 .setNegativeButton(R.string.ad_log_filter_cancel, null)
                 .setPositiveButton(R.string.ad_log_filter_apply, null)
                 .create();
+        // 窗口宽度在 show 前定死：OnShow 是异步消息、落在首帧之后，
+        // 在那里 setLayout 会先按默认宽上屏再跳变（闪）。按钮要 show 后
+        // 才装好（getButton），监听仍留 OnShow。
+        configureWindow(dialog, activity);
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 if (listener != null) listener.onApply(adapter.selectedValues());
                 dialog.dismiss();
             });
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> dialog.dismiss());
-            configureWindow(dialog, activity);
         });
         dialog.show();
     }

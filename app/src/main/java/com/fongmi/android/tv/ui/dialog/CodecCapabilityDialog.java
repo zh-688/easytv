@@ -63,8 +63,9 @@ public final class CodecCapabilityDialog {
     private void show() {
         dialog = LightDialog.create(activity, activity.getString(R.string.codec_capability_title), createContent(), activity.getString(R.string.codec_capability_copy), v -> copy(), activity.getString(R.string.dialog_negative), null);
         update(true);
-        dialog.show();
+        // 宽度在 show 前定死，首帧即目标宽；show 后再 setLayout 会跳变一帧。
         applySize();
+        dialog.show();
     }
 
     private View createContent() {

@@ -257,6 +257,8 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
         close.setMinWidth(0);
         close.setMinHeight(dp(34));
         close.setMinimumHeight(dp(34));
+        close.setInsetTop(0);
+        close.setInsetBottom(0);
         close.setPadding(0, 0, 0, 0);
         close.setCornerRadius(dp(17));
         close.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));

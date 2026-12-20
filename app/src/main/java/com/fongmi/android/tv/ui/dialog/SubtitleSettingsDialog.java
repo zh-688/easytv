@@ -45,8 +45,10 @@ public final class SubtitleSettingsDialog {
                     .setTitle(R.string.player_subtitle_source)
                     .setMessage(R.string.player_subtitle_source_empty)
                     .setPositiveButton(R.string.dialog_positive, null)
-                    .show();
+                    .create();
+            // LightDialog.apply 在 show 前做，首帧即统一 shell，show 后再换底板会闪一帧。
             LightDialog.apply(dialog);
+            dialog.show();
             return;
         }
         String[] names = new String[providers.size()];
@@ -104,7 +106,11 @@ public final class SubtitleSettingsDialog {
                 .setView(container)
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, null)
-                .show();
+                .create();
+        // LightDialog.apply 在 show 前做（首帧即统一 shell，不闪）；
+        // 按钮 show 后才装好，getButton 监听仍在 show 后取。
+        LightDialog.apply(dialog);
+        dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String value = input.getText() == null ? "" : input.getText().toString().trim();
             layout.setError(null);
@@ -132,7 +138,6 @@ public final class SubtitleSettingsDialog {
             if (onSaved != null) onSaved.run();
             dialog.dismiss();
         });
-        LightDialog.apply(dialog);
     }
 
     private static JsonObject loadSourceEnvironment(String value) {
@@ -169,8 +174,10 @@ public final class SubtitleSettingsDialog {
                 .setPositiveButton(R.string.dialog_positive, (d, which) -> {
                     if (callback != null) callback.onValue(clamp(parseInt(input.getText() == null ? "" : input.getText().toString(), currentValue), minValue, maxValue));
                 })
-                .show();
+                .create();
+        // LightDialog.apply 在 show 前做，首帧即统一 shell，show 后再换底板会闪一帧。
         LightDialog.apply(dialog);
+        dialog.show();
     }
 
     private static int indexOf(String[] values, String currentValue) {

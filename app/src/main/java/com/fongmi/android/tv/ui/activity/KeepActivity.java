@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -165,6 +166,19 @@ public class KeepActivity extends BaseActivity implements KeepAdapterPhone.OnCli
         recycler.setAdapter(mPhoneAdapter = new KeepAdapterPhone(this));
         mAdapter = mPhoneAdapter;
         mPhoneAdapter.setSize(Product.getSpec(this));
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // 旋转/分屏只更新列数与卡片尺寸，不重建列表保滚动位置；holder 尺寸在
+        // onCreateViewHolder 写死，清回收池+notify 才会按新尺寸重建 holder。
+        if (recycler == null || mPhoneAdapter == null) return;
+        int column = Product.getColumn(this);
+        if (recycler.getLayoutManager() instanceof GridLayoutManager grid) grid.setSpanCount(column);
+        mPhoneAdapter.setSize(Product.getSpec(this, column));
+        recycler.getRecycledViewPool().clear();
+        mPhoneAdapter.notifyDataSetChanged();
     }
 
     private void getKeep() {

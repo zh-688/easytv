@@ -120,6 +120,22 @@ public class QuickSearchDialogPhone extends BaseBottomSheetDialog implements Qui
     public void onStart() {
         super.onStart();
         applyStableWindow(getDialog());
+        applySheetHeight();
+    }
+
+    // sheet 高度在 onStart 同步定死（super.onStart 已 setContentView+show，
+    // 但 OnShow 是异步消息、首帧还没画）：原来在 setBehavior（OnShow）里
+    // 改高度，首帧先按默认高度上屏再跳变，平板闪。setState 不提前，
+    // 仍留在 OnShow 的 setBehavior 里（提前 EXPANDED 会不可见吃点击）。
+    private void applySheetHeight() {
+        if (!(getDialog() instanceof BottomSheetDialog dialog)) return;
+        FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet == null) return;
+        sheet.setBackgroundColor(ResUtil.getColor(R.color.transparent));
+        ViewGroup.LayoutParams params = sheet.getLayoutParams();
+        if (params == null) params = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, getPanelHeight());
+        else params.height = getPanelHeight();
+        sheet.setLayoutParams(params);
     }
 
     @Override
@@ -158,13 +174,8 @@ public class QuickSearchDialogPhone extends BaseBottomSheetDialog implements Qui
     protected void setBehavior(BottomSheetDialog dialog) {
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
         if (sheet == null) return;
-        sheet.setBackgroundColor(ResUtil.getColor(R.color.transparent));
-        int height = getPanelHeight();
-        ViewGroup.LayoutParams params = sheet.getLayoutParams();
-        params.height = height;
-        sheet.setLayoutParams(params);
         BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
-        behavior.setPeekHeight(height);
+        behavior.setPeekHeight(getPanelHeight());
         behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
         behavior.setSkipCollapsed(true);
         behavior.setDraggable(false);

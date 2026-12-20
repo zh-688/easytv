@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -29,7 +30,6 @@ import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.FocusRestorer;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.utils.MobileWindow;
 import com.fongmi.android.tv.utils.Task;
 
 import java.util.List;
@@ -46,8 +46,8 @@ import org.greenrobot.eventbus.ThreadMode;
  * <ul>
  *   <li><b>TV</b>：内联的删除按钮、{@link FocusRestorer} 在列表刷新后按条目身份恢复焦点、
  *       删除时携带 holder 下标。</li>
- *   <li><b>触屏</b>：Toolbar 菜单（删除）、跑马灯控制、列数按
- *       {@link MobileWindow#isWide} 在 3 与 {@code Product.getColumn(this)} 之间切换。</li>
+ *   <li><b>触屏</b>：Toolbar 菜单（删除）、跑马灯控制、列数统一走
+ *       {@code Product.getColumn(this)}（与收藏页一致，大屏竖屏不再写死 3 列）。</li>
  * </ul>
  *
  * <p>两者共用列表装载、空态、删除确认与事件订阅，这些逐字相同，只写一次。
@@ -164,11 +164,24 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone
     }
 
     private void setPhoneRecyclerView() {
-        int column = MobileWindow.isWide(this) ? Product.getColumn(this) : 3;
+        int column = Product.getColumn(this);
         recycler.setLayoutManager(new GridLayoutManager(this, column));
         recycler.setAdapter(mPhoneAdapter = new HistoryAdapterPhone(this));
         mAdapter = mPhoneAdapter;
         mPhoneAdapter.setSize(Product.getSpec(this, column));
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // 旋转/分屏只更新列数与卡片尺寸，不重建列表保滚动位置；holder 尺寸在
+        // onCreateViewHolder 写死，清回收池+notify 才会按新尺寸重建 holder。
+        if (recycler == null || mPhoneAdapter == null) return;
+        int column = Product.getColumn(this);
+        if (recycler.getLayoutManager() instanceof GridLayoutManager grid) grid.setSpanCount(column);
+        mPhoneAdapter.setSize(Product.getSpec(this, column));
+        recycler.getRecycledViewPool().clear();
+        mPhoneAdapter.notifyDataSetChanged();
     }
 
     private void getHistory() {

@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.fragment;
 
+import android.os.Bundle;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.TypedValue;
@@ -21,6 +22,7 @@ import com.fongmi.android.tv.setting.ProxySetting;
 import com.fongmi.android.tv.setting.SiteNameStore;
 import com.fongmi.android.tv.ui.activity.FileActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.custom.ContentWidth;
 import com.fongmi.android.tv.ui.dialog.CspWarmupDialog;
 import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 import com.fongmi.android.tv.ui.dialog.DebugLogDialog;
@@ -52,6 +54,14 @@ public class SettingEnhanceFragment extends BaseFragment {
     }
 
     @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // 大屏内容限宽 720dp 居中：根布局第 2 个子 View 是内容滚动区，
+        // Toolbar 保持全宽，内层 92dp 底部留白不动（见 ContentWidth）。
+        if (view instanceof ViewGroup root && root.getChildCount() > 1) ContentWidth.applyMaxWidth(root.getChildAt(1), 720);
+    }
+
+    @Override
     protected void initView() {
         reorderItems();
         setText();
@@ -70,6 +80,7 @@ public class SettingEnhanceFragment extends BaseFragment {
             }
             return false;
         });
+        mBinding.driveCheck.setOnClickListener(this::setDriveCheck);
         mBinding.siteName.setOnClickListener(this::setSiteName);
         mBinding.debugLog.setOnClickListener(this::setDebugLog);
         mBinding.serverLan.setOnClickListener(this::setServerLan);
@@ -92,6 +103,7 @@ public class SettingEnhanceFragment extends BaseFragment {
                 mBinding.serverLan,
                 mBinding.managePage,
                 mBinding.cspWarmup,
+                mBinding.driveCheck,
                 mBinding.siteName,
                 mBinding.debugLog
         };
@@ -101,6 +113,7 @@ public class SettingEnhanceFragment extends BaseFragment {
 
     private void setText() {
         if (!canSetText()) return;
+        safeSet("driveCheck", mBinding.driveCheckText, () -> getSwitch(Setting.isDriveCheck()));
         safeSet("siteName", mBinding.siteNameText, () -> getString(R.string.setting_site_name_summary, SiteNameStore.count()));
         safeSet("debugLog", mBinding.debugLogText, () -> getSwitch(Setting.isDebugLog()));
         safeSet("serverLan", mBinding.serverLanText, () -> getSwitch(Setting.isServerLan()));
@@ -194,6 +207,10 @@ public class SettingEnhanceFragment extends BaseFragment {
         CharSequence get();
     }
 
+    private void setDriveCheck(View view) {
+        Setting.putDriveCheck(!Setting.isDriveCheck());
+        setSummary(mBinding.driveCheckText, getSwitch(Setting.isDriveCheck()));
+    }
 
     private void setDebugLog(View view) {
         Setting.putDebugLog(!Setting.isDebugLog());

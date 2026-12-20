@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.fragment;
 
+import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.util.TypedValue;
 import android.view.View;
@@ -19,6 +20,7 @@ import com.fongmi.android.tv.introskip.IntroSkipKinds;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.custom.ContentWidth;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.phone.AdBlockStatsDialogPhone;
 import com.fongmi.android.tv.ui.dialog.phone.AdRuleManageDialogPhone;
@@ -41,6 +43,14 @@ public class SettingAdFragment extends BaseFragment {
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         return mBinding = FragmentSettingAdBinding.inflate(inflater, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // 大屏内容限宽 720dp 居中：根布局第 2 个子 View 是内容滚动区，
+        // Toolbar 保持全宽，内层 92dp 底部留白不动（见 ContentWidth）。
+        if (view instanceof ViewGroup root && root.getChildCount() > 1) ContentWidth.applyMaxWidth(root.getChildAt(1), 720);
     }
 
     @Override
