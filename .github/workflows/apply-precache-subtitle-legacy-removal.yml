@@ -1,0 +1,49 @@
+name: Apply PreCache + subtitle legacy removal (2026-12-20)
+# 删除 EXO PreCache 整层 + 字幕 legacy Java 兜底：只删文件（20 个）+ baseline 残行。
+# 保留文件改动已 snapshot 先行推送。顺序：上传到 .github/workflows/ 手动运行一次，
+# 再 pull 编译。跑本文件前不要编译：待删 PreCache 仍引用已移除的方法，中间态不可编译。
+# 重复运行无副作用（幂等）。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete 20 PreCache/subtitle-legacy files
+        run: |
+          files=(
+            "app/src/main/java/com/fongmi/android/tv/player/exo/PreCache.java"
+            "app/src/main/java/com/fongmi/android/tv/player/exo/AutoPreloadPolicy.java"
+            "app/src/main/java/com/fongmi/android/tv/player/exo/PreCachePolicy.java"
+            "app/src/main/java/com/fongmi/android/tv/player/exo/ExoPreloadSystemConditionBridge.java"
+            "app/src/main/java/com/fongmi/android/tv/player/exo/PreloadLifecycleTracker.java"
+            "app/src/main/java/com/fongmi/android/tv/player/exo/ExoCacheWritePolicy.java"
+            "app/src/main/java/com/fongmi/android/tv/player/exo/ExoForegroundEofSignal.java"
+            "app/src/test/java/com/fongmi/android/tv/player/exo/AutoPreloadPolicyTest.java"
+            "app/src/test/java/com/fongmi/android/tv/player/exo/PreCachePolicyTest.java"
+            "app/src/test/java/com/fongmi/android/tv/player/exo/ExoPreloadSystemConditionBridgeTest.java"
+            "app/src/test/java/com/fongmi/android/tv/player/exo/PreloadLifecycleTrackerTest.java"
+            "app/src/test/java/com/fongmi/android/tv/player/exo/ExoCacheWritePolicyTest.java"
+            "app/src/test/java/com/fongmi/android/tv/player/exo/ExoForegroundEofSignalTest.java"
+            "app/src/main/java/com/fongmi/android/tv/subtitle/provider/AssrtSubtitleProvider.java"
+            "app/src/main/java/com/fongmi/android/tv/subtitle/provider/XunleiSubtitleProvider.java"
+            "app/src/main/java/com/fongmi/android/tv/subtitle/provider/ShooterSubtitleProvider.java"
+            "app/src/main/java/com/fongmi/android/tv/subtitle/cache/SubtitleAssetStore.java"
+            "app/src/main/java/com/fongmi/android/tv/subtitle/SubtitleUriFactory.java"
+            "app/src/test/java/com/fongmi/android/tv/subtitle/provider/XunleiSubtitleProviderTest.java"
+            "app/src/test/java/com/fongmi/android/tv/subtitle/provider/ShooterSubtitleProviderTest.java"
+          )
+          for f in "${files[@]}"; do
+            if [ -f "$f" ]; then echo "delete: $f"; else echo "already gone: $f"; fi
+            git rm -q --ignore-unmatch -- "$f"
+          done
+          if [ -f app/src/main/baseline-prof.txt ]; then
+            sed -i '/PreCache\|AutoPreloadPolicy\|ExoPreloadSystemConditionBridge\|PreloadLifecycleTracker\|ExoCacheWritePolicy\|ExoForegroundEofSignal\|AssrtSubtitleProvider\|XunleiSubtitleProvider\|ShooterSubtitleProvider\|SubtitleAssetStore\|SubtitleUriFactory/d' app/src/main/baseline-prof.txt
+            git add app/src/main/baseline-prof.txt
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then echo "no changes, nothing to commit"; else git diff --cached --stat; git commit -m "Remove EXO PreCache and subtitle legacy providers: delete 20 files"; git push; echo done; fi
