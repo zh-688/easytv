@@ -62,12 +62,15 @@ public class DanmakuUrlPolicyTest {
     @Test
     public void loopbackFromConfiguredLocalApiIsNotStale() {
         String api = "http://127.0.0.1:9978/proxy?do=danmaku";
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/proxy?do=danmaku&file=cache.xml", api));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", api));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmaku.xml", api));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/danmaku.xml", "https://example.com/danmaku"));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", ""));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("https://example.com/danmaku.xml", api));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/proxy?do=danmaku&file=cache.xml", api, -1));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", api, -1));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmaku.xml", api, -1));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/danmaku.xml", "https://example.com/danmaku", -1));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", "", -1));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("https://example.com/danmaku.xml", api, -1));
+        // file/proxy 转换出的当前本地服务端口与接口无关，必须放行。
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9979/file/cache.xml", "https://example.com/danmaku", 9979));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9979/proxy?do=danmaku", "", 9979));
     }
 
     @Test

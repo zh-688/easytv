@@ -80,12 +80,15 @@ public final class DanmakuUrlPolicy {
      * spider/本地包现役接口返回的地址（如手动匹配缓存 xml），必须放行；
      * 其余回环地址视为已删除 Node bundle 的残留。
      */
-    public static boolean isStaleLoopback(String url, String apiUrl) {
+    public static boolean isStaleLoopback(String url, String apiUrl, int localPort) {
         if (!isLoopback(url)) return false;
-        if (apiUrl == null || apiUrl.isBlank()) return true;
         try {
-            URI api = URI.create(apiUrl.trim());
             URI result = URI.create(url.trim());
+            // file://、proxy:// 经 UrlUtil.convert 变成当前本地服务端口的回环地址，
+            // 与弹幕接口 authority 无关；只比接口会把这类现役地址误杀。
+            if (localPort > 0 && result.getPort() == localPort) return false;
+            if (apiUrl == null || apiUrl.isBlank()) return true;
+            URI api = URI.create(apiUrl.trim());
             if (sameAuthority(api, result)) return false;
             // 127.0.0.1 与 localhost 同端口是同一本机服务。
             return !(isLoopbackHost(api.getHost()) && api.getPort() == result.getPort());

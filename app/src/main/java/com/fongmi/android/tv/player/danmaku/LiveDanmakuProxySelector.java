@@ -8,13 +8,13 @@ import java.net.SocketAddress;
 import java.net.URI;
 import java.util.List;
 
-final class LiveDanmakuProxySelector extends ProxySelector {
+public final class LiveDanmakuProxySelector extends ProxySelector {
 
     private static final List<Proxy> DIRECT = List.of(Proxy.NO_PROXY);
 
     private final ProxySelector delegate;
 
-    LiveDanmakuProxySelector(ProxySelector delegate) {
+    public LiveDanmakuProxySelector(ProxySelector delegate) {
         this.delegate = delegate;
     }
 

@@ -1950,7 +1950,7 @@ public class CustomCspDialog extends Fragment {
                 header.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 14,
+                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 16,
                         effective ? GLASS_TEXT : GLASS_SECONDARY, true);
                 if (!effective) title.setTextColor(secondaryTextColors());
                 title.setDuplicateParentStateEnabled(true);

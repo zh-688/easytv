@@ -1391,7 +1391,10 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
 
     private void configureDanmakuController(DanmakuController controller) {
         if (controller == null) return;
-        controller.setOkHttpClient(OkHttp.player());
+        // 回环/局域网弹幕地址直连：走系统代理选择器在 VPN 下可能被送进代理而连不上本机服务。
+        controller.setOkHttpClient(OkHttp.player().newBuilder()
+                .proxySelector(new com.fongmi.android.tv.player.danmaku.LiveDanmakuProxySelector(OkHttp.selector()))
+                .build());
         controller.setConfig(DanmakuSetting.getConfig());
         controller.setEnabled(DanmakuSetting.isShow());
         controller.setListener(new DanmakuController.Listener() {
@@ -1415,7 +1418,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
      * 缓存 xml），一律拒绝会让弹幕下载成功却永不显示，必须放行。
      */
     private static boolean isStaleBundleDanmaku(String url) {
-        return DanmakuUrlPolicy.isStaleLoopback(url, DanmakuSetting.getValidApiUrl());
+        return DanmakuUrlPolicy.isStaleLoopback(url, DanmakuSetting.getValidApiUrl(), com.github.catvod.Proxy.getPort());
     }
 
     private void restoreDanmakuDataSource() {
