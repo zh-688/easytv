@@ -28,6 +28,15 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
 
     protected abstract ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container);
 
+    @Override
+    public int getTheme() {
+        // transparent() 子类内容自带底板，sheet 必须首帧就透明：走透明
+        // 主题变体在建窗时定死，而不是 OnShow 后再改背景色（OnShow 是
+        // 异步消息，落在首帧之后，默认底板先露一帧再变透明，平板闪）。
+        // 弹幕内容全宽盖住底板所以不闪，视轨/字幕窄面板露出底板才闪。
+        return transparent() ? R.style.ThemeOverlay_WebHTV_BottomSheet_Transparent : super.getTheme();
+    }
+
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
@@ -39,7 +48,10 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
             // setBehavior 必须在 OnShow（dialog 已 show）时做：曾提前到
             // onViewCreated 上屏前 setState(EXPANDED)，面板不可见却占屏
             // 吃点击，播放页视轨/字幕等按钮全无反应（ffb7760 回滚）。
-            // 防闪靠 onViewCreated 的 prepareSheet 提前定几何，不提前置状态。
+            // 防闪靠建窗时定死几何与透明底板（prepareWindow + 透明主题），
+            // OnShow 只展开，不再改宽度/背景——OnShow 是异步消息，落在
+            // 首帧之后，改几何必然先露一帧旧形态（fc3ac4f 仍闪的原因：
+            // onViewCreated 时 sheet 还没建，prepareSheet 实际是空转）。
             applyBehavior(dialog);
             systemBars.applyPosted(dialog.getWindow());
         });
@@ -58,7 +70,14 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             systemBars.apply(window);
         }
+        // 窗口几何在建窗时定死（show 之前）：子类覆写 prepareWindow 定
+        // 窗口宽/位置，首帧即目标形态，与弹幕一样上屏后不再改几何。
+        prepareWindow(window);
         return dialog;
+    }
+
+    /** 建窗时定窗口几何（宽/高/gravity），show 前生效，首帧即目标形态。 */
+    protected void prepareWindow(@NonNull Window window) {
     }
 
     @Nullable
@@ -70,9 +89,10 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // 安全防闪：上屏前只定几何与透明底板，不碰 behavior 状态。
-        // setState/STATE_EXPANDED 仍在 OnShow（ffb7760 提前置状态导致
-        // 面板不可见却占屏吃点击，已回滚 d0e83ef）。
+        // 注意：此时 dialog 还没 setContentView（DialogFragment 在 onStart
+        // 才 setContentView + show），design_bottom_sheet 不存在，
+        // prepareSheet 在这里实际空转。防闪几何/透明已在建窗时定死
+        // （prepareWindow + 透明主题），这里只保留调用作兜底。
         if (getDialog() instanceof BottomSheetDialog sheetDialog) prepareSheet(sheetDialog);
         initView();
         // 底部抽屉多为播放器/直播覆盖层，固定深色玻璃不随模式变，内容恒按深色配对。
@@ -134,9 +154,9 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     }
 
     /**
-     * 上屏前准备：只定宽度/边距/透明底板，绝不碰 behavior 状态。
-     * 子类覆写时先 super 再定自己的几何；OnShow 的 setBehavior 会
-     * 幂等地再定一次并展开，sheet 上屏前不存在时也不影响功能。
+     * 透明底板兜底：首帧透明已由透明主题保证（见 getTheme），这里在
+     * OnShow 再幂等刷一次，防个别子类主题被覆盖时底板露出来。
+     * 不在这里改几何——OnShow 落在首帧之后，改宽必闪。
      */
     protected void prepareSheet(BottomSheetDialog dialog) {
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);

@@ -237,6 +237,17 @@
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.WebHTV.ExtraLarge</item>
     </style>
 
+    <!--
+        透明 sheet 变体：内容自带底板的播放面板（弹幕/视轨/字幕等 transparent()
+        子类）用它，sheet 从首帧起就是透明的。之前靠 OnShow 里 setBackgroundColor
+        改透明，但 OnShow 是异步消息、落在首帧之后，默认 player_panel 底板先露
+        一帧再变透明，平板大屏上就是闪。弹幕内容全宽盖住底板所以看不出，
+        视轨/字幕面板窄、底板露出面积大，闪得明显。
+    -->
+    <style name="Widget.WebHTV.BottomSheet.Transparent" parent="Widget.WebHTV.BottomSheet">
+        <item name="backgroundTint">@android:color/transparent</item>
+    </style>
+
     <style name="ThemeOverlay.WebHTV.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="colorSurface">@color/player_panel_solid</item>
         <item name="colorOnSurface">@color/player_text</item>
@@ -257,6 +268,11 @@
         <item name="tvNormalStroke">@color/tv_item_normal_stroke</item>
         <item name="tvPlayerRing">@color/tv_player_focus_ring</item>
         <item name="tvPlayerCurrentRing">@color/tv_player_current_ring</item>
+    </style>
+
+    <style name="ThemeOverlay.WebHTV.BottomSheet.Transparent" parent="ThemeOverlay.WebHTV.BottomSheet">
+        <item name="bottomSheetStyle">@style/Widget.WebHTV.BottomSheet.Transparent</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 
     <style name="ThemeOverlay.WebHTV.Dialog.NoInset" parent="ThemeOverlay.WebHTV.Dialog">

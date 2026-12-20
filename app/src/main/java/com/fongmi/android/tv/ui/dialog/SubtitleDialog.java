@@ -20,7 +20,6 @@ import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.utils.MDColor;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 public final class SubtitleDialog extends BaseBottomSheetDialog {
 
@@ -83,21 +82,11 @@ public final class SubtitleDialog extends BaseBottomSheetDialog {
     }
 
     @Override
-    protected void prepareSheet(BottomSheetDialog dialog) {
-        super.prepareSheet(dialog);
-        // 上屏前定窗口宽（不动 behavior 状态），首帧即浮条宽。
-        Window window = dialog.getWindow();
-        if (window != null) window.setLayout(ResUtil.dp2px(isFull() ? 232 : 216), ViewGroup.LayoutParams.MATCH_PARENT);
-    }
-
-    @Override
-    protected void setBehavior(BottomSheetDialog dialog) {
-        // 窗口尺寸在 OnShow（首帧绘制前）定好。之前在 onResume 里
-        // setLayout，窗口已按默认全宽上屏再缩到浮条宽，必然闪一帧；
-        // 平板默认宽与浮条宽差距大，闪得更明显。
-        Window window = dialog.getWindow();
-        if (window != null) window.setLayout(ResUtil.dp2px(isFull() ? 232 : 216), ViewGroup.LayoutParams.MATCH_PARENT);
-        super.setBehavior(dialog);
+    protected void prepareWindow(@NonNull Window window) {
+        // 与弹幕对齐：窗口宽建窗时定死，上屏后不再改。之前 OnShow 里
+        // setLayout 改宽 + 改 sheet 透明，OnShow 落在首帧之后，默认
+        // 全宽底板先露一帧再缩/变透明，平板闪；弹幕不改几何所以不闪。
+        window.setLayout(ResUtil.dp2px(isFull() ? 232 : 216), ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
     @Override

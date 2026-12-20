@@ -38,7 +38,6 @@ import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.core.AppContext;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -129,48 +128,15 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     @Override
-    protected void prepareSheet(BottomSheetDialog dialog) {
-        super.prepareSheet(dialog);
-        // 上屏前定宽/边距（不动 behavior 状态）：直接写 sheet 布局宽，
-        // 首帧即目标宽，不再全宽上屏再缩。OnShow 再幂等定一次并展开。
-        FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (getContext() == null || sheet == null) return;
-        if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-            int sideMargin = BottomPanelWidth.sideMarginPx(getContext());
-            int maxWidth = BottomPanelWidth.maxWidthPx(getContext());
-            int available = ResUtil.getScreenWidth(getContext()) - sideMargin * 2;
-            lp.width = Math.max(0, Math.min(maxWidth, available));
-            lp.leftMargin = sideMargin;
-            lp.rightMargin = sideMargin;
-            if (lp instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams coordinator) {
-                coordinator.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            }
-            sheet.setLayoutParams(lp);
-        }
-    }
-
-    @Override
-    protected void setBehavior(BottomSheetDialog dialog) {
-        // 简单形态：不隐藏、不淡入、不预配置。之前为治偶发上跳加的
-        // “先透明、落定再显示”让面板可能一直不可见却占屏吃点击，
-        // 功能全废比偶发跳一下严重得多，这里只定宽度/边距后直接展开。
-        FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (getContext() != null && sheet != null) {
-            // Phone only: same width as the subtitle search bar and source
-            // picker (BottomPanelWidth), portrait keeps 16dp side margins.
-            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
-            behavior.setMaxWidth(BottomPanelWidth.maxWidthPx(getContext()));
-            if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-                int sideMargin = BottomPanelWidth.sideMarginPx(getContext());
-                lp.leftMargin = sideMargin;
-                lp.rightMargin = sideMargin;
-                if (lp instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams coordinator) {
-                    coordinator.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-                }
-                sheet.setLayoutParams(lp);
-            }
-        }
-        super.setBehavior(dialog);
+    protected void prepareWindow(@NonNull android.view.Window window) {
+        // 与弹幕对齐：几何建窗时定死，上屏后不再改。之前 OnShow 里改
+        // sheet 宽/边距/maxWidth，OnShow 落在首帧之后，面板先全宽上屏
+        // 再缩到 640dp，平板差距大就闪；弹幕不改几何所以不闪。
+        // 窗口宽 = BottomPanelWidth（与字幕搜索条/来源选择同宽，竖屏
+        // 16dp 边距），sheet 在窗口内 match_parent 即目标宽。
+        if (getContext() == null) return;
+        window.setLayout(BottomPanelWidth.widthPx(getContext()), ViewGroup.LayoutParams.MATCH_PARENT);
+        window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
     }
 
     @Override
