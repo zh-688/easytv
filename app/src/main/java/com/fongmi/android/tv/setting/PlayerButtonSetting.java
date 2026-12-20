@@ -33,6 +33,7 @@ public class PlayerButtonSetting {
     public static final String DISPLAY = "display";
     public static final String TEXT = "text";
     public static final String AUDIO = "audio";
+    public static final String AUDIO_EQ = "audio_eq";
     public static final String VIDEO = "video";
     public static final String OPENING = "opening";
     public static final String ENDING = "ending";
@@ -64,6 +65,7 @@ public class PlayerButtonSetting {
             new Item(DISPLAY, R.string.control_display),
             new Item(TEXT, R.string.play_track_text),
             new Item(AUDIO, R.string.play_track_audio),
+            new Item(AUDIO_EQ, R.string.play_audio_eq),
             new Item(VIDEO, R.string.play_track_video),
             new Item(OPENING, R.string.play_op),
             new Item(ENDING, R.string.play_ed),
@@ -205,10 +207,24 @@ public class PlayerButtonSetting {
     }
 
     private static List<String> getOrder() {
-        LinkedHashSet<String> ids = new LinkedHashSet<>();
-        for (String id : split(Prefers.getString(ORDER))) if (contains(id)) ids.add(id);
-        for (Item item : DEFAULT) ids.add(item.id());
-        return new ArrayList<>(ids);
+        List<String> ids = new ArrayList<>();
+        for (String id : split(Prefers.getString(ORDER))) if (contains(id) && !ids.contains(id)) ids.add(id);
+        // 新增按钮（如均衡）插到默认目录中相邻前项之后，而不是甩到队尾；
+        // 已保存的相对顺序不动，新项默认启用（不在隐藏集里）。
+        for (int i = 0; i < DEFAULT.size(); i++) {
+            String id = DEFAULT.get(i).id();
+            if (ids.contains(id)) continue;
+            int insertAt = 0;
+            for (int j = i - 1; j >= 0; j--) {
+                int prev = ids.indexOf(DEFAULT.get(j).id());
+                if (prev >= 0) {
+                    insertAt = prev + 1;
+                    break;
+                }
+            }
+            ids.add(insertAt, id);
+        }
+        return ids;
     }
 
     private static Set<String> getHidden() {

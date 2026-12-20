@@ -83,6 +83,7 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
                 parent.control.action.repeat,
                 parent.control.action.text,
                 parent.control.action.audio,
+                parent.control.action.audioEq,
                 parent.control.action.video,
                 parent.control.action.opening,
                 parent.control.action.ending,
@@ -194,6 +195,7 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
         binding.decode.setOnClickListener(v -> click(binding.decode, controls.decode));
         binding.codecCapability.setOnClickListener(v -> listener().onCodecCapabilityPanel());
         binding.lut.setOnClickListener(v -> onLut());
+        binding.audioEq.setOnClickListener(v -> dismiss(controls.audioEq));
         binding.ending.setOnClickListener(v -> click(binding.ending, controls.ending));
         binding.opening.setOnClickListener(v -> click(binding.opening, controls.opening));
         binding.player.setOnLongClickListener(v -> longClick(binding.player, controls.player));
@@ -334,6 +336,7 @@ if (binding == null || controls == null || player == null) return;
         // 播放失败回退会同时改内核和软硬解，两个标签都得跟着宿主刷新，否则弹窗里只有内核在变。
         binding.decode.setText(controls.decode.getText());
         binding.decode.setVisibility(controls.decode.getVisibility());
+        binding.audioEq.setAlpha(controls.audioEq.getAlpha());
         binding.danmaku.setVisibility(controls.danmaku.getVisibility());
         // setTitleVisible 会带上 setTrackVisible；章节可见性也参与轨道行的计算，
         // 只抄轨道不抄章节的话，回退后弹窗会拿旧章节状态算出错的轨道行。
@@ -387,6 +390,8 @@ if (binding == null || controls == null || player == null) return;
             binding.opening.setVisibility(controls.opening.getVisibility());
             binding.ending.setVisibility(controls.ending.getVisibility());
             binding.lut.setVisibility(controls.lut.getVisibility());
+            binding.audioEq.setVisibility(controls.audioEq.getVisibility());
+            binding.audioEq.setAlpha(controls.audioEq.getAlpha());
             binding.reset.setVisibility(controls.reset.getVisibility());
             binding.repeat.setVisibility(controls.repeat.getVisibility());
             binding.scale.setVisibility(controls.scale.getVisibility());
@@ -491,6 +496,7 @@ if (binding == null || controls == null || player == null) return;
         private final TextView repeat;
         private final TextView text;
         private final TextView audio;
+        private final TextView audioEq;
         private final TextView videoTrack;
         private final TextView opening;
         private final TextView ending;
@@ -498,7 +504,7 @@ if (binding == null || controls == null || player == null) return;
         private final TextView title;
         private final TextView episodes;
 
-        private Controls(View root, View video, View fullscreen, TextView player, TextView decode, TextView playParams, TextView speed, TextView scale, TextView lut, TextView reset, TextView repeat, TextView text, TextView audio, TextView videoTrack, TextView opening, TextView ending, TextView danmaku, TextView title, TextView episodes) {
+        private Controls(View root, View video, View fullscreen, TextView player, TextView decode, TextView playParams, TextView speed, TextView scale, TextView lut, TextView reset, TextView repeat, TextView text, TextView audio, TextView audioEq, TextView videoTrack, TextView opening, TextView ending, TextView danmaku, TextView title, TextView episodes) {
             this.root = root;
             this.video = video;
             this.fullscreen = fullscreen;
@@ -512,6 +518,7 @@ if (binding == null || controls == null || player == null) return;
             this.repeat = repeat;
             this.text = text;
             this.audio = audio;
+            this.audioEq = audioEq;
             this.videoTrack = videoTrack;
             this.opening = opening;
             this.ending = ending;

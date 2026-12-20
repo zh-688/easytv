@@ -78,7 +78,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.autoPlayText.setText(getSwitch(PlayerSetting.isAutoPlay()));
         mBinding.kernelPrewarmText.setText(getSwitch(PlayerSetting.isKernelPrewarm()));
         mBinding.audioEqText.setText(ResUtil.getStringArray(R.array.select_audio_eq)[AudioEffectSetting.getEqPreset()]);
-        mBinding.voiceEnhanceText.setText(getSwitch(AudioEffectSetting.isVoiceEnhance()));
         mBinding.autoChangeText.setText(getSwitch(PlayerSetting.isAutoChange()));
         mBinding.deferFlagSwitchText.setText(getSwitch(PlayerSetting.isDeferFlagSwitchPlayback()));
         mBinding.rememberBrightnessText.setText(getSwitch(PlayerSetting.isRememberBrightness()));
@@ -112,7 +111,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.autoPlay.setOnClickListener(this::setAutoPlay);
         mBinding.kernelPrewarm.setOnClickListener(this::setKernelPrewarm);
         mBinding.audioEq.setOnClickListener(this::setAudioEq);
-        mBinding.voiceEnhance.setOnClickListener(this::setVoiceEnhance);
         mBinding.autoChange.setOnClickListener(this::setAutoChange);
         mBinding.deferFlagSwitch.setOnClickListener(this::setDeferFlagSwitch);
         mBinding.rememberBrightness.setOnClickListener(this::setRememberBrightness);
@@ -241,12 +239,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
             mBinding.audioEqText.setText(items[which]);
             AudioEffectController.refresh();
         });
-    }
-
-    private void setVoiceEnhance(View view) {
-        AudioEffectSetting.putVoiceEnhance(!AudioEffectSetting.isVoiceEnhance());
-        mBinding.voiceEnhanceText.setText(getSwitch(AudioEffectSetting.isVoiceEnhance()));
-        AudioEffectController.refresh();
     }
 
     private void setAutoChange(View view) {

@@ -106,6 +106,8 @@ import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.service.IntroSkipService;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.DanmakuSetting;
+import com.fongmi.android.tv.player.AudioEffectController;
+import com.fongmi.android.tv.setting.AudioEffectSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -1305,6 +1307,7 @@ private int mNavigationRightInset;
         mBinding.control.fullscreen.setOnClickListener(guarded(this::onFullscreen));
         mBinding.control.action.text.setOnClickListener(guardedView(this::onTrack));
         mBinding.control.action.audio.setOnClickListener(guardedView(this::onTrack));
+        mBinding.control.action.audioEq.setOnClickListener(guarded(this::onAudioEq));
         mBinding.control.action.video.setOnClickListener(guardedView(this::onTrack));
         mBinding.control.action.scale.setOnClickListener(guarded(this::onScale));
         mBinding.control.action.lut.setOnClickListener(guarded(this::onLut));
@@ -1510,6 +1513,27 @@ private int mNavigationRightInset;
 
     private void setPlayer() {
         mBinding.control.action.player.setText(service() == null ? ResUtil.getStringArray(R.array.select_player)[PlayerSetting.kernelRank(PlayerSetting.getActivePlayer())] : player().getPlayerText());
+        setAudioEqState();
+    }
+
+    /** 均衡仅 EXO 生效：非 EXO 时按钮置灰，点击只提示，不打开选档面板。 */
+    private void setAudioEqState() {
+        boolean exo = service() != null ? player().isExo() : PlayerSetting.getActivePlayer() == PlayerSetting.EXO;
+        mBinding.control.action.audioEq.setAlpha(exo ? 1.0f : 0.45f);
+    }
+
+    private void onAudioEq() {
+        if (service() != null ? !player().isExo() : PlayerSetting.getActivePlayer() != PlayerSetting.EXO) {
+            Notify.show(R.string.player_audio_eq_exo_only);
+            return;
+        }
+        // 压在视频上：与倍速/内核/画质同一固定深色 player 面板，不随深浅模式变。
+        String[] items = ResUtil.getStringArray(R.array.select_audio_eq);
+        com.fongmi.android.tv.ui.dialog.ChoiceDialog.showSinglePlayer(this, R.string.player_audio_eq,
+                items, AudioEffectSetting.getEqPreset(), which -> {
+                    AudioEffectSetting.putEqPreset(which);
+                    AudioEffectController.refresh();
+                });
     }
 
     private void setupActionButtons() {
@@ -1528,6 +1552,7 @@ private int mNavigationRightInset;
         addActionButton(PlayerButtonSetting.REPEAT, mBinding.control.action.repeat);
         addActionButton(PlayerButtonSetting.TEXT, mBinding.control.action.text);
         addActionButton(PlayerButtonSetting.AUDIO, mBinding.control.action.audio);
+        addActionButton(PlayerButtonSetting.AUDIO_EQ, mBinding.control.action.audioEq);
         addActionButton(PlayerButtonSetting.VIDEO, mBinding.control.action.video);
         addActionButton(PlayerButtonSetting.OPENING, mBinding.control.action.opening);
         addActionButton(PlayerButtonSetting.ENDING, mBinding.control.action.ending);
@@ -1809,6 +1834,7 @@ private int mNavigationRightInset;
 
     private void setPlayerKernel() {
         mBinding.control.action.player.setText(player().getPlayerText());
+        setAudioEqState();
     }
 
     /**

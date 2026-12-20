@@ -623,13 +623,16 @@
     <string name="player_background">Background play</string>
     <string name="player_auto_play">Auto play VOD</string>
     <string name="player_kernel_prewarm">Playback kernel prewarm</string>
-    <string name="player_audio_eq">Audio equalizer</string>
+    <string name="player_audio_eq">Audio equalizer (EXO only)</string>
     <string name="player_voice_enhance">Voice enhance</string>
+    <string name="play_audio_eq">EQ</string>
+    <string name="player_audio_eq_exo_only">Audio equalizer works with the EXO kernel only</string>
     <string-array name="select_audio_eq">
         <item>Off</item>
         <item>Voice</item>
         <item>Bass</item>
         <item>Night</item>
+        <item>Voice enhance</item>
     </string-array>
     <string name="player_auto_change">Auto source change</string>
     <string name="player_defer_flag_switch">Don\'t auto-play on line switch</string>

@@ -58,6 +58,12 @@
                     android:text="@string/play_lut" />
 
                 <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/audioEq"
+                    style="@style/ControlSheetButton"
+                    android:contentDescription="@string/player_audio_eq"
+                    android:text="@string/play_audio_eq" />
+
+                <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/reset"
                     style="@style/ControlSheetButton"
                     android:text="@string/play_reset" />
