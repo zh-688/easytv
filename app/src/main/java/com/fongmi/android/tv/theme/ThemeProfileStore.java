@@ -1,7 +1,5 @@
 package com.fongmi.android.tv.theme;
 
-import com.fongmi.android.tv.core.setting.SettingSource;
-import com.fongmi.android.tv.setting.SettingKeys;
 import com.github.catvod.utils.Prefers;
 
 /** SharedPreferences-backed store for the v2 profile with last-good recovery. */
@@ -10,7 +8,6 @@ public final class ThemeProfileStore {
     public static final String KEY_PROFILE = "theme_profile_v2_json";
     public static final String KEY_LAST_GOOD = "theme_profile_v2_last_good";
     public static final String KEY_SCHEMA = "theme_profile_v2_schema";
-    public static final String LEGACY_KEY_PROFILE = "theme_profile_json";
 
     private ThemeProfileStore() {
     }
@@ -20,20 +17,12 @@ public final class ThemeProfileStore {
         ThemeProfile current = parse(Prefers.getString(KEY_PROFILE));
         if (current != null) return current;
         ThemeProfile lastGood = parse(Prefers.getString(KEY_LAST_GOOD));
-        return lastGood != null ? lastGood : migrateLegacy(SettingSource.current().getInt(SettingKeys.THEME_COLOR, -1), Prefers.getString(LEGACY_KEY_PROFILE));
+        return lastGood != null ? lastGood : ThemeProfile.defaultProfile();
     }
 
     /** Returns the last successfully persisted profile, or null when none is usable. */
     public static ThemeProfile loadLastGood() {
         return parse(Prefers.getString(KEY_LAST_GOOD));
-    }
-
-    /** Persists the one-time legacy migration so later loads do not re-derive it. */
-    public static ApplyResult ensureMigrated() {
-        ThemeProfile current = parse(Prefers.getString(KEY_PROFILE));
-        if (current != null) return ApplyResult.success(current);
-        ThemeProfile migrated = load();
-        return apply(migrated);
     }
 
     public static ApplyResult apply(ThemeProfile draft) {
@@ -53,66 +42,11 @@ public final class ThemeProfileStore {
         return apply(ThemeProfile.defaultProfile());
     }
 
-    /** Maps the legacy theme_color mirror and, when present, bounded v1 profile fields. */
-    public static ThemeProfile migrateLegacy(int legacyThemeColor, String legacyProfileJson) {
-        ThemeProfile migrated = fromLegacyJson(legacyProfileJson);
-        applyLegacyThemeColor(migrated, legacyThemeColor);
-        return migrated;
-    }
-
-    public static ThemeProfile migrateLegacy(int legacyThemeColor) {
-        return migrateLegacy(legacyThemeColor, null);
-    }
-
     /** Mirrors seed source/color back into the legacy theme_color preference. */
     public static int legacyThemeColor(ThemeProfile profile) {
         if (profile == null || ThemeProfile.SEED_NONE.equals(profile.seedSource)) return -1;
         if (ThemeProfile.SEED_WALLPAPER.equals(profile.seedSource)) return 0;
         return ThemeProfileValidator.parseColor(profile.seedColor, -1);
-    }
-
-    private static ThemeProfile fromLegacyJson(String json) {
-        ThemeProfile profile = ThemeProfile.defaultProfile();
-        if (json == null || json.isBlank()) return profile;
-        try {
-            com.google.gson.JsonElement parsed = com.google.gson.JsonParser.parseString(json);
-            if (!parsed.isJsonObject()) return profile;
-            com.google.gson.JsonObject root = parsed.getAsJsonObject();
-            profile.mode = ThemeProfile.normalizeMode(string(root, "mode"));
-            profile.seedSource = ThemeProfile.normalizeSeedSource(string(root, "seedSource"));
-            String seed = nullableString(root, "seedColor");
-            if (seed != null) profile.seedColor = ThemeProfileValidator.normalizeColor(seed);
-            com.google.gson.JsonObject colors = object(root, "colors");
-            if (colors != null) {
-                copyLegacySlots(object(colors, "light"), profile.slots(false));
-                copyLegacySlots(object(colors, "dark"), profile.slots(true));
-            }
-        } catch (RuntimeException ignored) {
-            // A malformed legacy profile must not block startup; theme_color remains the fallback.
-        }
-        return profile;
-    }
-
-    private static void copyLegacySlots(com.google.gson.JsonObject source, ThemeProfile.SlotSet target) {
-        if (source == null) return;
-        target.primary = ThemeProfileValidator.normalizeColor(nullableString(source, "primary"));
-        target.surface = ThemeProfileValidator.normalizeColor(nullableString(source, "surface"));
-        target.onSurface = ThemeProfileValidator.normalizeColor(nullableString(source, "onSurface"));
-        target.outline = ThemeProfileValidator.normalizeColor(nullableString(source, "outline"));
-        target.error = ThemeProfileValidator.normalizeColor(nullableString(source, "error"));
-    }
-
-    private static void applyLegacyThemeColor(ThemeProfile profile, int legacyThemeColor) {
-        if (legacyThemeColor == -1) {
-            if (ThemeProfile.SEED_NONE.equals(profile.seedSource)) profile.seedColor = null;
-            return;
-        }
-        profile.seedSource = legacyThemeColor == 0 ? ThemeProfile.SEED_WALLPAPER : ThemeProfile.SEED_CUSTOM;
-        profile.seedColor = legacyThemeColor == 0 ? null : ThemeProfileValidator.formatColor(legacyThemeColor);
-        if (legacyThemeColor != 0) {
-            profile.id = "webhtv.legacy-custom";
-            profile.name = "Custom";
-        }
     }
 
     private static ThemeProfile parse(String raw) {
@@ -135,24 +69,6 @@ public final class ThemeProfileStore {
         } catch (RuntimeException error) {
             return false;
         }
-    }
-
-    private static String string(com.google.gson.JsonObject object, String key) {
-        if (object == null || !object.has(key) || object.get(key).isJsonNull()) return null;
-        try {
-            return object.get(key).getAsString();
-        } catch (RuntimeException error) {
-            return null;
-        }
-    }
-
-    private static String nullableString(com.google.gson.JsonObject object, String key) {
-        return string(object, key);
-    }
-
-    private static com.google.gson.JsonObject object(com.google.gson.JsonObject parent, String key) {
-        if (parent == null || !parent.has(key) || !parent.get(key).isJsonObject()) return null;
-        return parent.getAsJsonObject(key);
     }
 
     public record ApplyResult(boolean success, ThemeProfile profile, String error) {

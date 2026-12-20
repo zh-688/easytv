@@ -4,7 +4,6 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 public class ExoRebufferPolicyTest {
 
@@ -24,12 +23,4 @@ public class ExoRebufferPolicyTest {
         assertFalse(ExoPerformanceSetting.prioritizeTimeForPreset(PlaybackPerformanceSetting.PROFILE_AUTO));
     }
 
-    @Test
-    public void migrationUpdatesOnlyNonCustomProfiles() {
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateExoRebuffer(PlaybackPerformanceSetting.PROFILE_RECOMMENDED));
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateExoRebuffer(PlaybackPerformanceSetting.PROFILE_COMPATIBLE));
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateExoRebuffer(PlaybackPerformanceSetting.PROFILE_LIGHTWEIGHT));
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateExoRebuffer(PlaybackPerformanceSetting.PROFILE_AUTO));
-        assertFalse(PlaybackPerformanceSetting.shouldMigrateExoRebuffer(PlaybackPerformanceSetting.PROFILE_CUSTOM));
-    }
 }

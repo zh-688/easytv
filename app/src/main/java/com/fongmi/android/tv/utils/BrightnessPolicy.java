@@ -55,14 +55,4 @@ public class BrightnessPolicy {
         if (value > 1.0f) return 1.0f;
         return value;
     }
-
-    /**
-     * 判断持久化的亮度值是否是旧算法的污染产物。
-     * <p>
-     * 旧版把 SCREEN_BRIGHTNESS 写死除以 255，只有在量程大于 255 的机型上才会算出
-     * 大于 1 的基准值并被夹到 1.0。255 量程机型上的 1.0 是用户主动设的最亮，必须保留。
-     */
-    public static boolean isLegacyPollutedValue(float saved, int scale) {
-        return saved >= 1.0f && scale > DEFAULT_SCALE;
-    }
 }

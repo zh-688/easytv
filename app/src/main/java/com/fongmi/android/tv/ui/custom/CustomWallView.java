@@ -148,8 +148,7 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     private void load() {
         int wall = Setting.getWall();
         int type = Setting.getWallType();
-        if (isBuiltInColor(wall, type)) loadColor(Setting.getBuiltInWallColor(wall));
-        else if (isBuiltInDesign(wall, type)) loadDesign(wall);
+        if (isBuiltInDesign(wall, type)) loadDesign(wall);
         else if (isGreen(wall, type)) loadRes(R.drawable.wallpaper_1);
         else if (WallMotionPolicy.isVideoMotion(motionEnabled, type)) loadVideo(FileUtil.getWall(wall));
         else if (WallMotionPolicy.isGifMotion(motionEnabled, type)) loadGif(FileUtil.getWall(wall));
@@ -194,8 +193,7 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
         int type = Setting.getWallType();
         // Built-in walls never read the cache file; only custom walls pay
         // the cache decode for their placeholder.
-        if (isBuiltInColor(wall, type)) binding.image.setImageDrawable(new ColorDrawable(Setting.getBuiltInWallColor(wall)));
-        else if (isBuiltInDesign(wall, type)) loadDesign(wall);
+        if (isBuiltInDesign(wall, type)) loadDesign(wall);
         else if (isGreen(wall, type)) binding.image.setImageResource(R.drawable.wallpaper_1);
         else {
             Drawable cache = cache();
@@ -375,10 +373,6 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
         return swatch != null ? swatch.getRgb() : DEFAULT_WALL_COLOR;
     }
 
-    private boolean isBuiltInColor(int wall, int type) {
-        return type == TYPE_RES && Setting.isBuiltInColorWall(wall);
-    }
-
     private boolean isBuiltInDesign(int wall, int type) {
         return type == TYPE_RES && Setting.isBuiltInDesignWall(wall);
     }
@@ -390,7 +384,7 @@ public class CustomWallView extends FrameLayout implements DefaultLifecycleObser
     private boolean isStaticBuiltInWall() {
         int wall = Setting.getWall();
         int type = Setting.getWallType();
-        return isBuiltInColor(wall, type) || isBuiltInDesign(wall, type) || isGreen(wall, type);
+        return isBuiltInDesign(wall, type) || isGreen(wall, type);
     }
 
     /** 与 {@link #load()} 里走 loadVideo 的条件保持一致；内置色/设计壁纸的 type 恒为 TYPE_RES，故无需再排除。 */

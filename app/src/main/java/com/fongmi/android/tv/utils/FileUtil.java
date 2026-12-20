@@ -12,14 +12,9 @@ import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.utils.Path;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.text.DecimalFormat;
 import java.util.Enumeration;
-import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -31,16 +26,6 @@ public class FileUtil {
 
     public static File getWallCache() {
         return Path.files("wallpaper_cache");
-    }
-
-    public static void gzipDecompress(File target, File path) {
-        byte[] buffer = new byte[16384];
-        try (GZIPInputStream is = new GZIPInputStream(new BufferedInputStream(new FileInputStream(target))); BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(path))) {
-            int read;
-            while ((read = is.read(buffer)) != -1) os.write(buffer, 0, read);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     public static void zipDecompress(File target, File path) {
@@ -60,7 +45,6 @@ public class FileUtil {
     public static void clearCache(Callback callback) {
         Task.execute(() -> {
             Path.clear(Path.cache());
-            AppCache.clearLegacyPreferences();
             // 这两个缓存都是进程内单例：只删文件的话内存 map 还在，
             // 下一次写入会把整张旧 map 重新落盘，等于没清。
             com.fongmi.android.tv.bean.EpisodePositionCache.get().clear();

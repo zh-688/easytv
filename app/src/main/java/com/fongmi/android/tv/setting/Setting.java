@@ -20,7 +20,6 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.DanmakuMatchCache;
-import com.fongmi.android.tv.utils.SyncFiles;
 import com.fongmi.android.tv.utils.WebViewUtil;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.crawler.DebugLogStore;
@@ -58,18 +57,7 @@ public class Setting {
     public static final int GLOBAL_HISTORY_OFF = 0;
     public static final int GLOBAL_HISTORY_AUTO = 1;
     public static final int GLOBAL_HISTORY_SEARCH = 2;
-    // 全屏菜单键动作：0/1 为既有取值，2 为新增「下一集」，只能追加不能重排。
-    public static final int FULLSCREEN_MENU_KEY_CONTROL = 0;
-    public static final int FULLSCREEN_MENU_KEY_EPISODES = 1;
-    public static final int FULLSCREEN_MENU_KEY_NEXT_EPISODE = 2;
     public static final int INTRO_SKIP_OFF = 0;
-    public static final int INTRO_SKIP_AUTO = 1;
-    public static final int INTRO_SKIP_KIND_RECAP = 1;
-    public static final int INTRO_SKIP_KIND_INTRO = 1 << 1;
-    public static final int INTRO_SKIP_KIND_OUTRO = 1 << 2;
-    public static final int INTRO_SKIP_KIND_PREVIEW = 1 << 3;
-    public static final int INTRO_SKIP_KIND_ALL = INTRO_SKIP_KIND_RECAP | INTRO_SKIP_KIND_INTRO | INTRO_SKIP_KIND_OUTRO | INTRO_SKIP_KIND_PREVIEW;
-    public static final int INTRO_SKIP_KIND_DEFAULT = INTRO_SKIP_KIND_RECAP | INTRO_SKIP_KIND_INTRO | INTRO_SKIP_KIND_OUTRO;
     private static final Type STRING_LIST = new TypeToken<List<String>>() {}.getType();
 
     public static final int LANGUAGE_FOLLOW_SYSTEM = 0;
@@ -151,10 +139,6 @@ public class Setting {
         Prefers.put("keyword", keyword);
     }
 
-    public static String getHot() {
-        return Prefers.getString("hot");
-    }
-
     public static String getHotTv() {
         return Prefers.getString("hot_tv");
     }
@@ -212,10 +196,6 @@ public class Setting {
         return WALL_DREAM_PURPLE;
     }
 
-    public static int[] getDefaultWalls() {
-        return DEFAULT_WALLS.clone();
-    }
-
     public static int getDefaultWallIndex(int wall) {
         for (int i = 0; i < DEFAULT_WALLS.length; i++) {
             if (DEFAULT_WALLS[i] == wall) return i;
@@ -225,10 +205,6 @@ public class Setting {
 
     public static boolean isBuiltInWall(int wall) {
         return isBuiltInDesignWall(wall);
-    }
-
-    public static boolean isBuiltInColorWall(int wall) {
-        return false;
     }
 
     private static boolean isLegacyColorWall(int wall) {
@@ -313,14 +289,6 @@ public class Setting {
         Prefers.put("reset", reset);
     }
 
-
-    public static String getSyncPaths() {
-        return Prefers.getString("sync_paths", SyncFiles.DEFAULT_PATHS);
-    }
-
-    public static void putSyncPaths(String paths) {
-        Prefers.put("sync_paths", paths);
-    }
 
     public static boolean isIncognito() {
         // 批次 2.1：改走 SettingSource，让 playback 等下层包可以依赖抽象而不是本门面。
@@ -628,20 +596,8 @@ public class Setting {
     }
 
 
-    public static boolean isAdblock() {
-        return Prefers.getBoolean("adblock", true);
-    }
-
     public static void putAdblock(boolean adblock) {
         Prefers.put("adblock", adblock);
-    }
-
-    public static boolean isZhuyin() {
-        return Prefers.getBoolean("zhuyin");
-    }
-
-    public static void putZhuyin(boolean zhuyin) {
-        Prefers.put("zhuyin", zhuyin);
     }
 
     /** Appearance mode: -1 follows system, 0 forces light, 1 forces dark. */
@@ -703,14 +659,6 @@ public class Setting {
 
     public static void putDanmakuMatchCache(DanmakuMatchCache cache) {
         Prefers.put("danmaku_match_cache", App.gson().toJson(cache));
-    }
-
-    public static boolean isHomeHistory() {
-        return Prefers.getBoolean("home_history", true);
-    }
-
-    public static void putHomeHistory(boolean homeHistory) {
-        Prefers.put("home_history", homeHistory);
     }
 
     public static boolean isEpisodeHistory() {
@@ -810,23 +758,15 @@ public class Setting {
     // 缩放淡入只供设置一二级页（Fragment 属性动画，见 FragmentStateManager）
     public static final int PAGE_TRANSITION_SCALE = 4;
 
-    // 二级页：原开关合并进样式，旧值关迁移为无动画、开迁移为纯淡入；
-    // 旧键同步写回兼容旧备份恢复，迁移不回退。
+    // 二级页：默认纯淡入。
     public static int getPageTransitionStyle() {
-        int style = Prefers.getInt("page_transition_style", -1);
-        if (style < PAGE_TRANSITION_FADE || style > PAGE_TRANSITION_NONE)
-            return Prefers.getBoolean("page_transition_animation", true) ? PAGE_TRANSITION_FADE : PAGE_TRANSITION_NONE;
-        return style;
+        return clampTransitionStyle(Prefers.getInt("page_transition_style", -1),
+                PAGE_TRANSITION_FADE, PAGE_TRANSITION_NONE);
     }
 
     public static void putPageTransitionStyle(int style) {
-        if (style < PAGE_TRANSITION_FADE || style > PAGE_TRANSITION_NONE) style = PAGE_TRANSITION_FADE;
-        Prefers.put("page_transition_style", style);
-        Prefers.put("page_transition_animation", style != PAGE_TRANSITION_NONE);
-    }
-
-    public static boolean isPageTransitionAnimation() {
-        return getPageTransitionStyle() != PAGE_TRANSITION_NONE;
+        Prefers.put("page_transition_style",
+                clampTransitionStyle(style, PAGE_TRANSITION_FADE, PAGE_TRANSITION_NONE));
     }
 
     // 详情页进入/返回：默认整页滑入，与原主题 Animation.Activity 一致
@@ -903,10 +843,6 @@ public class Setting {
         return getGlobalHistoryMode() != GLOBAL_HISTORY_OFF;
     }
 
-    public static boolean isGlobalHistoryAuto() {
-        return getGlobalHistoryMode() == GLOBAL_HISTORY_AUTO;
-    }
-
     public static boolean isGlobalHistorySearch() {
         return getGlobalHistoryMode() == GLOBAL_HISTORY_SEARCH;
     }
@@ -915,57 +851,12 @@ public class Setting {
         return mode == GLOBAL_HISTORY_AUTO || mode == GLOBAL_HISTORY_SEARCH ? mode : GLOBAL_HISTORY_OFF;
     }
 
-    public static boolean isHomeVodAutoLoad() {
-        return Prefers.getBoolean("home_vod_auto_load", true);
-    }
-
-    public static void putHomeVodAutoLoad(boolean autoLoad) {
-        Prefers.put("home_vod_auto_load", autoLoad);
-    }
-
-    public static boolean isHomeSiteLock() {
-        return Prefers.getBoolean("home_site_lock", false);
-    }
-
-    public static void putHomeSiteLock(boolean homeSiteLock) {
-        Prefers.put("home_site_lock", homeSiteLock);
-    }
-
     public static boolean isAutoBackup() {
         return Prefers.getBoolean("auto_backup", false);
     }
 
     public static void putAutoBackup(boolean autoBackup) {
         Prefers.put("auto_backup", autoBackup);
-    }
-
-    public static int getFullscreenMenuKey() {
-        int menuKey = Prefers.getInt("fullscreen_menu_key", FULLSCREEN_MENU_KEY_CONTROL);
-        // 旧版本不认新增取值，钳制可避免设置页用越界下标取 string-array。
-        return menuKey < FULLSCREEN_MENU_KEY_CONTROL || menuKey > FULLSCREEN_MENU_KEY_NEXT_EPISODE ? FULLSCREEN_MENU_KEY_CONTROL : menuKey;
-    }
-
-    public static void putFullscreenMenuKey(int menuKey) {
-        Prefers.put("fullscreen_menu_key", menuKey);
-    }
-
-    public static int getHomeMenuKey() {
-        int menuKey = Prefers.getInt("home_menu_key", 0);
-        // 追更页删除后 select_home_menu_key 少了原下标 10：旧 10（追更）回落选项弹窗，
-        // 旧 11（站点注入）前移为 10。标记键保证只迁一次，新 10 不会被误判为旧值。
-        if (!Prefers.getBoolean("home_menu_key_v2", false)) {
-            Prefers.put("home_menu_key_v2", true);
-            if (menuKey == 10) menuKey = 0;
-            else if (menuKey == 11) menuKey = 10;
-            else return menuKey < 0 || menuKey > 10 ? 0 : menuKey;
-            Prefers.put("home_menu_key", menuKey);
-            return menuKey;
-        }
-        return menuKey < 0 || menuKey > 10 ? 0 : menuKey;
-    }
-
-    public static void putHomeMenuKey(int menuKey) {
-        Prefers.put("home_menu_key", menuKey);
     }
 
    public static boolean isSubtitleAutoMatchEnabled() {
@@ -992,16 +883,7 @@ public class Setting {
     }
 
     public static String getSubtitleSourceEnvironment() {
-        String environment = Prefers.getString("subtitle_source_environment");
-        if (!environment.isEmpty()) return environment;
-        String legacyToken = Prefers.getString("subtitle_assrt_token");
-        if (legacyToken.isEmpty()) return "";
-        JsonObject migrated = new JsonObject();
-        migrated.addProperty("ASSRT_TOKEN", legacyToken);
-        environment = migrated.toString();
-        Prefers.put("subtitle_source_environment", environment);
-        Prefers.put("subtitle_assrt_token", "");
-        return environment;
+        return Prefers.getString("subtitle_source_environment");
     }
 
     public static void putSubtitleSourceEnvironment(String environment) {
@@ -1013,11 +895,6 @@ public class Setting {
         try {
             JsonObject root = com.google.gson.JsonParser.parseString(getSubtitleSourceEnvironment()).getAsJsonObject();
             if (root.has(sourceKey) && root.get(sourceKey).isJsonObject()) return root.getAsJsonObject(sourceKey).toString();
-            if ("assrt".equals(sourceKey) && root.has("ASSRT_TOKEN")) {
-                JsonObject migrated = new JsonObject();
-                migrated.add("ASSRT_TOKEN", root.get("ASSRT_TOKEN").deepCopy());
-                return migrated.toString();
-            }
         } catch (RuntimeException ignored) {
         }
         return "";
@@ -1031,7 +908,6 @@ public class Setting {
         } catch (RuntimeException ignored) {
             root = new JsonObject();
         }
-        if ("assrt".equals(sourceKey)) root.remove("ASSRT_TOKEN");
         String value = environment == null ? "" : environment.trim();
         if (value.isEmpty()) root.remove(sourceKey);
         else root.add(sourceKey, com.google.gson.JsonParser.parseString(value).getAsJsonObject());
@@ -1052,24 +928,8 @@ public class Setting {
         Prefers.put("intro_skip_mode", mode);
     }
 
-    public static boolean isAutoSkipIntroOutro() {
-        return getIntroSkipMode() == INTRO_SKIP_AUTO;
-    }
-
     public static boolean isIntroSkipEnabled() {
         return getIntroSkipMode() != INTRO_SKIP_OFF;
-    }
-
-    /**
-     * 允许跳过的片段类型位掩码。默认回顾 + 片头 + 片尾，预告不默认开——预告在片尾之后，
-     * 跳掉它等于直接进下一集，属于更激进的行为，让用户自己选。
-     */
-    public static int getIntroSkipKinds() {
-        return Prefers.getInt("intro_skip_kinds", INTRO_SKIP_KIND_DEFAULT);
-    }
-
-    public static boolean isIntroSkipKindEnabled(int kind) {
-        return (getIntroSkipKinds() & kind) != 0;
     }
 
     public static int getSearchUi() {

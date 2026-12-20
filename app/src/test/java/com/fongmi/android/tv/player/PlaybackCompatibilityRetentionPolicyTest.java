@@ -1,7 +1,6 @@
 package com.fongmi.android.tv.player;
 
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
-import com.fongmi.android.tv.setting.PlaybackProfileMergePolicy;
 
 import org.junit.Test;
 
@@ -60,7 +59,7 @@ public class PlaybackCompatibilityRetentionPolicyTest {
         assertTrue(assessment.reviewEligible());
         assertFalse(assessment.retainRequired());
         assertTrue(Arrays.stream(
-                        PlaybackProfileMergePolicy.selectableProfiles(true))
+                        PlaybackPerformanceSetting.selectableProfiles())
                 .anyMatch(profile -> profile
                         == PlaybackPerformanceSetting.PROFILE_LIGHTWEIGHT));
     }

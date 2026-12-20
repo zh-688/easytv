@@ -1,16 +1,13 @@
 package com.fongmi.android.tv.utils;
 
-import android.content.SharedPreferences;
 import android.text.TextUtils;
 
 import com.github.catvod.utils.Path;
-import com.github.catvod.utils.Prefers;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;
-import java.util.Map;
 
 public final class AppCache {
 
@@ -30,8 +27,7 @@ public final class AppCache {
         if (TextUtils.isEmpty(key)) return "";
         try {
             File file = file(key);
-            if (file.exists()) return Path.read(file);
-            return migrateLegacy(key);
+            return file.exists() ? Path.read(file) : "";
         } catch (Throwable e) {
             return "";
         }
@@ -45,7 +41,6 @@ public final class AppCache {
         if (TextUtils.isEmpty(key) || value == null) return;
         try {
             Path.write(file(key), value.getBytes(StandardCharsets.UTF_8));
-            Prefers.remove(key);
         } catch (Throwable ignored) {
         }
     }
@@ -58,41 +53,12 @@ public final class AppCache {
         if (TextUtils.isEmpty(key)) return;
         try {
             Path.clear(file(key));
-            Prefers.remove(key);
         } catch (Throwable ignored) {
         }
     }
 
     public static void remove(String rule, String key) {
         remove(key(rule, key));
-    }
-
-    public static void clearLegacyPreferences() {
-        try {
-            SharedPreferences prefs = Prefers.getPrefers();
-            SharedPreferences.Editor editor = prefs.edit()
-                    .remove("tmdb_match_cache")
-                    .remove("tmdb_season_match_cache")
-                    .remove(KEY_MEDIA_TITLE_LEARNING);
-            for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
-                if (entry.getKey().startsWith(WEB_CACHE_PREFIX)) editor.remove(entry.getKey());
-            }
-            editor.apply();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static String migrateLegacy(String key) {
-        try {
-            SharedPreferences prefs = Prefers.getPrefers();
-            if (!prefs.contains(key)) return "";
-            String value = Prefers.getString(key);
-            Path.write(file(key), value.getBytes(StandardCharsets.UTF_8));
-            Prefers.remove(key);
-            return value;
-        } catch (Throwable e) {
-            return "";
-        }
     }
 
     private static File file(String key) {

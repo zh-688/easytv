@@ -12,8 +12,6 @@ public class PreloadSetting {
     public static final int STEP_TIME_SECONDS = 10;
     public static final int WHOLE_MEDIA_AHEAD_SECONDS = 0;
     public static final int DEFAULT_AHEAD_SECONDS = 300;
-    /** Legacy persisted value from the three-option pause preload setting. */
-    public static final int PAUSE_PRELOAD_LEGACY_OFF = 0;
     public static final int PAUSE_PRELOAD_WIFI = 1;
     public static final int PAUSE_PRELOAD_ALWAYS = 2;
     public static final int DEFAULT_PAUSE_PRELOAD = PAUSE_PRELOAD_ALWAYS;

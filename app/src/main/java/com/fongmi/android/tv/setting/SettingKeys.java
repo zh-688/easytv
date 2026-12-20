@@ -50,10 +50,8 @@ public final class SettingKeys {
     /** 接口响应磁盘缓存开关。默认 true。 */
     public static final String HTTP_CACHE = "http_cache";
     public static final String SHELL_PROXY = "shell_proxy";
-    public static final String UPDATE = "update";
     public static final String ADBLOCK_ENABLED = "adblock";
     public static final String DOH = "doh";
-    public static final String UPDATE_OCI_MIRROR_URL = "update_oci_mirror_url";
     public static final String WALL = "wall";
     public static final String WALL_TYPE = "wall_type";
 

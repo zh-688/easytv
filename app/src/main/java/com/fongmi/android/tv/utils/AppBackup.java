@@ -93,7 +93,7 @@ public final class AppBackup {
     public static boolean isBackup(File file) {
         if (file == null || !file.isFile()) return false;
         String name = file.getName();
-        return isBackupZipName(name) || (name.endsWith(".bk.gz") && (name.startsWith("tv-") || name.startsWith("WebHomeTV-")));
+        return isBackupZipName(name);
     }
 
     public static boolean isBackupZipName(String name) {
@@ -279,7 +279,7 @@ public final class AppBackup {
     public static synchronized RestoreResult restore(File source, Progress progress) throws IOException {
         long sourceSize = source == null ? 0 : source.length();
         notifyProgress(progress, "读取备份文件", 5, sourceSize, sourceSize);
-        if (!isZip(source)) return restoreLegacy(source, progress);
+        if (!isZip(source)) throw new IOException("备份文件不是有效的 zip 包");
         File shared = null;
         File login = null;
         File snapshot = null;
@@ -366,7 +366,7 @@ public final class AppBackup {
             String warningText = restoreWarning.toString();
             notifyProgress(progress, warningText.isEmpty() ? "恢复完成" : "恢复完成，但部分数据缺失", 100, sourceSize, sourceSize);
             SpiderDebug.log("backup", "restore complete shared=%d login=%d app=%d spiderLocalSites=%d warning=%s", sharedFiles, loginFiles, appFiles, spiderLocalSites, warningText);
-            return new RestoreResult(sharedFiles, loginFiles, appFiles, spiderLocalSites, false, warningText);
+            return new RestoreResult(sharedFiles, loginFiles, appFiles, spiderLocalSites, warningText);
         } catch (Throwable e) {
             notifyRestoreFailed(snapshot);
             if (e instanceof IOException) throw (IOException) e;
@@ -420,29 +420,6 @@ public final class AppBackup {
         total[0] += chunk;
         if (entryTotal[0] > MAX_ENTRY_BYTES) throw new IOException("备份条目过大，疑似损坏文件");
         if (total[0] > MAX_TOTAL_BYTES) throw new IOException("备份解压总量过大，疑似损坏文件");
-    }
-
-    private static RestoreResult restoreLegacy(File source, Progress progress) throws IOException {
-        File restore = Path.cache("restore-legacy");
-        File snapshot = null;
-        try {
-            FileUtil.gzipDecompress(source, restore);
-            Backup backup = Backup.objectFrom(Path.read(restore));
-            if (backup.getConfig().isEmpty()) throw new IOException("旧备份文件无有效配置数据");
-            // 旧版备份无源数据段：快照不带、恢复不触碰本机源数据
-            snapshot = createPreRestoreSnapshot(source, progress, false);
-            notifyProgress(progress, "恢复旧版数据库和设置", 75, source.length(), source.length());
-            backup.restore();
-            reload();
-            notifyProgress(progress, "恢复完成", 100, source.length(), source.length());
-            return new RestoreResult(0, 0, 0, 0, true, "");
-        } catch (Throwable e) {
-            notifyRestoreFailed(snapshot);
-            if (e instanceof IOException) throw (IOException) e;
-            throw new IOException(e);
-        } finally {
-            Path.clear(restore);
-        }
     }
 
     private static void reload() {
@@ -736,15 +713,13 @@ public final class AppBackup {
         public final int appFiles;
         /** 恢复的源数据站点数；备份无源数据段时为 0（未触碰本机源数据）。 */
         public final int spiderLocalSites;
-        public final boolean legacy;
         public final String warning;
 
-        private RestoreResult(int sharedFiles, int loginFiles, int appFiles, int spiderLocalSites, boolean legacy, String warning) {
+        private RestoreResult(int sharedFiles, int loginFiles, int appFiles, int spiderLocalSites, String warning) {
             this.sharedFiles = sharedFiles;
             this.loginFiles = loginFiles;
             this.appFiles = appFiles;
             this.spiderLocalSites = spiderLocalSites;
-            this.legacy = legacy;
             this.warning = warning == null ? "" : warning;
         }
 

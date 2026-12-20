@@ -33,7 +33,6 @@ import com.fongmi.android.tv.setting.PlaybackPerformanceCatalog;
 import com.fongmi.android.tv.setting.PlaybackPerformanceOption;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceUiPolicy;
-import com.fongmi.android.tv.setting.PlaybackProfileMergePolicy;
 import com.fongmi.android.tv.setting.MpvPerformanceSetting;
 import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -449,18 +448,13 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         return tabs;
     }
 
-    private void configureProfileTabFocus(TabLayout tabs) {
-        return;
-    }
-
     private void syncProfileTabs() {
         if (profileTabs != null) syncProfileTabs(profileTabs);
     }
 
     private void syncProfileTabs(TabLayout tabs) {
         syncingProfileTabs = true;
-        int[] profiles = PlaybackProfileMergePolicy.selectableProfiles(
-                PlaybackPerformanceSetting.isRecommendedMerged());
+        int[] profiles = PlaybackPerformanceSetting.selectableProfiles();
         boolean rebuilt = !profileTabsMatch(tabs, profiles);
         if (rebuilt) {
             tabs.removeAllTabs();
@@ -478,7 +472,6 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         tabs.selectTab(position < 0 ? null : tabs.getTabAt(position));
         syncingProfileTabs = false;
         updateProfileHint();
-        if (rebuilt) tabs.post(() -> configureProfileTabFocus(tabs));
     }
 
     private boolean profileTabsMatch(TabLayout tabs, int[] profiles) {
@@ -493,17 +486,14 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
     }
 
     private int profileAt(int position) {
-        int[] profiles = PlaybackProfileMergePolicy.selectableProfiles(
-                PlaybackPerformanceSetting.isRecommendedMerged());
+        int[] profiles = PlaybackPerformanceSetting.selectableProfiles();
         return position >= 0 && position < profiles.length
                 ? profiles[position]
                 : PlaybackPerformanceSetting.PROFILE_AUTO;
     }
 
     private int profilePosition(int profile) {
-        return PlaybackProfileMergePolicy.positionOf(
-                profile,
-                PlaybackPerformanceSetting.isRecommendedMerged());
+        return PlaybackPerformanceSetting.positionOfProfile(profile);
     }
 
     private CharSequence profileLabel(int profile) {
