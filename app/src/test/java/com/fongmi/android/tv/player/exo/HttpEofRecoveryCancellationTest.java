@@ -38,48 +38,6 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 28, application = Application.class)
 public class HttpEofRecoveryCancellationTest {
 
-    /**
-     * Only the foreground source may publish the yield signal. If preload published it too, preload
-     * would yield to itself and never restart; if the foreground did not publish, the yield would
-     * never fire. Both halves are load-bearing, so both are pinned.
-     */
-    @Test
-    public void onlyForegroundSourcePublishesTheYieldSignal() throws Exception {
-        ExoForegroundEofSignal.reset();
-        driveOneRecovery(true);
-        long afterForeground = ExoForegroundEofSignal.ageMs(0);
-        assertTrue("foreground recovery must publish the signal",
-                afterForeground != Long.MAX_VALUE);
-
-        ExoForegroundEofSignal.reset();
-        driveOneRecovery(false);
-        assertEquals("preload-side recovery must not publish the signal",
-                Long.MAX_VALUE, ExoForegroundEofSignal.ageMs(0));
-    }
-
-    private static void driveOneRecovery(boolean foreground) throws Exception {
-        DataSource upstream = new DataSource() {
-            @Override public void addTransferListener(TransferListener listener) {}
-
-            @Override public long open(DataSpec dataSpec) { return C.LENGTH_UNSET; }
-
-            @Override public int read(byte[] buffer, int offset, int length) throws IOException {
-                throw new ProtocolException("unexpected end of stream");
-            }
-
-            @Override public Uri getUri() { return Uri.EMPTY; }
-
-            @Override public void close() {}
-        };
-        HttpEofRecoveryDataSource source = new HttpEofRecoveryDataSource(upstream, foreground);
-        source.open(new DataSpec(Uri.parse("http://example.invalid/a.mp4"), 0, C.LENGTH_UNSET));
-        try {
-            source.read(new byte[16], 0, 16);
-        } catch (IOException expected) {
-            // The recovery runs (and publishes) before the retry budget is exhausted.
-        }
-    }
-
     /** First-attempt backoff is 100 ms; this delay must land well inside it. */
     private static final long CLOSE_INSIDE_BACKOFF_DELAY_MS = 30L;
 

@@ -41,7 +41,6 @@ import com.fongmi.android.tv.player.exo.ExoTunnelingWatchdog;
 import com.fongmi.android.tv.player.exo.PlaybackBytePositionDataSource;
 import com.fongmi.android.tv.player.exo.MediaSourceFactory;
 import com.fongmi.android.tv.player.exo.PlaybackAnalyticsListener;
-import com.fongmi.android.tv.player.exo.PreCache;
 import com.fongmi.android.tv.player.exo.TrackUtil;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -61,7 +60,6 @@ import java.util.concurrent.atomic.AtomicLong;
 public class ExoPlayerEngine implements PlayerEngine {
 
     private final ErrorMsgProvider provider;
-    private final PreCache preCache;
     private final Set<String> attemptedFormats;
     private final ExoDecoderRuntimeSession decoderRuntimeSession;
     private final ExoCompressedAudioDirectPolicy compressedAudioDirectPolicy;
@@ -206,7 +204,6 @@ public class ExoPlayerEngine implements PlayerEngine {
         }
         this.cacheSessionActive = true;
         this.provider = new ErrorMsgProvider();
-        this.preCache = new PreCache();
         this.attemptedFormats = new HashSet<>();
         this.decode = decode;
         this.tunnelingEnabledForSession = ExoUtil.isTunnelingEnabled(decode, false);
@@ -245,7 +242,7 @@ public class ExoPlayerEngine implements PlayerEngine {
             cacheSessionActive = false;
             cacheRelease = MediaSourceFactory::releaseCacheSession;
         }
-        preCache.release(cacheRelease);
+        if (cacheRelease != null) cacheRelease.run();
         cancelTunnelingWatchdog();
         cancelTunnelingProgressWatchdog();
         cancelDecoderRuntimeStableWindow();
@@ -266,7 +263,6 @@ public class ExoPlayerEngine implements PlayerEngine {
                 settingsForRebuild();
         audioOutputAttemptGeneration++;
         compressedAudioDirectPolicy.resetOutputProgress();
-        preCache.stop("engine-rebuild");
         cancelTunnelingWatchdog();
         cancelTunnelingProgressWatchdog();
         cancelDecoderRuntimeStableWindow();
@@ -564,7 +560,6 @@ public class ExoPlayerEngine implements PlayerEngine {
         }
         resetAttemptedFormats();
         PlaybackTrace.log("player-engine", getPlaybackTraceId(), "restart decode=%d format=%s position=%d play=%s headers=%s urlLen=%d", decode, spec.getFormat(), position, playWhenReady, spec.getHeaders() == null ? 0 : spec.getHeaders().size(), spec.getUrl() == null ? 0 : spec.getUrl().length());
-        preCache.stop("engine-restart");
         player.stop();
         startInternal(position, playWhenReady);
     }
@@ -582,7 +577,6 @@ public class ExoPlayerEngine implements PlayerEngine {
     public void stop() {
         audioOutputAttemptGeneration++;
         compressedAudioDirectPolicy.resetOutputProgress();
-        preCache.stop("player-stop");
         cancelDecoderRuntimeStableWindow();
         finishDecoderRuntimeAttempt();
         PlaybackAnalyticsListener.finishSession(player.getCurrentPosition());
@@ -969,7 +963,6 @@ public class ExoPlayerEngine implements PlayerEngine {
             if (player == null || spec == null) return false;
             long position = Math.max(0, player.getCurrentPosition());
             boolean shouldPlay = playWhenReady;
-            preCache.stop("audio-output-pcm-fallback");
             startInternal(position, shouldPlay, true);
             if (SpiderDebug.isEnabled()) {
                 SpiderDebug.log(
@@ -1049,10 +1042,6 @@ public class ExoPlayerEngine implements PlayerEngine {
         return dolbyVisionP81RuntimeFailureObserved;
     }
 
-    public void stopAutomaticPreload(String reason) {
-        preCache.stopAutomatic(reason);
-    }
-
     /** Discards the stale RTSP queue and seeks only when Media3 exposes a live default edge. */
     public boolean recoverRtspLiveEdge() {
         if (player == null
@@ -1065,7 +1054,6 @@ public class ExoPlayerEngine implements PlayerEngine {
         if (timeline.isEmpty() || index < 0 || index >= timeline.getWindowCount()) return false;
         Timeline.Window window = timeline.getWindow(index, new Timeline.Window());
         if (!window.isLive() || !window.isDynamic) return false;
-        preCache.stop("rtsp-live-edge-recovery");
         PlaybackTrace.log("exo-rtsp-live", getPlaybackTraceId(),
                 "action=seek-live-edge");
         player.seekToDefaultPosition();
@@ -1111,10 +1099,6 @@ public class ExoPlayerEngine implements PlayerEngine {
         player.setMediaItem(item, position);
         player.prepare();
         if (playWhenReady) player.play();
-        // 预载 helper 构建（renderers factory + 外置 ffmpeg 检查）在主线程，
-        // 放 prepare 之后：前台加载已在播放线程跑起来，不再串行挡起播。
-        // 预载本身有首帧门控，晚这一步不影响它抢带宽的时机。
-        preCache.start(player, item, spec.getPlaybackTraceId(), spec.getPlaybackRoute());
     }
 
     private void finishDecoderRuntimeAttempt() {

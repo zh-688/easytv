@@ -1,7 +1,6 @@
 package com.fongmi.android.tv.player.exo;
 
 import android.net.Uri;
-import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
@@ -44,22 +43,12 @@ final class HttpEofRecoveryDataSource implements DataSource {
     private static final long[] RECONNECT_BACKOFF_MS = {100L, 250L, 500L};
 
     private final DataSource upstream;
-    private final boolean foreground;
     private DataSpec dataSpec;
     private long bytesRead;
     private int consecutiveReconnects;
 
     HttpEofRecoveryDataSource(DataSource upstream) {
-        this(upstream, true);
-    }
-
-    /**
-     * @param foreground whether this source serves the playing item. Only foreground recoveries are
-     *     published as {@link ExoForegroundEofSignal}, so preload cannot yield to itself.
-     */
-    HttpEofRecoveryDataSource(DataSource upstream, boolean foreground) {
         this.upstream = upstream;
-        this.foreground = foreground;
     }
 
     @Override
@@ -124,7 +113,6 @@ final class HttpEofRecoveryDataSource implements DataSource {
         if (dataSpec == null) {
             throw new InterruptedIOException("EOF recovery cancelled by close");
         }
-        if (foreground) ExoForegroundEofSignal.record(SystemClock.elapsedRealtime());
         try {
             upstream.close();
         } catch (IOException ignored) {
@@ -187,20 +175,14 @@ final class HttpEofRecoveryDataSource implements DataSource {
 
     static final class Factory implements DataSource.Factory {
         private final DataSource.Factory upstreamFactory;
-        private final boolean foreground;
 
         Factory(DataSource.Factory upstreamFactory) {
-            this(upstreamFactory, true);
-        }
-
-        Factory(DataSource.Factory upstreamFactory, boolean foreground) {
             this.upstreamFactory = upstreamFactory;
-            this.foreground = foreground;
         }
 
         @Override
         public DataSource createDataSource() {
-            return new HttpEofRecoveryDataSource(upstreamFactory.createDataSource(), foreground);
+            return new HttpEofRecoveryDataSource(upstreamFactory.createDataSource());
         }
     }
 }

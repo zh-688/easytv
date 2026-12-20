@@ -37,8 +37,9 @@ import java.util.Set;
  * 整段首分片下完。fork 还把上游的 MAPPABLE_TYPES 清空、每条声明 ES 都建队列，
  * 放大了这个门控。
  *
- * <p>本工厂在 extractor 输出层丢弃会拖门控的队列：每种音/视频只保留第一条
- * （编码不记、不按站学习，多音轨的额外音轨一律丢弃，与旧首次播放一致）。
+ * <p>本工厂在 extractor 输出层丢弃会拖门控的队列：视频只保留第一条、音频
+ * 保留前两条（编码不记、不按站学习；第三条起的音轨按幻影轨丢弃）。保留的
+ * 第二音轨同样先发合成 format，不会重新拖住首帧门控。
  * 元数据/文本轨 format 立即发出，不动。每次起播即启用、现解析。
  *
  * <p>保留的第一条音/视频队列仍可能拖门控：PMT 已声明、extractor 已建轨，
@@ -134,7 +135,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
         private final Set<Integer> preFormattedTrackIds = new HashSet<>();
         private final Set<Integer> realFormatTrackIds = new HashSet<>();
         private boolean keptVideo;
-        private boolean keptAudio;
+        private int keptAudioCount;
     }
 
     private static final class GatingExtractor implements HlsMediaChunkExtractor {
@@ -200,8 +201,8 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
                     discard = state.keptVideo;
                     state.keptVideo = true;
                 } else if (type == C.TRACK_TYPE_AUDIO) {
-                    discard = state.keptAudio;
-                    state.keptAudio = true;
+                    discard = state.keptAudioCount >= 2;
+                    if (!discard) state.keptAudioCount++;
                 }
                 if (discard) {
                     state.discardedTrackIds.add(id);

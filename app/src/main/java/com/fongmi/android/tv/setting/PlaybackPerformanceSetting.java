@@ -622,7 +622,17 @@ public class PlaybackPerformanceSetting {
         try {
             Set<String> stored = Prefers.getPrefers().getStringSet(
                     overrideKey(kernel), Collections.emptySet());
-            return stored == null ? new HashSet<>() : new HashSet<>(stored);
+            Set<String> overrides = stored == null ? new HashSet<>() : new HashSet<>(stored);
+            if (PlayerSetting.sanitizePlayer(kernel) == PlayerSetting.EXO) {
+                overrides.removeAll(Set.of(
+                        PlaybackPerformanceCatalog.PRELOAD,
+                        PlaybackPerformanceCatalog.PRELOAD_THREADS,
+                        PlaybackPerformanceCatalog.PRELOAD_SIZE,
+                        PlaybackPerformanceCatalog.PRELOAD_TIME,
+                        PlaybackPerformanceCatalog.PRELOAD_AHEAD,
+                        PlaybackPerformanceCatalog.PRELOAD_PAUSE));
+            }
+            return overrides;
         } catch (ClassCastException ignored) {
             return new HashSet<>();
         }
@@ -979,6 +989,8 @@ public class PlaybackPerformanceSetting {
     }
 
     private static String preloadDetailText() {
+        // EXO has no ahead-of-playback preload; only MPV preloads.
+        if (PlayerSetting.getPlayer() != PlayerSetting.MPV) return "";
         if (!isAuto()) {
             return "\n磁盘预载：" + onOff(PreloadSetting.isPreload()) + "，并发：" + PreloadSetting.getPreloadThreads() + "，磁盘配额：" + PreloadSetting.getPreloadSizeMb() + "MB，单次时长：" + PreloadSetting.getPreloadTimeSeconds() + "秒，向前目标：" + preloadAheadText();
         }

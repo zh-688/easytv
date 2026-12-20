@@ -63,7 +63,6 @@ import java.util.Map;
 import java.util.NavigableSet;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 import okhttp3.Call;
 
@@ -131,17 +130,9 @@ public class MediaSourceFactory implements MediaSource.Factory {
         return defaultMediaSourceFactory;
     }
 
-    static DataSource.Factory createUpstreamDataSourceFactory(Map<String, String> headers) {
-        OkHttpDataSource.Factory factory = createHttpDataSourceFactory(OkHttp.player(), headers);
-        DataSource.Factory upstream = new DefaultDataSource.Factory(AppContext.current().context(), factory);
-        // Preload path: its own EOF recoveries must not make preload yield to itself.
-        DataSource.Factory recovered = new HttpEofRecoveryDataSource.Factory(upstream, false);
-        return new PriorityTaskDataSource.Factory(recovered, PLAYBACK_PRIORITY_MANAGER, C.PRIORITY_PLAYBACK_PRELOAD, true);
-    }
-
     /** The two phases that decide which ceiling applies to the playback cache. */
     private enum CapacityPhase {
-        /** A player session is open: the preload setting decides, so playback keeps its headroom. */
+        /** A player session is open: the playback-cache ceiling decides, so playback keeps its headroom. */
         PLAYBACK,
         /** Nothing plays: the total limit decides, so the cache converges once playback ends. */
         IDLE
@@ -311,7 +302,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
     /**
      * The ceiling for the requested phase.
      *
-     * <p>Playback answers to the preload setting so buffering, seeking and re-buffering keep the
+     * <p>Playback answers to the stored playback-cache ceiling so buffering, seeking and re-buffering keep the
      * headroom the user configured. The total limit answers for the idle phase instead, where it is
      * what makes the largest cache on the device converge as soon as playback ends.</p>
      */
@@ -324,11 +315,13 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     /**
-     * The preload ceiling, lowered by the playback limit the cache panel stores.
+     * The playback-cache ceiling, lowered by the playback limit the cache panel stores.
      *
      * <p>The panel row would otherwise persist a preference that no code reads: the capacity the
      * player computes is the only thing that bounds this cache. An unset limit reports zero and
-     * leaves the preload setting deciding alone.</p>
+     * leaves the stored ceiling deciding alone. The ceiling still reads the legacy
+     * {@code preload_size} preference: it always doubled as this cache's capacity, and keeping
+     * it preserves the configured size now that ahead-of-playback preload is gone.</p>
      */
     private static long playbackCeilingBytes() {
         return PlaybackCacheBudget.ceilingBytes(
@@ -339,11 +332,6 @@ public class MediaSourceFactory implements MediaSource.Factory {
     private static long initialCapacityBytes(DiskCacheCapacityPolicy.Decision decision) {
         if (!isReliable(decision)) return decision.existingCacheBytes();
         return decision.effectiveCapacityBytes();
-    }
-
-    static synchronized long getCacheCapacityBytes() {
-        DiskCacheCapacityPolicy.Decision decision = refreshPendingCacheCapacity(CapacityPhase.PLAYBACK);
-        return cache == null ? initialCapacityBytes(decision) : CACHE_CAPACITY_STATE.actualCapacityBytes();
     }
 
     static synchronized long getPendingCacheCapacityBytes() {
@@ -375,12 +363,6 @@ public class MediaSourceFactory implements MediaSource.Factory {
         if (!isReliable(decision) || !CACHE_CAPACITY_STATE.canReleasePending()) return false;
         scheduleRebuildLocked("limit-changed", CapacityPhase.IDLE);
         return true;
-    }
-
-    static synchronized ExoCacheWritePolicy.Decision getCacheWriteDecision() {
-        DiskCacheCapacityPolicy.Decision capacity = refreshPendingCacheCapacity(CapacityPhase.PLAYBACK);
-        long actualCapacityBytes = cache == null ? 0 : CACHE_CAPACITY_STATE.actualCapacityBytes();
-        return ExoCacheWritePolicy.resolve(capacity, actualCapacityBytes);
     }
 
     private static DiskCacheCapacityPolicy.Decision refreshPendingCacheCapacity(CapacityPhase phase) {
@@ -468,7 +450,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
     /**
      * HLS 走带门控 extractor 的源：丢弃幻影/额外音视频队列，解除首帧 sample
      * queue format 门控（见 HlsGatingExtractorFactory）。编码不记、每次起播
-     * 现解析即启用；多音轨的额外音轨一律丢弃（旧首次播放行为）。
+     * 现解析即启用；音轨保留前两条，第三条起按幻影轨丢弃。
      * 绕过 DefaultMediaSourceFactory 会丢字幕合并/裁剪/广告包装，故仅在无外挂
      * 字幕、无裁剪、无广告配置、无 ASS 字体时启用，其余走原路径并注记原因。
      */
@@ -594,9 +576,11 @@ public class MediaSourceFactory implements MediaSource.Factory {
             DataSource.Factory upstreamFactory, Map<String, String> headers) {
         return new CacheDataSource.Factory()
                 .setCache(getCache())
-                // Foreground path: these recoveries are the signal preload yields to.
-                .setUpstreamDataSourceFactory(new HttpEofRecoveryDataSource.Factory(upstreamFactory, true))
-                .setCacheWriteDataSinkFactory(null)
+                // Normal playback cache: the default sink writes played ranges into
+                // SimpleCache (no ahead-of-playback preload), so seeks back and
+                // replays hit disk. FLAG_IGNORE_CACHE_ON_ERROR keeps a cache write
+                // failure from failing playback.
+                .setUpstreamDataSourceFactory(new HttpEofRecoveryDataSource.Factory(upstreamFactory))
                 .setCacheKeyFactory(cacheKeyFactory(headers))
                 .setEventListener(PlaybackCacheMetrics.listener())
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
@@ -623,8 +607,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
 
     /**
      * Builds a cache namespace from request headers without putting credentials into the cache
-     * key. The namespace is shared by the foreground MediaSource and any future item-scoped
-     * preload for the same immutable request snapshot.
+     * key, so the same URL under different credentials never shares cached ranges.
      */
     static String cacheNamespace(Map<String, String> headers) {
         Map<String, String> sanitized = sanitizeHeaders(headers);
@@ -664,26 +647,12 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     /**
-     * Gives Media3's PreCacheHelper an item-scoped view of the shared cache.  PreCacheHelper does
-     * not expose CacheKeyFactory, so the scope has to be applied at the Cache boundary.  The
-     * foreground CacheDataSource uses the same {@link #cacheKey(Map, String)} contract.
-     */
-    static Cache scopedCache(Map<String, String> headers) {
-        return scopedCache(getCache(), headers);
-    }
-
-    static Cache scopedCache(Cache delegate, Map<String, String> headers) {
-        return new ScopedCache(delegate, cacheNamespace(headers));
-    }
-
-    /**
      * The cache handed out while the real one is still building in the background.
      *
      * <p>Until publication every read is a miss and every write is refused, so
      * playback streams straight from upstream instead of waiting for the directory
-     * scan and index load; the foreground data source is read-only with
-     * FLAG_IGNORE_CACHE_ON_ERROR, and preload is separately gated off by
-     * {@link #getCacheWriteDecision()} reporting no active capacity. Once the real
+     * scan and index load; cache writes during that window fail into
+     * FLAG_IGNORE_CACHE_ON_ERROR and are simply not stored. Once the real
      * cache is published this same instance forwards to it, so an item that started
      * during the build picks up cache hits for its later segments, and a later
      * capacity rebuild is followed instead of pinning a released instance.</p>
@@ -812,125 +781,6 @@ public class MediaSourceFactory implements MediaSource.Factory {
         public ContentMetadata getContentMetadata(String key) {
             Cache delegate = delegate();
             return delegate == null ? DefaultContentMetadata.EMPTY : delegate.getContentMetadata(key);
-        }
-    }
-
-    private static final class ScopedCache implements Cache {
-
-        private final Cache delegate;
-        private final String namespace;
-        private final String prefix;
-
-        private ScopedCache(Cache delegate, String namespace) {
-            this.delegate = delegate;
-            this.namespace = namespace;
-            this.prefix = namespace.isEmpty() ? "" : namespace + "|";
-        }
-
-        private String key(String rawKey) {
-            return cacheKey(namespace, rawKey);
-        }
-
-        @Override
-        public long getUid() {
-            return delegate.getUid();
-        }
-
-        @Override
-        public void release() {
-            // The process cache is shared by foreground playback and other sessions.
-        }
-
-        @Override
-        public NavigableSet<CacheSpan> addListener(String rawKey, Listener listener) {
-            return delegate.addListener(key(rawKey), listener);
-        }
-
-        @Override
-        public void removeListener(String rawKey, Listener listener) {
-            delegate.removeListener(key(rawKey), listener);
-        }
-
-        @Override
-        public NavigableSet<CacheSpan> getCachedSpans(String rawKey) {
-            return delegate.getCachedSpans(key(rawKey));
-        }
-
-        @Override
-        public Set<String> getKeys() {
-            Set<String> keys = new TreeSet<>();
-            for (String key : delegate.getKeys()) {
-                if (key.startsWith(prefix)) keys.add(key.substring(prefix.length()));
-            }
-            return keys;
-        }
-
-        @Override
-        public long getCacheSpace() {
-            return delegate.getCacheSpace();
-        }
-
-        @Override
-        public CacheSpan startReadWrite(String rawKey, long position, long length)
-                throws InterruptedException, CacheException {
-            return delegate.startReadWrite(key(rawKey), position, length);
-        }
-
-        @Override
-        public CacheSpan startReadWriteNonBlocking(String rawKey, long position, long length)
-                throws CacheException {
-            return delegate.startReadWriteNonBlocking(key(rawKey), position, length);
-        }
-
-        @Override
-        public File startFile(String rawKey, long position, long length) throws CacheException {
-            return delegate.startFile(key(rawKey), position, length);
-        }
-
-        @Override
-        public void commitFile(File file, long length) throws CacheException {
-            delegate.commitFile(file, length);
-        }
-
-        @Override
-        public void releaseHoleSpan(CacheSpan holeSpan) {
-            delegate.releaseHoleSpan(holeSpan);
-        }
-
-        @Override
-        public void removeResource(String rawKey) {
-            delegate.removeResource(key(rawKey));
-        }
-
-        @Override
-        public void removeSpan(CacheSpan span) {
-            delegate.removeSpan(span);
-        }
-
-        @Override
-        public boolean isCached(String rawKey, long position, long length) {
-            return delegate.isCached(key(rawKey), position, length);
-        }
-
-        @Override
-        public long getCachedLength(String rawKey, long position, long length) {
-            return delegate.getCachedLength(key(rawKey), position, length);
-        }
-
-        @Override
-        public long getCachedBytes(String rawKey, long position, long length) {
-            return delegate.getCachedBytes(key(rawKey), position, length);
-        }
-
-        @Override
-        public void applyContentMetadataMutations(String rawKey, ContentMetadataMutations mutations)
-                throws CacheException {
-            delegate.applyContentMetadataMutations(key(rawKey), mutations);
-        }
-
-        @Override
-        public ContentMetadata getContentMetadata(String rawKey) {
-            return delegate.getContentMetadata(key(rawKey));
         }
     }
 

@@ -7,18 +7,13 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
 import androidx.media3.datasource.HttpDataSource;
-import androidx.media3.datasource.cache.Cache;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 
 import org.junit.Test;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Proxy;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 import okhttp3.Call;
 
@@ -62,56 +57,22 @@ public class MediaSourceFactoryIsolationTest {
     }
 
     @Test
-    public void preloadAndForeground_shareIdentityAndKeepCredentialScopesDistinct() {
-        AtomicReference<String> accessedKey = new AtomicReference<>();
-        AtomicBoolean released = new AtomicBoolean();
+    public void cacheKey_keepsCredentialScopesDistinct() {
         String url = "https://example.test/segment.ts";
-        Map<String, String> headers = new LinkedHashMap<>(Map.of("Authorization", "Bearer first"));
+        Map<String, String> headers = new LinkedHashMap<>(Map.of("Authorization", "Bearer <redacted>"));
         String expected = MediaSourceFactory.cacheKey(headers, url);
-        Cache delegate = recordingCache(accessedKey, released, Set.of(expected, "unrelated"));
-        Cache first = MediaSourceFactory.scopedCache(delegate, headers);
-        Cache second = MediaSourceFactory.scopedCache(delegate, Map.of("Authorization", "Bearer second"));
-        headers.put("Authorization", "Bearer mutated");
+        headers.put("Authorization", "Bearer <redacted>");
 
-        first.isCached(url, 0, 1);
-        assertEquals(expected, accessedKey.get());
-        assertEquals(Set.of(url), first.getKeys());
-        second.isCached(url, 0, 1);
-        assertNotEquals(expected, accessedKey.get());
-        first.release();
-        assertFalse(released.get());
+        assertEquals(expected, MediaSourceFactory.cacheKey(
+                Map.of("Authorization", "Bearer <redacted>"), url));
+        assertNotEquals(expected, MediaSourceFactory.cacheKey(headers, url));
+        assertNotEquals(url, expected);
     }
 
     @Test
-    public void preloadWithoutHeaders_keepsLegacyCacheKeysAndEnumeration() {
-        AtomicReference<String> accessedKey = new AtomicReference<>();
+    public void cacheKeyWithoutHeaders_keepsLegacyCacheKeys() {
         String url = "https://example.test/video.mp4";
-        Cache delegate = recordingCache(accessedKey, new AtomicBoolean(), Set.of(url));
-        Cache scoped = MediaSourceFactory.scopedCache(delegate, Map.of());
-
-        scoped.isCached(url, 0, 1);
-        assertEquals(url, accessedKey.get());
-        assertEquals(Set.of(url), scoped.getKeys());
-        assertEquals(MediaSourceFactory.cacheKey(Map.of(), url), accessedKey.get());
-    }
-
-    private static Cache recordingCache(
-            AtomicReference<String> key, AtomicBoolean released, Set<String> keys) {
-        return (Cache) Proxy.newProxyInstance(Cache.class.getClassLoader(), new Class<?>[] {Cache.class},
-                (proxy, method, args) -> {
-                    switch (method.getName()) {
-                        case "isCached":
-                            key.set((String) args[0]);
-                            return keys.contains(key.get());
-                        case "getKeys":
-                            return keys;
-                        case "release":
-                            released.set(true);
-                            return null;
-                        default:
-                            throw new AssertionError("Unexpected cache operation: " + method.getName());
-                    }
-                });
+        assertEquals(url, MediaSourceFactory.cacheKey(Map.of(), url));
     }
 
     private static Map<String, String> headers(OkHttpDataSource.Factory factory) throws Exception {
