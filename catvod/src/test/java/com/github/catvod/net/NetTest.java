@@ -127,6 +127,82 @@ public class NetTest {
     }
 
     @Test
+    public void staleDefaultsToServingExpiredAndRefreshingInBackground() throws Exception {
+        Net net = new Net(null, "site-stale-" + System.nanoTime());
+        assertEquals("old", net.cached("key", "{\"ttl\":30}", () -> "old"));
+        Thread.sleep(60);
+        CountDownLatch release = new CountDownLatch(1);
+        // No stale flag: expired value returns immediately even
+        // though the background loader is still blocked.
+        assertEquals("old", net.cached("key", "{\"ttl\":60000}", () -> {
+            release.await(5, TimeUnit.SECONDS);
+            return "new";
+        }));
+        release.countDown();
+        long deadline = System.currentTimeMillis() + 5000;
+        while (!"new".equals(net.peek("key")) && System.currentTimeMillis() < deadline) Thread.sleep(10);
+        assertEquals("new", net.peek("key"));
+        net.close();
+    }
+
+    @Test
+    public void staleFalseWaitsAndPropagatesFailureKeepingOldEntry() throws Exception {
+        Net net = new Net(null, "site-nostale-" + System.nanoTime());
+        assertEquals("old", net.cached("key", "{\"ttl\":30}", () -> "old"));
+        Thread.sleep(60);
+        try {
+            net.cached("key", "{\"ttl\":60000,\"stale\":false}", () -> {
+                throw new IllegalStateException("boom");
+            });
+            fail("stale=false must propagate loader failure");
+        } catch (IllegalStateException e) {
+            assertEquals("boom", e.getMessage());
+        }
+        // peek returns the expired value and never loads.
+        assertEquals("old", net.peek("key"));
+        net.close();
+    }
+
+    @Test
+    public void ttlZeroBypassesCacheAndFreshnessUsesCallerTtl() throws Exception {
+        Net net = new Net(null, "site-ttl-" + System.nanoTime());
+        AtomicInteger loads = new AtomicInteger();
+        assertEquals("v1", net.cached("key", "{\"ttl\":0}", () -> "v" + loads.incrementAndGet()));
+        assertNull(net.peek("key"));
+        assertEquals("stored", net.cached("key", "{\"ttl\":30}", () -> "stored"));
+        assertEquals("v2", net.cached("key", "{\"ttl\":0}", () -> "v" + loads.incrementAndGet()));
+        assertEquals("stored", net.peek("key"));
+        Thread.sleep(60);
+        // Age exceeds the writer ttl but not the caller ttl: fresh.
+        assertEquals("stored", net.cached("key", "{\"ttl\":60000,\"stale\":false}", () -> "reloaded"));
+        // Age exceeds a shorter caller ttl: reloads synchronously.
+        assertEquals("reloaded", net.cached("key", "{\"ttl\":30,\"stale\":false}", () -> "reloaded"));
+        net.close();
+    }
+
+    @Test
+    public void refreshIsNoopWhileFreshAndOptionsAreStrict() throws Exception {
+        Net net = new Net(null, "site-refresh-fresh-" + System.nanoTime());
+        assertEquals("old", net.cached("key", "{\"ttl\":60000}", () -> "old"));
+        AtomicInteger loads = new AtomicInteger();
+        net.refresh("key", "{\"ttl\":60000}", () -> {
+            loads.incrementAndGet();
+            return "new";
+        });
+        Thread.sleep(150);
+        assertEquals(0, loads.get());
+        assertEquals("old", net.peek("key"));
+        for (String bad : new String[]{"{}", "{\"ttl\":-1}", "{\"ttl\":1.5}", "{\"ttl\":1,\"bogus\":true}", "{\"ttl\":1,\"stale\":1}"}) {
+            try {
+                net.cached("key", bad, () -> "x");
+                fail("options must be rejected: " + bad);
+            } catch (IllegalArgumentException expected) {
+            }
+        }
+        net.close();
+    }
+
+    @Test
     public void mapIsBoundedAndInterruptCancelsWork() throws Exception {
         Net net = new Net(null, "site-map");
         AtomicInteger active = new AtomicInteger();

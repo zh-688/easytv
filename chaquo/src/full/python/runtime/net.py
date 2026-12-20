@@ -23,8 +23,8 @@ def _dumps(value):
 def _milliseconds(value, name):
     if isinstance(value, bool) or not isinstance(value, int):
         raise TypeError(f"{name} requires integer milliseconds")
-    if value < 0:
-        raise ValueError(f"{name} milliseconds must not be negative")
+    if value < 0 or value > 9223372036854775807:
+        raise ValueError(f"{name} milliseconds must be between 0 and Long.MAX_VALUE")
     return value
 
 
@@ -45,9 +45,10 @@ def _loader_class():
             from com.fongmi.chaquo import CacheException
 
             class Loader(dynamic_proxy(Callable)):
-                def __init__(self, loader):
+                def __init__(self, loader, raw_text):
                     super().__init__()
                     self._loader = loader
+                    self._raw_text = raw_text
 
                 def call(self):
                     try:
@@ -55,8 +56,12 @@ def _loader_class():
                         # cachedText 的 loader 返回 str 时必须原样缓存/返回：
                         # 无条件 dumps 会把清单文本变成 JSON 编码字符串
                         # ("#EXTM3U\n...")，proxy 透传后播放器解析失败。
-                        # cached() 的 dict/list 仍 dumps，靠 loads 还原。
-                        return value if isinstance(value, str) else _dumps(value)
+                        # 这是与上游的刻意差异（上游 cachedText 也 dumps）。
+                        # cached() 则与上游一致无条件 dumps，靠 loads 还原，
+                        # loader 返回 str 时也原样拿回 str。
+                        if self._raw_text and isinstance(value, str):
+                            return value
+                        return _dumps(value)
                     except Throwable:
                         raise
                     except BaseException as error:
@@ -237,14 +242,19 @@ class NetAdapter:
         self._native.map(Collections.nCopies(len(items), None), _mapper_class()(items, mapper, results), limit)
         return results
 
+    # Cache contract (FongMi upstream): options requires integer
+    # ttl in milliseconds (0 bypasses the cache), stale defaults to
+    # true (expired value served immediately, reload in background),
+    # persist defaults to false. refresh() only reloads when the
+    # entry is expired/missing for the given ttl; peek() returns the
+    # stored value regardless of freshness and never loads.
     def cached(self, key, options, loader):
-        value = self.cachedText(key, options, loader)
-        try:
-            return json.loads(value)
-        except (TypeError, ValueError):
-            return value
+        return json.loads(self._cached(key, options, loader, raw_text=False))
 
     def cachedText(self, key, options, loader):
+        return self._cached(key, options, loader, raw_text=True)
+
+    def _cached(self, key, options, loader, raw_text):
         if not isinstance(key, str) or not key:
             raise ValueError("cached requires a nonempty string key")
         if not isinstance(options, dict):
@@ -255,9 +265,10 @@ class NetAdapter:
         from com.fongmi.chaquo import CacheException
 
         try:
-            return self._native.cached(key, _dumps(options), _loader_class()(loader))
+            return self._native.cached(key, _dumps(options), _loader_class()(loader, raw_text))
         except CacheException as failure:
-            raise failure.error()
+            error = failure.error()
+        raise error
 
     def peek(self, key):
         value = self._native.peek(key)
@@ -266,13 +277,17 @@ class NetAdapter:
         try:
             return json.loads(value)
         except (TypeError, ValueError):
+            # cachedText entries are raw text, not JSON.
             return value
 
     def refresh(self, key, options, loader):
         if not isinstance(key, str) or not key or not isinstance(options, dict) or not callable(loader):
             raise ValueError("refresh requires a key, options and callable loader")
         _cache_options(options, "refresh")
-        self._native.refresh(key, _dumps(options), _loader_class()(loader))
+        # raw_text=True keeps a str loader result as raw text so
+        # refresh() can warm a cachedText key; dict/list results are
+        # still JSON-encoded for cached() keys.
+        self._native.refresh(key, _dumps(options), _loader_class()(loader, True))
 
     def clearCache(self, key=None):
         self._native.clearCache(key)

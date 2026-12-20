@@ -629,16 +629,87 @@ public final class Net implements AutoCloseable {
 
     // ---- cache ----------------------------------------------------------
 
+    // Cache contract aligned with FongMi upstream (CacheOptions +
+    // NetCache): ttl is required integer milliseconds, stale defaults
+    // to true, persist defaults to false, unknown options are
+    // rejected. Freshness is judged per call against the caller's
+    // ttl and the entry's loadedAt, not a writer-side expiry.
+    // Deliberate deviations, kept for this app's spiders: values are
+    // opaque strings (cachedText stores raw text, no JSON validation
+    // of the loader result), the memory bound is a global LRU, and
+    // persist works without a site key.
     private static final class CacheEntry {
         final String value;
-        final long expiresAt;
+        final long loadedAt;
+        // Only for records persisted by older builds, which carried
+        // an absolute expiry and no loadedAt: freshness is then also
+        // capped by that expiry. 0 means no cap.
+        final long legacyExpiresAt;
         final boolean persist;
 
-        CacheEntry(String value, long expiresAt, boolean persist) {
+        CacheEntry(String value, long loadedAt, long legacyExpiresAt, boolean persist) {
             this.value = value == null ? "" : value;
-            this.expiresAt = expiresAt;
+            this.loadedAt = loadedAt;
+            this.legacyExpiresAt = legacyExpiresAt;
             this.persist = persist;
         }
+    }
+
+    private static final class CacheOptions {
+        final long ttl;
+        final boolean stale;
+        final boolean persist;
+
+        CacheOptions(long ttl, boolean stale, boolean persist) {
+            this.ttl = ttl;
+            this.stale = stale;
+            this.persist = persist;
+        }
+    }
+
+    private static CacheOptions cacheOptions(String options) {
+        JsonObject parsed = options == null || options.isEmpty()
+                ? new JsonObject() : JsonParser.parseString(options).getAsJsonObject();
+        for (String name : parsed.keySet()) {
+            if (!name.equals("ttl") && !name.equals("stale") && !name.equals("persist")) {
+                throw new IllegalArgumentException("Invalid cache option: " + name);
+            }
+        }
+        JsonElement ttl = parsed.get("ttl");
+        if (ttl == null || !ttl.isJsonPrimitive() || !ttl.getAsJsonPrimitive().isNumber()) {
+            throw new IllegalArgumentException("Cache ttl requires integer milliseconds");
+        }
+        long value;
+        try {
+            value = ttl.getAsBigDecimal().longValueExact();
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("Cache ttl requires integer milliseconds");
+        }
+        if (value < 0) throw new IllegalArgumentException("Cache ttl must not be negative");
+        return new CacheOptions(value, cacheFlag(parsed, "stale", true), cacheFlag(parsed, "persist", false));
+    }
+
+    private static boolean cacheFlag(JsonObject parsed, String name, boolean fallback) {
+        if (!parsed.has(name)) return fallback;
+        JsonElement value = parsed.get(name);
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new IllegalArgumentException("Cache " + name + " requires a boolean");
+        }
+        return value.getAsBoolean();
+    }
+
+    private static boolean fresh(CacheEntry entry, long ttl) {
+        if (entry == null || ttl <= 0) return false;
+        long now = System.currentTimeMillis();
+        if (entry.legacyExpiresAt > 0 && now >= entry.legacyExpiresAt) return false;
+        // A loadedAt in the future (clock moved backwards, or a
+        // persisted record from a skewed clock) is never fresh,
+        // matching upstream's age handling.
+        return entry.loadedAt <= now && now - entry.loadedAt < ttl;
+    }
+
+    private static void requireCacheKey(String key) {
+        if (key == null || key.isEmpty()) throw new IllegalArgumentException("Invalid cache key");
     }
 
     private String cacheKey(String key) {
@@ -707,7 +778,10 @@ public final class Net implements AutoCloseable {
                 removePersist(persistKey(cacheKey));
                 return null;
             }
-            CacheEntry loaded = new CacheEntry(object.get("value").getAsString(), object.get("expiresAt").getAsLong(), true);
+            long now = System.currentTimeMillis();
+            CacheEntry loaded = object.has("loadedAt")
+                    ? new CacheEntry(object.get("value").getAsString(), object.get("loadedAt").getAsLong(), 0, true)
+                    : new CacheEntry(object.get("value").getAsString(), now, object.get("expiresAt").getAsLong(), true);
             memoryPut(cacheKey, loaded);
             return loaded;
         } catch (RuntimeException e) {
@@ -717,14 +791,17 @@ public final class Net implements AutoCloseable {
 
     private void writeCache(String key, String value, long ttl, boolean persist) {
         String cacheKey = cacheKey(key);
-        long expiresAt = ttl > 0 ? System.currentTimeMillis() + ttl : Long.MAX_VALUE;
-        CacheEntry entry = new CacheEntry(value, expiresAt, persist);
+        long now = System.currentTimeMillis();
+        CacheEntry entry = new CacheEntry(value, now, 0, persist);
         memoryPut(cacheKey, entry);
         if (persist) {
             JsonObject object = new JsonObject();
             object.addProperty("key", cacheKey);
             object.addProperty("value", entry.value);
-            object.addProperty("expiresAt", expiresAt);
+            object.addProperty("loadedAt", now);
+            // Kept so a downgrade to an older build still reads a
+            // sane expiry; this build judges freshness by loadedAt.
+            object.addProperty("expiresAt", ttl > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + ttl);
             try {
                 Prefers.put(persistKey(cacheKey), GSON.toJson(object));
             } catch (RuntimeException ignored) {
@@ -742,52 +819,78 @@ public final class Net implements AutoCloseable {
 
     @Keep
     public String cached(String key, String options, Callable<String> loader) throws Exception {
-        JsonObject parsed = options == null || options.isEmpty() ? new JsonObject() : JsonParser.parseString(options).getAsJsonObject();
-        long ttl = parsed.has("ttl") ? parsed.get("ttl").getAsLong() : 0;
-        boolean stale = parsed.has("stale") && parsed.get("stale").getAsBoolean();
-        boolean persist = parsed.has("persist") && parsed.get("persist").getAsBoolean();
-        CacheEntry fresh = readCache(key, persist);
-        if (fresh != null && fresh.expiresAt > System.currentTimeMillis()) return fresh.value;
+        requireCacheKey(key);
+        if (loader == null) throw new IllegalArgumentException("Cache loader is required");
+        CacheOptions config = cacheOptions(options);
+        if (isClosed()) throw new IllegalStateException("Net owner closed");
+        // ttl == 0 bypasses the cache entirely upstream: the loader
+        // always runs and nothing is read, stored or overwritten.
+        if (config.ttl == 0) return loader.call();
+        CacheEntry entry = readCache(key, config.persist);
+        if (fresh(entry, config.ttl)) return entry.value;
+        if (entry != null && config.stale) {
+            // Stale-while-revalidate (upstream default): serve the
+            // expired value now, reload in the background; a failed
+            // reload keeps the old value for the next call.
+            scheduleRefresh(key, config, loader);
+            return entry.value;
+        }
         synchronized (stripe(cacheKey(key))) {
-            CacheEntry entry = readCache(key, persist);
-            if (entry != null && entry.expiresAt > System.currentTimeMillis()) return entry.value;
-            try {
-                String value = loader.call();
-                writeCache(key, value, ttl, persist);
-                return value;
-            } catch (Exception e) {
-                if (stale && entry != null) return entry.value;
-                throw e;
-            }
+            entry = readCache(key, config.persist);
+            if (fresh(entry, config.ttl)) return entry.value;
+            // stale == false (or no entry): wait for the loader and
+            // propagate its failure; the old entry, if any, is kept
+            // untouched so peek()/a later stale call still sees it.
+            String value = loader.call();
+            writeCache(key, value, config.ttl, config.persist);
+            return value;
         }
     }
 
     @Keep
     public String peek(String key) {
+        requireCacheKey(key);
+        if (isClosed()) throw new IllegalStateException("Net owner closed");
+        // Upstream peek never loads and returns the value regardless
+        // of freshness, restoring a persisted record if present.
         CacheEntry entry = readCache(key, true);
-        if (entry == null || entry.expiresAt <= System.currentTimeMillis()) return null;
-        return entry.value;
+        return entry == null ? null : entry.value;
     }
 
     @Keep
     public void refresh(String key, String options, Callable<String> loader) {
+        requireCacheKey(key);
+        if (loader == null) throw new IllegalArgumentException("Cache loader is required");
+        // Upstream refresh is cached(..., stale=false) in the
+        // background with the result discarded: it is a no-op while
+        // the entry is still fresh for the given ttl, loads only
+        // when expired or missing, and never throws for load errors.
+        CacheOptions config = cacheOptions(options);
+        if (isClosed()) return;
+        if (config.ttl > 0 && fresh(readCache(key, config.persist), config.ttl)) return;
+        scheduleRefresh(key, config, loader);
+    }
+
+    private void scheduleRefresh(String key, CacheOptions config, Callable<String> loader) {
         String cacheKey = cacheKey(key);
-        // Single-flight per key: a second refresh while one is running
-        // is dropped instead of queueing a duplicate load.
+        // Single-flight per key: a second background load while one
+        // is running is dropped instead of queueing a duplicate.
         CompletableFuture<Void> flight = new CompletableFuture<>();
         if (REFRESHING.putIfAbsent(cacheKey, flight) != null) return;
         ownRefreshKeys.add(cacheKey);
         try {
             executor().execute(() -> {
                 try {
-                    JsonObject parsed = options == null || options.isEmpty() ? new JsonObject() : JsonParser.parseString(options).getAsJsonObject();
-                    long ttl = parsed.has("ttl") ? parsed.get("ttl").getAsLong() : 0;
-                    boolean persist = parsed.has("persist") && parsed.get("persist").getAsBoolean();
                     synchronized (stripe(cacheKey)) {
+                        // Another path may have refreshed while this
+                        // task queued; do not load a second time.
+                        if (config.ttl > 0 && fresh(readCache(key, config.persist), config.ttl)) return;
                         String value = loader.call();
-                        if (!isClosed()) writeCache(key, value, ttl, persist);
+                        // ttl == 0 loads and discards, upstream-style.
+                        if (config.ttl > 0 && !isClosed()) writeCache(key, value, config.ttl, config.persist);
                     }
                 } catch (Throwable ignored) {
+                    // Background load failure keeps the old entry.
                 } finally {
                     ownRefreshKeys.remove(cacheKey);
                     REFRESHING.remove(cacheKey, flight);
@@ -803,6 +906,7 @@ public final class Net implements AutoCloseable {
 
     @Keep
     public void clearCache(String key) {
+        if (key != null && key.isEmpty()) throw new IllegalArgumentException("Invalid cache key");
         if (key != null) {
             String cacheKey = cacheKey(key);
             memoryRemove(cacheKey);
