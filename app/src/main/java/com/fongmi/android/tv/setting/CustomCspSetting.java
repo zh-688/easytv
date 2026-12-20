@@ -54,6 +54,9 @@ public class CustomCspSetting {
     // 主文件损坏且成功回退/被覆盖前，把损坏原文留一份，方便手动抢救手改内容。
     private static final String REGISTRY_CORRUPT = "registry.json.corrupt";
     private static final String TMP_PREFIX = ".ziying-tmp-";
+    // 编辑页导入文件的暂存目录：确定前副本只落这里，平铺正式副本不动，
+    // 取消/返回直接删暂存；进程被杀留下的孤儿由下次 save 清理（活跃暂存受保护）。
+    private static final String STAGING_DIR = ".staging";
     // registry 与副本文件的全部读写串行化：Manage 是 HTTP 线程、Dialog 是 UI 线程、
     // 配置加载在后台线程，三者并发时不许读到半截文件或互相删正在导入的副本。
     // synchronized 可重入，save() 内部再 load()/deleteFiles() 不会自锁。
@@ -66,6 +69,9 @@ public class CustomCspSetting {
     // 还没写进 registry 就删站时，靠这份记录才能删对文件；也防止未 save 的副本
     // 被另一个 id 的同名拷贝冲掉。registry 已保存的引用不依赖它。
     private static final Map<String, Set<String>> COPIED_NAMES = new HashMap<>();
+    // 本进程活跃暂存文件（暂存件+提交期备份件的绝对路径），仅在 LOCK 内读写：
+    // save 清理孤儿暂存时绝不能删掉打开中页面还没确定的暂存。
+    private static final Set<String> ACTIVE_STAGED_FILES = new HashSet<>();
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;
     // WebHome 已删除：kind="webHome" 的存量条目在 Registry.normalize 时整条丢弃（见 Item.isLegacyWebHome）。
@@ -379,6 +385,7 @@ public class CustomCspSetting {
             // 这里不单独落盘，紧接着的 save 写入就是落盘；文件已移动而 save 失败时，
             // 下次 load 的源文件缺失恢复路径会把 api 指回已平铺的文件。
             migrateLegacyCopies(registry, false);
+            cleanupStaleStaged();
             File file = registryFile();
             String text = App.gson().toJson(registry.normalize());
             String current = file.isFile() && file.length() > 0 ? Path.read(file) : "";
@@ -500,6 +507,207 @@ public class CustomCspSetting {
         }
     }
 
+    /**
+     * 编辑页导入的一份暂存副本：内容先拷进 {@code .staging/}，正式平铺名在暂存时
+     * 就定好并占名（返回的 url 可直接填进 api/ext/jar），但正式文件在
+     * {@link #commitStagedCopies} 前原样不动——取消/返回删暂存即可，旧脚本不受影响。
+     * 源文件本身就是根目录平铺副本时为原地引用（inPlace），提交/丢弃都是空操作。
+     */
+    public static final class StagedCopy {
+        private final String id;
+        private final String name;
+        private final File stagedFile;
+        private final String hash;
+        private final boolean inPlace;
+        private File backupFile;
+        private boolean existedBefore;
+        private boolean committed;
+
+        private StagedCopy(String id, String name, File stagedFile, String hash, boolean inPlace) {
+            this.id = id;
+            this.name = name;
+            this.stagedFile = stagedFile;
+            this.hash = hash;
+            this.inPlace = inPlace;
+        }
+
+        public String getId() {
+            return id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public String getUrl() {
+            return localUrl(id, name);
+        }
+    }
+
+    /**
+     * 暂存一份本地文件：校验与命名口径同 {@link #copyFile}，但内容只进暂存目录。
+     * reservedNamesLower 是调用方本会话已暂存的平铺名（小写，含同 id 的）：
+     * 同名再导入换后缀名，绝不覆盖先前暂存件——编辑返回时才能只丢本次导入。
+     * 正式名被其他条目引用时同样换后缀（不共用：提交前对方可能先更新该文件）。
+     */
+    public static StagedCopy stageCopy(File source, String id, Set<String> reservedNamesLower) {
+        synchronized (LOCK) {
+            ensureFileAccess();
+            if (source == null || !source.isFile() || source.length() == 0 || !isSafeId(id)) throw saveFailed(source, null);
+            String name = safeCopyName(source.getName());
+            if (name.isEmpty()) throw saveFailed(source, null);
+            File root = dir();
+            try {
+                if (!root.isDirectory() && !root.mkdirs() && !root.isDirectory()) throw new IOException("mkdir failed: " + root);
+                File sourceParent = source.getCanonicalFile().getParentFile();
+                if (sourceParent != null && sourceParent.equals(root.getCanonicalFile()) && name.equals(source.getName())) {
+                    rememberCopied(id, name);
+                    return new StagedCopy(id, name, null, null, true);
+                }
+                File staging = stagingDir();
+                File staged = tmpFile(staging);
+                try {
+                    String hash = copyToTmp(source, staged, source.length());
+                    Set<String> taken = referencedFlatNames(loadLocked(), id);
+                    taken.addAll(copiedNamesOfOther(id));
+                    if (reservedNamesLower != null) taken.addAll(reservedNamesLower);
+                    for (int attempt = 1; attempt <= 1000; attempt++) {
+                        String candidate = attempt == 1 ? name : suffixedName(name, attempt);
+                        if (isReservedName(candidate) || STAGING_DIR.equals(candidate)) continue;
+                        if (taken.contains(candidate.toLowerCase(Locale.ROOT))) continue;
+                        File dest = new File(root, candidate);
+                        if (dest.isDirectory() || Files.isSymbolicLink(dest.toPath())) continue;
+                        rememberCopied(id, candidate);
+                        ACTIVE_STAGED_FILES.add(staged.getAbsolutePath());
+                        return new StagedCopy(id, candidate, staged, hash, false);
+                    }
+                    throw new IOException("no free copy name for: " + name);
+                } catch (IOException | RuntimeException e) {
+                    deleteQuietly(staged);
+                    throw e;
+                }
+            } catch (IOException e) {
+                throw saveFailed(new File(root, name), e);
+            }
+        }
+    }
+
+    /**
+     * 把暂存副本落到正式平铺名：覆盖前把旧正式文件移进暂存目录作备份，
+     * registry 落盘失败时 {@link #rollbackStagedCopies} 能原样恢复并保留暂存件重试；
+     * 全部成功后调用方在 registry 写成后 {@link #discardStagedCopies} 删备份。
+     * 中途任一失败自动回滚已落地的几份再抛错，不留半套新副本。
+     */
+    public static void commitStagedCopies(List<StagedCopy> copies) {
+        synchronized (LOCK) {
+            if (copies == null || copies.isEmpty()) return;
+            ensureFileAccess();
+            List<StagedCopy> done = new ArrayList<>();
+            boolean overwriteChanged = false;
+            try {
+                for (StagedCopy copy : copies) {
+                    if (copy == null || copy.inPlace || copy.committed) continue;
+                    File dest = new File(dir(), copy.name);
+                    if (dest.isDirectory() || Files.isSymbolicLink(dest.toPath())) throw new IOException("copy name occupied: " + copy.name);
+                    copy.existedBefore = dest.isFile();
+                    String oldHash = copy.existedBefore && dest.length() == copy.stagedFile.length()
+                            ? sha256(dest, dest.length()) : null;
+                    if (copy.existedBefore) {
+                        copy.backupFile = tmpFile(stagingDir());
+                        ACTIVE_STAGED_FILES.add(copy.backupFile.getAbsolutePath());
+                        atomicMove(dest, copy.backupFile);
+                    }
+                    try {
+                        atomicMove(copy.stagedFile, dest);
+                    } catch (IOException e) {
+                        if (copy.backupFile != null && copy.backupFile.isFile() && !dest.exists()) atomicMove(copy.backupFile, dest);
+                        throw e;
+                    }
+                    dest.setReadable(true);
+                    dest.setWritable(true);
+                    copy.committed = true;
+                    done.add(copy);
+                    if (copy.existedBefore && !copy.hash.equals(oldHash)) overwriteChanged = true;
+                }
+            } catch (IOException e) {
+                rollbackStagedCopies(done);
+                throw saveFailed(dir(), e);
+            }
+            if (overwriteChanged) BaseLoader.get().clear("custom-csp-staged-overwrite");
+        }
+    }
+
+    /** 提交后 registry 没写成：正式文件恢复提交前内容，暂存件移回暂存目录可重试确定。 */
+    public static void rollbackStagedCopies(List<StagedCopy> copies) {
+        synchronized (LOCK) {
+            if (copies == null) return;
+            boolean overwriteChanged = false;
+            for (int i = copies.size() - 1; i >= 0; i--) {
+                StagedCopy copy = copies.get(i);
+                if (copy == null || copy.inPlace || !copy.committed) continue;
+                File dest = new File(dir(), copy.name);
+                try {
+                    if (dest.isFile()) atomicMove(dest, copy.stagedFile);
+                    if (copy.backupFile != null && copy.backupFile.isFile()) {
+                        atomicMove(copy.backupFile, dest);
+                        ACTIVE_STAGED_FILES.remove(copy.backupFile.getAbsolutePath());
+                        copy.backupFile = null;
+                        overwriteChanged = true;
+                    }
+                } catch (IOException e) {
+                    SpiderDebug.log("custom-csp", "staged rollback failed name=%s error=%s", copy.name, e.toString());
+                }
+                copy.committed = false;
+            }
+            if (overwriteChanged) BaseLoader.get().clear("custom-csp-staged-rollback");
+        }
+    }
+
+    /** 取消/返回丢弃未提交暂存，或确定成功后删提交期备份；正式文件不碰。 */
+    public static void discardStagedCopies(List<StagedCopy> copies) {
+        synchronized (LOCK) {
+            if (copies == null) return;
+            for (StagedCopy copy : copies) {
+                if (copy == null || copy.inPlace) continue;
+                if (!copy.committed && copy.stagedFile != null) {
+                    deleteQuietly(copy.stagedFile);
+                    ACTIVE_STAGED_FILES.remove(copy.stagedFile.getAbsolutePath());
+                }
+                if (copy.backupFile != null) {
+                    // 提交中途双重失败时正式文件可能缺失而备份还在：先恢复，绝不删备份丢原脚本。
+                    File dest = new File(dir(), copy.name);
+                    if (!copy.committed && copy.backupFile.isFile() && !dest.exists()) {
+                        try {
+                            atomicMove(copy.backupFile, dest);
+                        } catch (IOException e) {
+                            SpiderDebug.log("custom-csp", "staged backup restore failed name=%s error=%s", copy.name, e.toString());
+                        }
+                    } else {
+                        deleteQuietly(copy.backupFile);
+                    }
+                    ACTIVE_STAGED_FILES.remove(copy.backupFile.getAbsolutePath());
+                    copy.backupFile = null;
+                }
+            }
+        }
+    }
+
+    private static File stagingDir() throws IOException {
+        File staging = new File(dir(), STAGING_DIR);
+        if (!staging.isDirectory() && !staging.mkdirs() && !staging.isDirectory()) throw new IOException("mkdir failed: " + staging);
+        return staging;
+    }
+
+    /** 清理进程被杀遗留的孤儿暂存；本进程活跃暂存（打开中页面未确定的）绝不删。 */
+    private static void cleanupStaleStaged() {
+        File staging = new File(dir(), STAGING_DIR);
+        File[] files = staging.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            if (file.isFile() && !ACTIVE_STAGED_FILES.contains(file.getAbsolutePath())) deleteQuietly(file);
+        }
+    }
+
     private static void rememberCopied(String id, String name) {
         COPIED_NAMES.computeIfAbsent(id, key -> new HashSet<>()).add(name);
     }
@@ -604,7 +812,7 @@ public class CustomCspSetting {
     /** id 只能是单个目录名：拒绝分隔符、. / .. 以及与 registry 文件重名。 */
     static boolean isSafeId(String id) {
         if (id == null || id.isEmpty() || ".".equals(id) || "..".equals(id)) return false;
-        if (REGISTRY.equals(id) || REGISTRY_BACKUP.equals(id) || REGISTRY_CORRUPT.equals(id)) return false;
+        if (REGISTRY.equals(id) || REGISTRY_BACKUP.equals(id) || REGISTRY_CORRUPT.equals(id) || STAGING_DIR.equals(id)) return false;
         for (int i = 0; i < id.length(); i++) {
             char c = id.charAt(i);
             if (c == '/' || c == '\\' || c == '\0') return false;

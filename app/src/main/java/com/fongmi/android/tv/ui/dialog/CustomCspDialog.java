@@ -77,8 +77,15 @@ import java.util.Set;
 /**
  * 自定义站点脚本全屏页内容（原为大弹窗，现由 CustomCspActivity 承载）。
  * 类名保留避免入口与引用 churn；show() 直接跳全屏界面，callback 不再回调
- * （两个入口都在 onResume 刷新，返回即刷新）。取消/确定语义不变：
- * 取消=保存非校验版关闭，确定=校验保存关闭，返回同取消。
+ * （两个入口都在 onResume 刷新，返回即刷新）。
+ *
+ * <p>暂存事务：进页快照磁盘 registry，列表/编辑/文本/排序/开关/首页等改动
+ * 只进内存暂存，编辑页导入的文件只进 .staging 暂存目录；点「确定」才校验并
+ * 原子写 registry + 落正式副本（写失败回滚副本、留在本页可重试）。
+ * 点「取消」/列表态返回/页面销毁 = 丢弃全部暂存，磁盘与正式副本原样不动；
+ * 编辑/排序态返回先退回列表（编辑内导入的暂存随之丢弃），列表改动仍暂存。
+ * 例外是批量注入与删除：两者即时生效——只把该操作本身隔离提交到磁盘版
+ * registry（不连带未确定的其他编辑），之后取消也撤不回这两项。
  */
 public class CustomCspDialog extends Fragment {
 
@@ -95,8 +102,14 @@ public class CustomCspDialog extends Fragment {
     private boolean pendingFilesImport;
     private boolean pendingBatchImport;
     private TextInputEditText pendingFileTarget;
-    private Set<String> initialItemIds = new HashSet<>();
+    // 磁盘版 registry 的条目 id 集（进页快照，批量/删除即时提交后更新）：
+    // 区分「已落盘条目」与「仅暂存新条目」，删除/清理文件都以它为准。
+    private Set<String> diskItemIds = new HashSet<>();
     private final Set<String> pendingDeleteIds = new HashSet<>();
+    // 编辑页导入的暂存副本（确定才落正式文件）；editingStagedStart 是进入
+    // 当前编辑/识别面板时的暂存数，返回丢弃只丢本次面板新增的那几份。
+    private final List<CustomCspSetting.StagedCopy> stagedCopies = new ArrayList<>();
+    private int editingStagedStart;
     private CspEditor editor;
     private TextInputEditText recognizeInput;
     private CustomCspSetting.Item editingItem;
@@ -108,8 +121,11 @@ public class CustomCspDialog extends Fragment {
     private boolean recognizeMode;
     private boolean sortMode;
     private boolean reverseOrder;
-    private boolean saved;
-    private boolean filesChanged;
+    // 页面已关闭（确定提交成功或取消丢弃）：防销毁/迟到回调重复落盘或丢弃。
+    private boolean closed;
+    // 批量/删除即时提交失败时置位：副本已落地但 registry 没写成，
+    // 下次确定必须强制走保存+重载，哪怕暂存 JSON 与基线看起来相同。
+    private boolean forceSave;
     private String initialJson;
     private boolean jsonDirty = true;
     private boolean recognizing;
@@ -121,8 +137,9 @@ public class CustomCspDialog extends Fragment {
     private String initialRegistryStamp;
     private boolean externalChangeAcknowledged;
     private boolean externalChangePromptShowing;
-    private boolean pendingSaveValidate;
-    private boolean dismissing;
+    // 暂存基线已过期：批量/删除即时提交时发现磁盘已被外部改过并已合并其操作，
+    // 但本页暂存仍基于旧版，确定覆盖前仍须走外部修改提示。
+    private boolean baseStale;
     private long lastAddTime;
     private String cachedJsonText;
 
@@ -158,23 +175,24 @@ public class CustomCspDialog extends Fragment {
 
     @Override
     public void onDestroyView() {
-        dismissing = true;
         invalidateRecognize();
-        save(false);
+        // 页面销毁（取消/返回关闭、进程回收等）一律丢弃未确定暂存，绝不落盘；
+        // 确定提交成功的路径已置 closed 并清掉暂存，这里不会重复处理。
+        discardStaged();
         super.onDestroyView();
     }
 
-    /** 返回/侧滑与点「取消」同一语义：编辑/排序态先退回列表，列表态保存关闭。 */
+    /** 返回/侧滑与点「取消」同一语义：编辑/排序态先退回列表，列表态丢弃暂存关闭。 */
     public void handleBack() {
-        if (editMode) showList();
+        if (editMode) discardEditAndShowList();
         else if (sortMode) setSortMode(false);
-        else closeAndSave(false);
+        else closeAndDiscard();
     }
 
     private void initView() {
         registry = CustomCspSetting.load();
         initialRegistryStamp = CustomCspSetting.registryStamp();
-        initialItemIds = itemIds(registry.getItems());
+        diskItemIds = itemIds(registry.getItems());
         adapter = new CspAdapter(new ArrayList<>(registry.getItems()));
         enabled = registry.isEnabled();
         updateEnabledText();
@@ -223,9 +241,9 @@ public class CustomCspDialog extends Fragment {
         binding.recognize.setOnClickListener(view -> showRecognizePanel());
         binding.sort.setOnClickListener(view -> setSortMode(!sortMode));
         binding.negative.setOnClickListener(view -> {
-            if (editMode) showList();
+            if (editMode) discardEditAndShowList();
             else if (sortMode) setSortMode(false);
-            else closeAndSave(false);
+            else closeAndDiscard();
         });
         binding.positive.setOnClickListener(view -> onPositive());
     }
@@ -411,20 +429,56 @@ public class CustomCspDialog extends Fragment {
     private boolean onPositive() {
         if (recognizeMode) return saveRecognize();
         if (editMode) return saveEdit();
-        return closeAndSave(true);
+        return closeAndSave();
     }
 
-    private boolean closeAndSave(boolean validate) {
+    /** 确定：校验并提交全部暂存后关闭；校验/外部提示/落盘失败则留在本页。 */
+    private boolean closeAndSave() {
         // 批量注入在后台拷文件期间不许关闭：关掉后结果无处落地，
         // 新站副本成孤儿、更新的副本却已覆盖，状态不一致。
         if (batchImporting) {
             Notify.show(R.string.setting_custom_csp_batch_importing);
             return false;
         }
-        if (!save(validate)) return false;
+        if (!save()) return false;
         focusBeforeDismiss();
         requireActivity().finish();
         return true;
+    }
+
+    /** 取消：丢弃全部未确定暂存后关闭，磁盘 registry 与正式副本原样不动。 */
+    private boolean closeAndDiscard() {
+        if (batchImporting) {
+            Notify.show(R.string.setting_custom_csp_batch_importing);
+            return false;
+        }
+        discardStaged();
+        closed = true;
+        focusBeforeDismiss();
+        requireActivity().finish();
+        return true;
+    }
+
+    /**
+     * 丢弃未确定暂存：删编辑导入的暂存副本，并重试此前因暂存引用而延后的
+     * 已删除站点文件清理（删除已即时落盘，暂存引用丢弃后文件可安全删除）。
+     */
+    private void discardStaged() {
+        if (closed) return;
+        CustomCspSetting.discardStagedCopies(stagedCopies);
+        stagedCopies.clear();
+        cleanupPendingDeleteFiles();
+    }
+
+    /** 编辑/识别面板返回：只丢本次面板的编辑与导入暂存，列表暂存保留。 */
+    private void discardEditAndShowList() {
+        if (stagedCopies.size() > editingStagedStart) {
+            List<CustomCspSetting.StagedCopy> added =
+                    new ArrayList<>(stagedCopies.subList(editingStagedStart, stagedCopies.size()));
+            stagedCopies.subList(editingStagedStart, stagedCopies.size()).clear();
+            CustomCspSetting.discardStagedCopies(added);
+        }
+        showList();
     }
 
     private void focusBeforeDismiss() {
@@ -457,6 +511,7 @@ public class CustomCspDialog extends Fragment {
         if (sortMode) setSortMode(false);
         syncAllVisibleRows();
         editMode = true;
+        editingStagedStart = stagedCopies.size();
         editingPosition = position;
         editingItem = copy(item);
         binding.editPanel.removeAllViews();
@@ -510,34 +565,45 @@ public class CustomCspDialog extends Fragment {
         return false;
     }
 
-    private boolean save(boolean validate) {
-        if (saved) return true;
-        if (textMode && !syncFormFromJson(validate)) {
-            if (validate) return false;
-            saved = true;
-            return true;
-        }
+    /**
+     * 确定提交：先校验文本模式与外部修改（提示期间暂存原样保留），再落暂存副本，
+     * 最后原子写 registry；registry 写失败则回滚副本到提交前内容，留在本页可重试。
+     * 无改动（暂存 JSON 与磁盘基线相同且无暂存副本）直接关闭，不写文件不重载。
+     */
+    private boolean save() {
+        if (closed) return true;
+        if (textMode && !syncFormFromJson(true)) return false;
         syncAllVisibleRows();
         registry.setEnabled(enabled);
         registry.setInsertIndex(getInsertIndex());
         registry.setItems(new ArrayList<>(adapter.getItems()));
-        // 没改动就直接关：不写文件、不重载配置，点播页不刷新。
-        if (!filesChanged && initialJson != null && initialJson.equals(registryJson())) {
-            saved = true;
+        pruneStagedCopiesOfRemovedItems();
+        if (!forceSave && stagedCopies.isEmpty() && initialJson != null && initialJson.equals(registryJson())) {
+            closed = true;
             return true;
         }
-        // 快照并发缓解：打开期间 registry 被局域网管理页等外部改过时，
-        // 先提示覆盖/重新加载，不静默冲掉对方的修改。dismiss 途中无法弹窗，
-        // 那条路径只能照常保存（窗口已在关闭，拦不住）。
-        if (!externalChangeAcknowledged && !dismissing && initialRegistryStamp != null
-                && !initialRegistryStamp.equals(CustomCspSetting.registryStamp())) {
-            pendingSaveValidate = validate;
+        // 快照并发缓解：打开期间 registry 被局域网管理页等外部改过（或批量/删除
+        // 即时提交时已发现外部改动、暂存基线过期）时，先提示覆盖/重新加载，
+        // 不静默冲掉对方的修改；提示前不落任何暂存副本。
+        if (!externalChangeAcknowledged && (baseStale || (initialRegistryStamp != null
+                && !initialRegistryStamp.equals(CustomCspSetting.registryStamp())))) {
             showExternalChangePrompt();
             return false;
         }
         try {
-            CustomCspSetting.save(registry);
+            CustomCspSetting.commitStagedCopies(stagedCopies);
+            try {
+                CustomCspSetting.save(registry);
+            } catch (Exception e) {
+                CustomCspSetting.rollbackStagedCopies(stagedCopies);
+                throw e;
+            }
+            // registry 已落盘：删提交期备份，清理已删站点文件，基线推进到本次。
+            CustomCspSetting.discardStagedCopies(stagedCopies);
+            stagedCopies.clear();
             cleanupDeletedFiles(registry);
+            forceSave = false;
+            baseStale = false;
         } catch (Exception e) {
             Notify.show(e.getMessage());
             return false;
@@ -545,8 +611,38 @@ public class CustomCspDialog extends Fragment {
         initialRegistryStamp = CustomCspSetting.registryStamp();
         reloadConfigs();
         if (callback != null) callback.run();
-        saved = true;
+        closed = true;
         return true;
+    }
+
+    /** 条目已从暂存列表移除（文本模式删行等）时，其暂存副本不再落地。 */
+    private void pruneStagedCopiesOfRemovedItems() {
+        if (stagedCopies.isEmpty()) return;
+        Set<String> currentIds = itemIds(adapter.getItems());
+        List<CustomCspSetting.StagedCopy> orphaned = new ArrayList<>();
+        stagedCopies.removeIf(copy -> {
+            if (currentIds.contains(copy.getId())) return false;
+            orphaned.add(copy);
+            return true;
+        });
+        CustomCspSetting.discardStagedCopies(orphaned);
+    }
+
+    /**
+     * 批量/删除即时提交后推进磁盘基线：基线 JSON/id 集/指纹都换成磁盘最新版，
+     * 这样之后确定只提交剩余暂存差异、取消只丢剩余暂存。提交前磁盘已被外部
+     * 改过时标记 baseStale——暂存仍基于旧版，确定覆盖前仍要提示。
+     */
+    private void updateDiskBaseline(CustomCspSetting.Registry disk, boolean externalBefore) {
+        if (externalBefore) baseStale = true;
+        diskItemIds = itemIds(disk.getItems());
+        initialJson = registryJson(disk);
+        initialRegistryStamp = CustomCspSetting.registryStamp();
+    }
+
+    private boolean diskChangedExternally() {
+        return initialRegistryStamp != null
+                && !initialRegistryStamp.equals(CustomCspSetting.registryStamp());
     }
 
     private void showExternalChangePrompt() {
@@ -560,7 +656,7 @@ public class CustomCspDialog extends Fragment {
                     holder[0].dismiss();
                     externalChangePromptShowing = false;
                     externalChangeAcknowledged = true;
-                    closeAndSave(pendingSaveValidate);
+                    closeAndSave();
                 },
                 getString(R.string.dialog_negative), view -> {
                     holder[0].dismiss();
@@ -575,14 +671,16 @@ public class CustomCspDialog extends Fragment {
         holder[0].show();
     }
 
-    /** 放弃本页未保存修改，按磁盘最新 registry 重新载入列表。 */
+    /** 放弃本页未确定暂存，按磁盘最新 registry 重新载入列表。 */
     private void reloadRegistryFromDisk() {
+        discardStaged();
         registry = CustomCspSetting.load();
         initialRegistryStamp = CustomCspSetting.registryStamp();
         externalChangeAcknowledged = false;
-        initialItemIds = itemIds(registry.getItems());
+        baseStale = false;
+        forceSave = false;
+        diskItemIds = itemIds(registry.getItems());
         pendingDeleteIds.clear();
-        filesChanged = false;
         adapter.setItems(new ArrayList<>(registry.getItems()));
         enabled = registry.isEnabled();
         updateEnabledText();
@@ -614,7 +712,11 @@ public class CustomCspDialog extends Fragment {
     }
 
     private String registryJson() {
-        return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(registry.normalize());
+        return registryJson(registry);
+    }
+
+    private String registryJson(CustomCspSetting.Registry value) {
+        return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(value.normalize());
     }
 
     private boolean syncFormFromJson(boolean validate) {
@@ -637,6 +739,7 @@ public class CustomCspDialog extends Fragment {
         if (sortMode) setSortMode(false);
         syncAllVisibleRows();
         editMode = true;
+        editingStagedStart = stagedCopies.size();
         recognizeMode = true;
         editor = null;
         editingItem = null;
@@ -1134,8 +1237,9 @@ public class CustomCspDialog extends Fragment {
             }
             plans.add(plan);
         }
-        // 第二遍拷贝：副本先落地，registry 在关页 save 时才写；
-        // 单个失败只记汇总，新站失败清掉刚建的副本目录。
+        // 第二遍拷贝：批量注入即时生效，副本直接落地，registry 在
+        // finishBatchImport 隔离提交到磁盘版（不连带未确定的其他编辑）；
+        // 单个失败只记汇总，新站失败清掉刚建的副本。
         for (BatchPlan plan : plans) {
             try {
                 if (plan.target != null) {
@@ -1175,13 +1279,14 @@ public class CustomCspDialog extends Fragment {
     private void finishBatchImport(BatchResult result) {
         batchImporting = false;
         if (binding != null) binding.batchImport.setEnabled(true);
-        if (!isAdded() || binding == null || saved) {
-            // 页面已关：列表结果无处落地，只报汇总。已拷的更新副本与
-            // api 同址仍生效，新站副本成孤儿（下次清理空目录/手动处理）。
+        if (!isAdded() || binding == null || closed) {
+            // 页面已关（导入期间禁止关闭，正常走不到）：只报汇总。
+            // 已拷的更新副本与 api 同址仍生效，新站副本成孤儿。
             Notify.show(batchSummary(result));
             return;
         }
         int firstTouched = -1;
+        List<String[]> appliedUpdates = new ArrayList<>();
         // 落地前复核：导入期间用户可能删了目标站或改了它的 api，
         // 目标已不在列表/不再是同一本地副本时不强行改它。
         for (int i = 0; i < result.updatedItems.size(); i++) {
@@ -1196,8 +1301,13 @@ public class CustomCspDialog extends Fragment {
             }
             target.setApi(result.updatedUrls.get(i));
             target.setType(3);
+            // 批量副本已即时落地：同名编辑暂存作废，免得确定时旧暂存覆盖新副本。
+            discardStagedCopiesFor(target.getId(),
+                    CustomCspSetting.localCopyFileName(result.updatedUrls.get(i), target.getId()));
+            appliedUpdates.add(new String[]{target.getId(), result.updatedUrls.get(i)});
             if (firstTouched < 0) firstTouched = adapter.getItems().indexOf(target);
         }
+        List<CustomCspSetting.Item> appliedNew = new ArrayList<>();
         for (CustomCspSetting.Item item : result.newItems) {
             // 导入期间站名可能已被占用，落地时再去重一次。
             String unique = uniqueBatchName(item.getName());
@@ -1206,14 +1316,129 @@ public class CustomCspDialog extends Fragment {
                 item.setName(unique);
             }
             int index = adapter.appendItem(item);
+            appliedNew.add(item);
             if (firstTouched < 0) firstTouched = index;
         }
-        if (result.filesChanged) filesChanged = true;
+        // 批量注入即时生效：只把本次新增/更新隔离提交到磁盘版 registry，
+        // 本页其他未确定编辑仍是暂存，之后取消不影响本次注入。
+        commitBatchToDisk(appliedNew, appliedUpdates);
         markJsonDirty();
         adapter.notifyDataSetChanged();
         updateModeVisibility();
         if (firstTouched >= 0) scrollToItem(adapter.displayPosition(firstTouched));
         Notify.show(batchSummary(result));
+    }
+
+    private void commitBatchToDisk(List<CustomCspSetting.Item> newItems, List<String[]> updates) {
+        if (newItems.isEmpty() && updates.isEmpty()) return;
+        try {
+            boolean externalBefore = diskChangedExternally();
+            CustomCspSetting.Registry disk = CustomCspSetting.load();
+            List<CustomCspSetting.Item> diskItems = new ArrayList<>(disk.getItems());
+            boolean changed = false;
+            for (String[] update : updates) {
+                CustomCspSetting.Item target = null;
+                for (CustomCspSetting.Item item : diskItems) {
+                    if (update[0].equals(item.getId())) target = item;
+                }
+                if (target == null) {
+                    // 目标是仅暂存新条目：副本已落地但 registry 还没它，
+                    // 取消时靠 pendingDeleteIds 清掉落地副本，确定则保留。
+                    pendingDeleteIds.add(update[0]);
+                    continue;
+                }
+                target.setApi(update[1]);
+                target.setType(3);
+                changed = true;
+            }
+            Set<String> diskIds = itemIds(diskItems);
+            for (CustomCspSetting.Item item : newItems) {
+                if (diskIds.contains(item.getId())) continue;
+                diskItems.add(copy(item));
+                changed = true;
+            }
+            if (changed) {
+                disk.setItems(diskItems);
+                CustomCspSetting.save(disk);
+                updateDiskBaseline(disk, externalBefore);
+                reloadConfigs();
+            } else if (externalBefore) {
+                updateDiskBaseline(disk, true);
+            }
+        } catch (Exception e) {
+            // 副本已落地、registry 没写成：留在暂存里，下次确定强制保存补上。
+            forceSave = true;
+            Notify.show(e.getMessage());
+        }
+    }
+
+    /** 丢弃某条目的暂存副本（name 非空时只丢同名那份）；返回丢弃份数。 */
+    private int discardStagedCopiesFor(String id, String name) {
+        List<CustomCspSetting.StagedCopy> dropped = new ArrayList<>();
+        stagedCopies.removeIf(copy -> {
+            if (!copy.getId().equals(id)) return false;
+            if (name != null && !copy.getName().equalsIgnoreCase(name)) return false;
+            dropped.add(copy);
+            return true;
+        });
+        CustomCspSetting.discardStagedCopies(dropped);
+        return dropped.size();
+    }
+
+    /**
+     * 删除即时生效：条目已从暂存列表移除，这里只把「删这一条」隔离提交到
+     * 磁盘版 registry 并删其副本，不连带未确定的其他编辑；之后取消撤不回。
+     * 仅暂存新条目磁盘上没有，删除就是丢弃它（连同已落地/暂存的副本）。
+     */
+    private void commitDelete(CustomCspSetting.Item item) {
+        String id = item.getId();
+        int droppedStaged = discardStagedCopiesFor(id, null);
+        if (!diskItemIds.contains(id)) {
+            boolean landedCopy = pendingDeleteIds.remove(id);
+            if (landedCopy || droppedStaged > 0) CustomCspSetting.deleteFiles(id);
+            return;
+        }
+        try {
+            boolean externalBefore = diskChangedExternally();
+            CustomCspSetting.Registry disk = CustomCspSetting.load();
+            List<CustomCspSetting.Item> diskItems = new ArrayList<>(disk.getItems());
+            boolean removed = diskItems.removeIf(entry -> id.equals(entry.getId()));
+            if (removed) {
+                disk.setItems(diskItems);
+                CustomCspSetting.save(disk);
+            }
+            updateDiskBaseline(disk, externalBefore);
+            // 暂存列表里还有条目引用同一平铺副本时先不删文件：
+            // 确定后由 cleanupDeletedFiles 按落盘引用再判，取消后由 discardStaged 重试。
+            if (!stagedReferencesCopyOf(item)) {
+                CustomCspSetting.deleteFiles(id);
+                pendingDeleteIds.remove(id);
+            } else {
+                pendingDeleteIds.add(id);
+            }
+            if (removed) reloadConfigs();
+        } catch (Exception e) {
+            // 删除没落盘：留在暂存差异里，下次确定强制保存补上，并明确告知。
+            pendingDeleteIds.add(id);
+            forceSave = true;
+            Notify.show(e.getMessage());
+        }
+    }
+
+    private boolean stagedReferencesCopyOf(CustomCspSetting.Item deleted) {
+        Set<String> names = new HashSet<>();
+        for (String value : new String[]{deleted.getApi(), deleted.getExt(), deleted.getJar()}) {
+            String name = CustomCspSetting.localCopyFileName(value, deleted.getId());
+            if (name != null) names.add(name.toLowerCase(Locale.ROOT));
+        }
+        if (names.isEmpty()) return false;
+        for (CustomCspSetting.Item item : adapter.getItems()) {
+            for (String value : new String[]{item.getApi(), item.getExt(), item.getJar()}) {
+                String name = CustomCspSetting.localCopyFileName(value, item.getId());
+                if (name != null && names.contains(name.toLowerCase(Locale.ROOT))) return true;
+            }
+        }
+        return false;
     }
 
     private String batchSummary(BatchResult result) {
@@ -1244,12 +1469,19 @@ public class CustomCspDialog extends Fragment {
         clearPendingFlags();
     }
 
+    /**
+     * 编辑页导入本地文件：只暂存（内容进 .staging、正式名先占好填进字段），
+     * 点页面「确定」才落正式副本；编辑返回/页面取消直接丢暂存，旧副本不动。
+     */
     private void importLocalFiles(CustomCspSetting.Item item, List<String> paths) {
         List<String> urls = new ArrayList<>();
+        Set<String> reserved = new HashSet<>();
+        for (CustomCspSetting.StagedCopy copy : stagedCopies) reserved.add(copy.getName().toLowerCase(Locale.ROOT));
         for (String path : paths) {
-            String url = CustomCspSetting.copyFile(Path.local(path), item.getId());
-            filesChanged = true;
-            urls.add(url);
+            CustomCspSetting.StagedCopy staged = CustomCspSetting.stageCopy(Path.local(path), item.getId(), reserved);
+            stagedCopies.add(staged);
+            reserved.add(staged.getName().toLowerCase(Locale.ROOT));
+            urls.add(staged.getUrl());
         }
         if (!urls.isEmpty() && pendingFileTarget != null) {
             setText(pendingFileTarget, urls.get(0));
@@ -1260,7 +1492,7 @@ public class CustomCspDialog extends Fragment {
         markJsonDirty();
         if (editMode && editor != null && item == editingItem) editor.updateValidity();
         else adapter.notifyDataSetChanged();
-        Notify.show("已加入快捷粘贴板 " + urls.size() + " 条");
+        Notify.show("已暂存 " + urls.size() + " 条，点确定后生效");
     }
 
     private Set<String> itemIds(List<CustomCspSetting.Item> items) {
@@ -1273,9 +1505,18 @@ public class CustomCspDialog extends Fragment {
     private void cleanupDeletedFiles(CustomCspSetting.Registry current) {
         Set<String> currentIds = itemIds(current.getItems());
         Set<String> deleted = new HashSet<>(pendingDeleteIds);
-        for (String id : initialItemIds) if (!currentIds.contains(id)) deleted.add(id);
+        for (String id : diskItemIds) if (!currentIds.contains(id)) deleted.add(id);
+        // 同 id 又被暂存加回（文本模式等）时它已是现存条目，绝不能删它的副本。
+        deleted.removeAll(currentIds);
         for (String id : deleted) CustomCspSetting.deleteFiles(id);
-        initialItemIds = currentIds;
+        diskItemIds = currentIds;
+        pendingDeleteIds.clear();
+    }
+
+    /** 取消/重载丢弃暂存后，重试延后的已删站点文件清理。 */
+    private void cleanupPendingDeleteFiles() {
+        if (pendingDeleteIds.isEmpty()) return;
+        for (String id : new HashSet<>(pendingDeleteIds)) CustomCspSetting.deleteFiles(id);
         pendingDeleteIds.clear();
     }
 
@@ -1620,11 +1861,12 @@ public class CustomCspDialog extends Fragment {
             CustomCspSetting.Item item = items.remove(index);
             if (!item.isOther() && !registry.getHomeKey().isEmpty()
                     && item.site().getKey().equals(registry.getHomeKey())) registry.setHomeKey("");
-            if (!TextUtils.isEmpty(item.getId())) pendingDeleteIds.add(item.getId());
             refreshVisibleIndices();
             markJsonDirty();
             notifyDataSetChanged();
             updateModeVisibility();
+            // 删除即时生效（隔离提交到磁盘版），不随页面取消撤销。
+            commitDelete(item);
         }
 
         int itemIndex(int position) {

@@ -13,8 +13,9 @@ import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 
 /**
- * 自定义站点脚本全屏页：内容复用 CustomCspDialog（已转 Fragment），
- * 保存/取消语义与原弹窗一致，返回键委托给内容处理（编辑/排序态先退回列表）。
+ * 自定义站点脚本全屏页：内容复用 CustomCspDialog（已转 Fragment）。
+ * 暂存语义：确定才落盘，取消/列表态返回丢弃暂存（批量注入与删除即时生效）；
+ * 返回键委托给内容处理（编辑/排序态先退回列表）。
  */
 public class CustomCspActivity extends BaseActivity {
 
