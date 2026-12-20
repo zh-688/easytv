@@ -107,11 +107,8 @@ import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.IjkPerformanceSetting;
 import com.fongmi.android.tv.setting.MpvPerformanceSetting;
-import com.fongmi.android.tv.setting.PlaybackExperimentSetting;
-import com.fongmi.android.tv.setting.PlaybackLightweightAssessmentSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceCatalog;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
-import com.fongmi.android.tv.setting.PlaybackProfileAbSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.LocalProxyDebug;
 import com.fongmi.android.tv.utils.Notify;
@@ -206,9 +203,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private final PlaybackTrace playbackTrace;
     private final PlaybackAutoContextStore playbackAutoContextStore;
     private final PlaybackTelemetryCoordinator playbackTelemetryCoordinator;
-    private final PlaybackProfileAbCoordinator playbackProfileAbCoordinator;
-    private final PlaybackProfileAbCoordinator
-            playbackLightweightAssessmentCoordinator;
     private final PlaybackMediaFactsCoordinator playbackMediaFactsCoordinator;
     private final ExoDecoderResourceRecoveryLimiter
             exoDecoderResourceRecoveryLimiter;
@@ -224,8 +218,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private final PlaybackMemoryCoordinator.Registration mpvResourceMemoryRegistration;
     private final PlaybackMemoryCoordinator.Registration ijkBufferMemoryRegistration;
     private final PlaybackSystemConditionCoordinator.Registration mpvResourceSystemRegistration;
-    private final PlaybackExperimentCoordinator playbackExperimentCoordinator;
-    private final PlaybackExperimentCoordinator.Registration playbackExperimentRegistration;
     private final IjkBufferController ijkBufferController;
     private final IjkDecodePressureController ijkDecodePressureController;
     private final IjkRealtimeRecoveryController ijkRealtimeRecoveryController;
@@ -339,16 +331,9 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private ExoNetworkGuardController.State networkProtectionState = ExoNetworkGuardController.State.NORMAL;
     private ExoNetworkGuardController.ProtectionTier networkProtectionTier = ExoNetworkGuardController.ProtectionTier.NONE;
     private String networkProtectionReason = "waiting";
-    private PlaybackExperimentCoordinator.Token networkProtectionExperimentToken;
 
     public PlayerManager(Callback callback) {
         this.callback = callback;
-        PlaybackExperimentSetting.ensureInitialized();
-        this.playbackExperimentCoordinator =
-                PlaybackExperimentCoordinator.process();
-        this.playbackExperimentRegistration =
-                playbackExperimentCoordinator.addListener(update ->
-                        App.post(() -> onPlaybackExperimentPolicyChanged(update)));
         this.runnable = this::onPlaybackTimeout;
         this.bufferingStallRunnable = this::checkBufferingStall;
         this.liveDanmakuMetricsRunnable = () -> logLiveDanmakuMetrics("periodic", true);
@@ -358,9 +343,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         this.playbackTrace = new PlaybackTrace();
         this.playbackAutoContextStore = PlaybackAutoContextStore.process();
         this.playbackTelemetryCoordinator = PlaybackTelemetryCoordinator.process();
-        this.playbackProfileAbCoordinator = PlaybackProfileAbCoordinator.process();
-        this.playbackLightweightAssessmentCoordinator =
-                PlaybackLightweightAssessmentSetting.coordinator();
         this.playbackMediaFactsCoordinator = new PlaybackMediaFactsCoordinator(playbackAutoContextStore);
         this.exoDecoderResourceRecoveryLimiter =
                 new ExoDecoderResourceRecoveryLimiter();
@@ -429,7 +411,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         mpvResourceMemoryRegistration.close();
         ijkBufferMemoryRegistration.close();
         mpvResourceSystemRegistration.close();
-        playbackExperimentRegistration.close();
         stopNativeAudioSession();
         clearDanmaku("release");
         releaseLiveDanmakuSession();
@@ -470,31 +451,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
 
     public void prepareTerminalRelease() {
         if (engine instanceof MpvPlayerEngine mpv) mpv.prepareTerminalRelease();
-    }
-
-    private boolean experimentAllowed(PlaybackExperimentPolicy.Action action) {
-        return PlaybackExperimentSetting.isAllowed(action);
-    }
-
-    private void onPlaybackExperimentPolicyChanged(
-            PlaybackExperimentCoordinator.Update update) {
-        if (update == null) return;
-        invalidatePlaybackProfileAssessments(
-                PlaybackProfileAbCoordinator.InvalidationReason
-                        .GENERATION_CHANGED);
-        PlaybackExperimentPolicy.State policy =
-                PlaybackExperimentSetting.getState();
-        PlaybackTrace.log(
-                "playback-experiment",
-                playbackTrace.current(),
-                "generation=%d change=%s strategy=%s frameAb=%s profileAb=%s action=invalidate-internal-experiments",
-                update.generation(),
-                update.change(),
-                policy.strategyId(),
-                policy.allows(PlaybackExperimentPolicy.Action
-                        .EXO_FRAME_SCHEDULING_AB),
-                policy.allows(PlaybackExperimentPolicy.Action
-                        .SHARED_PROFILE_AB_VALIDATION));
     }
 
     private void resetLutRuntimeState(String reason, boolean clearEngineEffects) {
@@ -1599,10 +1555,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         if (Math.abs(speed - 1f) > 0.001f && speedChangeListener != null) {
             speedChangeListener.onNonNormalSpeed(speed);
         }
-        if (Math.abs(speed - userPlaybackSpeed) >= 0.001f) {
-            invalidatePlaybackProfileAssessments(
-                    PlaybackProfileAbCoordinator.InvalidationReason.USER_SPEED);
-        }
         userPlaybackSpeed = speed;
         resetNetworkProtectionSession("user-speed");
         if (Math.abs(speed - 1f) < 0.001f) scheduleNetworkProtection(0);
@@ -1616,11 +1568,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
             return;
         }
         float current = player.getPlaybackParameters().speed;
-        if (Math.abs(speed - userPlaybackSpeed) >= 0.001f) {
-            invalidatePlaybackProfileAssessments(
-                    PlaybackProfileAbCoordinator.InvalidationReason
-                            .SPEED_RESCUE_CONFOUND);
-        }
         logNetworkGuard(String.format(java.util.Locale.US,
                 "apply request reason=%s requested=%.3f current=%.3f user=%.3f state=%d playing=%s loading=%s",
                 reason, speed, current, userPlaybackSpeed, player.getPlaybackState(), player.isPlaying(), player.isLoading()));
@@ -1667,7 +1614,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         networkProtectionSpeed = 1f;
         networkProtectionSupportedSpeed = 1f;
         networkProtectionMediaBitrate = 0;
-        networkProtectionExperimentToken = null;
         if (isExo() && exoSpeedRestoreState.deferSpeed(userPlaybackSpeed)) {
             if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "exo speed deferred target=%.2f reason=%s", userPlaybackSpeed, reason);
         } else {
@@ -1679,9 +1625,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         AudioPlaybackDiagnostics.OutputMode audioOutputMode = getAudioPlaybackDiagnostics()
                 .outputMode();
         return ExoNetworkGuardEligibility.resolve(new ExoNetworkGuardEligibility.Request(
-                ExoPerformanceSetting.isNetworkProtectionEnabled()
-                        && experimentAllowed(
-                        PlaybackExperimentPolicy.Action.EXO_NETWORK_SPEED),
+                ExoPerformanceSetting.isNetworkProtectionEnabled(),
                 player != null && isExo(),
                 isVod(),
                 Math.abs(userPlaybackSpeed - 1f) < 0.001f,
@@ -1712,19 +1656,11 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
             return;
         }
         if (player.getPlaybackState() != Player.STATE_READY || !player.isPlaying()) return;
-        networkProtectionExperimentToken = playbackExperimentCoordinator.capture(
-                PlaybackExperimentPolicy.Action.EXO_NETWORK_SPEED);
         App.post(networkProtectionRunnable, delayMs);
     }
 
     private void evaluateNetworkProtection() {
         if (player == null) return;
-        if (!playbackExperimentCoordinator.isCurrent(
-                networkProtectionExperimentToken) || !experimentAllowed(
-                PlaybackExperimentPolicy.Action.EXO_NETWORK_SPEED)) {
-            resetNetworkProtectionSession("experiment-disabled");
-            return;
-        }
         ExoNetworkGuardEligibility.Decision eligibility = getNetworkProtectionEligibility();
         boolean eligible = eligibility.eligible();
         long nowMs = SystemClock.elapsedRealtime();
@@ -1985,8 +1921,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     }
 
     public void pause() {
-        invalidatePlaybackProfileAssessments(
-                PlaybackProfileAbCoordinator.InvalidationReason.PAUSED);
         player.pause();
         stopNativeAudioSession();
     }
@@ -2016,8 +1950,6 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
 
     public void seekTo(long time) {
         long now = SystemClock.elapsedRealtime();
-        invalidatePlaybackProfileAssessments(
-                PlaybackProfileAbCoordinator.InvalidationReason.USER_SEEK);
         rtspLiveLagController.onUserSeek(playbackAutoSession, now);
         ijkRealtimeRecoveryController.onUserSeek(playbackAutoSession, now);
         ijkDecodePressureController.onUserSeek(playbackAutoSession, now);
@@ -2952,32 +2884,21 @@ public void resetTrack(int type) {
         boolean applySucceeded = decision.action()
                 != IjkBufferController.Action.RELOAD;
         if (decision.requestsReload()) {
-            boolean safetyReload = decision.reason()
-                    == IjkBufferController.Reason.SAFETY_RELOAD;
-            PlaybackExperimentPolicy.Action reloadAction = safetyReload
-                    ? PlaybackExperimentPolicy.Action.IJK_BUFFER_SAFETY_RELOAD
-                    : PlaybackExperimentPolicy.Action.IJK_BUFFER_RELOAD;
-            if (!experimentAllowed(reloadAction)) {
-                decision = ijkBufferController.deferExperimentalReload(
-                        playbackAutoSession, decision);
-                applySucceeded = false;
-            } else {
-                applyStarted = ijkBufferController.beginApply(
-                        playbackAutoSession, decision);
-                if (applyStarted) {
-                    ijk.stageAutomaticInputBufferConfig(
-                            mergeIjkBufferConfig(
-                                    ijkBufferController.snapshot().stagedConfig()));
-                    pendingIjkBufferDecision = decision;
-                    boolean restartStarted = restartIjkBuffer(ijk, decision);
-                    applySucceeded = restartStarted
-                            && decision.targetConfig().equals(
-                            ijk.getAppliedInputBufferConfig());
-                    if (!applySucceeded) {
-                        completeIjkBufferManagedReload(
-                                false, "start-failed", now, false);
-                        if (!restartStarted) ijkBufferManagedReload = false;
-                    }
+            applyStarted = ijkBufferController.beginApply(
+                    playbackAutoSession, decision);
+            if (applyStarted) {
+                ijk.stageAutomaticInputBufferConfig(
+                        mergeIjkBufferConfig(
+                                ijkBufferController.snapshot().stagedConfig()));
+                pendingIjkBufferDecision = decision;
+                boolean restartStarted = restartIjkBuffer(ijk, decision);
+                applySucceeded = restartStarted
+                        && decision.targetConfig().equals(
+                        ijk.getAppliedInputBufferConfig());
+                if (!applySucceeded) {
+                    completeIjkBufferManagedReload(
+                            false, "start-failed", now, false);
+                    if (!restartStarted) ijkBufferManagedReload = false;
                 }
             }
         }
@@ -3122,8 +3043,7 @@ public void resetTrack(int type) {
         boolean automatic = PlaybackPerformanceSetting.hasAutomaticOptions(
                 PlayerSetting.IJK,
                 PlaybackPerformanceCatalog.IJK_BUFFER,
-                PlaybackPerformanceCatalog.IJK_WATER) && experimentAllowed(
-                PlaybackExperimentPolicy.Action.IJK_REALTIME_REBUILD);
+                PlaybackPerformanceCatalog.IJK_WATER);
         boolean realtime = protocol == PlaybackAutoContext.Protocol.RTSP
                 || protocol == PlaybackAutoContext.Protocol.RTMP;
         if (!automatic || !protocolUsable || !realtime) {
@@ -3215,8 +3135,7 @@ public void resetTrack(int type) {
         IjkDecodePressurePolicy.Input policyInput =
                 new IjkDecodePressurePolicy.Input(
                         isIjkDecodePressureAutomatic()
-                                && experimentAllowed(
-                                PlaybackExperimentPolicy.Action.IJK_DECODE_REBUILD),
+                               ,
                         isIjk(),
                         isIjkPlaybackActive(),
                         playbackTrace.hasStage(PlaybackTrace.Stage.FIRST_FRAME)
@@ -4202,28 +4121,25 @@ public void resetTrack(int type) {
                         now,
                         System.currentTimeMillis());
         publishIjkRuntimeObservation(observation, now);
-        if (experimentAllowed(
-                PlaybackExperimentPolicy.Action.IJK_RUNTIME_KERNEL_FALLBACK)) {
-            IjkRuntimeProfileController.Decision decision =
-                    ijkRuntimeProfileController.handleFirstFrameTimeout(
+        IjkRuntimeProfileController.Decision decision =
+                ijkRuntimeProfileController.handleFirstFrameTimeout(
+                        playbackAutoSession,
+                        facts,
+                        sample,
+                        now,
+                        System.currentTimeMillis());
+        if (decision != null) {
+            publishIjkRuntimeFailureDecision(decision, now);
+            if (decision.requestsSwitch()) {
+                boolean switched = switchIjkRuntimeFallback(decision);
+                if (!switched) {
+                    ijkRuntimeProfileController.onSwitchStartFailed(
                             playbackAutoSession,
-                            facts,
-                            sample,
-                            now,
                             System.currentTimeMillis());
-            if (decision != null) {
-                publishIjkRuntimeFailureDecision(decision, now);
-                if (decision.requestsSwitch()) {
-                    boolean switched = switchIjkRuntimeFallback(decision);
-                    if (!switched) {
-                        ijkRuntimeProfileController.onSwitchStartFailed(
-                                playbackAutoSession,
-                                System.currentTimeMillis());
-                        publishIjkRuntimeSwitchStartFailure(
-                                "switch-start-failed");
-                    }
-                    if (switched) return true;
+                    publishIjkRuntimeSwitchStartFailure(
+                            "switch-start-failed");
                 }
+                if (switched) return true;
             }
         }
         return evaluateIjkFirstFrameWatchdog(facts, sample, now);
@@ -4275,8 +4191,6 @@ public void resetTrack(int type) {
                 playbackTrace.current(),
                 "action=fallback result=unavailable fallbackAction=%d",
                 fallbackAction);
-        finishPlaybackProfileAbSession(
-                "first-frame-timeout", nowElapsedMs);
         callback.onError(ResUtil.getString(R.string.error_play_stage_output));
         return true;
     }
@@ -4313,8 +4227,7 @@ public void resetTrack(int type) {
             PlaybackException error,
             PlaybackErrorClassifier.Failure failure,
             PlayerEngine.ErrorAction engineAction) {
-        if (engineAction == PlayerEngine.ErrorAction.RECOVERED || error == null || failure == null || !experimentAllowed(
-                PlaybackExperimentPolicy.Action.IJK_RUNTIME_KERNEL_FALLBACK) || !playbackAutoSession.active()) return false;
+        if (engineAction == PlayerEngine.ErrorAction.RECOVERED || error == null || failure == null || !playbackAutoSession.active()) return false;
         long now = SystemClock.elapsedRealtime();
         IjkPlayerEngine.ErrorSnapshot ijkError =
                 engine instanceof IjkPlayerEngine ijk
@@ -4778,24 +4691,13 @@ public void resetTrack(int type) {
             targetBack = targetForward;
         }
 
-        boolean cacheExpansionAllowed = experimentAllowed(
-                PlaybackExperimentPolicy.Action.MPV_CACHE_EXPANSION);
         boolean forwardPolicyRequested = forwardDecision != null
                 && forwardDecision.requestsApply();
         boolean backPolicyRequested = backDecision != null
                 && backDecision.requestsApply();
-        boolean forwardRequested = forwardPolicyRequested
-                && (targetForward <= currentForward || cacheExpansionAllowed);
-        boolean backRequested = backPolicyRequested
-                && (targetBack <= currentBack || cacheExpansionAllowed);
-        boolean expansionSuppressed = forwardPolicyRequested && !forwardRequested
-                || backPolicyRequested && !backRequested;
-        if (forwardPolicyRequested && !forwardRequested) {
-            targetForward = currentForward;
-        }
-        if (backPolicyRequested && !backRequested) {
-            targetBack = currentBack;
-        }
+        boolean forwardRequested = forwardPolicyRequested;
+        boolean backRequested = backPolicyRequested;
+        boolean expansionSuppressed = false;
         boolean applyRequested = forwardRequested || backRequested;
         boolean forwardStarted = !forwardRequested;
         boolean backStarted = !backRequested;
@@ -4914,8 +4816,7 @@ public void resetTrack(int type) {
             boolean automatic,
             boolean performancePriority,
             long now) {
-        boolean experimentalAutomatic = automatic && experimentAllowed(
-                PlaybackExperimentPolicy.Action.MPV_AUTO_PRELOAD);
+        boolean experimentalAutomatic = automatic;
         MpvPlayer.AutoHlsRuntimeSnapshot hls = mpv.getAutoHlsRuntimeSnapshot();
         MpvPlayer.AutoHlsPreloadRuntimeSnapshot proxy =
                 mpv.getAutoHlsPreloadRuntimeSnapshot();
@@ -6426,12 +6327,10 @@ public void resetTrack(int type) {
     private void beginPlaybackAttempt() {
         if (!playbackAutoSession.active()) return;
         long now = SystemClock.elapsedRealtime();
-        // 自动档位只有在实验开关允许时才会走 handleFirstFrameTimeout；
-        // 否则由独立看门狗接管，避免两条路径都不生效留下无保护缺口。
+        // 自动档位走 handleFirstFrameTimeout；否则由独立看门狗接管，
+        // 避免两条路径都不生效留下无保护缺口。
         boolean ijkRuntimeCoversFirstFrame =
-                ijkRuntimeProfileController.snapshot().managed()
-                        && experimentAllowed(PlaybackExperimentPolicy.Action
-                        .IJK_RUNTIME_KERNEL_FALLBACK);
+                ijkRuntimeProfileController.snapshot().managed();
         ijkRuntimeProfileController.onPlaybackAttemptStarted(
                 playbackAutoSession, currentIjkRuntimeSample(null, now));
         ijkFirstFrameWatchdog.beginAttempt(
@@ -7355,7 +7254,6 @@ public void resetTrack(int type) {
         PlaybackMemoryMonitor.process().beginSession(playbackAutoSession);
         PlaybackSystemConditionMonitor.process().beginSession(playbackAutoSession);
         playbackTelemetryCoordinator.beginSession(playbackAutoSession, now);
-        beginPlaybackProfileAbSession(now);
         lastLoggedRouteTraceId = PlaybackTrace.NONE;
         bindPlaybackTrace();
         playbackTrace.mark(PlaybackTrace.Stage.REQUEST, "reason=" + reason + " player=" + playerType + " decode=" + (engine == null ? -1 : engine.getDecode()));
@@ -7365,142 +7263,6 @@ public void resetTrack(int type) {
 
     private void bindPlaybackTrace() {
         if (spec != null) spec.setPlaybackTraceId(playbackTrace.current());
-    }
-
-    private void beginPlaybackProfileAbSession(long nowElapsedMs) {
-        PlaybackProfileAbPolicy.EnrollmentResolution enrollment =
-                PlaybackProfileAbSetting.getEnrollmentResolution();
-        PlaybackProfileAbPolicy.Arm arm = currentPlaybackProfileAbArm();
-        playbackProfileAbCoordinator.beginSession(
-                playbackAutoSession,
-                new PlaybackProfileAbCoordinator.StartConfig(
-                        enrollment.active()
-                                && playbackProfileAbGateOpen()
-                                && arm != null,
-                        arm,
-                        enrollment.enrollment().deviceDigest(),
-                        playbackExperimentCoordinator.generation(),
-                        Math.abs(userPlaybackSpeed - 1f) < 0.001f),
-                nowElapsedMs);
-        PlaybackProfileAbPolicy.EnrollmentResolution lightweightEnrollment =
-                PlaybackLightweightAssessmentSetting
-                        .getEnrollmentResolution();
-        PlaybackProfileAbPolicy.Arm lightweightArm =
-                currentPlaybackLightweightAssessmentArm();
-        playbackLightweightAssessmentCoordinator.beginSession(
-                playbackAutoSession,
-                new PlaybackProfileAbCoordinator.StartConfig(
-                        lightweightEnrollment.active()
-                                && playbackProfileAbGateOpen()
-                                && lightweightArm != null,
-                        lightweightArm,
-                        lightweightEnrollment.enrollment().deviceDigest(),
-                        playbackExperimentCoordinator.generation(),
-                        Math.abs(userPlaybackSpeed - 1f) < 0.001f),
-                nowElapsedMs);
-    }
-
-    private void observePlaybackProfileAb(
-            PlaybackTelemetry.RuntimeObservation observation,
-            long nowElapsedMs) {
-        if (!playbackAutoSession.active()) return;
-        boolean playbackIntended = false;
-        if (player != null) {
-            try {
-                playbackIntended = player.getPlayWhenReady()
-                        && (player.isPlaying()
-                        || player.getPlaybackState()
-                        == Player.STATE_BUFFERING);
-            } catch (Throwable ignored) {
-            }
-        }
-        boolean frameSchedulingExperimentActive = false;
-        if (isExo()) {
-            try {
-                var frameScheduling = PlaybackAnalyticsListener
-                        .getFrameSchedulingExperimentSnapshot();
-                frameSchedulingExperimentActive = frameScheduling.active()
-                        && playbackTrace.current().equals(
-                        frameScheduling.traceId());
-            } catch (Throwable ignored) {
-            }
-        }
-        playbackProfileAbCoordinator.observe(
-                playbackAutoSession,
-                new PlaybackProfileAbCoordinator.RuntimeInput(
-                        PlaybackProfileAbSetting.isEnrolled()
-                                && playbackProfileAbGateOpen(),
-                        currentPlaybackProfileAbArm(),
-                        playbackExperimentCoordinator.generation(),
-                        playbackAutoContextStore.snapshot(),
-                        observation,
-                        playbackIntended,
-                        frameSchedulingExperimentActive,
-                        false),
-                nowElapsedMs);
-        playbackLightweightAssessmentCoordinator.observe(
-                playbackAutoSession,
-                new PlaybackProfileAbCoordinator.RuntimeInput(
-                        PlaybackLightweightAssessmentSetting.isEnrolled()
-                                && playbackProfileAbGateOpen(),
-                        currentPlaybackLightweightAssessmentArm(),
-                        playbackExperimentCoordinator.generation(),
-                        playbackAutoContextStore.snapshot(),
-                        observation,
-                        playbackIntended,
-                        frameSchedulingExperimentActive,
-                        false),
-                nowElapsedMs);
-    }
-
-    private void finishPlaybackProfileAbSession(
-            String reason,
-            long nowElapsedMs) {
-        playbackProfileAbCoordinator.endSession(
-                playbackAutoSession,
-                new PlaybackProfileAbCoordinator.EndConfig(
-                        PlaybackProfileAbSetting.isEnrolled()
-                                && playbackProfileAbGateOpen(),
-                        currentPlaybackProfileAbArm(),
-                        playbackExperimentCoordinator.generation(),
-                        reason),
-                nowElapsedMs,
-                System.currentTimeMillis());
-        playbackLightweightAssessmentCoordinator.endSession(
-                playbackAutoSession,
-                new PlaybackProfileAbCoordinator.EndConfig(
-                        PlaybackLightweightAssessmentSetting.isEnrolled()
-                                && playbackProfileAbGateOpen(),
-                        currentPlaybackLightweightAssessmentArm(),
-                        playbackExperimentCoordinator.generation(),
-                        reason),
-                nowElapsedMs,
-                System.currentTimeMillis());
-    }
-
-    private PlaybackProfileAbPolicy.Arm currentPlaybackProfileAbArm() {
-        return PlaybackProfileAbPolicy.armForProfile(
-                PlaybackPerformanceSetting.getProfile(playerType));
-    }
-
-    private PlaybackProfileAbPolicy.Arm
-    currentPlaybackLightweightAssessmentArm() {
-        return PlaybackLightweightAssessmentPolicy.armForProfile(
-                PlaybackPerformanceSetting.getProfile(playerType));
-    }
-
-    private void invalidatePlaybackProfileAssessments(
-            PlaybackProfileAbCoordinator.InvalidationReason reason) {
-        playbackProfileAbCoordinator.invalidate(
-                playbackAutoSession, reason);
-        playbackLightweightAssessmentCoordinator.invalidate(
-                playbackAutoSession, reason);
-    }
-
-    private boolean playbackProfileAbGateOpen() {
-        return PlaybackProfileAbPolicy.gateAllows(
-                PlaybackExperimentSetting.getState(),
-                playbackAutoKernel(playerType));
     }
 
     private PlaybackResourceClassifier.Classification currentResourceClassification() {
@@ -7568,7 +7330,6 @@ public void resetTrack(int type) {
                 collectPlaybackTelemetry(phaseOverride, now);
         playbackTelemetryCoordinator.publishRuntime(
                 playbackAutoSession, observation, now);
-        observePlaybackProfileAb(observation, now);
         if (evaluateIjkRuntimeProfile(observation, now)) return;
         evaluateExoRtspLiveLag(observation, now);
         if (phaseOverride != PlaybackAutoContext.PlaybackPhase.ERROR) {
@@ -7615,8 +7376,7 @@ public void resetTrack(int type) {
                         PlaybackPerformanceSetting.isAuto(
                                 PlayerSetting.MPV,
                                 PlaybackPerformanceCatalog.MPV_HLS_BITRATE)
-                                && experimentAllowed(
-                                PlaybackExperimentPolicy.Action.MPV_HLS_RUNTIME_RELOAD),
+                               ,
                         isMpv(),
                         MpvPerformanceSetting.isPerformancePriority(),
                         protocolUsable ? protocolFact.value()
@@ -7816,8 +7576,6 @@ public void resetTrack(int type) {
         long now = SystemClock.elapsedRealtime();
         PlaybackTelemetry.RuntimeObservation observation =
                 collectPlaybackTelemetry(null, now);
-        observePlaybackProfileAb(observation, now);
-        finishPlaybackProfileAbSession(reason, now);
         finishIjkRuntimeProfileSession(observation, now);
         playbackTelemetryCoordinator.endSession(
                 playbackAutoSession, reason, observation, now);
@@ -7990,8 +7748,7 @@ public void resetTrack(int type) {
             long nowMs) {
         if (!playbackAutoSession.active()) return;
         boolean automatic = PlaybackPerformanceSetting.isAuto(PlayerSetting.EXO)
-                && experimentAllowed(
-                PlaybackExperimentPolicy.Action.EXO_RTSP_RECOVERY);
+               ;
         boolean exo = isExo() && engine instanceof ExoPlayerEngine;
         PlaybackResourceClassifier.Classification classification =
                 currentResourceClassification();
@@ -8610,8 +8367,6 @@ public void resetTrack(int type) {
             if (!isPlaying) discardLiveDanmakuPending();
             if (isPlaying) scheduleNetworkProtection(0);
             else if (player.getPlaybackState() == Player.STATE_READY && !player.getPlayWhenReady()) {
-                invalidatePlaybackProfileAssessments(
-                        PlaybackProfileAbCoordinator.InvalidationReason.PAUSED);
                 resetNetworkProtectionSession("paused");
             } else if (player.getPlaybackState() != Player.STATE_BUFFERING) {
                 App.removeCallbacks(networkProtectionRunnable);
@@ -8671,8 +8426,6 @@ public void resetTrack(int type) {
             publishPlaybackTelemetry();
             if (state == Player.STATE_ENDED) {
                 App.removeCallbacks(playbackTelemetryRunnable);
-                finishPlaybackProfileAbSession(
-                        "ended", SystemClock.elapsedRealtime());
             } else {
                 schedulePlaybackTelemetry();
             }
@@ -8852,15 +8605,11 @@ public void resetTrack(int type) {
             if (action == PlayerEngine.ErrorAction.FATAL && retryLocalProxy(e)) return;
             if (retryTransientSourceFailure(e, failure)) return;
             if (shouldStopOnManualSwitchFailure(manualPlayerSwitchPending, action)) {
-                finishPlaybackProfileAbSession(
-                        "manual-switch-error", SystemClock.elapsedRealtime());
                 callback.onError(errorMessage);
                 return;
             }
             if (retryIjkRuntimeProfileFallback(e, failure, action)) return;
             if (action == PlayerEngine.ErrorAction.RELOAD) {
-                finishPlaybackProfileAbSession(
-                        "player-error", SystemClock.elapsedRealtime());
                 callback.onReload(getPlaybackErrorMessage(failure));
                 return;
             }
@@ -8869,8 +8618,6 @@ public void resetTrack(int type) {
                 return;
             }
             if (fallbackPlayback(e)) return;
-            finishPlaybackProfileAbSession(
-                    "player-error", SystemClock.elapsedRealtime());
             callback.onError(getPlaybackErrorMessage(failure));
         }
     };
@@ -8936,7 +8683,6 @@ public void resetTrack(int type) {
         PlaybackException e = new PlaybackException(
                 ResUtil.getString(R.string.error_play_timeout), null, PlaybackException.ERROR_CODE_TIMEOUT);
         if (fallbackPlayback(e)) return;
-        finishPlaybackProfileAbSession("buffering-stall", SystemClock.elapsedRealtime());
         callback.onError(ResUtil.getString(R.string.error_play_timeout));
     }
 
@@ -8951,8 +8697,6 @@ public void resetTrack(int type) {
         if (retryMpvAutoVulkanToOpenGl("auto-vulkan-first-frame-timeout")) return;
         if (retryExoDv7FirstFrameTimeout()) return;
         if (manualPlayerSwitchPending) {
-            finishPlaybackProfileAbSession(
-                    "manual-switch-timeout", SystemClock.elapsedRealtime());
             callback.onError(ResUtil.getString(R.string.error_play_timeout));
             return;
         }
@@ -8966,8 +8710,6 @@ public void resetTrack(int type) {
             return;
         }
         if (fallbackPlayback(e)) return;
-        finishPlaybackProfileAbSession(
-                "timeout", SystemClock.elapsedRealtime());
         callback.onError(ResUtil.getString(R.string.error_play_timeout));
     }
 
@@ -9249,12 +8991,6 @@ public void resetTrack(int type) {
 
     private boolean retryExoDecoderRuntimeFailure(PlaybackException e) {
         if (!(engine instanceof ExoPlayerEngine exo) || player == null || spec == null) {
-            return false;
-        }
-        boolean dolbyVisionFallback =
-                exo.isDolbyVisionP81RuntimeFailurePending();
-        if (!dolbyVisionFallback && !experimentAllowed(
-                PlaybackExperimentPolicy.Action.EXO_DECODER_RUNTIME_REBUILD)) {
             return false;
         }
         if (!exo.prepareDecoderRuntimeFallback()) {
