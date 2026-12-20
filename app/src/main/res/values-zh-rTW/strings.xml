@@ -1383,4 +1383,35 @@
     <string name="error_config_certificate">配置載入被攔截：介面伺服器的 HTTPS 憑證驗證失敗（可能已過期、自簽，或連線被攔截）。請確認介面位址，或更換介面。</string>
     <string name="setting_http_cache">介面回應快取</string>
     <string name="cache_module_http_response">介面回應快取</string>
+    <string name="ad_stats_filter_empty">沒有符合篩選條件的記錄</string>
+    <string name="ad_stats_log">攔截記錄</string>
+    <string name="ad_stats_chart">統計圖表</string>
+    <string name="ad_log_site_name">站點名稱</string>
+    <string name="ad_log_site_domain">站點域名</string>
+    <string name="ad_log_rule_domain">攔截規則</string>
+    <string name="ad_log_ad_domain">廣告域名</string>
+    <string name="ad_log_blocked_at">攔截時間</string>
+    <string name="ad_log_segment_start">切片開始時間</string>
+    <string name="ad_log_segment_end">切片結束時間</string>
+    <string name="ad_log_segment_duration">切片時長</string>
+    <string name="ad_log_playback_context">劇名</string>
+    <string name="ad_log_line_name">線路名稱</string>
+    <string name="ad_log_episode_name">集數名稱</string>
+    <string name="ad_log_pipeline">播放鏈路</string>
+    <string name="ad_log_unknown">未知</string>
+    <string name="ad_log_filter_hint">篩選</string>
+    <string name="ad_log_filter_search_hint">輸入關鍵詞查找</string>
+    <string name="ad_log_filter_all">全選</string>
+    <string name="ad_log_filter_clear">清除選擇</string>
+    <string name="ad_log_filter_apply">應用</string>
+    <string name="ad_log_filter_cancel">取消</string>
+    <string name="ad_log_filter_options_empty">暫無可選值</string>
+    <string name="ad_log_filter_selected">已選 %d 項</string>
+    <string name="collect_result"><xliff:g name="name">%s</xliff:g> 的搜尋結果</string>
+    <string name="timer_delay">延遲 5 分鐘</string>
+    <string name="timer_cancel">取消定時</string>
+    <string name="timer_60">1 小時</string>
+    <string name="timer_30">30 分鐘</string>
+    <string name="timer_15">15 分鐘</string>
+    <string name="timer_5">5 分鐘</string>
 </resources>

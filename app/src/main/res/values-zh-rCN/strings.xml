@@ -1411,4 +1411,13 @@
     <string name="error_config_certificate">配置加载被拦截：接口服务器的 HTTPS 证书校验失败（可能已过期、自签，或连接被拦截）。请确认接口地址，或更换接口。</string>
     <string name="setting_http_cache">接口响应缓存</string>
     <string name="cache_module_http_response">接口响应缓存</string>
+    <string name="collect_result"><xliff:g name="name">%s</xliff:g> 的搜索结果</string>
+    <string name="dialog_delete_record">删除全部记录？</string>
+    <string name="dialog_delete_history">观看记录将会全部删除。</string>
+    <string name="timer_delay">延迟 5 分钟</string>
+    <string name="timer_cancel">取消定时</string>
+    <string name="timer_60">1 小时</string>
+    <string name="timer_30">30 分钟</string>
+    <string name="timer_15">15 分钟</string>
+    <string name="timer_5">5 分钟</string>
 </resources>
