@@ -154,8 +154,8 @@ public class SettingPersonalFragment extends BaseFragment {
     }
 
     private long lastBackupTime() {
-        // 不用 Path.tv()，避免仅打开设置页就在外部存储建 TV 目录。
-        File[] files = new File(Path.root(), "TV").listFiles();
+        // 不用 Path.tv()，避免仅打开设置页就在外部存储建 Ziying 目录。
+        File[] files = new File(Path.root(), "Ziying").listFiles();
         long latest = 0;
         if (files != null) {
             for (File file : files) {

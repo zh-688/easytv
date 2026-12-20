@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 
 public class CustomCspSetting {
 
-    private static final String DIR = "TV/CustomCsp";
+    private static final String DIR = "Ziying/CustomCsp";
     private static final String REGISTRY = "registry.json";
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;

@@ -23,8 +23,8 @@ import java.util.zip.ZipOutputStream;
 
 public class SyncFiles {
 
-    public static final String DEFAULT_PATHS = "TV\nTVBox\nTVData";
-    public static final String CUSTOM_CSP_PATH = "TV/CustomCsp";
+    public static final String DEFAULT_PATHS = "Ziying\nTVBox\nTVData";
+    public static final String CUSTOM_CSP_PATH = "Ziying/CustomCsp";
     public static final String PART_NAME = "syncFiles";
 
     private static final int BUFFER_SIZE = 128 * 1024;
@@ -286,7 +286,14 @@ public class SyncFiles {
         if (path.startsWith("TV/cache_")) return true;
         if ("TV/.subtitle_proxy_cache".equals(path) || path.startsWith("TV/.subtitle_proxy_cache/")) return true;
         if ("TV/.ai_subtitle_cache".equals(path) || path.startsWith("TV/.ai_subtitle_cache/")) return true;
-        return "TV/.online_subtitle_cache".equals(path) || path.startsWith("TV/.online_subtitle_cache/");
+        if ("TV/.online_subtitle_cache".equals(path) || path.startsWith("TV/.online_subtitle_cache/")) return true;
+        if ("Ziying/lib".equals(path) || path.startsWith("Ziying/lib/")) return true;
+        if ("Ziying/log".equals(path) || path.startsWith("Ziying/log/")) return true;
+        if ("Ziying/LogVar".equals(path) || path.startsWith("Ziying/LogVar/")) return true;
+        if (path.startsWith("Ziying/cache_")) return true;
+        if ("Ziying/.subtitle_proxy_cache".equals(path) || path.startsWith("Ziying/.subtitle_proxy_cache/")) return true;
+        if ("Ziying/.ai_subtitle_cache".equals(path) || path.startsWith("Ziying/.ai_subtitle_cache/")) return true;
+        return "Ziying/.online_subtitle_cache".equals(path) || path.startsWith("Ziying/.online_subtitle_cache/");
     }
 
     /**
