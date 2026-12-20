@@ -73,51 +73,59 @@
         android:scrollbars="none"
         android:visibility="gone" />
 
+    <!-- Two select-all pills centered over the search/change icon columns below:
+         icons are 24dp with 16dp gaps (centers 40dp apart, last center 12dp from
+         the right edge), so 40dp pills with a -8dp end margin align centers. -->
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/batchRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:layout_marginEnd="-8dp"
         android:gravity="end|center_vertical"
         android:orientation="horizontal"
         android:visibility="gone">
 
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/searchToggle"
             style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_weight="1"
+            android:layout_width="40dp"
+            android:layout_height="30dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:minHeight="36dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:minHeight="30dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
             android:singleLine="true"
-            android:text="@string/site_search_all"
-            android:textSize="13sp" />
+            android:text="@string/site_all"
+            android:textSize="12sp"
+            app:cornerRadius="15dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/changeToggle"
             style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
+            android:layout_width="40dp"
+            android:layout_height="30dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:minHeight="36dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:minHeight="30dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
             android:singleLine="true"
-            android:text="@string/site_change_all"
-            android:textSize="13sp" />
+            android:text="@string/site_all"
+            android:textSize="12sp"
+            app:cornerRadius="15dp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

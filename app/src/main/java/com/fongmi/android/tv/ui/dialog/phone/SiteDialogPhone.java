@@ -207,7 +207,7 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
     }
 
     private void updateBatchRow() {
-        binding.batchRow.setVisibility(!block && (search || change) ? View.VISIBLE : View.GONE);
+        binding.batchRow.setVisibility(!block && columnCount == 1 && (search || change) ? View.VISIBLE : View.GONE);
         binding.searchToggle.setVisibility(search ? View.VISIBLE : View.GONE);
         binding.changeToggle.setVisibility(change ? View.VISIBLE : View.GONE);
     }
@@ -234,8 +234,11 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
 
     private void updateBatchLabels() {
         if (adapter == null) return;
-        binding.searchToggle.setText(allSearchable() ? R.string.site_search_none : R.string.site_search_all);
-        binding.changeToggle.setText(allChangeable() ? R.string.site_change_none : R.string.site_change_all);
+        // Pill stays labeled select-all; selected state lights it when the column is fully on.
+        binding.searchToggle.setSelected(allSearchable());
+        binding.changeToggle.setSelected(allChangeable());
+        binding.searchToggle.setContentDescription(getString(R.string.site_search_all));
+        binding.changeToggle.setContentDescription(getString(R.string.site_change_all));
     }
 
     private void setAllSearchable(boolean value) {
@@ -277,6 +280,7 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         binding.recycler.addItemDecoration(itemDecoration);
         binding.recycler.setLayoutManager(columnCount == 1 ? new LinearLayoutManager(requireContext()) : new GridLayoutManager(requireContext(), columnCount));
         binding.search.setImageResource(columnCount == 1 ? R.drawable.ic_site_double_column : R.drawable.ic_site_single_column);
+        updateBatchRow();
         if (adapter != null) adapter.column(columnCount);
     }
 
