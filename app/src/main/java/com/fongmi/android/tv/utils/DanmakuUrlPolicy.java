@@ -123,6 +123,15 @@ public final class DanmakuUrlPolicy {
         return path != null && (path.startsWith("/proxy") || path.startsWith("/file"));
     }
 
+    private static boolean isLocalDanmakuService(URI uri) {
+        if (uri.getPort() != 5266) return false;
+        String path = lower(uri.getRawPath());
+        return path.equals("/danmu") || path.startsWith("/danmu/")
+                || path.equals("/fishdanmu") || path.startsWith("/fishdanmu/")
+                || path.equals("/danmaku") || path.startsWith("/danmaku/")
+                || path.startsWith("/alllive/danmaku/");
+    }
+
     public static boolean isStaleLoopback(String url, String apiUrl, int localPort) {
         if (!isLoopback(url)) return false;
         try {
@@ -134,6 +143,10 @@ public final class DanmakuUrlPolicy {
             // 已由 rewriteLocalPort 改到当前端口；改写不了时也放行让加载报错，
             // 不要静默清掉。
             if (isLocalServicePort(result.getPort()) && isLocalServicePath(result.getRawPath())) return false;
+            // 本地弹幕服务（fishdanmu 等）固定监听 5266，手动匹配返回
+            // /danmu/...、/fishdanmu/... 回环地址，与弹幕接口 authority、
+            // 本机服务端口都无关，是现役地址，必须放行（2026-12-20 日志实锤）。
+            if (isLocalDanmakuService(result)) return false;
             if (apiUrl == null || apiUrl.isBlank()) return true;
             URI api = URI.create(apiUrl.trim());
             if (sameAuthority(api, result)) return false;

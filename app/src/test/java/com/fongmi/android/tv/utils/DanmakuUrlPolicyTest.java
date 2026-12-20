@@ -92,6 +92,19 @@ public class DanmakuUrlPolicyTest {
     }
 
     @Test
+    public void localDanmakuService5266IsNotStale() {
+        // 2026-12-20 日志实锤：本地弹幕服务 5266 手动匹配返回的地址。
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmu/webhtv?x=1", "", 9978));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/fishdanmu/cache.xml", "https://example.com/danmaku", 9978));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://localhost:5266/danmaku/cache.xml", "", -1));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("ws://127.0.0.1:5266/alllive/danmaku/ws", "", -1));
+        // 5266 非弹幕路径、其他端口弹幕路径仍按残留处理。
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/other.xml", "", 9978));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5267/danmu/webhtv", "", 9978));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmux/webhtv", "", 9978));
+    }
+
+    @Test
     public void identifiesLoopbackAndPrivateLanHostsForDirectRouting() {
         assertTrue(DanmakuUrlPolicy.isDirectHost("127.0.0.1"));
         assertTrue(DanmakuUrlPolicy.isDirectHost("192.168.1.9"));
