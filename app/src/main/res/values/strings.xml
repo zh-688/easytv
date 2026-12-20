@@ -442,8 +442,6 @@
     <string name="setting_long_press_manage">Long-press to manage</string>
     <string name="setting_long_press_history">Long-press refresh for history</string>
     <string name="setting_long_press_system_caption">Long-press for system settings</string>
-    <string name="player_subtitle_style_entry">System caption settings</string>
-    <string name="player_subtitle_style_summary">Adjust in the subtitle panel while playing</string>
     <string name="setting_cache">Cache</string>
     <string name="cache_management_title">Cache management</string>
     <string name="cache_management_scanning">Calculating…</string>
@@ -620,6 +618,12 @@
     <string name="mpv_config_default_copy">Default config copy</string>
     <string name="mpv_config_close">Close</string>
     <string name="player_caption">System caption style</string>
+    <string name="subtitle_source_name_assrt">ASSRT</string>
+    <string name="subtitle_source_name_subhd">SubHD</string>
+    <string name="subtitle_source_name_xunlei">Xunlei</string>
+    <string name="subtitle_source_name_opensubtitles">OpenSubtitles</string>
+    <string name="subtitle_source_name_shooter">Shooter</string>
+    <string name="subtitle_source_name_subtitlecat">SubtitleCat</string>
     <string name="player_background">Background play</string>
     <string name="player_auto_play">Auto play VOD</string>
     <string name="player_kernel_prewarm">Playback kernel prewarm</string>

@@ -50,24 +50,26 @@ public final class SubtitleSettingsDialog {
             return;
         }
         String[] names = new String[providers.size()];
-        for (int i = 0; i < providers.size(); i++) names[i] = displayName(providers.get(i));
+        for (int i = 0; i < providers.size(); i++) names[i] = displayName(activity, providers.get(i));
         ChoiceDialog.showSingle(activity, R.string.player_subtitle_source, names, -1,
                 which -> showSourceEnvironment(activity, providers.get(which), onSaved));
     }
 
-    // 与字幕搜索来源选择一致的中文名 + 英文标识，未知源显示原 id。
-    private static String displayName(com.fongmi.android.tv.subtitle.provider.SubtitleProvider provider) {
+    // 内置源统一本地化名称，未知源显示原名称。
+    private static String displayName(FragmentActivity activity, com.fongmi.android.tv.subtitle.provider.SubtitleProvider provider) {
         String key = provider.getKey();
         String name = provider.getName();
         String id = TextUtils.isEmpty(key) ? name : key;
-        String chinese = switch (id == null ? "" : id) {
-            case "assrt" -> "射手网";
-            case "xunlei" -> "迅雷";
-            case "shooter" -> "射手影音";
-            default -> null;
+        int resId = switch (id == null ? "" : id) {
+            case "assrt" -> R.string.subtitle_source_name_assrt;
+            case "subhd" -> R.string.subtitle_source_name_subhd;
+            case "xunlei" -> R.string.subtitle_source_name_xunlei;
+            case "opensubtitles" -> R.string.subtitle_source_name_opensubtitles;
+            case "shooter" -> R.string.subtitle_source_name_shooter;
+            case "subtitlecat" -> R.string.subtitle_source_name_subtitlecat;
+            default -> 0;
         };
-        if (chinese == null) return name;
-        return chinese + " " + id;
+        return resId == 0 ? name : activity.getString(resId);
     }
 
     private static void showSourceEnvironment(FragmentActivity activity, com.fongmi.android.tv.subtitle.provider.SubtitleProvider provider, Runnable onSaved) {

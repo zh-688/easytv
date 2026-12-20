@@ -439,8 +439,6 @@
     <string name="setting_long_press_manage">长按管理</string>
     <string name="setting_long_press_history">长按刷新看历史</string>
     <string name="setting_long_press_system_caption">长按打开系统设置</string>
-    <string name="player_subtitle_style_entry">系统字幕设置</string>
-    <string name="player_subtitle_style_summary">播放时在字幕面板调整</string>
     <string name="setting_cache">缓存</string>
     <string name="cache_management_title">缓存管理</string>
     <string name="cache_management_scanning">计算中…</string>
@@ -617,6 +615,12 @@
     <string name="mpv_config_script_import_file">导入脚本文件</string>
     <string name="mpv_config_script_import_file_desc">从本地选择 Lua/JS 脚本文件</string>
     <string name="player_caption">系统字幕样式</string>
+    <string name="subtitle_source_name_assrt">射手网</string>
+    <string name="subtitle_source_name_subhd">高清字幕</string>
+    <string name="subtitle_source_name_xunlei">迅雷</string>
+    <string name="subtitle_source_name_opensubtitles">开放字幕</string>
+    <string name="subtitle_source_name_shooter">射手影音</string>
+    <string name="subtitle_source_name_subtitlecat">字幕猫</string>
     <string name="player_background">后台播放</string>
     <string name="player_auto_play">点播自动播放</string>
     <string name="player_kernel_prewarm">播放内核预热</string>

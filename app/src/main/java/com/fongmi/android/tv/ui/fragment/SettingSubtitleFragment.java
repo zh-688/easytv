@@ -13,6 +13,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.FragmentSettingSubtitleBinding;
+import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.subtitle.provider.SubtitleProviderRegistry;
 import com.fongmi.android.tv.ui.base.BaseFragment;
@@ -25,6 +26,7 @@ public class SettingSubtitleFragment extends BaseFragment {
     private FragmentSettingSubtitleBinding mBinding;
     private String[] subtitleLanguageLabels;
     private String[] subtitleLanguageValues;
+    private String[] caption;
 
     public static SettingSubtitleFragment newInstance() {
         return new SettingSubtitleFragment();
@@ -45,6 +47,8 @@ public class SettingSubtitleFragment extends BaseFragment {
         subtitleLanguageValues = ResUtil.getStringArray(R.array.select_subtitle_language_value);
         mBinding.subtitleAutoMatchText.setText(getSwitch(Setting.isSubtitleAutoMatchEnabled()));
         mBinding.subtitleLanguageText.setText(getSubtitleLanguageText());
+        mBinding.subtitleStyle.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
+        mBinding.subtitleStyleText.setText((caption = ResUtil.getStringArray(R.array.select_caption))[PlayerSetting.isCaption() ? 1 : 0]);
         setSubtitleSourceText();
     }
 
@@ -62,7 +66,8 @@ public class SettingSubtitleFragment extends BaseFragment {
         mBinding.subtitleAutoMatch.setOnClickListener(this::setSubtitleAutoMatch);
         mBinding.subtitleLanguage.setOnClickListener(this::onSubtitleLanguage);
         mBinding.subtitleAssrtToken.setOnClickListener(this::onSubtitleSource);
-        mBinding.subtitleStyle.setOnClickListener(this::onSubtitleStyle);
+        mBinding.subtitleStyle.setOnClickListener(this::setCaption);
+        mBinding.subtitleStyle.setOnLongClickListener(this::onCaption);
     }
 
     private void setSubtitleAutoMatch(View view) {
@@ -90,9 +95,14 @@ public class SettingSubtitleFragment extends BaseFragment {
         });
     }
 
-    /** App subtitle size/position is adjusted in the player subtitle panel; this opens the system caption settings. */
-    private void onSubtitleStyle(View view) {
-        startActivity(new Intent(Settings.ACTION_CAPTIONING_SETTINGS));
+    private void setCaption(View view) {
+        PlayerSetting.putCaption(!PlayerSetting.isCaption());
+        mBinding.subtitleStyleText.setText(caption[PlayerSetting.isCaption() ? 1 : 0]);
+    }
+
+    private boolean onCaption(View view) {
+        if (PlayerSetting.isCaption()) startActivity(new Intent(Settings.ACTION_CAPTIONING_SETTINGS));
+        return PlayerSetting.isCaption();
     }
 
     private String getSubtitleLanguageText() {

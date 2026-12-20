@@ -1,7 +1,5 @@
 package com.fongmi.android.tv.ui.fragment;
 
-import android.content.Intent;
-import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -46,7 +44,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
     private FragmentSettingPlayerBinding mBinding;
     private DecimalFormat format;
     private String[] background;
-    private String[] caption;
     private String[] failureFallback;
     private String[] kernel;
     private String[] scale;
@@ -82,7 +79,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.deferFlagSwitchText.setText(getSwitch(PlayerSetting.isDeferFlagSwitchPlayback()));
         mBinding.rememberBrightnessText.setText(getSwitch(PlayerSetting.isRememberBrightness()));
         mBinding.failureFallbackText.setText((failureFallback = ResUtil.getStringArray(R.array.select_player_failure_fallback))[PlayerSetting.getFailureFallback()]);
-        mBinding.caption.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
         mBinding.osdText.setText(getOsdText(osd = ResUtil.getStringArray(R.array.select_player_osd)));
         setPlaybackStatsText();
         badgePosition = ResUtil.getStringArray(R.array.select_media_badge_position);
@@ -91,7 +87,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
         mBinding.lutText.setText(LutSetting.getSummary());
         setMpvRows();
-        mBinding.captionText.setText((caption = ResUtil.getStringArray(R.array.select_caption))[PlayerSetting.isCaption() ? 1 : 0]);
         mBinding.backgroundText.setText((background = ResUtil.getStringArray(R.array.select_background))[PlayerSetting.getBackground()]);
     }
 
@@ -116,8 +111,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.rememberBrightness.setOnClickListener(this::setRememberBrightness);
         mBinding.failureFallback.setOnClickListener(this::setFailureFallback);
         mBinding.exo4kCompat.setOnClickListener(this::onPerformance);
-        mBinding.caption.setOnClickListener(this::setCaption);
-        mBinding.caption.setOnLongClickListener(this::onCaption);
         mBinding.background.setOnClickListener(this::onBackground);
     }
 
@@ -273,16 +266,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
 
     private void setPerformanceText() {
         mBinding.exo4kCompatText.setText(PlaybackPerformanceSetting.getSummary());
-    }
-
-    private void setCaption(View view) {
-        PlayerSetting.putCaption(!PlayerSetting.isCaption());
-        mBinding.captionText.setText(caption[PlayerSetting.isCaption() ? 1 : 0]);
-    }
-
-    private boolean onCaption(View view) {
-        if (PlayerSetting.isCaption()) startActivity(new Intent(Settings.ACTION_CAPTIONING_SETTINGS));
-        return PlayerSetting.isCaption();
     }
 
     private void onBackground(View view) {

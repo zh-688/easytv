@@ -141,19 +141,28 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
-                    android:text="@string/player_subtitle_style_entry"
+                    android:text="@string/player_caption"
                     android:textColor="?attr/webhtvColorOnWallpaper"
                     android:textSize="16sp" />
 
                 <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="16dp"
+                    android:text="@string/setting_long_press_system_caption"
+                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/subtitleStyleText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
+                    android:ellipsize="middle"
                     android:gravity="end"
                     android:singleLine="true"
-                    android:text="@string/player_subtitle_style_summary"
-                    android:textColor="?attr/webhtvColorOnWallpaperVariant"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/webhtvColorOnWallpaper"
+                    android:textSize="16sp"
+                    tools:text="预设" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
