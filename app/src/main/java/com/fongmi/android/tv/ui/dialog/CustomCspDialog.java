@@ -2,16 +2,14 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
-import android.os.Build;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
@@ -19,16 +17,11 @@ import android.text.Layout;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.view.Window;
-import android.view.WindowManager;
-import android.window.OnBackInvokedCallback;
-import android.window.OnBackInvokedDispatcher;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
@@ -42,7 +35,6 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
@@ -52,8 +44,7 @@ import com.fongmi.android.tv.databinding.AdapterCustomCspBinding;
 import com.fongmi.android.tv.databinding.DialogCustomCspBinding;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.CustomCspSetting;
-import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
-import com.fongmi.android.tv.ui.custom.CustomNestedScrollView;
+import com.fongmi.android.tv.ui.activity.CustomCspActivity;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.ui.custom.SafeScrollEditText;
 import com.fongmi.android.tv.ui.helper.FileChooser;
@@ -64,7 +55,6 @@ import com.fongmi.android.tv.utils.Util;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Path;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -86,7 +76,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-public class CustomCspDialog extends BaseAlertDialog {
+/**
+ * 自定义站点脚本全屏页内容（原为大弹窗，现由 CustomCspActivity 承载）。
+ * 类名保留避免入口与引用 churn；show() 直接跳全屏界面，callback 不再回调
+ * （两个入口都在 onResume 刷新，返回即刷新）。取消/确定语义不变：
+ * 取消=保存非校验版关闭，确定=校验保存关闭，返回同取消。
+ */
+public class CustomCspDialog extends Fragment {
 
     private static final int MIN_INSERT_INDEX = 0;
     private static final int MAX_INSERT_INDEX = 9;
@@ -132,134 +128,46 @@ public class CustomCspDialog extends BaseAlertDialog {
     private boolean dismissing;
     private long lastAddTime;
     private String cachedJsonText;
-    private OnBackInvokedCallback backCallback;
 
     public static void show(Fragment fragment, Runnable callback) {
-        if (fragment == null || !fragment.isAdded() || fragment.isStateSaved() || fragment.getActivity() == null || fragment.getChildFragmentManager().isStateSaved()) return;
-        CustomCspDialog dialog = new CustomCspDialog();
-        dialog.callback = callback;
-        dialog.show(fragment.getChildFragmentManager(), null);
+        if (fragment == null || !fragment.isAdded() || fragment.getActivity() == null) return;
+        CustomCspActivity.start(fragment.requireActivity());
     }
 
     public static void show(FragmentActivity activity, Runnable callback) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed() || activity.getSupportFragmentManager().isStateSaved()) return;
-        CustomCspDialog dialog = new CustomCspDialog();
-        dialog.callback = callback;
-        dialog.show(activity.getSupportFragmentManager(), null);
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        CustomCspActivity.start(activity);
     }
 
     @Override
-    protected ViewBinding getBinding() {
-        return binding = DialogCustomCspBinding.inflate(getLayoutInflater());
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        return (binding = DialogCustomCspBinding.inflate(inflater, container, false)).getRoot();
     }
 
     @Override
-    protected MaterialAlertDialogBuilder getBuilder() {
-        return new WebHtvAlertDialogBuilder(requireActivity(), R.style.ThemeOverlay_WebHTV_Dialog).setView(getBinding().getRoot());
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (getDialog() == null) return;
-        setCancelable(false);
-        getDialog().setCanceledOnTouchOutside(false);
-        Window window = getDialog().getWindow();
-        if (window == null) return;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.getDecorView().setPadding(0, 0, 0, 0);
-        applyPageSizing(window, binding.root, binding.contentScroll);
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        initView();
+        initEvent();
         binding.enabled.requestFocus();
-        getDialog().setOnKeyListener((dialog, keyCode, event) -> {
-            if (keyCode != KeyEvent.KEYCODE_BACK || event.getAction() != KeyEvent.ACTION_UP) return false;
-            handleBack();
-            return true;
-        });
-        registerBackGesture(window);
     }
 
-    /** 返回/侧滑与点「取消」同一语义：编辑/排序态先退回列表，列表态关闭。 */
-    private void handleBack() {
+    @Override
+    public void onDestroyView() {
+        dismissing = true;
+        invalidateRecognize();
+        save(false);
+        super.onDestroyView();
+    }
+
+    /** 返回/侧滑与点「取消」同一语义：编辑/排序态先退回列表，列表态保存关闭。 */
+    public void handleBack() {
         if (editMode) showList();
         else if (sortMode) setSortMode(false);
         else closeAndSave(false);
     }
 
-    /**
-     * 侧滑返回：manifest 开了 enableOnBackInvokedCallback，手势返回走 OnBackInvokedDispatcher
-     * 而不再发 KEYCODE_BACK；本弹窗 setCancelable(false)，Dialog 自带回调只会吞掉手势。
-     * 故在窗口 dispatcher 上以 OVERLAY 优先级注册自己的回调，复刻取消按钮语义。
-     */
-    private void registerBackGesture(Window window) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backCallback != null) return;
-        backCallback = this::handleBack;
-        window.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, backCallback);
-    }
-
-    private void unregisterBackGesture() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null
-                && getDialog() != null && getDialog().getWindow() != null) {
-            getDialog().getWindow().getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
-        }
-        backCallback = null;
-    }
-
-    /**
-     * 站点注入页面的窗口/内容尺寸策略：**两种朝向都铺满整页**，拆成静态方法便于 JVM 测量测试
-     * 锁定“底部按钮区不被压扁”与“页面确实铺满”。
-     *
-     * <p>旧策略两种朝向都不铺满：竖屏按比例手算高度（{@code WRAP_CONTENT} 窗口 + 滚动区
-     * {@code wrap_content} + {@code 0.58H} 上限 + 无 weight），横屏是 {@code 0.76×0.98} 居中
-     * 比例弹窗。前者在条目多时把底部按钮区挤出窗口下沿裁掉（设备实测取消/确定 从 40dp 变
-     * 34.9dp、末张卡片操作行只剩 9.1dp）；后者在 1080×1920/1920×1080 设备上左右各空出
-     * 一大块背景，用户实测反馈“没有全屏”。这个页面内容多，应按用户要求统一改成全屏整页。
-     *
-     * <p>铺满后窗口高度交给系统，固定高的按钮区永远保住自然高度，剩余空间全部由权重滚动区
-     * 吃掉；页面左右边缘由 XML 的 20dp padding 保证正文不贴边。
-     *
-     * <p>铺满后窗口自身没有多余空间躲屏幕键盘，必须显式 ADJUST_RESIZE，否则底部按钮和列表会被
-     * 键盘盖住（与 AboutDialog 全屏弹窗同一处理）。
-     */
-    static void applyPageSizing(Window window, LinearLayoutCompat root, CustomNestedScrollView scroll) {
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.width = WindowManager.LayoutParams.MATCH_PARENT;
-        params.height = WindowManager.LayoutParams.MATCH_PARENT;
-        params.gravity = Gravity.CENTER;
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        window.setAttributes(params);
-        window.setLayout(params.width, params.height);
-        ViewGroup.LayoutParams rootParams = root.getLayoutParams();
-        rootParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
-        root.setLayoutParams(rootParams);
-        expandToWindow(root);
-        // 滚动区吃权重、不再用 maxHeight 手算上限，剩余空间全部由它吃掉。
-        LinearLayoutCompat.LayoutParams scrollParams = (LinearLayoutCompat.LayoutParams) scroll.getLayoutParams();
-        scrollParams.height = 0;
-        scrollParams.weight = 1;
-        scroll.setLayoutParams(scrollParams);
-        scroll.setMaxHeight(0);
-    }
-
-    /**
-     * 铺满整页：把 root 之上的 Material 弹窗面板（{@code @id/custom} → customPanel → parentPanel）
-     * 一并改成 match_parent。
-     *
-     * <p>它们默认 wrap_content，内容比窗口短时会让 root 的 match_parent 退化成“按内容高度”，
-     * 页面底部留出空隙、底部按钮区不贴底。改成 match_parent 后窗口高度一路直达 root，
-     * 剩余空间全部由权重滚动区吃掉；DecorView 的参数不是 MarginLayoutParams，循环到那里自然结束。
-     */
-    private static void expandToWindow(View root) {
-        for (ViewParent parent = root.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
-            ViewGroup group = (ViewGroup) parent;
-            ViewGroup.LayoutParams params = group.getLayoutParams();
-            if (!(params instanceof ViewGroup.MarginLayoutParams)) break;
-            params.height = ViewGroup.LayoutParams.MATCH_PARENT;
-            group.setLayoutParams(params);
-        }
-    }
-
-    @Override
-    protected void initView() {
+    private void initView() {
         registry = CustomCspSetting.load();
         initialRegistryStamp = CustomCspSetting.registryStamp();
         initialItemIds = itemIds(registry.getItems());
@@ -280,7 +188,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     @Override
-    protected void initEvent() {
+    private void initEvent() {
         binding.enabled.setOnClickListener(view -> {
             enabled = binding.enabled.isChecked();
             markJsonDirty();
@@ -317,22 +225,6 @@ public class CustomCspDialog extends BaseAlertDialog {
             else closeAndSave(false);
         });
         binding.positive.setOnClickListener(view -> onPositive());
-    }
-
-    @Override
-    public void onCancel(@NonNull DialogInterface dialog) {
-        dismissing = true;
-        save(false);
-        super.onCancel(dialog);
-    }
-
-    @Override
-    public void onDismiss(@NonNull DialogInterface dialog) {
-        unregisterBackGesture();
-        dismissing = true;
-        invalidateRecognize();
-        save(false);
-        super.onDismiss(dialog);
     }
 
     private void updateEnabledText() {
@@ -528,7 +420,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         }
         if (!save(validate)) return false;
         focusBeforeDismiss();
-        dismiss();
+        requireActivity().finish();
         return true;
     }
 
@@ -1813,9 +1705,9 @@ public class CustomCspDialog extends BaseAlertDialog {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             LinearLayoutCompat root = new LinearLayoutCompat(parent.getContext());
             root.setOrientation(LinearLayoutCompat.VERTICAL);
-            root.setPadding(dp(12), dp(10), dp(12), dp(10));
+            root.setPadding(dp(12), dp(8), dp(12), dp(8));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = dp(8);
+            params.bottomMargin = dp(6);
             root.setLayoutParams(params);
             return new ViewHolder(root);
         }
@@ -1918,7 +1810,7 @@ public class CustomCspDialog extends BaseAlertDialog {
                 statusRow.setGravity(Gravity.CENTER_VERTICAL);
                 statusRow.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams statusParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                statusParams.topMargin = dp(3);
+                statusParams.topMargin = dp(1);
                 root.addView(statusRow, statusParams);
                 MaterialTextView dot = text("\u25cf", 9, statusColor(item), false);
                 statusRow.addView(dot, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1954,7 +1846,7 @@ public class CustomCspDialog extends BaseAlertDialog {
                 actions.setGravity(Gravity.CENTER_VERTICAL);
                 actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams actionParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                actionParams.topMargin = dp(8);
+                actionParams.topMargin = dp(5);
                 root.addView(actions, actionParams);
 
                 MaterialButton edit = chipButton(R.string.dialog_edit, false);

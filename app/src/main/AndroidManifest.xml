@@ -258,6 +258,13 @@
         </activity-alias>
 
         <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|uiMode"
+            android:exported="false"
+            android:name=".ui.activity.CustomCspActivity"
+            android:parentActivityName=".ui.activity.HomeActivity"
+            android:screenOrientation="fullUser"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.CollectActivity"
             android:screenOrientation="fullUser"
