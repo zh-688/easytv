@@ -42,7 +42,9 @@ public final class SubtitleProviderRegistry {
 
     public SubtitleProviderRegistry() {
         this.providers = new LinkedHashMap<>();
-        if (!installBuiltinSources()) registerLegacyProviders();
+        // 字幕源只走内置 py（manifest 6 源，含迅雷）；Java 版 Assrt/迅雷/射手
+        // 重复实现已删，builtin 装载失败时不再有 legacy 兜底。
+        installBuiltinSources();
         initialized = true;
     }
 
@@ -87,18 +89,12 @@ public final class SubtitleProviderRegistry {
             return !builtinSourceManager.install("builtin", manifest.toString(), "assets://subtitle_sources/builtin/manifest.json").isEmpty();
         } catch (Throwable error) {
             try {
-                Log.w(TAG, "builtin subtitle sources unavailable; using legacy providers", error);
+                Log.w(TAG, "builtin subtitle sources unavailable", error);
             } catch (Throwable ignored) {
             }
             builtinSourceManager = null;
             return false;
         }
-    }
-
-    private void registerLegacyProviders() {
-        register(new AssrtSubtitleProvider());
-        register(new XunleiSubtitleProvider());
-        register(new ShooterSubtitleProvider());
     }
 
     public void destroy() {

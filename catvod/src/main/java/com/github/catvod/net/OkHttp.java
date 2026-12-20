@@ -161,7 +161,11 @@ public class OkHttp {
         return strictClient().newBuilder().connectTimeout(timeout, TimeUnit.MILLISECONDS).readTimeout(timeout, TimeUnit.MILLISECONDS).writeTimeout(timeout, TimeUnit.MILLISECONDS).build();
     }
 
-    /** 宽松校验但不读/写接口磁盘缓存的 client，给解析类请求（响应是时效性直链）。 */
+    /**
+     * 宽松校验但不读/写接口磁盘缓存的 client（cache=null），给解析类请求
+     * （响应是时效性直链）与 Glide 图片加载（图片只留 Glide 磁盘缓存，不进
+     * 50MB 接口响应缓存）。由普通 client 派生，拦截器/代理/DNS/TLS 不变。
+     */
     public static synchronized OkHttpClient uncachedClient() {
         if (get().uncachedClient != null) return get().uncachedClient;
         return get().uncachedClient = client().newBuilder().cache(null).build();
@@ -354,7 +358,13 @@ public class OkHttp {
         return builder;
     }
 
-    /** 接口响应磁盘缓存（约 50MB，OkHttp Cache 自带 LRU）；拿不到 cache 目录时返回 null 降级无缓存。 */
+    /**
+     * 接口响应磁盘缓存（约 50MB，OkHttp Cache 自带 LRU）；只挂普通 client，
+     * 且只缓存服务端显式声明 Cache-Control 可缓存的响应（不改写响应头）。
+     * 图片（Glide 走 uncachedClient）、播放、严格配置流量都不进这里；
+     * 保留给站点接口/EPG/直播清单等非图片显式可缓存响应。
+     * 拿不到 cache 目录时返回 null 降级无缓存。
+     */
     private static synchronized Cache httpCache() {
         if (get().httpCacheResolved) return get().httpCache;
         try {

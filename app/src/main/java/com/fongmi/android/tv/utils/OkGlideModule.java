@@ -31,6 +31,9 @@ public class OkGlideModule extends AppGlideModule {
 
     @Override
     public void registerComponents(@NonNull Context context, @NonNull Glide glide, Registry registry) {
-        registry.replace(GlideUrl.class, InputStream.class, new OkHttpUrlLoader.Factory(OkHttp.client()));
+        // 图片只留 Glide 自己的磁盘缓存：网络层走 uncachedClient（cache=null），
+        // 不再进 OkHttp 50MB 接口响应缓存，避免同一张封面双份落盘、互相挤占。
+        // uncachedClient 由普通 client 派生，拦截器/代理/DNS/宽松 TLS 保持一致。
+        registry.replace(GlideUrl.class, InputStream.class, new OkHttpUrlLoader.Factory(OkHttp.uncachedClient()));
     }
 }
