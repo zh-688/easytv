@@ -25,7 +25,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
 
     private final DialogSystemBars systemBars = new DialogSystemBars();
-    private boolean behaviorApplied;
 
     protected abstract ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container);
 
@@ -37,9 +36,11 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
         dialog.setOnShowListener(d -> {
             if (!isAdded() || getContext() == null) return;
-            // 正常路径 setBehavior 已在 onViewCreated（上屏前）做完，这里
-            // 只兜底 sheet 当时不存在的情况，避免上屏后再改尺寸/底板闪几下。
-            if (!behaviorApplied) applyBehavior(dialog);
+            // setBehavior 必须在 OnShow（dialog 已 show）时做：曾提前到
+            // onViewCreated 上屏前 setState(EXPANDED)，面板不可见却占屏
+            // 吃点击，播放页视轨/字幕等按钮全无反应（ffb7760 回滚）。
+            // 代价是平板上首帧改宽可能闪一下，功能优先于防闪。
+            applyBehavior(dialog);
             systemBars.applyPosted(dialog.getWindow());
         });
         Window window = dialog.getWindow();
@@ -74,18 +75,11 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
         LightDialog.applyPlayerContent(view);
         bindDialogTheme();
         initEvent();
-        // 尺寸/边距/透明底板必须在上屏前定好：super.onViewCreated 已
-        // setContentView，sheet 已存在，而 dialog.show() 在 onStart 才发生。
-        // 之前放在 OnShow 里，首帧先按默认全宽+默认底板上屏，再缩到面板宽
-        // （轨道面板上限 640dp、字幕浮条 232dp）并换透明底板，平板屏宽与
-        // 面板宽差距大，闪几下；手机近全宽不明显；弹幕面板不改宽所以不闪。
-        if (getDialog() instanceof BottomSheetDialog bottomSheet) applyBehavior(bottomSheet);
     }
 
     private void applyBehavior(BottomSheetDialog dialog) {
         if (dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet) == null) return;
         setBehavior(dialog);
-        behaviorApplied = true;
     }
 
     private void bindDialogTheme() {
