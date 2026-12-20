@@ -9,6 +9,7 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityCustomCspBinding;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.dialog.CustomCspDialog;
 
 /**
@@ -21,7 +22,8 @@ public class CustomCspActivity extends BaseActivity {
     private CustomCspDialog content;
 
     public static void start(Activity activity) {
-        activity.startActivity(new Intent(activity, CustomCspActivity.class));
+        // 与最近观看一致：120ms 纯淡入（见 FloatingNav#startTab），不再整页滑入。
+        FloatingNav.startTab(activity, new Intent(activity, CustomCspActivity.class));
     }
 
     @Override
@@ -34,6 +36,9 @@ public class CustomCspActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 与最近观看一致：API 34+ 登记打开/关闭纯淡入，返回同样淡入不闪。
+        if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
+        FloatingNav.applyTabCloseTransition(this);
         if (savedInstanceState == null) {
             content = new CustomCspDialog();
             getSupportFragmentManager().beginTransaction()
@@ -42,6 +47,13 @@ public class CustomCspActivity extends BaseActivity {
         } else {
             content = (CustomCspDialog) getSupportFragmentManager().findFragmentById(R.id.container);
         }
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，finish 后覆盖为淡入/垫底（返回键同路）。
+        FloatingNav.applyPendingTabTransition(this);
     }
 
     @Override

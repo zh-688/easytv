@@ -263,7 +263,7 @@
             android:name=".ui.activity.CustomCspActivity"
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
-            android:theme="@style/Theme.App.Detail"
+            android:theme="@style/Theme.App.TabPage"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
@@ -315,7 +315,7 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.SearchActivity"
             android:screenOrientation="fullUser"
-            android:theme="@style/Theme.App.Detail"
+            android:theme="@style/Theme.App.TabPage"
             android:windowSoftInputMode="stateHidden"
             />
         <activity

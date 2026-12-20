@@ -12,6 +12,7 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.HistoryView;
 import com.fongmi.android.tv.databinding.ActivitySearchPhoneBinding;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.dialog.phone.SiteDialogPhone;
 import com.fongmi.android.tv.ui.fragment.SearchFragment;
 import com.fongmi.android.tv.ui.fragment.phone.CollectFragmentPhone;
@@ -21,7 +22,8 @@ import com.fongmi.android.tv.utils.KeyUtil;
 public class SearchActivity extends BaseActivity {
 
     public static void start(Activity activity) {
-        activity.startActivity(new Intent(activity, SearchActivity.class));
+        // 与最近观看一致：120ms 纯淡入（见 FloatingNav#startTab），不再整页滑入。
+        FloatingNav.startTab(activity, new Intent(activity, SearchActivity.class));
     }
 
     public static void start(Activity activity, String keyword) {
@@ -38,7 +40,7 @@ public class SearchActivity extends BaseActivity {
         intent.putExtra("siteKey", siteKey);
         intent.putExtra("pic", pic);
         intent.putExtra("wallPic", wallPic);
-        activity.startActivity(intent);
+        FloatingNav.startTab(activity, intent);
     }
 
     public static void directFromHistory(Activity activity, HistoryView history) {
@@ -125,7 +127,17 @@ public class SearchActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 与最近观看一致：API 34+ 登记打开/关闭纯淡入，返回同样淡入不闪。
+        if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
+        FloatingNav.applyTabCloseTransition(this);
         initPhoneView(savedInstanceState);
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，finish 后覆盖为淡入/垫底（返回键同路）。
+        FloatingNav.applyPendingTabTransition(this);
     }
 
     public void showDialog() {
