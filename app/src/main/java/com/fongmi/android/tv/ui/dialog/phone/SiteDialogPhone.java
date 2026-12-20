@@ -99,6 +99,11 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         TextViewCompat.setCompoundDrawableTintList(binding.keyword, theme.accent());
         theme.tint(binding.block);
         theme.tint(binding.search);
+        theme.apply(binding.searchAll);
+        theme.apply(binding.searchNone);
+        theme.apply(binding.changeAll);
+        theme.apply(binding.changeNone);
+        updateBatchRow();
         adapter = new SiteAdapterPhone(this, theme);
         groupAdapter = new SiteGroupAdapter(this::onGroupClick, theme);
         groups = getGroups();
@@ -199,6 +204,28 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         });
         binding.block.setOnClickListener(this::onBlockToggle);
         binding.search.setOnClickListener(this::onColumnToggle);
+        binding.searchAll.setOnClickListener(v -> setAllSearchable(true));
+        binding.searchNone.setOnClickListener(v -> setAllSearchable(false));
+        binding.changeAll.setOnClickListener(v -> setAllChangeable(true));
+        binding.changeNone.setOnClickListener(v -> setAllChangeable(false));
+    }
+
+    private void updateBatchRow() {
+        binding.batchRow.setVisibility(!block && (search || change) ? View.VISIBLE : View.GONE);
+        binding.searchAll.setVisibility(search ? View.VISIBLE : View.GONE);
+        binding.searchNone.setVisibility(search ? View.VISIBLE : View.GONE);
+        binding.changeAll.setVisibility(change ? View.VISIBLE : View.GONE);
+        binding.changeNone.setVisibility(change ? View.VISIBLE : View.GONE);
+    }
+
+    private void setAllSearchable(boolean value) {
+        adapter.getItems().forEach(site -> site.setSearchable(value).save());
+        adapter.notifyItemRangeChanged(0, adapter.getItemCount());
+    }
+
+    private void setAllChangeable(boolean value) {
+        adapter.getItems().forEach(site -> site.setChangeable(value).save());
+        adapter.notifyItemRangeChanged(0, adapter.getItemCount());
     }
 
     private void onBlockToggle(View view) {
@@ -207,6 +234,7 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         binding.block.setSelected(block);
         binding.block.setImageResource(block ? R.drawable.ic_site_visible : R.drawable.ic_site_hidden);
         adapter.block(block);
+        updateBatchRow();
         groups = getGroups();
         setGroupView();
         filter();
