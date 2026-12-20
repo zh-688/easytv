@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    位置步进按钮底：随深浅色板的选中色（浅 #C9B4E8 / 深 #4A3D66），
+    字色 dialog_dark_text 两态都达标（7.92:1 / 9.77:1）。
+    不用 selector_dialog_step_button + fixed_light_focus_text：那套默认透明底
+    配固定深字，落在深梅面板上深色模式几乎隐形。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/dialog_dark_row_selected" />
+            <corners android:radius="18dp" />
+            <stroke
+                android:width="1.5dp"
+                android:color="@color/dialog_dark_accent" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/dialog_dark_row_selected" />
+            <corners android:radius="18dp" />
+            <stroke
+                android:width="1.5dp"
+                android:color="@color/dialog_dark_accent" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/transparent" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</selector>

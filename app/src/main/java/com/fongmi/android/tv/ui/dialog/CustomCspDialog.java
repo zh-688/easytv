@@ -463,7 +463,7 @@ public class CustomCspDialog extends Fragment {
         binding.negative.setText(R.string.playback_webhook_back);
         binding.positive.setText(R.string.playback_webhook_save);
         updateModeVisibility();
-        binding.contentScroll.scrollTo(0, 0);
+        binding.editPanel.scrollTo(0, 0);
         form.name.requestFocus();
     }
 
@@ -644,18 +644,19 @@ public class CustomCspDialog extends Fragment {
         recognizeInput.setMinLines(10);
         recognizeInput.setMaxLines(16);
         setupScrollableText(recognizeInput);
-        binding.editPanel.addView(createRecognizePanel(recognizeInput));
+        binding.editPanel.addView(createRecognizePanel(recognizeInput), new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         binding.negative.setText(R.string.playback_webhook_back);
         binding.positive.setText(R.string.dialog_positive);
         updateModeVisibility();
-        binding.contentScroll.scrollTo(0, 0);
+        binding.editPanel.scrollTo(0, 0);
         recognizeInput.requestFocus();
     }
 
     private View createRecognizePanel(TextInputEditText input) {
         LinearLayoutCompat container = new LinearLayoutCompat(requireContext());
         container.setOrientation(LinearLayoutCompat.VERTICAL);
-        container.setPadding(0, dp(4), 0, 0);
+        container.setBackground(rowShape(LightDialog.row(requireContext()), LightDialog.outline(requireContext()), 1, 20));
+        container.setPadding(dp(16), dp(16), dp(16), dp(16));
         MaterialTextView title = text(getString(R.string.setting_custom_csp_recognize_title), 18, LightDialog.text(requireContext()), true);
         container.addView(title, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -730,10 +731,7 @@ public class CustomCspDialog extends Fragment {
             binding.recycler.scrollToPosition(position);
             binding.recycler.post(() -> {
                 RecyclerView.ViewHolder holder = binding.recycler.findViewHolderForAdapterPosition(position);
-                if (holder != null) {
-                    binding.contentScroll.smoothScrollTo(0, binding.recycler.getTop() + holder.itemView.getTop());
-                    holder.itemView.requestFocus();
-                }
+                if (holder != null) holder.itemView.requestFocus();
             });
         });
     }
@@ -1410,10 +1408,10 @@ public class CustomCspDialog extends Fragment {
         int normalFill = LightDialog.row(requireContext());
         int normalStroke = invalid ? errorColor() : LightDialog.outline(requireContext());
         StateListDrawable drawable = new StateListDrawable();
-        drawable.addState(new int[]{android.R.attr.state_focused}, rowShape(selectedFill, accentColor(), 2, 16));
-        drawable.addState(new int[]{android.R.attr.state_pressed}, rowShape(selectedFill, accentColor(), 2, 16));
-        drawable.addState(new int[]{android.R.attr.state_activated}, rowShape(selectedFill, accentColor(), 2, 16));
-        drawable.addState(new int[]{}, rowShape(normalFill, normalStroke, 1, 16));
+        drawable.addState(new int[]{android.R.attr.state_focused}, rowShape(selectedFill, accentColor(), 2, 20));
+        drawable.addState(new int[]{android.R.attr.state_pressed}, rowShape(selectedFill, accentColor(), 2, 20));
+        drawable.addState(new int[]{android.R.attr.state_activated}, rowShape(selectedFill, accentColor(), 2, 20));
+        drawable.addState(new int[]{}, rowShape(normalFill, normalStroke, 1, 20));
         return drawable;
     }
 
@@ -1483,8 +1481,8 @@ public class CustomCspDialog extends Fragment {
         button.setAllCaps(false);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setMinHeight(dp(34));
-        button.setMinimumHeight(dp(34));
+        button.setMinHeight(dp(36));
+        button.setMinimumHeight(dp(36));
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setPadding(dp(14), 0, dp(14), 0);
@@ -1503,7 +1501,7 @@ public class CustomCspDialog extends Fragment {
     }
 
     private LinearLayoutCompat.LayoutParams chipLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1537,7 +1535,7 @@ public class CustomCspDialog extends Fragment {
     }
 
     private LinearLayoutCompat.LayoutParams iconLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(34), dp(34));
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(36), dp(36));
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1704,9 +1702,10 @@ public class CustomCspDialog extends Fragment {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             LinearLayoutCompat root = new LinearLayoutCompat(parent.getContext());
             root.setOrientation(LinearLayoutCompat.VERTICAL);
-            root.setPadding(dp(12), dp(8), dp(12), dp(8));
+            root.setPadding(dp(16), dp(14), dp(16), dp(14));
+            root.setElevation(dp(2));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = dp(6);
+            params.bottomMargin = dp(10);
             root.setLayoutParams(params);
             return new ViewHolder(root);
         }
@@ -1751,7 +1750,7 @@ public class CustomCspDialog extends Fragment {
                 header.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 15,
+                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 16,
                         effective ? LightDialog.text(requireContext()) : LightDialog.textSecondary(requireContext()), true);
                 if (!effective) title.setTextColor(secondaryTextColors());
                 title.setDuplicateParentStateEnabled(true);
@@ -1809,11 +1808,11 @@ public class CustomCspDialog extends Fragment {
                 statusRow.setGravity(Gravity.CENTER_VERTICAL);
                 statusRow.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams statusParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                statusParams.topMargin = dp(1);
+                statusParams.topMargin = dp(4);
                 root.addView(statusRow, statusParams);
                 MaterialTextView dot = text("\u25cf", 9, statusColor(item), false);
                 statusRow.addView(dot, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                MaterialTextView status = text(meta(item), 12, LightDialog.textSecondary(requireContext()), false);
+                MaterialTextView status = text(meta(item), 13, LightDialog.textSecondary(requireContext()), false);
                 status.setTextColor(secondaryTextColors());
                 status.setDuplicateParentStateEnabled(true);
                 status.setSingleLine(true);
@@ -1845,7 +1844,7 @@ public class CustomCspDialog extends Fragment {
                 actions.setGravity(Gravity.CENTER_VERTICAL);
                 actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams actionParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                actionParams.topMargin = dp(5);
+                actionParams.topMargin = dp(8);
                 root.addView(actions, actionParams);
 
                 MaterialButton edit = chipButton(R.string.dialog_edit, false);

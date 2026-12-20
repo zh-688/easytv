@@ -462,7 +462,8 @@ public class TvFixedLightSurfaceContrastTest {
                 // that composites to mid-grey, so the night table painted #A8C7FA on #9D9DA2 (2.37:1).
                 {"src/main/res/layout/dialog_ad_block_stats_phone.xml", "@color/fixed_light_band", "@color/fixed_light_focus_text"},
                 {"src/main/res/layout/adapter_mpv_config_profile.xml", "@drawable/selector_mpv_profile_card", "@color/fixed_light_focus_text"},
-                {"src/main/res/layout/dialog_custom_csp.xml", "@drawable/selector_dialog_step_button", "@color/fixed_light_focus_text"},
+                // dialog_custom_csp 的步进按钮已改随色板选中底（custom_csp_step_button +
+                // dialog_dark_text），不再是固定浅底，故不在此钉住；通用扫描仍覆盖该布局。
                 {"src/main/res/layout/dialog_mpv_config_create.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_mpv_config_manager.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_mpv_config_rename.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},

@@ -26,7 +26,9 @@ import org.robolectric.annotation.LooperMode;
 
 /**
  * 自定义站点脚本已改全屏界面（CustomCspActivity 承载）：布局契约固定为
- * root 铺满整页、滚动区吃权重、底部取消/确定 44dp 贴底不被遮挡。
+ * root 铺满整页、只有 contentFrame 吃权重、底部取消/确定 52dp 胶囊贴底。
+ * 回归点：旧版 footer 也带 weight=1 与滚动区平分高度，按钮被顶到半屏、
+ * 下方大片空白、列表只剩一半高——footer 必须 wrap_content 且无权重。
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, application = Application.class)
@@ -50,24 +52,31 @@ public class CustomCspDialogLayoutTest {
     public void pageLayoutParamsFillWholePage() {
         assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, binding.root.getLayoutParams().width);
         assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, binding.root.getLayoutParams().height);
-        LinearLayoutCompat.LayoutParams scroll = (LinearLayoutCompat.LayoutParams) binding.contentScroll.getLayoutParams();
-        assertEquals(0, scroll.height);
-        assertEquals(1f, scroll.weight, 0f);
+        LinearLayoutCompat.LayoutParams content = (LinearLayoutCompat.LayoutParams) binding.contentFrame.getLayoutParams();
+        assertEquals(0, content.height);
+        assertEquals(1f, content.weight, 0f);
+        LinearLayoutCompat.LayoutParams footer = (LinearLayoutCompat.LayoutParams) binding.footer.getLayoutParams();
+        assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, footer.height);
+        assertEquals(0f, footer.weight, 0f);
+        assertEquals(dp(20), binding.root.getPaddingLeft());
+        assertEquals(dp(20), binding.root.getPaddingRight());
     }
 
     @Test
     public void bothOrientationsFillPageAndKeepFooterAtBottom() {
         for (int[] screen : SCREENS) {
-            binding.recycler.setMinimumHeight(dp(2000));
             measure(binding.root, dp(screen[0]), dp(screen[1]));
             String label = screen[0] + "x" + screen[1];
             assertEquals(label + " root 必须铺满", dp(screen[1]), binding.root.getMeasuredHeight());
-            assertEquals(label + " 取消按钮被压扁", dp(44), binding.negative.getMeasuredHeight());
-            assertEquals(label + " 确定按钮被压扁", dp(44), binding.positive.getMeasuredHeight());
+            assertEquals(label + " 取消按钮被压扁", dp(52), binding.negative.getMeasuredHeight());
+            assertEquals(label + " 确定按钮被压扁", dp(52), binding.positive.getMeasuredHeight());
             assertEquals(label + " 按钮区必须贴底",
                     dp(screen[1]) - binding.root.getPaddingBottom(), binding.footer.getBottom());
-            assertTrue(label + " 滚动区必须吃剩余空间", binding.contentScroll.getMeasuredHeight() > 0);
-            assertTrue(label + " 滚动区不能压按钮区", binding.contentScroll.getBottom() <= binding.footer.getTop());
+            assertEquals(label + " 按钮区只能占按钮高", dp(52), binding.footer.getMeasuredHeight());
+            assertTrue(label + " 内容区必须吃剩余空间", binding.contentFrame.getMeasuredHeight() > 0);
+            assertTrue(label + " 内容区不能压按钮区", binding.contentFrame.getBottom() <= binding.footer.getTop());
+            assertEquals(label + " 列表必须铺满内容区",
+                    binding.contentFrame.getMeasuredHeight(), binding.recycler.getMeasuredHeight());
         }
     }
 
