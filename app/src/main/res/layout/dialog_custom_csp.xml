@@ -37,12 +37,9 @@
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/enabledRow"
             android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:background="@drawable/custom_csp_pill"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="4dp">
+            android:orientation="horizontal">
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/enabledText"
@@ -56,12 +53,14 @@
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/enabled"
                 android:layout_width="wrap_content"
-                android:layout_height="28dp"
+                android:layout_height="36dp"
+                android:minHeight="36dp"
                 android:contentDescription="@string/setting_custom_csp"
-                android:minHeight="28dp"
                 android:nextFocusDown="@id/batchImport"
                 android:paddingStart="0dp"
                 android:paddingEnd="0dp"
+                android:scaleX="0.85"
+                android:scaleY="0.85"
                 app:thumbTint="@color/csp_glass_switch_thumb"
                 app:trackTint="@color/csp_glass_switch_track" />
 
