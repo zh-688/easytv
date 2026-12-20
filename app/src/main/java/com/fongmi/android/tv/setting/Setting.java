@@ -50,7 +50,6 @@ public class Setting {
     private static String playerKernelName() {
         return switch (PlayerSetting.getPlayer()) {
             case PlayerSetting.EXO -> "exo";
-            case PlayerSetting.IJK -> "ijk";
             case PlayerSetting.MPV -> "mpv";
             case PlayerSetting.SYSTEM -> "system";
             default -> "unknown";
@@ -739,16 +738,8 @@ public class Setting {
         Prefers.put("nav_keep", show);
     }
 
-    public static boolean isNavLive() {
-        return Prefers.getBoolean("nav_live", true);
-    }
-
-    public static void putNavLive(boolean show) {
-        Prefers.put("nav_live", show);
-    }
-
-    // 底栏顺序：vod/history/keep/live/setting 逗号分隔，缺项自动补尾、未知项丢弃
-    public static final String[] NAV_KEYS = {"vod", "history", "keep", "live", "setting"};
+    // 底栏顺序：vod/history/keep/setting 逗号分隔，缺项自动补尾、未知项丢弃（旧 nav_order 里的 live 在此被丢弃）
+    public static final String[] NAV_KEYS = {"vod", "history", "keep", "setting"};
 
     public static java.util.List<String> getNavOrder() {
         java.util.List<String> order = new java.util.ArrayList<>();

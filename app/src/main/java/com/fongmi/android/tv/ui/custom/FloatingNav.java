@@ -10,12 +10,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
-import com.fongmi.android.tv.ui.activity.LiveActivityPhone;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 /**
@@ -128,7 +126,6 @@ public final class FloatingNav {
                 case "vod" -> ids.add(R.id.vod);
                 case "history" -> { if (Setting.isNavHistory() || currentId == R.id.history) ids.add(R.id.history); }
                 case "keep" -> { if (Setting.isNavKeep() || currentId == R.id.keep) ids.add(R.id.keep); }
-                case "live" -> { if (Setting.isNavLive() && LiveConfig.hasUrl()) ids.add(R.id.live); }
                 case "setting" -> ids.add(R.id.setting);
             }
         }
@@ -145,7 +142,6 @@ public final class FloatingNav {
                 if (id == R.id.vod) menu.add(0, id, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
                 else if (id == R.id.history) menu.add(0, id, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
                 else if (id == R.id.keep) menu.add(0, id, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
-                else if (id == R.id.live) menu.add(0, id, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
                 else if (id == R.id.setting) menu.add(0, id, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
             }
         }
@@ -292,11 +288,6 @@ public final class FloatingNav {
         }
         if (itemId == R.id.keep) {
             KeepActivity.startTab(activity);
-            finishTab(activity);
-            return true;
-        }
-        if (itemId == R.id.live) {
-            LiveActivityPhone.startTab(activity);
             finishTab(activity);
             return true;
         }

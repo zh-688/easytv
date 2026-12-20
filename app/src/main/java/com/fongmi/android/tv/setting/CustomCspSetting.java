@@ -6,7 +6,6 @@ import android.text.TextUtils;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.loader.BaseLoader;
-import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Style;
 import com.fongmi.android.tv.bean.ExtAdapter;
@@ -14,7 +13,6 @@ import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.crawler.SpiderDebug;
-import com.github.catvod.utils.Json;
 import com.github.catvod.utils.Path;
 import com.github.catvod.utils.Util;
 import com.google.gson.annotations.JsonAdapter;
@@ -46,7 +44,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 public class CustomCspSetting {
 
@@ -72,16 +69,14 @@ public class CustomCspSetting {
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;
     // WebHome 已删除：kind="webHome" 的存量条目在 Registry.normalize 时整条丢弃（见 Item.isLegacyWebHome）。
+    // 直播已删除：kind="live" 的存量条目同样整条丢弃（见 Item.isLegacyLive），不降级成 CSP 误注入点播。
     private static final String KIND_CSP = "csp";
-    private static final String KIND_LIVE = "live";
     private static final String KIND_OTHER = "other";
     private static final long MAX_SUMMARY_REGISTRY_SIZE = 8L * 1024 * 1024;
     private static final Set<String> ROOT_SKIP_FIELDS = Set.of("enabled", "insertIndex", "homeKey", "items", "sites", "lives", "proxy");
     private static final List<String> ROOT_OTHER_FIELD_LIST = List.of("spider", "parses", "doh", "hosts", "headers", "rules", "ads", "flags", "wallpaper", "logo", "notice", "home", "parse", "urls", "msg");
     private static final Set<String> ROOT_OTHER_FIELDS = new HashSet<>(ROOT_OTHER_FIELD_LIST);
     private static final Set<String> ROOT_OTHER_STRING_FIELDS = Set.of("spider", "wallpaper", "logo", "notice", "home", "parse", "msg");
-    private static final Pattern PYTHON_LIVE_METHOD = Pattern.compile("(?m)^\\s*def\\s+liveContent\\s*\\(");
-    private static final Pattern JS_LIVE_METHOD = Pattern.compile("(?m)(?:^|[,{;]\\s*)(?:async\\s+)?liveContent\\s*(?:[:=]\\s*(?:async\\s*)?(?:function\\s*)?|\\()", Pattern.CASE_INSENSITIVE);
 
     public static Registry load() {
         synchronized (LOCK) {
@@ -284,16 +279,16 @@ public class CustomCspSetting {
 
     private static List<Item> itemsFrom(JsonObject object) {
         List<Item> items = new ArrayList<>();
-        if (object.has("sites") && object.get("sites").isJsonArray()) items.addAll(itemsFrom(object.getAsJsonArray("sites"), false));
-        if (object.has("lives") && object.get("lives").isJsonArray()) items.addAll(itemsFrom(object.getAsJsonArray("lives"), true));
+        if (object.has("sites") && object.get("sites").isJsonArray()) items.addAll(itemsFrom(object.getAsJsonArray("sites")));
+        // 根配置的 "lives" 段随直播删除整段跳过（ROOT_SKIP_FIELDS 仍含 lives，防误吞成 other）。
         items.addAll(othersFrom(object, !items.isEmpty()));
-        if (items.isEmpty()) items.add(itemFrom(object, isLiveObject(object)));
+        if (items.isEmpty() && !isLiveObject(object)) items.add(itemFrom(object));
         return items;
     }
 
     private static List<Item> othersFrom(JsonObject object, boolean rootConfig) {
         if (!rootConfig && !hasRootOtherField(object)) return Collections.emptyList();
-        if (!rootConfig && (object.has("key") || object.has("site") || object.has("live"))) return Collections.emptyList();
+        if (!rootConfig && (object.has("key") || object.has("site"))) return Collections.emptyList();
         List<Item> items = new ArrayList<>();
         for (String key : object.keySet()) {
             if (ROOT_SKIP_FIELDS.contains(key)) continue;
@@ -316,25 +311,20 @@ public class CustomCspSetting {
     }
 
     private static List<Item> itemsFrom(JsonArray array) {
-        return itemsFrom(array, null);
-    }
-
-    private static List<Item> itemsFrom(JsonArray array, Boolean live) {
         List<Item> items = new ArrayList<>();
         for (JsonElement element : array) {
             if (!element.isJsonObject()) continue;
             JsonObject object = element.getAsJsonObject();
-            items.add(itemFrom(object, live == null ? isLiveObject(object) : live));
+            // 直播条目（kind=live / live 对象 / 直播字段形状）整条跳过，不降级成 CSP。
+            if (isLiveObject(object)) continue;
+            items.add(itemFrom(object));
         }
         return items;
     }
 
-    private static Item itemFrom(JsonObject object, boolean live) {
+    private static Item itemFrom(JsonObject object) {
         Item item = App.gson().fromJson(object, Item.class);
-        if (live) {
-            item.setKind(KIND_LIVE);
-            if (!object.has("live")) item.setLive(object.deepCopy());
-        } else if (isOtherObject(object) || (!object.has("site") && !object.has("key") && hasRootOtherField(object))) {
+        if (isOtherObject(object) || (!object.has("site") && !object.has("key") && hasRootOtherField(object))) {
             item.setKind(KIND_OTHER);
             if (!object.has("other") || !object.get("other").isJsonObject()) item.setOther(otherObjectFromItem(object));
         } else if (!isOtherObject(object) && !object.has("site")) {
@@ -358,39 +348,12 @@ public class CustomCspSetting {
         return object.has("other") && object.get("other").isJsonObject();
     }
 
+    /** 存量直播条目形状判定：只用于丢弃，不再识别/注入直播源。 */
     private static boolean isLiveObject(JsonObject object) {
-        if (object.has("kind") && object.get("kind").isJsonPrimitive()) return KIND_LIVE.equals(object.get("kind").getAsString());
+        if (object.has("kind") && object.get("kind").isJsonPrimitive()) return "live".equals(object.get("kind").getAsString());
         if (object.has("live") && object.get("live").isJsonObject()) return true;
         if (object.has("site") || object.has("key")) return false;
-        if (object.has("url") || object.has("groups") || object.has("epg")) return true;
-        String api = Json.safeString(object, "api");
-        return hasLocalLiveMethod(api) || hasLiveScriptConvention(api);
-    }
-
-    private static boolean hasLocalLiveMethod(String api) {
-        if (TextUtils.isEmpty(api)) return false;
-        try {
-            String value = api.trim();
-            String path;
-            if (value.startsWith("file://")) path = value.substring("file://".length());
-            else {
-                Uri uri = Uri.parse(value);
-                if (!isLocalHost(uri.getHost()) || uri.getPath() == null || !uri.getPath().startsWith("/file/")) return false;
-                path = uri.getPath().substring("/file/".length());
-            }
-            File file = Path.local(path);
-            if (!file.isFile()) return false;
-            String script = Path.read(file);
-            boolean live = hasLiveMethod(api, script);
-            if (live) SpiderDebug.log("custom-csp", "recognized live spider by method api=%s", api);
-            return live;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private static boolean isLocalHost(String host) {
-        return "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host);
+        return object.has("url") || object.has("groups") || object.has("epg");
     }
 
     public static boolean isRemoteScript(String api) {
@@ -405,29 +368,6 @@ public class CustomCspSetting {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    public static boolean hasLiveMethod(String api, String script) {
-        if (TextUtils.isEmpty(api) || TextUtils.isEmpty(script)) return false;
-        String path;
-        try {
-            path = Uri.parse(api.trim()).getPath();
-        } catch (Exception e) {
-            path = api;
-        }
-        String lower = TextUtils.isEmpty(path) ? api.toLowerCase(Locale.ROOT) : path.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".py")) return PYTHON_LIVE_METHOD.matcher(script).find();
-        if (lower.endsWith(".js")) return JS_LIVE_METHOD.matcher(script).find();
-        return false;
-    }
-
-    private static boolean hasLiveScriptConvention(String api) {
-        if (TextUtils.isEmpty(api)) return false;
-        String value = api.trim().replace('\\', '/').toLowerCase(Locale.ROOT);
-        boolean script = value.endsWith(".py") || value.endsWith(".js");
-        boolean liveDirectory = value.contains("/py_live/") || value.contains("/js_live/") || value.contains("/live_spider/");
-        if (script && liveDirectory) SpiderDebug.log("custom-csp", "recognized live spider by path convention api=%s", api);
-        return script && liveDirectory;
     }
 
     public static void save(Registry registry) {
@@ -494,7 +434,7 @@ public class CustomCspSetting {
      * 文件名里会破坏 URL 的字符（# ? % 等）替换为下划线，中文/空格原样保留，
      * 与 registry 文件重名时自动加后缀，绝不覆盖 registry。
      *
-     * <p>同名冲突：候选文件名被 registry 里其他 id 条目引用（api/ext/jar/site/live/other
+     * <p>同名冲突：候选文件名被 registry 里其他 id 条目引用（api/ext/jar/site/other
      * 全文查平铺路径）或本进程内已为其他 id 拷贝过、且现有内容与源不同（或文件缺失、
      * 占名待用）时，依次试 {@code 名-2.扩展名}、{@code 名-3.扩展名}…，不冲掉别人的脚本；
      * 内容相同则共用同一平铺文件。同 id 更新、无引用孤儿文件直接覆盖。
@@ -688,7 +628,7 @@ public class CustomCspSetting {
         return isReservedName(value) ? suffixedName(value, 2) : value;
     }
 
-    /** registry 里是否还有条目引用 CustomCsp/<id>/ 下的文件（api/ext/jar/site/live/other 全文查）。 */
+    /** registry 里是否还有条目引用 CustomCsp/<id>/ 下的文件（api/ext/jar/site/other 全文查）。 */
     static boolean referencesDir(Registry registry, String id) {
         return referencesDir(registry, id, null);
     }
@@ -808,7 +748,7 @@ public class CustomCspSetting {
         return id.equals(ref.dirId()) ? ref.name() : null;
     }
 
-    /** registry 里（跳过 excludeId 自己）被引用的平铺文件名小写集，api/ext/jar/site/live/other 全文查。 */
+    /** registry 里（跳过 excludeId 自己）被引用的平铺文件名小写集，api/ext/jar/site/other 全文查。 */
     private static Set<String> referencedFlatNames(Registry registry, String excludeId) {
         Set<String> names = new HashSet<>();
         if (registry == null) return names;
@@ -1215,16 +1155,6 @@ public class CustomCspSetting {
         return new Result(home);
     }
 
-    public static void inject(List<Live> lives, String spider) {
-        Registry registry = load();
-        if (!registry.isEnabled()) return;
-        List<Live> items = registry.lives(spider);
-        if (items.isEmpty()) return;
-        for (Live live : items) lives.remove(live);
-        int index = Math.max(0, Math.min(registry.getInsertIndex(), lives.size()));
-        lives.addAll(index, items);
-    }
-
     public static void inject(JsonObject object) {
         Registry registry = load();
         if (!registry.isEnabled() || object == null) return;
@@ -1274,11 +1204,6 @@ public class CustomCspSetting {
         return element != null && element.isJsonPrimitive() && element.getAsJsonPrimitive().isString() && TextUtils.isEmpty(element.getAsString());
     }
 
-    public static boolean hasLives() {
-        Registry registry = load();
-        return registry.isEnabled() && registry.getItems().stream().anyMatch(item -> item.isEnabled() && item.isLive() && item.isValid());
-    }
-
     public static int countItems() {
         return load().getItems().size();
     }
@@ -1286,7 +1211,7 @@ public class CustomCspSetting {
     public static boolean matchesSearch(Item item, String query) {
         if (item == null) return false;
         if (item.isOther()) return matchesSearch(query, item.getName(), item.getOtherKey(), item.getOtherKeys(), item.getOtherText());
-        return matchesSearch(query, item.getName(), item.getKey(), item.getApi(), item.getUrl(), item.getExt(), item.getJar());
+        return matchesSearch(query, item.getName(), item.getKey(), item.getApi(), item.getExt(), item.getJar());
     }
 
     public static boolean matchesSearch(String query, String... fields) {
@@ -1393,7 +1318,10 @@ public class CustomCspSetting {
                 // WebHome 已删除：存量 WebHome 条目整条丢弃，不注入成坏站点；
                 // 下次 save 写回时 registry.json 里也不再有它。
                 if (item.isLegacyWebHome()) continue;
+                // 直播已删除：存量 kind=live 条目整条丢弃，下次 save 写回不再有它。
+                if (item.isLegacyLive()) continue;
                 item.clearLegacyWebHomeFields();
+                item.clearLegacyLiveFields();
                 item.normalize();
                 expanded.addAll(item.splitOther());
             }
@@ -1414,12 +1342,12 @@ public class CustomCspSetting {
             }
             items = unique;
             // 首页指针归一化：只保留指向现存通用 CSP 条目的 key，
-            // 指向已删条目/直播/其他条目/空串的悬空指针一律清掉，
+            // 指向已删条目/其他条目/空串的悬空指针一律清掉，
             // 免得注入时拿不到首页、或 other 变 CSP 时被空 key 误认成首页。
             homeKey = homeKey == null ? "" : homeKey.trim();
             if (!homeKey.isEmpty()) {
                 String home = homeKey;
-                boolean exists = items.stream().anyMatch(item -> !item.isLive() && !item.isOther() && home.equals(item.getKey()));
+                boolean exists = items.stream().anyMatch(item -> !item.isOther() && home.equals(item.getKey()));
                 if (!exists) homeKey = "";
             }
             return this;
@@ -1470,12 +1398,9 @@ public class CustomCspSetting {
         }
 
         public List<Site> sites() {
-            return getItems().stream().filter(Item::isEnabled).filter(item -> !item.isLive() && !item.isOther()).filter(Item::isValid).map(Item::site).filter(site -> !site.isEmpty()).toList();
+            return getItems().stream().filter(Item::isEnabled).filter(item -> !item.isOther()).filter(Item::isValid).map(Item::site).filter(site -> !site.isEmpty()).toList();
         }
 
-        public List<Live> lives(String spider) {
-            return getItems().stream().filter(Item::isEnabled).filter(Item::isLive).filter(Item::isValid).map(item -> item.live(spider)).filter(live -> !live.isEmpty()).toList();
-        }
     }
 
     public static class Item {
@@ -1496,8 +1421,6 @@ public class CustomCspSetting {
         private Boolean webHome;
         @SerializedName("type")
         private Integer type;
-        @SerializedName("playerType")
-        private Integer playerType;
         @SerializedName("api")
         private String api;
         @SerializedName("ext")
@@ -1513,22 +1436,6 @@ public class CustomCspSetting {
         private String click;
         @SerializedName("playUrl")
         private String playUrl;
-        @SerializedName("url")
-        private String url;
-        @SerializedName("logo")
-        private String logo;
-        @SerializedName("epg")
-        private String epg;
-        @SerializedName("ua")
-        private String ua;
-        @SerializedName("origin")
-        private String origin;
-        @SerializedName("referer")
-        private String referer;
-        @SerializedName("timeZone")
-        private String timeZone;
-        @SerializedName("timeout")
-        private Integer timeout;
         @SerializedName("hide")
         private Integer hide;
         @SerializedName("searchable")
@@ -1539,6 +1446,7 @@ public class CustomCspSetting {
         private Integer quickSearch;
         @SerializedName("site")
         private JsonObject site;
+        // 仅为识别存量直播条目而保留解析（isLegacyLive），不再有 UI/注入读取方。
         @SerializedName("live")
         private JsonObject live;
         @SerializedName("other")
@@ -1549,20 +1457,27 @@ public class CustomCspSetting {
             if (isOther()) name = TextUtils.isEmpty(getOtherKey()) ? "other" : getOtherKey();
             if (TextUtils.isEmpty(id)) id = isOther() ? "other_" + Util.md5(App.gson().toJson(getOther())).substring(0, 8) : Util.md5(getKey() + getName() + getApi() + getUrl());
             if (isOther()) return this;
-            if (!isLive() && TextUtils.isEmpty(key)) {
+            if (TextUtils.isEmpty(key)) {
                 String siteKey = getSiteString("key");
                 key = TextUtils.isEmpty(siteKey) ? PREFIX + id : siteKey;
             }
-            if (!isLive() && shouldUseNameKey(key)) key = keyFromName(getName(), id);
+            if (shouldUseNameKey(key)) key = keyFromName(getName(), id);
             return this;
         }
 
         private void normalizeKind() {
             if (!TextUtils.isEmpty(kind)) return;
-            if (other != null) kind = KIND_OTHER;
-            else
-            if (live != null) kind = KIND_LIVE;
-            else kind = KIND_CSP;
+            kind = other != null ? KIND_OTHER : KIND_CSP;
+        }
+
+        /** 存量直播条目判定（kind=live，或无 kind 但带 live 对象）。 */
+        boolean isLegacyLive() {
+            return "live".equals(kind) || (TextUtils.isEmpty(kind) && live != null);
+        }
+
+        /** 非直播条目上残留的 live 对象清掉，save 写回不再带它。 */
+        void clearLegacyLiveFields() {
+            live = null;
         }
 
         public boolean isEnabled() {
@@ -1571,7 +1486,7 @@ public class CustomCspSetting {
 
         /** 存量 WebHome 条目判定（kind/webHome 标记，或 homePage + 内置 api）。 */
         boolean isLegacyWebHome() {
-            if (isLive() || isOther()) return false;
+            if (isOther()) return false;
             return "webHome".equals(kind) || (webHome != null && webHome) || isWebHomeByFields();
         }
 
@@ -1602,11 +1517,6 @@ public class CustomCspSetting {
             return !homeValue.isEmpty() && isBuiltinApi(apiValue);
         }
 
-        public boolean isLive() {
-            normalizeKind();
-            return KIND_LIVE.equals(kind);
-        }
-
         public boolean isOther() {
             normalizeKind();
             return KIND_OTHER.equals(kind);
@@ -1614,12 +1524,11 @@ public class CustomCspSetting {
 
         public String getKind() {
             normalizeKind();
-            return isOther() ? KIND_OTHER : isLive() ? KIND_LIVE : KIND_CSP;
+            return isOther() ? KIND_OTHER : KIND_CSP;
         }
 
         public boolean isValid() {
             if (isOther()) return other != null && other.size() > 0;
-            if (isLive()) return !getName().isEmpty() && (!getUrl().isEmpty() || !getApi().isEmpty() || hasLiveGroups());
             return !getApi().isEmpty();
         }
 
@@ -1628,7 +1537,7 @@ public class CustomCspSetting {
         }
 
         public String getDefaultName() {
-            return isOther() ? "其他" : isLive() ? "直播" : "通用 CSP";
+            return isOther() ? "其他" : "通用 CSP";
         }
 
         public void setEnabled(boolean enabled) {
@@ -1636,52 +1545,22 @@ public class CustomCspSetting {
         }
 
         public void setKind(String kind) {
-            boolean wasLive = isLive();
             boolean wasOther = isOther();
-            this.kind = KIND_OTHER.equals(kind) ? KIND_OTHER : KIND_LIVE.equals(kind) ? KIND_LIVE : KIND_CSP;
+            this.kind = KIND_OTHER.equals(kind) ? KIND_OTHER : KIND_CSP;
             this.webHome = false;
+            live = null;
             if (KIND_OTHER.equals(this.kind)) {
                 key = null;
                 site = null;
-                live = null;
-                // type/playerType 是 CSP/直播各自的语义，切到 other 就清掉，
+                // type 是 CSP 的语义，切到 other 就清掉，
                 // 免得经 other 中转再切回来时把旧 kind 的 type 带进新 kind。
                 type = null;
-                playerType = null;
                 other = other == null ? new JsonObject() : other;
                 return;
             }
             other = null;
-            if (KIND_LIVE.equals(this.kind) && live == null) live = new JsonObject();
-            if (KIND_LIVE.equals(this.kind)) {
-                key = null;
-                if (!wasLive) {
-                    // 直播 type 只认 0/1/2：CSP 的 type=3 等越界值重置为 0，
-                    // 导入的直播条目自带合法 type 时保留。
-                    if (type == null || type < 0 || type > 2) type = 0;
-                    if (playerType == null) playerType = 2;
-                    if (TextUtils.isEmpty(ua)) ua = "okhttp";
-                }
-                playUrl = null;
-                hide = null;
-                searchable = null;
-                changeable = null;
-                quickSearch = null;
-                site = null;
-            } else {
-                live = null;
-                // 直播/other 的 type 不能带进 CSP（getType 默认 3）。
-                if (wasLive || wasOther) type = null;
-                url = null;
-                logo = null;
-                epg = null;
-                ua = null;
-                playerType = null;
-                origin = null;
-                referer = null;
-                timeZone = null;
-                timeout = null;
-            }
+            // other 的 type 不能带进 CSP（getType 默认 3）。
+            if (wasOther) type = null;
         }
 
         public String getId() {
@@ -1701,29 +1580,17 @@ public class CustomCspSetting {
         public void setName(String name) {
             this.name = name;
             if (isOther()) return;
-            if (!isLive() && shouldUseNameKey(getKey())) setKey(keyFromName(getName(), getId()));
-            if (isLive()) putLive("name", name);
-            else putSite("name", name);
+            if (shouldUseNameKey(getKey())) setKey(keyFromName(getName(), getId()));
+            putSite("name", name);
         }
 
         public void setType(Integer type) {
             this.type = type;
-            if (isLive()) putLive("type", type);
-            else putSite("type", type);
+            putSite("type", type);
         }
 
         public Integer getType() {
-            return type == null ? isLive() ? getLiveInt("type", 0) : getSiteInt("type", 3) : type;
-        }
-
-        public void setPlayerType(Integer playerType) {
-            this.playerType = playerType;
-            if (playerType == null) removeLive("playerType");
-            else putLive("playerType", playerType);
-        }
-
-        public Integer getPlayerType() {
-            return playerType == null ? getLiveInt("playerType", null) : playerType;
+            return type == null ? getSiteInt("type", 3) : type;
         }
 
         public Integer getHide() {
@@ -1744,72 +1611,27 @@ public class CustomCspSetting {
 
         public void setApi(String api) {
             this.api = api;
-            if (isLive()) putLive("api", api);
-            else putSite("api", api);
+            putSite("api", api);
         }
 
         public void setExt(String ext) {
             this.ext = ext;
-            if (isLive()) putLive("ext", ext);
-            else putSite("ext", ext);
+            putSite("ext", ext);
         }
 
         public void setJar(String jar) {
             this.jar = jar;
-            if (isLive()) putLive("jar", jar);
-            else putSite("jar", jar);
+            putSite("jar", jar);
         }
 
         public void setClick(String click) {
             this.click = click;
-            if (isLive()) putLive("click", click);
-            else putSite("click", click);
+            putSite("click", click);
         }
 
         public void setPlayUrl(String playUrl) {
             this.playUrl = playUrl;
             putSite("playUrl", playUrl);
-        }
-
-        public void setUrl(String url) {
-            this.url = url;
-            putLive("url", url);
-        }
-
-        public void setLogo(String logo) {
-            this.logo = logo;
-            putLive("logo", logo);
-        }
-
-        public void setEpg(String epg) {
-            this.epg = epg;
-            putLive("epg", epg);
-        }
-
-        public void setUa(String ua) {
-            this.ua = ua;
-            putLive("ua", ua);
-        }
-
-        public void setOrigin(String origin) {
-            this.origin = origin;
-            putLive("origin", origin);
-        }
-
-        public void setReferer(String referer) {
-            this.referer = referer;
-            putLive("referer", referer);
-        }
-
-        public void setTimeZone(String timeZone) {
-            this.timeZone = timeZone;
-            putLive("timeZone", timeZone);
-        }
-
-        public void setTimeout(Integer timeout) {
-            this.timeout = timeout;
-            if (timeout == null) removeLive("timeout");
-            else putLive("timeout", timeout);
         }
 
         public void setHide(Integer hide) {
@@ -1834,10 +1656,6 @@ public class CustomCspSetting {
 
         public void setSite(JsonObject site) {
             this.site = site;
-        }
-
-        public void setLive(JsonObject live) {
-            this.live = live;
         }
 
         public void setOther(JsonObject other) {
@@ -1871,7 +1689,7 @@ public class CustomCspSetting {
 
         public String getName() {
             if (isOther()) return TextUtils.isEmpty(getOtherKey()) ? "other" : getOtherKey();
-            String value = !TextUtils.isEmpty(name) ? name.trim() : isLive() ? getLiveString("name") : getSiteString("name");
+            String value = !TextUtils.isEmpty(name) ? name.trim() : getSiteString("name");
             return TextUtils.isEmpty(value) ? getKey() : value;
         }
 
@@ -1901,59 +1719,27 @@ public class CustomCspSetting {
         }
 
         public String getApi() {
-            return !TextUtils.isEmpty(api) ? api.trim() : isLive() ? getLiveString("api") : getSiteString("api");
+            return !TextUtils.isEmpty(api) ? api.trim() : getSiteString("api");
         }
 
         public String getExt() {
-            return !TextUtils.isEmpty(ext) ? ext.trim() : isLive() ? getLiveString("ext") : getSiteString("ext");
+            return !TextUtils.isEmpty(ext) ? ext.trim() : getSiteString("ext");
         }
 
         public String getJar() {
-            return !TextUtils.isEmpty(jar) ? jar.trim() : isLive() ? getLiveString("jar") : getSiteString("jar");
+            return !TextUtils.isEmpty(jar) ? jar.trim() : getSiteString("jar");
         }
 
         public String getClick() {
-            return !TextUtils.isEmpty(click) ? click.trim() : isLive() ? getLiveString("click") : getSiteString("click");
+            return !TextUtils.isEmpty(click) ? click.trim() : getSiteString("click");
         }
 
         public String getPlayUrl() {
             return !TextUtils.isEmpty(playUrl) ? playUrl.trim() : getSiteString("playUrl");
         }
 
-        public String getUrl() {
-            return !TextUtils.isEmpty(url) ? url.trim() : getLiveString("url");
-        }
-
-        public String getLogo() {
-            return !TextUtils.isEmpty(logo) ? logo.trim() : getLiveString("logo");
-        }
-
-        public String getEpg() {
-            return !TextUtils.isEmpty(epg) ? epg.trim() : getLiveString("epg");
-        }
-
-        public String getUa() {
-            return !TextUtils.isEmpty(ua) ? ua.trim() : getLiveString("ua");
-        }
-
-        public String getOrigin() {
-            return !TextUtils.isEmpty(origin) ? origin.trim() : getLiveString("origin");
-        }
-
-        public String getReferer() {
-            return !TextUtils.isEmpty(referer) ? referer.trim() : getLiveString("referer");
-        }
-
-        public String getTimeZone() {
-            return !TextUtils.isEmpty(timeZone) ? timeZone.trim() : getLiveString("timeZone");
-        }
-
-        public Integer getTimeout() {
-            return timeout == null ? getLiveInt("timeout", null) : timeout;
-        }
-
         public Site site() {
-            if (isLive() || isOther()) return new Site();
+            if (isOther()) return new Site();
             normalize();
             if (site != null) return siteFromJson();
             Site site = new Site();
@@ -1971,32 +1757,6 @@ public class CustomCspSetting {
             site.setQuickSearch(getQuickSearch());
             site.setStyle(Style.rect());
             return site;
-        }
-
-        public Live live(String spider) {
-            normalize();
-            return Live.objectFrom(liveObject(), spider);
-        }
-
-        private JsonObject liveObject() {
-            JsonObject object = live == null ? new JsonObject() : live.deepCopy();
-            if (!TextUtils.isEmpty(name)) object.addProperty("name", name.trim());
-            else if (!object.has("name")) object.addProperty("name", getName());
-            if (type != null) object.addProperty("type", type);
-            if (playerType != null) object.addProperty("playerType", playerType);
-            if (!TextUtils.isEmpty(url)) object.addProperty("url", url.trim());
-            if (!TextUtils.isEmpty(api)) object.addProperty("api", api.trim());
-            if (!TextUtils.isEmpty(ext)) object.addProperty("ext", ext.trim());
-            if (!TextUtils.isEmpty(jar)) object.addProperty("jar", jar.trim());
-            if (!TextUtils.isEmpty(click)) object.addProperty("click", click.trim());
-            if (!TextUtils.isEmpty(logo)) object.addProperty("logo", logo.trim());
-            if (!TextUtils.isEmpty(epg)) object.addProperty("epg", epg.trim());
-            if (!TextUtils.isEmpty(ua)) object.addProperty("ua", ua.trim());
-            if (!TextUtils.isEmpty(origin)) object.addProperty("origin", origin.trim());
-            if (!TextUtils.isEmpty(referer)) object.addProperty("referer", referer.trim());
-            if (!TextUtils.isEmpty(timeZone)) object.addProperty("timeZone", timeZone.trim());
-            if (timeout != null) object.addProperty("timeout", timeout);
-            return object;
         }
 
         private Site siteFromJson() {
@@ -2042,10 +1802,6 @@ public class CustomCspSetting {
             return site.get("webHome").getAsString().trim();
         }
 
-        private String getLiveString(String key) {
-            return getString(live, key);
-        }
-
         private boolean isBuiltinApi(String value) {
             return TextUtils.isEmpty(value) || "csp_Builtin".equals(value.trim());
         }
@@ -2062,19 +1818,6 @@ public class CustomCspSetting {
             } catch (Exception e) {
                 return fallback;
             }
-        }
-
-        private Integer getLiveInt(String key, Integer fallback) {
-            try {
-                if (live == null || !live.has(key) || !live.get(key).isJsonPrimitive()) return fallback;
-                return live.get(key).getAsInt();
-            } catch (Exception e) {
-                return fallback;
-            }
-        }
-
-        private boolean hasLiveGroups() {
-            return live != null && live.has("groups") && live.get("groups").isJsonArray() && !live.getAsJsonArray("groups").isEmpty();
         }
 
         private String peekKey() {
@@ -2099,7 +1842,7 @@ public class CustomCspSetting {
         }
 
         private void ensureUniqueKey(Set<String> keys) {
-            if (isLive() || isOther()) return;
+            if (isOther()) return;
             String base = getKey();
             String key = base;
             int index = 2;
@@ -2155,21 +1898,5 @@ public class CustomCspSetting {
             if (site != null) site.remove(key);
         }
 
-        private void putLive(String key, String value) {
-            if (live == null) return;
-            if (TextUtils.isEmpty(value)) {
-                removeLive(key);
-                return;
-            }
-            live.addProperty(key, value);
-        }
-
-        private void putLive(String key, Integer value) {
-            if (live != null && value != null) live.addProperty(key, value);
-        }
-
-        private void removeLive(String key) {
-            if (live != null) live.remove(key);
-        }
     }
 }

@@ -14,7 +14,6 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Config;
@@ -176,8 +175,9 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     }
 
     private void checkType(Intent intent) {
+        // 直播已删除：外部 .m3u / 文本链接改走点播 push 播放，不再当直播源加载。
         if ("text/plain".equals(intent.getType()) || UrlUtil.path(intent.getData()).endsWith(".m3u")) {
-            loadLive("file:/" + FileChooser.getPathFromUri(intent.getData()));
+            VideoActivity.push(this, "file:/" + FileChooser.getPathFromUri(intent.getData()));
         } else {
             VideoActivity.push(this, intent.getData().toString());
         }
@@ -216,7 +216,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             return;
         }
         VodConfig.get().config(mStartupConfig == null ? Config.vod() : mStartupConfig).load(getCallback());
-        LiveConfig.get().init().load();
         WallConfig.get().init();
     }
 
@@ -253,26 +252,14 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         };
     }
 
-    private void loadLive(String url) {
-        LiveConfig.load(Config.find(url, 1), new Callback() {
-            @Override
-            public void success() {
-                // 外部链接打开直播是普通入口，走二级页动画，不走底栏档
-                LiveActivityPhone.start(HomeActivityPhone.this);
-            }
-        });
-    }
-
     private void setNavigation() {
-        // 底栏最多 5 项，动态重建：影视/设置保底，其余按设置勾选与各自开关，
-        // 超出时优先保留最近观看/收藏/直播。
+        // 底栏动态重建：影视/设置保底，其余按设置勾选与各自开关。
         List<Integer> ids = new ArrayList<>();
         for (String key : Setting.getNavOrder()) {
             switch (key) {
                 case "vod" -> ids.add(R.id.vod);
                 case "history" -> { if (Setting.isNavHistory()) ids.add(R.id.history); }
                 case "keep" -> { if (Setting.isNavKeep()) ids.add(R.id.keep); }
-                case "live" -> { if (Setting.isNavLive() && LiveConfig.hasUrl()) ids.add(R.id.live); }
                 case "setting" -> ids.add(R.id.setting);
             }
         }
@@ -290,18 +277,12 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
                 if (id == R.id.vod) menu.add(0, id, order++, R.string.nav_vod).setIcon(R.drawable.ic_nav_vod);
                 else if (id == R.id.history) menu.add(0, id, order++, R.string.nav_history).setIcon(R.drawable.ic_nav_history);
                 else if (id == R.id.keep) menu.add(0, id, order++, R.string.home_keep).setIcon(R.drawable.ic_nav_keep);
-                else if (id == R.id.live) menu.add(0, id, order++, R.string.nav_live).setIcon(R.drawable.ic_nav_live);
                 else if (id == R.id.setting) menu.add(0, id, order++, R.string.nav_setting).setIcon(R.drawable.ic_nav_setting);
             }
             mBinding.navigation.setOnItemSelectedListener(this);
         }
         FloatingNav.applyCapsuleMargins(mBinding.navigation);
         syncNavigationSelection();
-    }
-
-    private boolean openLive() {
-        LiveActivityPhone.startTab(this);
-        return false;
     }
 
     /**
@@ -345,9 +326,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             case COMMON:
                 setNavigation();
                 break;
-            case BOOT:
-                LiveActivityPhone.start(this);
-                break;
         }
     }
 
@@ -364,7 +342,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         setNavigationVisible(true);
         if (item.getItemId() == R.id.setting) return changeFragment(1, consumePendingNavStyle());
         if (item.getItemId() == R.id.vod) return changeFragment(0, consumePendingNavStyle());
-        if (item.getItemId() == R.id.live) return openLive();
         if (item.getItemId() == R.id.history) {
             HistoryActivity.startTab(this);
             return false;
@@ -467,7 +444,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void onDestroy() {
         PreviousProcessCrashRecovery.release(this);
-        LiveConfig.get().clear();
         VodConfig.get().clear("mobile-home-destroy");
         if (AutoBackupPolicy.shouldRun(
                 Setting.isAutoBackup(),

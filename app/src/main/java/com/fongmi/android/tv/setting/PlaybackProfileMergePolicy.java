@@ -128,6 +128,7 @@ public final class PlaybackProfileMergePolicy {
     public enum Slot {
         EXO(1),
         MPV(1 << 1),
+        // IJK 内核已删除：保留墓碑位，旧 migratedMask 的 bit2 仍可解析/钳制，不动迁移状态机。
         IJK(1 << 2);
 
         private final int bit;

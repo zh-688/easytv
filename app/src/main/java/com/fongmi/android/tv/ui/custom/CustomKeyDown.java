@@ -12,7 +12,6 @@ import android.view.WindowManager;
 import androidx.annotation.NonNull;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.setting.LiveSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.BrightnessPolicy;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -277,7 +276,8 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         float dx = e2.getX() - e1.getX();
         float dy = e2.getY() - e1.getY();
         double angle = Math.toDegrees(Math.atan2(Math.abs(dy), Math.abs(dx)));
-        boolean invert = LiveSetting.isInvert();
+        // 直播删除后无 invert 开关：写死 false 保持点播默认方向。
+        boolean invert = false;
         if (angle > 70 && e1.getY() - e2.getY() > DISTANCE) {
             videoView.animate().translationYBy(ResUtil.dp2px(invert ? 24 : -24)).setDuration(150).withStartAction(() -> animating = true).withEndAction(() -> videoView.animate().translationY(0).setDuration(100).withStartAction(listener::onFlingUp).withEndAction(() -> animating = false).start()).start();
         } else if (angle > 70 && e2.getY() - e1.getY() > DISTANCE) {
@@ -295,7 +295,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
     private void setBright(float deltaY) {
         int height = videoView.getMeasuredHeight();
         // 手势值先与夜间上限合并，再作为「当前亮度」对外报告并持久化。
-        // 否则夜间模式下滑到顶会把 1.0 落盘，切到无上限的页面（如直播）就突然全亮。
+        // 否则夜间模式下滑到顶会把 1.0 落盘，切到无上限的页面就突然全亮。
         float brightness = BrightnessPolicy.merge(BrightnessPolicy.scroll(bright, deltaY, height), brightLimit);
         currentBright = brightness;
         applyWindowBrightness(brightness);

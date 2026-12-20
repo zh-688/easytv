@@ -4,11 +4,9 @@ import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.config.WallConfig;
-import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.db.AppDatabase;
-import com.fongmi.android.tv.setting.ConfigSyncPolicy;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.Callback;
@@ -163,7 +161,8 @@ public class Manage implements Process {
         }
         JsonObject object = new JsonObject();
         JsonArray items = new JsonArray();
-        for (int type = 0; type <= 2; type++) {
+        // type=1（直播）已删除：存量孤儿行不列出，旧前端传 type=1 也只会落到影视分支。
+        for (int type : new int[]{0, 2}) {
             for (Config config : Config.getAll(type)) items.add(configObject(config, false));
             Config current = currentConfig(type);
             if (!current.isEmpty() && !containsConfig(items, current)) items.add(configObject(current, true));
@@ -177,16 +176,8 @@ public class Manage implements Process {
         Config config = findConfig(params, type);
         if (config == null || config.isEmpty()) return Nano.error(Status.NOT_FOUND, "Config not found");
         switch (type) {
-            case 1 -> LiveConfig.load(config, new Callback());
             case 2 -> WallConfig.load(config, new Callback());
-            default -> {
-                String previousVodUrl = VodConfig.getUrl();
-                VodConfig.load(config, new Callback());
-                if (ConfigSyncPolicy.shouldSyncLive(previousVodUrl, LiveConfig.getUrl())) {
-                    Config liveConfig = AppDatabase.get().getConfigDao().find(config.getUrl(), 1);
-                    if (liveConfig != null) LiveConfig.load(liveConfig, new Callback());
-                }
-            }
+            default -> VodConfig.load(config, new Callback());
         }
         return configs(java.util.Collections.emptyMap());
     }
@@ -241,7 +232,6 @@ public class Manage implements Process {
 
     private Config currentConfig(int type) {
         return switch (type) {
-            case 1 -> LiveConfig.get().getConfig();
             case 2 -> WallConfig.get().getConfig();
             default -> VodConfig.get().getConfig();
         };
@@ -249,7 +239,6 @@ public class Manage implements Process {
 
     private String configTypeName(int type) {
         return switch (type) {
-            case 1 -> "直播";
             case 2 -> "壁纸";
             default -> "影视";
         };
@@ -379,10 +368,6 @@ public class Manage implements Process {
     private void reloadConfigs() {
         App.post(() -> VodConfig.get().clear("manage-reload").config(VodConfig.get().getConfig()).load(new Callback() {
         }));
-        App.post(() -> {
-            if (LiveConfig.hasLoadedLives() || !LiveConfig.get().getConfig().isEmpty() || CustomCspSetting.hasLives()) LiveConfig.get().clear().config(LiveConfig.get().getConfig()).load(new Callback() {
-            });
-        });
     }
 
     private JsonArray array(Iterable<String> values) {

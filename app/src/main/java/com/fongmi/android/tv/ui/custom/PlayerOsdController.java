@@ -34,7 +34,6 @@ import com.fongmi.android.tv.player.AudioPlaybackDiagnostics;
 import com.fongmi.android.tv.player.GpuLoadMonitor;
 import com.fongmi.android.tv.player.MediaBadgeCatalog;
 import com.fongmi.android.tv.player.MediaBadgeResolver;
-import com.fongmi.android.tv.player.ijk.IjkDecodePressurePolicy;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.PlaybackPanelResourceMonitor;
 import com.fongmi.android.tv.player.PlaybackDiagnosticsSourcePolicy;
@@ -1000,8 +999,7 @@ public class PlayerOsdController {
         Format audio = snapshot.audioFormat();
         String state = stateText(player.getPlaybackState()) + (player.isLoading() ? " / 正在加载" : "");
         String buffer = join(" / ", formatDuration(player.getBufferedDuration()), player.getBufferedPercentage() > 0 ? player.getBufferedPercentage() + "%" : "");
-        // 只有 Exo 有 analytics 快照；IJK/MPV 走的是 PlayerManager 的引擎无关缓冲追踪器。
-        // 原先只对 MPV 分支，IJK 因此落到 Exo 分支读到 Snapshot.empty()，重缓冲计数恒为 0。
+        // 只有 Exo 有 analytics 快照；MPV/系统走的是 PlayerManager 的引擎无关缓冲追踪器。
         int rebufferCount = player.isExo() ? snapshot.rebufferCount() : player.getRebufferCount();
         long rebufferTotalMs = player.isExo() ? snapshot.rebufferTotalMs() : player.getRebufferTotalMs();
         String rebuffer = rebufferCount <= 0 ? "0 次" : rebufferCount + " 次 / " + formatDuration(rebufferTotalMs);
@@ -1275,14 +1273,6 @@ public class PlayerOsdController {
         // whenever the profile says hardware would conceal it in exactly the case where the
         // user needs to confirm it is active.
         if (player.isHardDecode() && !player.isHardProfileRunningSoftware()) return "";
-        if (player.isIjk()) {
-            // Report what IJK actually applied. It forces TuneMode.OFF in the hard-decode
-            // profile even with a mode configured, so claiming shedding is active whenever
-            // this row is reachable would be false exactly in the fallback case.
-            IjkDecodePressurePolicy.TuneMode mode = player.getAppliedIjkTuneMode();
-            if (mode == null || mode == IjkDecodePressurePolicy.TuneMode.OFF) return "软解降负载 关";
-            return "软解降负载 IJK跳帧/滤波 " + mode.label();
-        }
         if (player.isMpv()) return "软解降负载 MPV hwdec=no";
         return PlaybackPerformanceSetting.isSoftVideoTuneEnabled() ? "软解降负载 EXO滤波/低分辨" : "软解降负载 关";
     }
@@ -1356,7 +1346,6 @@ public class PlayerOsdController {
             if (!TextUtils.isEmpty(hwdec)) return "MPV " + hwdec;
             return player.isHardDecode() ? "MPV mediacodec" : "MPV ffmpeg";
         }
-        if (player.isIjk()) return player.isHardDecode() ? "IJK mediacodec" : "IJK ffmpeg";
         return "";
     }
 

@@ -121,11 +121,6 @@ public final class ThemeProfile {
          * colorPlayerScrim；null 表示回落到 {@code PlaybackMenuScrim.DEFAULT_OPACITY}。
          */
         public Float playerScrimOpacity;
-        /**
-         * 直播页频道抽屉（列表）遮盖层的强度，只缩放 alpha，色相固定为纯黑；null 表示回落到
-         * {@code LiveListScrim.DEFAULT_OPACITY}，此时渲染结果与 shape_live_list.xml 逐值一致。
-         */
-        public Float liveListScrimOpacity;
 
         public SlotSet copy() {
             SlotSet copy = new SlotSet();
@@ -150,7 +145,6 @@ public final class ThemeProfile {
             copy.overlayOpacity = overlayOpacity;
             copy.itemOverlayOpacity = itemOverlayOpacity;
             copy.playerScrimOpacity = playerScrimOpacity;
-            copy.liveListScrimOpacity = liveListScrimOpacity;
             return copy;
         }
     }

@@ -13,22 +13,21 @@ import com.github.catvod.utils.Prefers;
 public class PlayerSetting {
 
     public static final int EXO = 0;
-    public static final int IJK = 1;
+    // 1 was IJK (removed): old persisted values fail isPlayer() and normalize to EXO.
     public static final int SYSTEM = 2;
     public static final int MPV = 3;
     public static final int NONE = -1;
     /**
-     * 内核优先级顺序：EXO → IJK → MPV → 系统。下标是位次，元素是内核常量。
-     * 常量数值本身是持久化值（也是 select_player_kernel 等数组的下标），不能重排，
-     * 所以顺序只在这张表里表达：选择菜单按它排列，播放失败的内核回退也按它推进。
+     * 内核优先级顺序：EXO → MPV → 系统。下标是位次，元素是内核常量。
+     * 常量数值本身是持久化值，不能重排（SYSTEM=2/MPV=3 保持旧值）；
+     * select_player / select_player_kernel 标签数组按本表顺序排列，取标签走 kernelRank。
+     * 选择菜单按它排列，播放失败的内核回退也按它推进。
      */
-    public static final int[] KERNEL_ORDER = {EXO, IJK, MPV, SYSTEM};
+    public static final int[] KERNEL_ORDER = {EXO, MPV, SYSTEM};
     public static final int RENDER_SURFACE = 0;
     public static final int RENDER_TEXTURE = 1;
     public static final int MPV_RENDER_OPENGL = 0;
     public static final int MPV_RENDER_VULKAN = 1;
-    public static final int PAD_LIVE_FULLSCREEN = 0;
-    public static final int PAD_LIVE_STANDARD = 1;
     public static final int FALLBACK_FULL = 0;
     public static final int FALLBACK_DECODE_ONLY = 1;
     public static final int FALLBACK_PLAYER_ONLY = 2;
@@ -98,19 +97,11 @@ public class PlayerSetting {
     }
 
     public static boolean isPlayer(int player) {
-        return player == EXO || player == IJK || player == SYSTEM || player == MPV;
+        return player == EXO || player == SYSTEM || player == MPV;
     }
 
     public static int sanitizePlayer(int player) {
         return isPlayer(player) ? player : EXO;
-    }
-
-    public static boolean isPlayerAvailable(int player) {
-        return player != IJK || isIjkAvailable();
-    }
-
-    public static boolean isIjkAvailable() {
-        return true;
     }
 
     public static int kernelCount() {
@@ -139,13 +130,12 @@ public class PlayerSetting {
         return rank >= 0 && rank < KERNEL_ORDER.length ? KERNEL_ORDER[rank] : EXO;
     }
 
-    /** 按优先级顺序把标签数组重排成菜单顺序，入参下标是内核常量。 */
+    /** 标签数组本身已按 KERNEL_ORDER 排列（select_player_kernel），这里只做长度校验拷贝。 */
     public static String[] orderKernels(String[] labels) {
         if (labels == null) return new String[0];
         String[] ordered = new String[KERNEL_ORDER.length];
         for (int i = 0; i < KERNEL_ORDER.length; i++) {
-            int kernel = KERNEL_ORDER[i];
-            ordered[i] = kernel < labels.length ? labels[kernel] : "";
+            ordered[i] = i < labels.length ? labels[i] : "";
         }
         return ordered;
     }
@@ -157,7 +147,7 @@ public class PlayerSetting {
 
     /**
      * 回退用：从优先级顺序开头扫描，跳过已试过的内核（当前内核由调用方先标记）。
-     * 所以无论从哪个内核失败，回退都按 EXO → IJK → MPV → 系统 推进，只是跳过自身。
+     * 所以无论从哪个内核失败，回退都按 EXO → MPV → 系统 推进，只是跳过自身。
      */
     public static int firstUntriedPlayer(boolean[] tried) {
         if (tried == null) return kernelAt(0);
@@ -179,7 +169,7 @@ public class PlayerSetting {
     }
 
     public static boolean useNativeVideoOutput(int player) {
-        return player == IJK || player == SYSTEM || player == MPV;
+        return player == SYSTEM || player == MPV;
     }
 
     public static void putRender(int render) {
@@ -195,18 +185,6 @@ public class PlayerSetting {
 
     public static void putMpvRender(int render) {
         Prefers.put("mpv_render", render == MPV_RENDER_VULKAN ? MPV_RENDER_VULKAN : MPV_RENDER_OPENGL);
-    }
-
-    public static int getPadLiveMode() {
-        return Prefers.getInt("pad_live_mode", PAD_LIVE_FULLSCREEN) == PAD_LIVE_STANDARD ? PAD_LIVE_STANDARD : PAD_LIVE_FULLSCREEN;
-    }
-
-    public static void putPadLiveMode(int mode) {
-        Prefers.put("pad_live_mode", mode == PAD_LIVE_STANDARD ? PAD_LIVE_STANDARD : PAD_LIVE_FULLSCREEN);
-    }
-
-    public static boolean isPadLiveFullscreen() {
-        return getPadLiveMode() == PAD_LIVE_FULLSCREEN;
     }
 
     public static int getSize() {
@@ -569,18 +547,6 @@ public class PlayerSetting {
         // 勾上「媒体信息」等于「打开总开关并常驻」；取消只取消常驻，唤醒控制栏时仍然可见。
         if (persistent) putDisplayMediaBadges(true);
         putDisplayMediaBadgesPersistent(persistent);
-    }
-
-    public static boolean[] getLiveDisplayChecked() {
-        return new boolean[]{isDisplayTime(), isDisplayTraffic(), isDisplaySize(), isDisplayTitle(), isOsdDiagnostics()};
-    }
-
-    public static void putLiveDisplayChecked(boolean[] checked) {
-        putDisplayTime(valueAt(checked, 0, isDisplayTime()));
-        putDisplayTraffic(valueAt(checked, 1, isDisplayTraffic()));
-        putDisplaySize(valueAt(checked, 2, isDisplaySize()));
-        putDisplayTitle(valueAt(checked, 3, isDisplayTitle()));
-        putOsdDiagnostics(valueAt(checked, 4, isOsdDiagnostics()));
     }
 
     /**

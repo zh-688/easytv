@@ -31,7 +31,7 @@ import com.fongmi.android.tv.utils.Util;
 public class HomeActivity extends AppCompatActivity {
 
     /**
-     * 首页底部导航的初始下标。触屏实现在自己的 Intent 里读它，而 {@code LiveActivity} 等
+     * 首页底部导航的初始下标。触屏实现在自己的 Intent 里读它，而其它转发壳
      * 调用方写的是 {@code HomeActivity.EXTRA_NAV_POSITION}，所以壳类必须原样暴露同一个常量值，
      * 否则转发时会丢掉「打开首页并定位到某个 tab」的语义。
      */
