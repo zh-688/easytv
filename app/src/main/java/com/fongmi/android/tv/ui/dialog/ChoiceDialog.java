@@ -63,7 +63,7 @@ public final class ChoiceDialog extends DialogFragment {
     private OnItemEnabled itemEnabled;
     private OnNeutral neutralAction;
     // 中性按钮「关闭后执行」变体（重置/新增等要跳到下一个弹窗的动作）；
-    // 与 neutralAction（不关闭、只换按钮文字，如 LUT 强度）二选一。
+    // 与 neutralAction（不关闭、只换按钮文字）二选一。
     private Runnable neutralDismissAction;
     private OnToggle toggleAction;
     // 多选头部批量动作（如广告规则导入的低风险/全选/反选/全部忽略）与中性按钮确认式多选。

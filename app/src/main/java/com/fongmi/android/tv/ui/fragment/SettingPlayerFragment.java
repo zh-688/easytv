@@ -12,7 +12,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.FragmentSettingPlayerBinding;
 import com.fongmi.android.tv.impl.SpeedListener;
 import com.fongmi.android.tv.impl.UaListener;
-import com.fongmi.android.tv.medialut.LutSetting;
 import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
@@ -23,7 +22,6 @@ import com.fongmi.android.tv.setting.AudioEffectSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
-import com.fongmi.android.tv.ui.dialog.LutDialog;
 import com.fongmi.android.tv.ui.dialog.MpvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackPerformanceDialog;
 import com.fongmi.android.tv.ui.dialog.PlaybackStatsDialog;
@@ -85,7 +83,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         updateBadgePositionText();
         mBinding.kernelText.setText((kernel = ResUtil.getStringArray(R.array.select_player_kernel))[PlayerSetting.kernelRank(PlayerSetting.getPlayer())]);
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
-        mBinding.lutText.setText(LutSetting.getSummary());
         setMpvRows();
         mBinding.backgroundText.setText((background = ResUtil.getStringArray(R.array.select_background))[PlayerSetting.getBackground()]);
     }
@@ -95,7 +92,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.ua.setOnClickListener(this::onUa);
         mBinding.kernel.setOnClickListener(this::onKernel);
         mBinding.scale.setOnClickListener(this::onScale);
-        mBinding.lut.setOnClickListener(this::onLut);
         mBinding.mpvConfig.setOnClickListener(view -> MpvConfigDialog.show(this, () -> mBinding.mpvConfigText.setText(MpvConfigStore.summary())));
         mBinding.osd.setOnClickListener(this::onOsd);
         mBinding.playbackStats.setOnClickListener(view -> PlaybackStatsDialog.show(this, this::setPlaybackStatsText));
@@ -138,10 +134,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
             mBinding.scaleText.setText(scale[mode]);
             PlayerSetting.putScale(mode);
         });
-    }
-
-    private void onLut(View view) {
-        LutDialog.show(this, () -> mBinding.lutText.setText(LutSetting.getSummary()));
     }
 
     private void setMpvRows() {

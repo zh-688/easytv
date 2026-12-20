@@ -29,7 +29,6 @@ import com.fongmi.android.tv.databinding.ActivityVideoPhoneBinding;
 import com.fongmi.android.tv.databinding.DialogControlPhoneBinding;
 import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.playstate.PlaybackStateView;
-import com.fongmi.android.tv.medialut.LutPreset;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
@@ -78,7 +77,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
                 parent.control.action.playParams,
                 parent.control.action.speed,
                 parent.control.action.scale,
-                parent.control.action.lut,
                 parent.control.action.reset,
                 parent.control.action.repeat,
                 parent.control.action.text,
@@ -149,7 +147,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
         setControlPadding();
         setSheetBackground();
         binding.decode.setText(controls.decode.getText());
-        setLut();
         binding.ending.setText(controls.ending.getText());
         binding.opening.setText(controls.opening.getText());
         binding.repeat.setSelected(controls.repeat.isSelected());
@@ -194,7 +191,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
         binding.repeat.setOnClickListener(v -> active(binding.repeat, controls.repeat));
         binding.decode.setOnClickListener(v -> click(binding.decode, controls.decode));
         binding.codecCapability.setOnClickListener(v -> listener().onCodecCapabilityPanel());
-        binding.lut.setOnClickListener(v -> onLut());
         binding.audioEq.setOnClickListener(v -> dismiss(controls.audioEq));
         binding.ending.setOnClickListener(v -> click(binding.ending, controls.ending));
         binding.opening.setOnClickListener(v -> click(binding.opening, controls.opening));
@@ -309,10 +305,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
         view.setText(target.getText());
     }
 
-    private void onLut() {
-        listener().onLutPanel();
-    }
-
     private boolean longClick(TextView view, TextView target) {
         target.performLongClick();
         view.setText(target.getText());
@@ -331,7 +323,6 @@ if (binding == null || controls == null || player == null) return;
         setSpeedPresets();
         binding.player.setText(controls.player.getText());
         binding.reset.setText(controls.reset.getText());
-        setLut();
         setEpisodeColumn();
         // 播放失败回退会同时改内核和软硬解，两个标签都得跟着宿主刷新，否则弹窗里只有内核在变。
         binding.decode.setText(controls.decode.getText());
@@ -343,11 +334,6 @@ if (binding == null || controls == null || player == null) return;
         // 只抄轨道不抄章节的话，回退后弹窗会拿旧章节状态算出错的轨道行。
         setTitleVisible();
         setActionRowVisible();
-    }
-
-    public void setLut() {
-        if (binding == null || controls == null) return;
-        binding.lut.setText(controls.lut.getText());
     }
 
     private boolean resolveHostDependencies() {
@@ -390,7 +376,6 @@ if (binding == null || controls == null || player == null) return;
             binding.player.setVisibility(controls.player.getVisibility());
             binding.opening.setVisibility(controls.opening.getVisibility());
             binding.ending.setVisibility(controls.ending.getVisibility());
-            binding.lut.setVisibility(controls.lut.getVisibility());
             binding.audioEq.setVisibility(controls.audioEq.getVisibility());
             binding.audioEq.setAlpha(controls.audioEq.getAlpha());
             binding.audioEq.setText(controls.audioEq.getText());
@@ -493,7 +478,6 @@ if (binding == null || controls == null || player == null) return;
         private final TextView playParams;
         private final TextView speed;
         private final TextView scale;
-        private final TextView lut;
         private final TextView reset;
         private final TextView repeat;
         private final TextView text;
@@ -506,7 +490,7 @@ if (binding == null || controls == null || player == null) return;
         private final TextView title;
         private final TextView episodes;
 
-        private Controls(View root, View video, View fullscreen, TextView player, TextView decode, TextView playParams, TextView speed, TextView scale, TextView lut, TextView reset, TextView repeat, TextView text, TextView audio, TextView audioEq, TextView videoTrack, TextView opening, TextView ending, TextView danmaku, TextView title, TextView episodes) {
+        private Controls(View root, View video, View fullscreen, TextView player, TextView decode, TextView playParams, TextView speed, TextView scale, TextView reset, TextView repeat, TextView text, TextView audio, TextView audioEq, TextView videoTrack, TextView opening, TextView ending, TextView danmaku, TextView title, TextView episodes) {
             this.root = root;
             this.video = video;
             this.fullscreen = fullscreen;
@@ -515,7 +499,6 @@ if (binding == null || controls == null || player == null) return;
             this.playParams = playParams;
             this.speed = speed;
             this.scale = scale;
-            this.lut = lut;
             this.reset = reset;
             this.repeat = repeat;
             this.text = text;
@@ -550,14 +533,6 @@ if (binding == null || controls == null || player == null) return;
         void onCompactEpisodeTitleChanged();
 
         void onParse(Parse item);
-
-        void onLutSelected(LutPreset preset);
-
-        void onLutImport();
-
-        void onLutDir();
-
-        void onLutPanel();
 
         void onTrackPanel(int type);
 
