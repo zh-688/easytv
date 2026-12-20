@@ -60,6 +60,17 @@ public class DanmakuUrlPolicyTest {
     }
 
     @Test
+    public void loopbackFromConfiguredLocalApiIsNotStale() {
+        String api = "http://127.0.0.1:9978/proxy?do=danmaku";
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/proxy?do=danmaku&file=cache.xml", api));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", api));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmaku.xml", api));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/danmaku.xml", "https://example.com/danmaku"));
+        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", ""));
+        assertFalse(DanmakuUrlPolicy.isStaleLoopback("https://example.com/danmaku.xml", api));
+    }
+
+    @Test
     public void identifiesLoopbackAndPrivateLanHostsForDirectRouting() {
         assertTrue(DanmakuUrlPolicy.isDirectHost("127.0.0.1"));
         assertTrue(DanmakuUrlPolicy.isDirectHost("192.168.1.9"));

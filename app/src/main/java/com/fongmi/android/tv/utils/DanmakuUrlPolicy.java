@@ -75,6 +75,25 @@ public final class DanmakuUrlPolicy {
         }
     }
 
+    /**
+     * 回环弹幕地址是否已失效：与当前配置的弹幕接口同 authority 的是本地
+     * spider/本地包现役接口返回的地址（如手动匹配缓存 xml），必须放行；
+     * 其余回环地址视为已删除 Node bundle 的残留。
+     */
+    public static boolean isStaleLoopback(String url, String apiUrl) {
+        if (!isLoopback(url)) return false;
+        if (apiUrl == null || apiUrl.isBlank()) return true;
+        try {
+            URI api = URI.create(apiUrl.trim());
+            URI result = URI.create(url.trim());
+            if (sameAuthority(api, result)) return false;
+            // 127.0.0.1 与 localhost 同端口是同一本机服务。
+            return !(isLoopbackHost(api.getHost()) && api.getPort() == result.getPort());
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
     public static boolean isDirectHost(String host) {
         return isLoopbackHost(host) || isPrivateIpv4(host) || isPrivateIpv6(host);
     }
