@@ -714,8 +714,13 @@ public class CustomCspSetting {
                 String rest = trimmed.substring(scheme + 3);
                 int slash = rest.indexOf('/');
                 String host = slash >= 0 ? rest.substring(0, slash) : rest;
-                int colon = host.indexOf(':');
-                if (colon >= 0) host = host.substring(0, colon);
+                if (host.startsWith("[")) {
+                    int close = host.indexOf(']');
+                    host = close > 0 ? host.substring(1, close) : host;
+                } else {
+                    int colon = host.indexOf(':');
+                    if (colon >= 0) host = host.substring(0, colon);
+                }
                 if (!isLocalHost(host)) return null;
             } else if (!"file".equals(protocol)) {
                 return null;
@@ -733,6 +738,13 @@ public class CustomCspSetting {
             return name.isEmpty() ? null : new LocalCopyRef(true, null, name);
         }
         return null;
+    }
+
+    /** 回环 host 判定：本机 /file/ 路由只认回环地址，远程同名尾巴不算本地副本。 */
+    private static boolean isLocalHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String value = host.trim().toLowerCase(Locale.ROOT);
+        return "127.0.0.1".equals(value) || "localhost".equals(value) || "::1".equals(value) || "0.0.0.0".equals(value);
     }
 
     /**
@@ -964,7 +976,7 @@ public class CustomCspSetting {
             if (item == null) continue;
             String signature = item.isOther()
                     ? item.getOtherText()
-                    : item.getKind() + "|" + item.getKey() + "|" + item.getApi() + "|" + item.getExt() + "|" + item.getJar() + "|" + item.getUrl() + "|" + item.getClick();
+                    : item.getKind() + "|" + item.getKey() + "|" + item.getApi() + "|" + item.getExt() + "|" + item.getJar() + "|" + item.getClick();
             signatures.put(item.getId(), signature);
         }
         return signatures;
@@ -1455,7 +1467,7 @@ public class CustomCspSetting {
         public Item normalize() {
             normalizeKind();
             if (isOther()) name = TextUtils.isEmpty(getOtherKey()) ? "other" : getOtherKey();
-            if (TextUtils.isEmpty(id)) id = isOther() ? "other_" + Util.md5(App.gson().toJson(getOther())).substring(0, 8) : Util.md5(getKey() + getName() + getApi() + getUrl());
+            if (TextUtils.isEmpty(id)) id = isOther() ? "other_" + Util.md5(App.gson().toJson(getOther())).substring(0, 8) : Util.md5(getKey() + getName() + getApi());
             if (isOther()) return this;
             if (TextUtils.isEmpty(key)) {
                 String siteKey = getSiteString("key");

@@ -100,7 +100,7 @@ public class SettingPersonalFragment extends BaseFragment {
 
     private void setText() {
         mBinding.searchThreadText.setText(String.valueOf(Setting.getSearchThread()));
-        mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
+        mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0)));
         mBinding.toolbarItemsText.setText(getString(R.string.setting_toolbar_items_summary, Setting.getToolbarItems().size()));
         mBinding.pageTransitionText.setText((pageTransitionStyle = getResources().getStringArray(R.array.select_page_transition_style))[Setting.getPageTransitionStyle()]);
         mBinding.detailTransitionText.setText(pageTransitionStyle[Setting.getDetailTransitionStyle()]);
