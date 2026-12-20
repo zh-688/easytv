@@ -44,6 +44,7 @@ import com.fongmi.android.tv.databinding.DialogCustomCspBinding;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.CustomCspSetting;
 import com.fongmi.android.tv.ui.activity.CustomCspActivity;
+import com.fongmi.android.tv.ui.custom.ContentWidth;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.ui.custom.SafeScrollEditText;
 import com.fongmi.android.tv.ui.helper.FileChooser;
@@ -161,6 +162,8 @@ public class CustomCspDialog extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // 大屏根 View 限宽 760dp 居中，窄屏仍占满（见 ContentWidth）。
+        ContentWidth.applyMaxWidth(view, 760);
         // fitsSystemWindows 会用系统 insets 覆盖 XML padding（标题/卡片贴边根因），
         // 改显式监听：左右固定 14dp，上下 = insets + 6/8dp（紧凑化，与 XML 一致）。
         view.setOnApplyWindowInsetsListener((v, insets) -> {

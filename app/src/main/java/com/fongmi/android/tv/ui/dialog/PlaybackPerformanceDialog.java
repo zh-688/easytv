@@ -86,7 +86,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (ResUtil.isLand(requireContext()) ? 0.58f : 0.92f));
+        params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * (ResUtil.isLand(requireContext()) ? 0.58f : 0.92f)), ResUtil.dp2px(720));
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
@@ -232,7 +232,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         Window window = dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (ResUtil.isLand(requireContext()) ? 0.66f : 0.94f));
+        params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * (ResUtil.isLand(requireContext()) ? 0.66f : 0.94f)), ResUtil.dp2px(720));
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.dimAmount = 0f;
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);

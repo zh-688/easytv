@@ -39,6 +39,12 @@ public class LinkDialog extends BaseAlertDialog {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        setChoiceWidth();
+    }
+
+    @Override
     protected void initView() {
         CharSequence text = Util.getClipText();
         binding.text.setFilters(new InputFilter[]{new InputFilter.LengthFilter(Integer.MAX_VALUE)});

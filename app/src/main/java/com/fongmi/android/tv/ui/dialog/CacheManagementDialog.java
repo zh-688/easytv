@@ -244,7 +244,7 @@ public class CacheManagementDialog extends DialogFragment {
     private void applyWindowSize(Dialog dialog) {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
-        int width = Math.round(DialogSafeArea.width(requireActivity(), window) * SCREEN_FRACTION);
+        int width = Math.min(Math.round(DialogSafeArea.width(requireActivity(), window) * SCREEN_FRACTION), ResUtil.dp2px(760));
         int height = Math.round(DialogSafeArea.height(requireActivity(), window) * SCREEN_FRACTION);
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = width;

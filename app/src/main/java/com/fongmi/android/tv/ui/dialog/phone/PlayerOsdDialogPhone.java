@@ -75,7 +75,7 @@ public final class PlayerOsdDialogPhone extends DialogFragment {
         int screenHeight = ResUtil.getScreenHeight(requireContext());
         boolean land = ResUtil.isLand(requireContext());
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (screenWidth * (land ? 0.56f : 0.92f));
+        params.width = Math.min((int) (screenWidth * (land ? 0.56f : 0.92f)), ResUtil.dp2px(720));
         params.height = (int) (screenHeight * (land ? 0.9f : 0.66f));
         params.dimAmount = 0f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

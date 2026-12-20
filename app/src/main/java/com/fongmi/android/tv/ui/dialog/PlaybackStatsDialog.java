@@ -86,7 +86,7 @@ public class PlaybackStatsDialog extends BaseAlertDialog {
         WindowManager.LayoutParams params = window.getAttributes();
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        params.width = (int) (screenWidth * (land ? 0.56f : 0.92f));
+        params.width = Math.min((int) (screenWidth * (land ? 0.56f : 0.92f)), ResUtil.dp2px(720));
         params.height = (int) (screenHeight * (land ? 0.92f : 0.82f));
         window.setAttributes(params);
         window.setLayout(params.width, params.height);

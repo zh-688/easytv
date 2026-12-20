@@ -117,7 +117,7 @@ public class ShellProxyDialog extends BaseAlertDialog {
         boolean land = ResUtil.isLand(requireContext());
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        params.width = (int) (screenWidth * (land ? 0.72f : 0.92f));
+        params.width = Math.min((int) (screenWidth * (land ? 0.72f : 0.92f)), ResUtil.dp2px(760));
         params.height = land ? (int) (screenHeight * 0.98f) : WindowManager.LayoutParams.WRAP_CONTENT;
         window.setAttributes(params);
         window.setLayout(params.width, params.height);

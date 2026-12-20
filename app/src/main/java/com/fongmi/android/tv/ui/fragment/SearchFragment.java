@@ -45,6 +45,7 @@ import com.fongmi.android.tv.ui.adapter.HotWordAdapter;
 import com.fongmi.android.tv.ui.adapter.RecordAdapter;
 import com.fongmi.android.tv.ui.adapter.WordAdapter;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.custom.ContentWidth;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.ui.dialog.LightDialog;
 import com.fongmi.android.tv.ui.dialog.phone.SiteDialogPhone;
@@ -151,6 +152,13 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         activity.addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         activity.setTitle("");
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // 大屏分段条限宽 640dp 居中，窄屏含 16dp 边距仍占满（见 ContentWidth）。
+        ContentWidth.applyMaxWidth(mBinding.scopeSegmented, 640);
     }
 
     @Override

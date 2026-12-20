@@ -49,6 +49,12 @@ public final class ThemeImportDialog extends BaseAlertDialog {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        setContentWidth();
+    }
+
+    @Override
     protected void initView() {
         binding.buttonOpenFile.setOnClickListener(view -> openFileLauncher.launch(new String[]{"application/json", "text/plain", "*/*"}));
         binding.buttonCommunity.setOnClickListener(view -> openCommunity());

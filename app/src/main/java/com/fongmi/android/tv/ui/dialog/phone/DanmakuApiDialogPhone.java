@@ -34,6 +34,12 @@ public class DanmakuApiDialogPhone extends BaseAlertDialog {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        setChoiceWidth();
+    }
+
+    @Override
     protected void initView() {
         String text;
         // 只回填真实配置过的地址
