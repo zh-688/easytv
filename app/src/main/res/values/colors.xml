@@ -134,21 +134,21 @@
     <color name="glass_card_stroke">#2EFFFFFF</color>
     <color name="glass_title_band">#405E4A8A</color>
     <!--
-        自定义站点脚本页与首页/最近观看完全同一套：壁纸裸露无 scrim、
-        内容透明；面板/卡片复用悬浮底栏玻璃（shape_floating_nav 浅色
-        #8C342A4D，描边 #59C9B4FF），胶囊复用首页卡片名带
-        glass_title_band（#405E4A8A）。不自创色板。深色模式面板/卡片
-        在 values-night 覆写为底栏深色值 #A62E2742。
+        自定义站点脚本页按设置页样式统一：卡片/面板同设置行 shape_item
+        的 glass_card + glass_card_stroke 描边，胶囊同首页卡片名带
+        glass_title_band，文字同设置页 ?attr/webhtvColorOnWallpaper(/Variant)，
+        强调同 player_accent。不自创色板，深浅色与设置页一致（壁纸恒深，
+        glass 族固定值）。圆角同设置行 14dp（custom_csp_card/tool_panel）。
     -->
-    <color name="csp_glass_panel">#8C342A4D</color>
-    <color name="csp_glass_card">#8C342A4D</color>
-    <color name="csp_glass_card_selected">#8C5E4A8A</color>
-    <color name="csp_glass_pill">#405E4A8A</color>
-    <color name="csp_glass_text">#FFFFFF</color>
-    <color name="csp_glass_text_secondary">#F0EAFB</color>
-    <color name="csp_glass_outline">#59C9B4FF</color>
-    <color name="csp_glass_accent">#C9B4FF</color>
-    <color name="csp_glass_on_accent">#381E72</color>
+    <color name="csp_glass_panel">@color/glass_card</color>
+    <color name="csp_glass_card">@color/glass_card</color>
+    <color name="csp_glass_card_selected">@color/glass_title_band</color>
+    <color name="csp_glass_pill">@color/glass_title_band</color>
+    <color name="csp_glass_text">@color/webhtv_on_wallpaper</color>
+    <color name="csp_glass_text_secondary">@color/webhtv_on_wallpaper_variant</color>
+    <color name="csp_glass_outline">@color/glass_card_stroke</color>
+    <color name="csp_glass_accent">@color/player_accent</color>
+    <color name="csp_glass_on_accent">@color/player_on_accent</color>
     <!-- 原 materialdesigncolors 库提供的 Material 经典色板值（布局/主题在用）。
          库已移除，只内联实际引用的这 7 个，取值与原库一致。 -->
     <color name="amber_300">#FFD54F</color>
