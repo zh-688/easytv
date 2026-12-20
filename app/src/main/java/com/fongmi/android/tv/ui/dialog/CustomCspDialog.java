@@ -36,7 +36,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.LinearLayoutCompat;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -52,9 +51,6 @@ import com.fongmi.android.tv.databinding.AdapterCustomCspBinding;
 import com.fongmi.android.tv.databinding.DialogCustomCspBinding;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.CustomCspSetting;
-import com.fongmi.android.tv.theme.ThemeController;
-import com.fongmi.android.tv.theme.ThemeEditorUi;
-import com.fongmi.android.tv.theme.ThemeTokens;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.custom.CustomNestedScrollView;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
@@ -68,6 +64,7 @@ import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Path;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.textview.MaterialTextView;
@@ -78,10 +75,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class CustomCspDialog extends BaseAlertDialog {
@@ -98,11 +97,9 @@ public class CustomCspDialog extends BaseAlertDialog {
     private ItemTouchHelper sortTouchHelper;
     private CustomCspSetting.Item pendingImport;
     private boolean pendingFilesImport;
+    private boolean pendingBatchImport;
     private TextInputEditText pendingFileTarget;
     private Set<String> initialItemIds = new HashSet<>();
-    private ThemeTokens themeTokens() {
-        return ThemeController.current();
-    }
     private final Set<String> pendingDeleteIds = new HashSet<>();
     private CspEditor editor;
     private TextInputEditText recognizeInput;
@@ -271,7 +268,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     @Override
     protected void initEvent() {
         binding.enabled.setOnClickListener(view -> {
-            enabled = !enabled;
+            enabled = binding.enabled.isChecked();
             markJsonDirty();
             updateEnabledText();
             adapter.notifyDataSetChanged();
@@ -297,6 +294,7 @@ public class CustomCspDialog extends BaseAlertDialog {
             }
         });
         binding.add.setOnClickListener(view -> addItem());
+        binding.batchImport.setOnClickListener(view -> chooseBatchFiles());
         binding.recognize.setOnClickListener(view -> showRecognizePanel());
         binding.sort.setOnClickListener(view -> setSortMode(!sortMode));
         binding.negative.setOnClickListener(view -> {
@@ -321,8 +319,9 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private void updateEnabledText() {
+        // 总开关用开关式控件：状态一眼可辨，不再靠按钮文字+透明度猜。
+        binding.enabled.setChecked(enabled);
         binding.enabled.setText(enabled ? R.string.setting_enable : R.string.setting_disable);
-        binding.enabled.setAlpha(enabled ? 1.0f : 0.45f);
     }
 
     private void updateReverseText() {
@@ -396,13 +395,20 @@ public class CustomCspDialog extends BaseAlertDialog {
         binding.jsonLayout.setVisibility(textMode && !editMode ? View.VISIBLE : View.GONE);
         binding.editPanel.setVisibility(editMode ? View.VISIBLE : View.GONE);
         binding.add.setVisibility(listMode && !sortMode ? View.VISIBLE : View.GONE);
+        binding.batchImport.setVisibility(listMode && !sortMode ? View.VISIBLE : View.GONE);
+        binding.primaryRow.setVisibility(sortMode ? View.GONE : View.VISIBLE);
         binding.recognize.setVisibility(!editMode && !sortMode ? View.VISIBLE : View.GONE);
         binding.sort.setVisibility(mobileSort ? View.VISIBLE : View.GONE);
         binding.sort.setText(sortMode ? R.string.setting_custom_csp_sort_done : R.string.setting_custom_csp_sort);
+        // 排序态工具行只剩「完成」并撑满整行，退出入口不藏。
+        LinearLayoutCompat.LayoutParams sortParams = (LinearLayoutCompat.LayoutParams) binding.sort.getLayoutParams();
+        sortParams.width = sortMode ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+        sortParams.weight = sortMode ? 1 : 0;
+        binding.sort.setLayoutParams(sortParams);
         binding.enabled.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
-        binding.reverse.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
-        binding.insertPanel.setVisibility(sortMode ? View.INVISIBLE : View.VISIBLE);
-        binding.toolRow.setVisibility(sortMode ? View.GONE : View.VISIBLE);
+        binding.reverse.setVisibility(editMode || sortMode || textMode ? View.GONE : View.VISIBLE);
+        binding.insertPanel.setVisibility(sortMode || textMode ? View.GONE : View.VISIBLE);
+        binding.toolRow.setVisibility(editMode || textMode ? View.GONE : View.VISIBLE);
         binding.globalPanel.setVisibility(editMode ? View.GONE : View.VISIBLE);
         binding.modeGroup.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
     }
@@ -676,7 +682,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         LinearLayoutCompat container = new LinearLayoutCompat(requireContext());
         container.setOrientation(LinearLayoutCompat.VERTICAL);
         container.setPadding(0, dp(4), 0, 0);
-        MaterialTextView title = text(getString(R.string.setting_custom_csp_recognize_title), 18, themeTokens().colorOnSurface(), true);
+        MaterialTextView title = text(getString(R.string.setting_custom_csp_recognize_title), 18, LightDialog.text(requireContext()), true);
         container.addView(title, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(10);
@@ -890,7 +896,22 @@ public class CustomCspDialog extends BaseAlertDialog {
 
     private void clearPendingFlags() {
         pendingFilesImport = false;
+        pendingBatchImport = false;
         pendingFileTarget = null;
+    }
+
+    /**
+     * 批量注入：系统文件选择器多选（ACTION_OPEN_DOCUMENT + EXTRA_ALLOW_MULTIPLE，
+     * 经 FileChooser.show(..., allowMultiple=true)），一次选多个 .py/.js 自动建站。
+     * 无系统文档提供方时 FileChooser 回退内置 FileActivity，该页只回单文件，
+     * 此时按单文件注入处理，不报错。
+     */
+    private void chooseBatchFiles() {
+        syncAllVisibleRows();
+        pendingImport = null;
+        clearPendingFlags();
+        pendingBatchImport = true;
+        FileChooser.from(launcher).show("*/*", new String[]{"text/x-python", "application/x-python-code", "text/javascript", "application/javascript", "text/*", "*/*"}, true);
     }
 
     private void chooseLocalFiles(CustomCspSetting.Item item) {
@@ -951,8 +972,8 @@ public class CustomCspDialog extends BaseAlertDialog {
         TextInputEditText input = new TextInputEditText(requireContext());
         input.setSelectAllOnFocus(false);
         input.setSingleLine(!multiline);
-        input.setTextColor(themeTokens().colorOnSurface());
-        input.setHintTextColor(themeTokens().colorOnSurfaceVariant());
+        input.setTextColor(LightDialog.text(requireContext()));
+        input.setHintTextColor(LightDialog.textSecondary(requireContext()));
         input.setInputType(multiline ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setGravity(multiline ? Gravity.START | Gravity.TOP : Gravity.CENTER_VERTICAL);
         return input;
@@ -968,11 +989,10 @@ public class CustomCspDialog extends BaseAlertDialog {
         container.setPadding(ResUtil.dp2px(20), ResUtil.dp2px(8), ResUtil.dp2px(20), 0);
         TextInputLayout layout = new TextInputLayout(requireContext());
         layout.setHint(hint);
-        ThemeTokens tokens = themeTokens();
         layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-        layout.setBoxBackgroundColor(tokens.colorSurfaceContainerHighest());
-        layout.setBoxStrokeColor(tokens.colorOutline());
-        layout.setHintTextColor(ColorStateList.valueOf(tokens.colorOnSurfaceVariant()));
+        layout.setBoxBackgroundColor(LightDialog.row(requireContext()));
+        layout.setBoxStrokeColor(LightDialog.outline(requireContext()));
+        layout.setHintTextColor(ColorStateList.valueOf(LightDialog.textSecondary(requireContext())));
         layout.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         container.addView(layout, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return container;
@@ -1015,22 +1035,124 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || pendingImport == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            clearPendingImport();
+            return;
+        }
         List<String> paths = FileChooser.getPathsFromIntent(result.getData());
-        if (paths.isEmpty()) return;
-        String path = paths.get(0);
+        if (paths.isEmpty()) {
+            clearPendingImport();
+            return;
+        }
         try {
-            if (pendingFilesImport) {
-                importLocalFiles(pendingImport, paths);
+            if (pendingBatchImport) {
+                clearPendingImport();
+                importBatchFiles(paths);
+                return;
+            }
+            if (pendingImport == null) {
                 clearPendingImport();
                 return;
             }
+            if (pendingFilesImport) importLocalFiles(pendingImport, paths);
             clearPendingImport();
         } catch (Exception e) {
             clearPendingImport();
             Notify.show(e.getMessage());
         }
     });
+
+    /**
+     * 批量注入逐个处理、互不中断：站名取文件名去扩展名（后续可在「修改」里改名），
+     * 类型固定 type=3 脚本站，api 指向拷入应用目录的本地文件（复用
+     * {@link CustomCspSetting#copyFile}，不改其存储逻辑）。
+     * 同文件（现有站点 api 文件名相同）视为更新该站脚本，保留其站名/key/首页/启用态；
+     * 站名重复但文件不同则自动加序号后缀新建。单文件失败只记入汇总，不中断整批。
+     */
+    private void importBatchFiles(List<String> paths) {
+        // 搜索过滤会把新站藏起来，注入前清掉搜索词让结果立即可见。
+        if (adapter.hasSearchQuery()) binding.siteSearch.setText("");
+        int added = 0;
+        int updated = 0;
+        List<String> notes = new ArrayList<>();
+        int firstTouched = -1;
+        for (String path : paths) {
+            File source = Path.local(path);
+            String fileName = source == null ? "" : source.getName();
+            try {
+                String lower = fileName.toLowerCase(Locale.ROOT);
+                if (!lower.endsWith(".py") && !lower.endsWith(".js")) {
+                    notes.add(fileName + ": " + getString(R.string.setting_custom_csp_batch_unsupported));
+                    continue;
+                }
+                String baseName = fileName.substring(0, fileName.lastIndexOf('.')).trim();
+                if (TextUtils.isEmpty(baseName)) baseName = nextName(KIND_CSP);
+                CustomCspSetting.Item sameFile = findByApiFileName(fileName);
+                if (sameFile != null) {
+                    String url = CustomCspSetting.copyFile(source, sameFile.getId());
+                    filesChanged = true;
+                    sameFile.setApi(url);
+                    sameFile.setType(3);
+                    updated++;
+                    if (firstTouched < 0) firstTouched = adapter.getItems().indexOf(sameFile);
+                    continue;
+                }
+                String name = uniqueBatchName(baseName);
+                CustomCspSetting.Item item = CustomCspSetting.createDefaultItem();
+                try {
+                    item.setName(name);
+                    String url = CustomCspSetting.copyFile(source, item.getId());
+                    filesChanged = true;
+                    item.setApi(url);
+                    item.setType(3);
+                    item.setEnabled(true);
+                } catch (Exception e) {
+                    CustomCspSetting.deleteFiles(item.getId());
+                    throw e;
+                }
+                int index = adapter.appendItem(item);
+                added++;
+                if (firstTouched < 0) firstTouched = index;
+                if (!name.equals(baseName)) notes.add(getString(R.string.setting_custom_csp_batch_renamed, baseName, name));
+            } catch (Exception e) {
+                String message = e.getMessage();
+                notes.add(fileName + ": " + (TextUtils.isEmpty(message) ? e.getClass().getSimpleName() : message));
+            }
+        }
+        markJsonDirty();
+        adapter.notifyDataSetChanged();
+        updateModeVisibility();
+        if (firstTouched >= 0) scrollToItem(adapter.displayPosition(firstTouched));
+        int failed = paths.size() - added - updated;
+        StringBuilder summary = new StringBuilder(getString(R.string.setting_custom_csp_batch_summary, added, updated, Math.max(0, failed)));
+        for (String note : notes) summary.append("\n").append(note);
+        Notify.show(summary.toString());
+    }
+
+    private CustomCspSetting.Item findByApiFileName(String fileName) {
+        for (CustomCspSetting.Item item : adapter.getItems()) {
+            if (item == null || item.isLive() || item.isOther()) continue;
+            String api = item.getApi();
+            if (TextUtils.isEmpty(api)) continue;
+            String tail = api.substring(api.lastIndexOf('/') + 1);
+            int query = tail.indexOf('?');
+            if (query >= 0) tail = tail.substring(0, query);
+            if (tail.equalsIgnoreCase(fileName)) return item;
+        }
+        return null;
+    }
+
+    private String uniqueBatchName(String baseName) {
+        Set<String> used = new HashSet<>();
+        for (CustomCspSetting.Item item : adapter.getItems()) {
+            if (item != null) used.add(item.getName().toLowerCase(Locale.ROOT));
+        }
+        if (!used.contains(baseName.toLowerCase(Locale.ROOT))) return baseName;
+        for (int i = 2; ; i++) {
+            String candidate = baseName + " " + i;
+            if (!used.contains(candidate.toLowerCase(Locale.ROOT))) return candidate;
+        }
+    }
 
     private void clearPendingImport() {
         pendingImport = null;
@@ -1094,12 +1216,6 @@ public class CustomCspDialog extends BaseAlertDialog {
         return status + " · " + getString(R.string.setting_custom_csp_type) + " " + item.getType();
     }
 
-    private String statusText(CustomCspSetting.Item item) {
-        String value = meta(item);
-        int split = value.indexOf(" · ");
-        return split > 0 ? value.substring(0, split) : value;
-    }
-
     private String kindName(CustomCspSetting.Item item) {
         return getString(item.isOther() ? R.string.setting_custom_csp_other : item.isLive() ? R.string.setting_custom_csp_live : R.string.setting_custom_csp_common);
     }
@@ -1113,26 +1229,62 @@ public class CustomCspDialog extends BaseAlertDialog {
         return value.substring(0, max) + "...";
     }
 
+    // 卡片配色与全站弹窗统一（LightDialog 双色板，勿另起一套）：
+    // 浅色 面板 #E2D6F4 / 行 #B3EFE8FA（叠面板≈#EBE3F8）/ 选中 #C9B4E8 / 描边 #A98FD1
+    //      主字 #2E1B57（行上 11.96:1、选中上 7.92:1）/ 次级 #5E4A8A（行上 5.98:1，
+    //      选中上仅 3.96:1 故聚焦态加深为 #4A3570=5.49:1）/ 强调 #6D4FC2（行上 4.76:1）
+    //      成功 #146C2E（5.25:1）/ 错误 #B3261E（5.25:1）
+    // 深色 面板 #2E2742 / 行 #352E47 / 选中 #4A3D66 / 描边 #5A4A7D
+    //      主字 #FFFFFF（行上 12.86:1、选中上 9.77:1）/ 次级 #CFC4E8（行上 7.79:1、选中上 5.91:1）
+    //      强调 #C9B4FF（行上 7.01:1）/ 成功 #8EDB9F（7.83:1）/ 错误 #FFB4AB（7.57:1）
+    private boolean night() {
+        return LightDialog.isNight(requireContext());
+    }
+
+    private int accentColor() {
+        return night() ? 0xFFC9B4FF : 0xFF6D4FC2;
+    }
+
+    private int successColor() {
+        return night() ? 0xFF8EDB9F : 0xFF146C2E;
+    }
+
+    private int errorColor() {
+        return night() ? 0xFFFFB4AB : 0xFFB3261E;
+    }
+
     private int statusColor(CustomCspSetting.Item item) {
-        ThemeTokens tokens = themeTokens();
-        if (!effectiveEnabled(item)) return tokens.colorOnSurfaceVariant();
-        return item.isValid() ? tokens.colorSuccess() : tokens.colorError();
+        if (!effectiveEnabled(item)) return LightDialog.textSecondary(requireContext());
+        return item.isValid() ? successColor() : errorColor();
+    }
+
+    /** 次级字状态色：卡片聚焦/按下（选中底）时加深，保证小字对比度。 */
+    private ColorStateList secondaryTextColors() {
+        int active = night() ? Color.WHITE : 0xFF4A3570;
+        int normal = LightDialog.textSecondary(requireContext());
+        return new ColorStateList(
+                new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
+                new int[]{active, active, active, normal});
+    }
+
+    private ColorStateList accentTextColors() {
+        int active = night() ? Color.WHITE : 0xFF4A3570;
+        int normal = accentColor();
+        return new ColorStateList(
+                new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
+                new int[]{active, active, active, normal});
     }
 
     private Drawable rowBackground(CustomCspSetting.Item item) {
-        ThemeTokens tokens = themeTokens();
-        boolean disabled = !effectiveEnabled(item);
-        int focusFill = tokens.colorPrimaryContainer();
-        int focusStroke = ThemeEditorUi.readable(tokens.colorPrimary(), focusFill);
-        int normalFill = disabled ? tokens.colorSurfaceContainerHighest()
-                : item.isValid() ? tokens.colorSurfaceContainerHigh() : tokens.colorErrorContainer();
-        int normalStroke = disabled ? tokens.colorOutlineVariant()
-                : item.isValid() ? tokens.colorOutlineVariant() : tokens.colorError();
+        boolean invalid = effectiveEnabled(item) && !item.isValid();
+        int selectedFill = LightDialog.rowSelected(requireContext());
+        int normalFill = LightDialog.row(requireContext());
+        int normalStroke = invalid ? errorColor() : LightDialog.outline(requireContext());
         StateListDrawable drawable = new StateListDrawable();
-        drawable.addState(new int[]{android.R.attr.state_focused}, rowShape(focusFill, focusStroke, 2, 8));
-        drawable.addState(new int[]{android.R.attr.state_pressed}, rowShape(focusFill, focusStroke, 2, 8));
-        drawable.addState(new int[]{android.R.attr.state_activated}, rowShape(focusFill, focusStroke, 2, 8));
-        drawable.addState(new int[]{}, rowShape(normalFill, normalStroke, 1, 6));
+        drawable.addState(new int[]{android.R.attr.state_focused}, rowShape(selectedFill, accentColor(), 2, 16));
+        drawable.addState(new int[]{android.R.attr.state_pressed}, rowShape(selectedFill, accentColor(), 2, 16));
+        drawable.addState(new int[]{android.R.attr.state_activated}, rowShape(selectedFill, accentColor(), 2, 16));
+        drawable.addState(new int[]{}, rowShape(normalFill, normalStroke, 1, 16));
         return drawable;
     }
 
@@ -1154,15 +1306,16 @@ public class CustomCspDialog extends BaseAlertDialog {
         return view;
     }
 
-    private MaterialTextView badge(String value, int color) {
-        MaterialTextView view = text(value, 12, color, true);
+    private MaterialTextView badge(String value) {
+        // 徽标只留给「首页 / 直播 / 其他」这类需要一眼区分的标记，通用站不挂徽标减噪音。
+        MaterialTextView view = text(value, 11, night() ? 0xFFCFC4E8 : 0xFF4A3570, true);
         view.setGravity(Gravity.CENTER);
         view.setSingleLine(true);
-        view.setPadding(dp(8), dp(3), dp(8), dp(3));
+        view.setPadding(dp(7), dp(2), dp(7), dp(2));
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(themeTokens().colorSurfaceContainerHighest());
-        drawable.setStroke(dp(1), color);
-        drawable.setCornerRadius(dp(6));
+        drawable.setColor(LightDialog.rowSelected(requireContext()));
+        drawable.setStroke(dp(1), LightDialog.outline(requireContext()));
+        drawable.setCornerRadius(dp(999));
         view.setBackground(drawable);
         return view;
     }
@@ -1171,65 +1324,80 @@ public class CustomCspDialog extends BaseAlertDialog {
         return enabled && item.isEnabled();
     }
 
-    private int titleColor(boolean enabled) {
-        ThemeTokens tokens = themeTokens();
-        return enabled ? tokens.colorOnSurface() : tokens.colorOnSurfaceVariant();
-    }
-
-    private int detailColor(boolean disabled) {
-        return themeTokens().colorOnSurfaceVariant();
-    }
-
     private void addDetail(LinearLayoutCompat root, String value) {
-        addDetail(root, value, false);
-    }
-
-    private void addDetail(LinearLayoutCompat root, String value, boolean disabled) {
         if (TextUtils.isEmpty(value)) return;
-        MaterialTextView view = text(value, 12, detailColor(disabled), false);
+        MaterialTextView view = text(value, 12, LightDialog.textSecondary(requireContext()), false);
+        view.setTextColor(secondaryTextColors());
+        view.setDuplicateParentStateEnabled(true);
+        view.setTextIsSelectable(true);
         LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(3);
+        params.topMargin = dp(2);
         root.addView(view, params);
     }
 
-    private MaterialButton actionButton(int text, boolean tonal, boolean danger) {
+    /** 次级操作小胶囊（修改/首页）：选中态=选中底+强调描边，聚焦同选中底。 */
+    private MaterialButton chipButton(int textRes, boolean selected) {
         MaterialButton button = new MaterialButton(requireContext());
-        button.setText(text);
+        button.setText(textRes);
+        button.setTextSize(13);
+        button.setAllCaps(false);
         button.setMinWidth(0);
+        button.setMinimumWidth(0);
         button.setMinHeight(dp(34));
         button.setMinimumHeight(dp(34));
-        button.setPadding(dp(6), 0, dp(6), 0);
-        ColorStateList bg = ContextCompat.getColorStateList(requireContext(), tonal ? R.color.dialog_tonal_button_bg : R.color.dialog_outlined_button_bg);
-        ColorStateList fg = danger ? ColorStateList.valueOf(themeTokens().colorError()) : ContextCompat.getColorStateList(requireContext(), tonal ? R.color.dialog_tonal_button_text : R.color.dialog_outlined_button_text);
-        button.setBackgroundTintList(bg);
-        button.setTextColor(fg);
-        if (!tonal) {
-            button.setStrokeColor(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_stroke));
-            button.setStrokeWidth(dp(1));
-        }
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setPadding(dp(14), 0, dp(14), 0);
+        button.setCornerRadius(dp(999));
+        int selectedFill = LightDialog.rowSelected(requireContext());
+        int normalFill = selected ? selectedFill : LightDialog.panel(requireContext());
+        button.setBackgroundTintList(new ColorStateList(
+                new int[][]{{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
+                new int[]{selectedFill, selectedFill, normalFill}));
+        button.setTextColor(LightDialog.text(requireContext()));
+        button.setStrokeWidth(dp(1));
+        button.setStrokeColor(new ColorStateList(
+                new int[][]{{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
+                new int[]{accentColor(), accentColor(), selected ? accentColor() : LightDialog.outline(requireContext())}));
         return button;
     }
 
-    private LinearLayoutCompat.LayoutParams actionLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(0, dp(34), 1);
+    private LinearLayoutCompat.LayoutParams chipLayout(int marginStart) {
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
         params.leftMargin = dp(marginStart);
         return params;
     }
 
-    private AppCompatImageButton iconButton(int icon, int contentDescription, View.OnClickListener listener) {
+    /** 卡片启用开关：开=强调色轨道，关=描边色轨道；总开关关闭时整卡开关禁用。 */
+    private MaterialSwitch enableSwitch(CustomCspSetting.Item item) {
+        MaterialSwitch view = new MaterialSwitch(requireContext());
+        view.setChecked(item.isEnabled());
+        view.setEnabled(enabled);
+        view.setAlpha(enabled ? 1.0f : 0.45f);
+        view.setContentDescription(getString(item.isEnabled() ? R.string.setting_enable : R.string.setting_disable));
+        view.setTrackTintList(new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{accentColor(), LightDialog.outline(requireContext())}));
+        view.setThumbTintList(new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{night() ? 0xFF381E72 : Color.WHITE, night() ? 0xFFCFC4E8 : Color.WHITE}));
+        return view;
+    }
+
+    private AppCompatImageButton iconButton(int icon, int contentDescription, int tint, View.OnClickListener listener) {
         AppCompatImageButton button = new AppCompatImageButton(requireContext());
         button.setBackgroundResource(R.drawable.selector_dialog_switch);
         button.setImageResource(icon);
-        button.setColorFilter(themeTokens().colorOnSurfaceVariant());
+        button.setColorFilter(tint);
         button.setContentDescription(getString(contentDescription));
         button.setFocusable(true);
-        button.setPadding(dp(8), dp(8), dp(8), dp(8));
+        button.setPadding(dp(7), dp(7), dp(7), dp(7));
         button.setOnClickListener(listener);
         return button;
     }
 
     private LinearLayoutCompat.LayoutParams iconLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(40), dp(40));
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(34), dp(34));
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1277,6 +1445,12 @@ public class CustomCspDialog extends BaseAlertDialog {
             for (int i = 0; i < items.size(); i++) {
                 if (!hasSearchQuery() || CustomCspSetting.matchesSearch(items.get(i), searchQuery)) visibleIndices.add(i);
             }
+        }
+
+        int appendItem(CustomCspSetting.Item item) {
+            items.add(item);
+            refreshVisibleIndices();
+            return items.size() - 1;
         }
 
         int add(CustomCspSetting.Item item) {
@@ -1384,7 +1558,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             LinearLayoutCompat root = new LinearLayoutCompat(parent.getContext());
             root.setOrientation(LinearLayoutCompat.VERTICAL);
-            root.setPadding(dp(10), dp(7), dp(10), dp(7));
+            root.setPadding(dp(12), dp(10), dp(12), dp(10));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = dp(8);
             root.setLayoutParams(params);
@@ -1411,6 +1585,7 @@ public class CustomCspDialog extends BaseAlertDialog {
             void bind(CustomCspSetting.Item item, int position) {
                 this.item = item;
                 boolean effective = effectiveEnabled(item);
+                boolean home = !item.isLive() && !item.isOther() && item.site().getKey().equals(registry.getHomeKey());
                 root.removeAllViews();
                 root.setBackground(rowBackground(item));
                 root.setFocusable(true);
@@ -1424,19 +1599,34 @@ public class CustomCspDialog extends BaseAlertDialog {
                     if (adapterPosition != RecyclerView.NO_POSITION) notifyItemChanged(adapterPosition);
                 });
 
+                // 第一行：站名为主（序号弱化在名内），右侧只留启用开关；排序态换拖拽/更多。
                 LinearLayoutCompat header = new LinearLayoutCompat(requireContext());
                 header.setGravity(Gravity.CENTER_VERTICAL);
                 header.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                MaterialTextView title = text((position + 1) + ". " + item.getName(), 15, titleColor(effective), true);
+                MaterialTextView title = text((position + 1) + ". " + item.getName(), 16,
+                        effective ? LightDialog.text(requireContext()) : LightDialog.textSecondary(requireContext()), true);
+                if (!effective) title.setTextColor(secondaryTextColors());
+                title.setDuplicateParentStateEnabled(true);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.END);
                 header.addView(title, new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                header.addView(badge(kindName(item), statusColor(item)));
+                if (home) {
+                    LinearLayoutCompat.LayoutParams badgeParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    badgeParams.leftMargin = dp(8);
+                    header.addView(badge(getString(R.string.setting_custom_csp_home)), badgeParams);
+                }
+                if (item.isLive() || item.isOther()) {
+                    LinearLayoutCompat.LayoutParams badgeParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    badgeParams.leftMargin = dp(8);
+                    header.addView(badge(kindName(item)), badgeParams);
+                }
                 if (sortMode) {
-                    AppCompatImageButton drag = iconButton(R.drawable.ic_action_drag, R.string.setting_custom_csp_sort_drag, null);
-                    AppCompatImageButton more = iconButton(R.drawable.ic_action_more_vert, R.string.setting_custom_csp_sort_more, view -> showSortActions(getBindingAdapterPosition()));
+                    AppCompatImageButton drag = iconButton(R.drawable.ic_action_drag, R.string.setting_custom_csp_sort_drag,
+                            LightDialog.textSecondary(requireContext()), null);
+                    AppCompatImageButton more = iconButton(R.drawable.ic_action_more_vert, R.string.setting_custom_csp_sort_more,
+                            LightDialog.textSecondary(requireContext()), view -> showSortActions(getBindingAdapterPosition()));
                     drag.setOnTouchListener((view, event) -> {
                         if (event.getActionMasked() != MotionEvent.ACTION_DOWN || sortTouchHelper == null || getBindingAdapterPosition() == RecyclerView.NO_POSITION) return false;
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -1446,83 +1636,100 @@ public class CustomCspDialog extends BaseAlertDialog {
                     linkCardFocus(root, drag);
                     linkCardFocus(root, more);
                     header.addView(drag, iconLayout(8));
-                    header.addView(more, iconLayout(4));
+                    header.addView(more, iconLayout(6));
                 } else {
-                    AppCompatImageButton up = iconButton(R.drawable.ic_subtitle_up, R.string.setting_custom_csp_up, view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() - 1));
-                    AppCompatImageButton down = iconButton(R.drawable.ic_subtitle_down, R.string.setting_custom_csp_down, view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() + 1));
-                    boolean canMove = !hasSearchQuery();
-                    up.setEnabled(canMove);
-                    down.setEnabled(canMove);
-                    up.setAlpha(canMove ? 1.0f : 0.45f);
-                    down.setAlpha(canMove ? 1.0f : 0.45f);
-                    linkCardFocus(root, up);
-                    linkCardFocus(root, down);
-                    header.addView(up, iconLayout(8));
-                    header.addView(down, iconLayout(4));
+                    MaterialSwitch toggle = enableSwitch(item);
+                    linkCardFocus(root, toggle);
+                    toggle.setOnClickListener(view -> {
+                        int adapterPosition = getBindingAdapterPosition();
+                        if (adapterPosition == RecyclerView.NO_POSITION) return;
+                        item.setEnabled(toggle.isChecked());
+                        markJsonDirty();
+                        notifyItemChanged(adapterPosition);
+                    });
+                    LinearLayoutCompat.LayoutParams switchParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    switchParams.leftMargin = dp(8);
+                    header.addView(toggle, switchParams);
                 }
 
-                boolean expanded = expandedIds.contains(item.getId());
+                // 第二行：状态点 + 状态/类型次级字，右侧详情折叠（点卡片任意处也可展开）。
+                boolean expanded = !sortMode && expandedIds.contains(item.getId());
                 LinearLayoutCompat statusRow = new LinearLayoutCompat(requireContext());
                 statusRow.setGravity(Gravity.CENTER_VERTICAL);
                 statusRow.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams statusParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                statusParams.topMargin = dp(2);
+                statusParams.topMargin = dp(3);
                 root.addView(statusRow, statusParams);
-                MaterialTextView status = text(statusText(item), 12, statusColor(item), false);
+                MaterialTextView dot = text("\u25cf", 9, statusColor(item), false);
+                statusRow.addView(dot, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                MaterialTextView status = text(meta(item), 12, LightDialog.textSecondary(requireContext()), false);
+                status.setTextColor(secondaryTextColors());
+                status.setDuplicateParentStateEnabled(true);
                 status.setSingleLine(true);
-                statusRow.addView(status, new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                MaterialTextView detailsToggle = text(getString(R.string.setting_custom_csp_details) + (expanded ? " \u25b4" : " \u25be"), 12, detailColor(!effective), false);
-                detailsToggle.setSingleLine(true);
-                detailsToggle.setPadding(dp(8), dp(2), dp(2), dp(2));
-                detailsToggle.setClickable(true);
-                detailsToggle.setFocusable(true);
-                detailsToggle.setOnClickListener(view -> root.performClick());
-                linkCardFocus(root, detailsToggle);
-                statusRow.addView(detailsToggle, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                status.setEllipsize(TextUtils.TruncateAt.END);
+                LinearLayoutCompat.LayoutParams metaParams = new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                metaParams.leftMargin = dp(5);
+                statusRow.addView(status, metaParams);
+                if (!sortMode) {
+                    MaterialTextView detailsToggle = text(getString(R.string.setting_custom_csp_details) + (expanded ? " \u25b4" : " \u25be"), 12, accentColor(), false);
+                    detailsToggle.setTextColor(accentTextColors());
+                    detailsToggle.setDuplicateParentStateEnabled(true);
+                    detailsToggle.setSingleLine(true);
+                    detailsToggle.setPadding(dp(8), dp(2), dp(2), dp(2));
+                    detailsToggle.setClickable(true);
+                    detailsToggle.setFocusable(true);
+                    detailsToggle.setOnClickListener(view -> root.performClick());
+                    linkCardFocus(root, detailsToggle);
+                    statusRow.addView(detailsToggle, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                }
                 if (expanded) {
-                    addDetail(root, primaryDetail(item), !effective);
-                    if (!item.isLive() && !item.isOther()) addDetail(root, getString(R.string.setting_custom_csp_key) + ": " + item.getKey(), !effective);
-                    addDetail(root, meta(item), !effective);
+                    addDetail(root, primaryDetail(item));
+                    if (!item.isLive() && !item.isOther()) addDetail(root, getString(R.string.setting_custom_csp_key) + ": " + item.getKey());
                 }
 
                 if (sortMode) return;
 
+                // 第三行（次级）：修改/首页小胶囊靠左，上移/下移/删除小图标靠右，删除红色弱化。
                 LinearLayoutCompat actions = new LinearLayoutCompat(requireContext());
                 actions.setGravity(Gravity.CENTER_VERTICAL);
                 actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams actionParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                actionParams.topMargin = dp(5);
+                actionParams.topMargin = dp(8);
                 root.addView(actions, actionParams);
 
-                MaterialButton toggle = actionButton(effective ? R.string.setting_enable : R.string.setting_disable, effective, false);
-                toggle.setEnabled(enabled);
-                toggle.setAlpha(enabled ? 1.0f : 0.45f);
-                linkCardFocus(root, toggle);
-                toggle.setOnClickListener(view -> {
-                    int adapterPosition = getBindingAdapterPosition();
-                    if (adapterPosition == RecyclerView.NO_POSITION) return;
-                    item.setEnabled(!item.isEnabled());
-                    notifyItemChanged(adapterPosition);
-                });
-                actions.addView(toggle, actionLayout(0));
-
-                MaterialButton edit = actionButton(R.string.dialog_edit, false, false);
+                MaterialButton edit = chipButton(R.string.dialog_edit, false);
                 linkCardFocus(root, edit);
                 edit.setOnClickListener(view -> editCurrent());
-                actions.addView(edit, actionLayout(8));
+                actions.addView(edit, chipLayout(0));
 
                 if (!item.isLive() && !item.isOther()) {
-                    boolean home = item.site().getKey().equals(registry.getHomeKey());
-                    MaterialButton homeButton = actionButton(R.string.setting_custom_csp_home, home, false);
+                    MaterialButton homeButton = chipButton(R.string.setting_custom_csp_home, home);
                     linkCardFocus(root, homeButton);
                     homeButton.setOnClickListener(view -> setHome(item));
-                    actions.addView(homeButton, actionLayout(8));
+                    actions.addView(homeButton, chipLayout(8));
                 }
 
-                MaterialButton delete = actionButton(R.string.setting_delete, false, true);
+                View spacer = new View(requireContext());
+                actions.addView(spacer, new LinearLayoutCompat.LayoutParams(0, 1, 1));
+
+                boolean canMove = !hasSearchQuery();
+                AppCompatImageButton up = iconButton(R.drawable.ic_subtitle_up, R.string.setting_custom_csp_up,
+                        LightDialog.textSecondary(requireContext()), view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() - 1));
+                AppCompatImageButton down = iconButton(R.drawable.ic_subtitle_down, R.string.setting_custom_csp_down,
+                        LightDialog.textSecondary(requireContext()), view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() + 1));
+                up.setEnabled(canMove);
+                down.setEnabled(canMove);
+                up.setAlpha(canMove ? 1.0f : 0.45f);
+                down.setAlpha(canMove ? 1.0f : 0.45f);
+                linkCardFocus(root, up);
+                linkCardFocus(root, down);
+                actions.addView(up, iconLayout(0));
+                actions.addView(down, iconLayout(6));
+
+                AppCompatImageButton delete = iconButton(R.drawable.ic_setting_delete, R.string.setting_delete,
+                        errorColor(), view -> remove(getBindingAdapterPosition(), itemView));
                 linkCardFocus(root, delete);
-                delete.setOnClickListener(view -> remove(getBindingAdapterPosition(), itemView));
-                actions.addView(delete, actionLayout(8));
+                actions.addView(delete, iconLayout(6));
             }
 
             private void editCurrent() {

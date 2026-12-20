@@ -5,6 +5,7 @@ import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Style;
@@ -26,13 +27,22 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -41,6 +51,15 @@ public class CustomCspSetting {
 
     private static final String DIR = "Ziying/CustomCsp";
     private static final String REGISTRY = "registry.json";
+    // 上一份可解析的 registry 副本：主文件损坏/半截时 load() 回退到它，而不是空表丢站。
+    private static final String REGISTRY_BACKUP = "registry.json.bak";
+    // 主文件损坏且成功回退/被覆盖前，把损坏原文留一份，方便手动抢救手改内容。
+    private static final String REGISTRY_CORRUPT = "registry.json.corrupt";
+    private static final String TMP_PREFIX = ".ziying-tmp-";
+    // registry 与副本文件的全部读写串行化：Manage 是 HTTP 线程、Dialog 是 UI 线程、
+    // 配置加载在后台线程，三者并发时不许读到半截文件或互相删正在导入的副本。
+    // synchronized 可重入，save() 内部再 load()/deleteFiles() 不会自锁。
+    private static final Object LOCK = new Object();
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;
     // WebHome 已删除：kind="webHome" 的存量条目在 Registry.normalize 时整条丢弃（见 Item.isLegacyWebHome）。
@@ -56,8 +75,84 @@ public class CustomCspSetting {
     private static final Pattern JS_LIVE_METHOD = Pattern.compile("(?m)(?:^|[,{;]\\s*)(?:async\\s+)?liveContent\\s*(?:[:=]\\s*(?:async\\s*)?(?:function\\s*)?|\\()", Pattern.CASE_INSENSITIVE);
 
     public static Registry load() {
-        String text = Path.read(registryFile());
-        return objectFrom(text);
+        synchronized (LOCK) {
+            return loadLocked();
+        }
+    }
+
+    /**
+     * 读 registry：主文件缺失/为空/损坏时回退 {@code registry.json.bak} 并自愈主文件，
+     * 绝不因为一次半截写入就回退空表（空表再被 save 写回，站点就永久丢了）。
+     * 主文件是合法 JSON 但 items 为空时尊重它——那是用户主动清空，不拿 bak 复活。
+     * 两份都坏时返回空表但不覆盖损坏原文，留给用户手动抢救；下次 save 覆盖前会另存 .corrupt。
+     */
+    private static Registry loadLocked() {
+        File file = registryFile();
+        String text = file.isFile() && file.length() > 0 ? Path.read(file) : "";
+        if (!text.isEmpty()) {
+            try {
+                Registry registry = parse(text);
+                seedBackup(text);
+                return registry;
+            } catch (Exception e) {
+                SpiderDebug.log("custom-csp", "registry corrupt, trying backup error=%s", e.toString());
+                Registry backup = readBackup();
+                if (backup != null) {
+                    preserveCorrupt(text);
+                    healRegistry();
+                    return backup;
+                }
+                return new Registry();
+            }
+        }
+        Registry backup = readBackup();
+        if (backup != null) {
+            SpiderDebug.log("custom-csp", "registry missing/empty, restored from backup");
+            healRegistry();
+            return backup;
+        }
+        return new Registry();
+    }
+
+    private static Registry readBackup() {
+        File backup = backupFile();
+        if (!backup.isFile() || backup.length() == 0) return null;
+        try {
+            return parse(Path.read(backup));
+        } catch (Exception e) {
+            SpiderDebug.log("custom-csp", "registry backup corrupt error=%s", e.toString());
+            return null;
+        }
+    }
+
+    /** 存量安装还没有 bak 时，用当前好主文件补一份，之后主文件损坏才有得回退。 */
+    private static void seedBackup(String text) {
+        if (backupFile().isFile() || !Setting.hasFileAccess()) return;
+        try {
+            atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable e) {
+            SpiderDebug.log("custom-csp", "registry backup seed failed error=%s", e.toString());
+        }
+    }
+
+    /** 用 bak 原文原子重写主文件；无写权限等失败只记日志，本次仍返回 bak 内容。 */
+    private static void healRegistry() {
+        if (!Setting.hasFileAccess()) return;
+        try {
+            atomicWrite(registryFile(), Path.read(backupFile()).getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable e) {
+            SpiderDebug.log("custom-csp", "registry heal failed error=%s", e.toString());
+        }
+    }
+
+    private static void preserveCorrupt(String text) {
+        if (!Setting.hasFileAccess()) return;
+        try {
+            File corrupt = new File(dir(), REGISTRY_CORRUPT);
+            if (!text.equals(Path.read(corrupt))) atomicWrite(corrupt, text.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable e) {
+            SpiderDebug.log("custom-csp", "preserve corrupt registry failed error=%s", e.toString());
+        }
     }
 
     public static Registry objectFrom(String text) {
@@ -290,44 +385,307 @@ public class CustomCspSetting {
     }
 
     public static void save(Registry registry) {
-        ensureFileAccess();
-        Set<String> before = itemIds(load());
-        File file = registryFile();
-        String text = App.gson().toJson(registry.normalize());
-        Path.write(file, text.getBytes(StandardCharsets.UTF_8));
-        ensureWritten(file, text);
-        cleanupRemovedFiles(before, itemIds(registry));
+        synchronized (LOCK) {
+            ensureFileAccess();
+            Registry before = loadLocked();
+            File file = registryFile();
+            String text = App.gson().toJson(registry.normalize());
+            String current = file.isFile() && file.length() > 0 ? Path.read(file) : "";
+            if (text.equals(current)) return;
+            try {
+                if (!current.isEmpty()) {
+                    // 先把上一份好 registry 轮转进 bak，再原子替换主文件：
+                    // 任一步崩溃/断电，主文件要么是旧的要么是新的，不会出现半截。
+                    boolean currentValid;
+                    try {
+                        parse(current);
+                        currentValid = true;
+                    } catch (Exception e) {
+                        currentValid = false;
+                    }
+                    if (currentValid) atomicWrite(backupFile(), current.getBytes(StandardCharsets.UTF_8));
+                    else preserveCorrupt(current);
+                } else if (!backupFile().isFile()) {
+                    // 首次保存没有上一份，bak 直接存本次内容，主文件日后损坏也能原样恢复。
+                    atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
+                }
+                atomicWrite(file, text.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw saveFailed(file, e);
+            }
+            ensureWritten(file, text);
+            cleanupRemovedFiles(before, registry);
+            cleanupEmptyDirs();
+            cleanupStaleTmp(dir());
+            // 改了 key/api/ext/jar、增删站点后，已加载的 spider 实例按旧 key/旧代码缓存着，
+            // 必须失效。调用方（Dialog/Manage）随后还会重载配置全量 clear，这里先失效是
+            // 保证任何只 save 不重载的调用方也不会继续跑旧实例；clear 是异步队列，不阻塞保存。
+            if (spiderRelevantChanged(before, registry)) BaseLoader.get().clear("custom-csp-save");
+        }
     }
 
+    /**
+     * 把本地脚本复制进 {@code CustomCsp/<id>/} 并返回 file:// 地址。
+     * 先写同目录临时文件、fsync 后原子 rename 覆盖：复制失败/断电时旧副本原样保留，
+     * 不留半成品。id 必须是单个目录名（防 ../ 穿越到 CustomCsp 之外），
+     * 文件名里会破坏 URL 的字符（# ? % 等）替换为下划线，中文/空格原样保留。
+     * 同名覆盖且内容变了时失效已加载 spider，避免继续跑内存里的旧代码。
+     */
     public static String copyFile(File source, String id) {
-        ensureFileAccess();
-        if (source == null || !source.isFile()) throw new IllegalStateException(AppContext.current().context().getString(R.string.setting_custom_csp_save_failed, ""));
-        File file = file(id, source.getName());
-        try {
-            if (!source.getCanonicalPath().equals(file.getCanonicalPath())) Path.copy(source, file);
-        } catch (Exception e) {
-            Path.copy(source, file);
+        synchronized (LOCK) {
+            ensureFileAccess();
+            if (source == null || !source.isFile() || !isSafeId(id)) throw saveFailed(source, null);
+            String name = safeCopyName(source.getName());
+            if (name.isEmpty()) throw saveFailed(source, null);
+            File destDir = new File(dir(), id);
+            File dest = new File(destDir, name);
+            try {
+                if (source.getCanonicalPath().equals(dest.getCanonicalPath())) return localUrl(id, name);
+                if (!destDir.isDirectory() && !destDir.mkdirs() && !destDir.isDirectory()) throw new IOException("mkdir failed: " + destDir);
+                // id 目录若被换成符号链接（指向外部或别的站点目录），canonical 父目录不再是根目录，拒绝写入。
+                File root = dir().getCanonicalFile();
+                File canonicalDestDir = destDir.getCanonicalFile();
+                if (!root.equals(canonicalDestDir.getParentFile())) throw new IOException("dest dir escapes: " + destDir);
+                cleanupStaleTmp(destDir);
+                boolean existed = dest.isFile();
+                long oldSize = existed ? dest.length() : -1;
+                long sourceSize = source.length();
+                // 覆盖前先算旧副本哈希（大小不同则必变，不必算），覆盖后比对决定是否失效缓存。
+                String oldHash = existed && oldSize == sourceSize ? sha256(dest, oldSize) : null;
+                File tmp = tmpFile(destDir);
+                String copiedHash;
+                try {
+                    copiedHash = copyToTmp(source, tmp, sourceSize);
+                    atomicMove(tmp, dest);
+                } catch (IOException e) {
+                    deleteQuietly(tmp);
+                    throw e;
+                }
+                dest.setReadable(true);
+                dest.setWritable(true);
+                if (existed && !copiedHash.equals(oldHash)) BaseLoader.get().clear("custom-csp-copy-overwrite");
+                return localUrl(id, name);
+            } catch (IOException e) {
+                throw saveFailed(dest, e);
+            }
         }
-        if (!file.exists() || !Arrays.equals(Path.readToByte(source), Path.readToByte(file))) throw new IllegalStateException(AppContext.current().context().getString(R.string.setting_custom_csp_save_failed, file.getAbsolutePath()));
-        return localUrl(id, source.getName());
     }
 
     public static void deleteFiles(String id) {
+        synchronized (LOCK) {
+            deleteFilesLocked(id, null);
+        }
+    }
+
+    /**
+     * 删除某站点的副本目录。只删 CustomCsp 之内、且不是根目录本身的目录：
+     * id="." 以前 canonical 等于根目录，会把整个 CustomCsp（含 registry）删掉；
+     * id="registry.json" 则会删主文件。现在两者都被拒绝。
+     * 若现存 registry 里还有条目引用该目录（改 id 后 api 仍指向旧目录、或两站共用同一副本），
+     * 跳过删除，避免删掉仍在用的脚本，留待用户改掉引用后下次清理。
+     */
+    private static void deleteFilesLocked(String id, Registry current) {
         if (TextUtils.isEmpty(id)) return;
         try {
             File root = dir().getCanonicalFile();
-            File target = new File(root, id).getCanonicalFile();
-            if (!isInside(root, target)) return;
+            File raw = new File(root, id);
+            // id 是符号链接时只删链接本身，绝不顺着链接删目标目录。
+            if (Files.isSymbolicLink(raw.toPath())) {
+                deleteQuietly(raw);
+                return;
+            }
+            File target = raw.getCanonicalFile();
+            if (!target.isDirectory() || !isStrictlyInside(root, target)) return;
+            if (referencesDir(current == null ? loadLocked() : current, id)) {
+                SpiderDebug.log("custom-csp", "keep files still referenced id=%s", id);
+                return;
+            }
             Path.clear(target);
         } catch (Throwable e) {
             SpiderDebug.log("custom-csp", "delete files failed id=%s error=%s", id, e.toString());
         }
     }
 
-    private static boolean isInside(File root, File target) throws Exception {
-        String rootPath = root.getCanonicalPath();
-        String targetPath = target.getCanonicalPath();
-        return targetPath.equals(rootPath) || targetPath.startsWith(rootPath + File.separator);
+    private static boolean isStrictlyInside(File root, File target) throws IOException {
+        return target.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator);
+    }
+
+    /** id 只能是单个目录名：拒绝分隔符、. / .. 以及与 registry 文件重名。 */
+    static boolean isSafeId(String id) {
+        if (id == null || id.isEmpty() || ".".equals(id) || "..".equals(id)) return false;
+        if (REGISTRY.equals(id) || REGISTRY_BACKUP.equals(id) || REGISTRY_CORRUPT.equals(id)) return false;
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            if (c == '/' || c == '\\' || c == '\0') return false;
+        }
+        return true;
+    }
+
+    /** 副本文件名：只替换会破坏 file:// URL 解析的字符，其余（含中文、空格）原样保留。 */
+    static String safeCopyName(String name) {
+        if (name == null) return "";
+        StringBuilder builder = new StringBuilder(name.length());
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            builder.append(c == '#' || c == '?' || c == '%' || c == '/' || c == '\\' || c < 0x20 || c == 0x7f ? '_' : c);
+        }
+        String value = builder.toString().trim();
+        if (".".equals(value) || "..".equals(value)) return "";
+        // 不能与临时文件同前缀，否则下次清理 stale tmp 会误删这份副本。
+        return value.startsWith(TMP_PREFIX) ? "_" + value : value;
+    }
+
+    /** registry 里是否还有条目引用 CustomCsp/<id>/ 下的文件（api/ext/jar/site/live/other 全文查）。 */
+    static boolean referencesDir(Registry registry, String id) {
+        if (registry == null || id == null || id.isEmpty()) return false;
+        String needle = DIR + "/" + id + "/";
+        // JSON 文本里反斜杠是转义过的双写形式，needle 也要双写才匹配得上。
+        String needleBackslash = DIR.replace("/", "\\\\") + "\\\\" + id.replace("\\", "\\\\") + "\\\\";
+        for (Item item : registry.getItems()) {
+            if (item == null) continue;
+            try {
+                String json = new com.google.gson.Gson().toJson(item);
+                if (json.contains(needle) || json.contains(needleBackslash)) return true;
+            } catch (Exception e) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean spiderRelevantChanged(Registry before, Registry after) {
+        return !spiderSignatures(before).equals(spiderSignatures(after));
+    }
+
+    private static Map<String, String> spiderSignatures(Registry registry) {
+        Map<String, String> signatures = new HashMap<>();
+        if (registry == null) return signatures;
+        for (Item item : registry.getItems()) {
+            if (item == null) continue;
+            String signature = item.isOther()
+                    ? item.getOtherText()
+                    : item.getKind() + "|" + item.getKey() + "|" + item.getApi() + "|" + item.getExt() + "|" + item.getJar() + "|" + item.getUrl() + "|" + item.getClick();
+            signatures.put(item.getId(), signature);
+        }
+        return signatures;
+    }
+
+    private static IllegalStateException saveFailed(File file, Throwable cause) {
+        String message = AppContext.current().context().getString(R.string.setting_custom_csp_save_failed, file == null ? "" : file.getAbsolutePath());
+        return cause == null ? new IllegalStateException(message) : new IllegalStateException(message, cause);
+    }
+
+    /** 同目录临时文件 + fsync + rename：读者永远只看到旧文件或新文件，没有中间态。 */
+    private static void atomicWrite(File file, byte[] data) throws IOException {
+        File parent = file.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) throw new IOException("mkdir failed: " + parent);
+        File tmp = tmpFile(parent);
+        try {
+            try (FileOutputStream output = new FileOutputStream(tmp)) {
+                output.write(data);
+                output.flush();
+                output.getFD().sync();
+            }
+            atomicMove(tmp, file);
+        } catch (IOException e) {
+            deleteQuietly(tmp);
+            throw e;
+        }
+        file.setReadable(true);
+        file.setWritable(true);
+    }
+
+    private static void atomicMove(File tmp, File dest) throws IOException {
+        try {
+            Files.move(tmp.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            // 外置存储 FUSE 上 ATOMIC_MOVE 可能直接抛 IOException；tmp 还在就退回普通 rename。
+            if (!tmp.exists()) throw e;
+            Files.move(tmp.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static File tmpFile(File parent) throws IOException {
+        for (int i = 0; i < 100; i++) {
+            File tmp = new File(parent, TMP_PREFIX + System.nanoTime() + "-" + Thread.currentThread().getId() + "-" + i + ".tmp");
+            if (tmp.createNewFile()) return tmp;
+        }
+        throw new IOException("cannot create tmp file in " + parent);
+    }
+
+    /** 流式复制并算 SHA-256；源文件在复制途中被改动（长度变化）视为失败，旧副本不动。 */
+    private static String copyToTmp(File source, File tmp, long sourceSize) throws IOException {
+        MessageDigest digest = newDigest();
+        long copied = 0;
+        try (InputStream input = new FileInputStream(source); FileOutputStream output = new FileOutputStream(tmp)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+                digest.update(buffer, 0, read);
+                copied += read;
+            }
+            output.flush();
+            output.getFD().sync();
+        }
+        if (copied != sourceSize || source.length() != sourceSize) throw new IOException("source changed while copying: " + source);
+        return hex(digest.digest());
+    }
+
+    private static String sha256(File file, long expectedSize) throws IOException {
+        MessageDigest digest = newDigest();
+        long read = 0;
+        try (InputStream input = new FileInputStream(file)) {
+            byte[] buffer = new byte[64 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                digest.update(buffer, 0, count);
+                read += count;
+            }
+        }
+        if (read != expectedSize) throw new IOException("size changed while hashing: " + file);
+        return hex(digest.digest());
+    }
+
+    private static MessageDigest newDigest() throws IOException {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (Exception e) {
+            throw new IOException(e);
+        }
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder builder = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) builder.append(Character.forDigit((b >> 4) & 0xf, 16)).append(Character.forDigit(b & 0xf, 16));
+        return builder.toString();
+    }
+
+    private static void deleteQuietly(File file) {
+        try {
+            if (file != null && file.exists() && !file.delete()) SpiderDebug.log("custom-csp", "delete tmp failed file=%s", file.getAbsolutePath());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 清理崩溃遗留的临时文件；调用时持有 LOCK，不会误删本进程正在写的 tmp。 */
+    private static void cleanupStaleTmp(File parent) {
+        File[] files = parent == null ? null : parent.listFiles();
+        if (files == null) return;
+        for (File file : files) if (file.isFile() && file.getName().startsWith(TMP_PREFIX)) deleteQuietly(file);
+    }
+
+    /** 只清空目录（不碰有文件的孤儿目录：可能是正在编辑、尚未保存的新站点副本）。 */
+    private static void cleanupEmptyDirs() {
+        File[] files = dir().listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            if (!file.isDirectory()) continue;
+            String[] children = file.list();
+            if (children != null && children.length == 0) deleteQuietly(file);
+        }
     }
 
     private static Set<String> itemIds(Registry registry) {
@@ -337,8 +695,9 @@ public class CustomCspSetting {
         return ids;
     }
 
-    private static void cleanupRemovedFiles(Set<String> before, Set<String> after) {
-        for (String id : before) if (!after.contains(id)) deleteFiles(id);
+    private static void cleanupRemovedFiles(Registry before, Registry after) {
+        Set<String> afterIds = itemIds(after);
+        for (String id : itemIds(before)) if (!afterIds.contains(id)) deleteFilesLocked(id, after);
     }
 
     private static void ensureFileAccess() {
@@ -356,6 +715,7 @@ public class CustomCspSetting {
     }
 
     public static File file(String id, String name) {
+        if (!isSafeId(id) || name == null || name.contains("/") || name.contains("\\")) throw new IllegalArgumentException("invalid custom csp path: " + id + "/" + name);
         return new File(new File(dir(), id), name);
     }
 
@@ -522,6 +882,10 @@ public class CustomCspSetting {
 
     private static File registryFile() {
         return new File(dir(), REGISTRY);
+    }
+
+    private static File backupFile() {
+        return new File(dir(), REGISTRY_BACKUP);
     }
 
     public record Result(Site home) {

@@ -1,7 +1,10 @@
 package com.fongmi.android.tv.setting;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+
+import java.util.List;
 
 import org.junit.Test;
 
@@ -28,5 +31,43 @@ public class CustomCspSettingTest {
     public void searchMatchesLiveUrlAndOtherField() {
         assertTrue(CustomCspSetting.matchesSearch("live.m3u8", "新闻直播", "https://tv.example.com/live.m3u8"));
         assertTrue(CustomCspSetting.matchesSearch("HEADERS", "headers", "token"));
+    }
+
+    @Test
+    public void safeIdRejectsTraversalAndRegistryNames() {
+        assertTrue(CustomCspSetting.isSafeId("local_123_abc"));
+        assertTrue(CustomCspSetting.isSafeId("我的站点"));
+        assertFalse(CustomCspSetting.isSafeId(null));
+        assertFalse(CustomCspSetting.isSafeId(""));
+        assertFalse(CustomCspSetting.isSafeId("."));
+        assertFalse(CustomCspSetting.isSafeId(".."));
+        assertFalse(CustomCspSetting.isSafeId("../outside"));
+        assertFalse(CustomCspSetting.isSafeId("a/b"));
+        assertFalse(CustomCspSetting.isSafeId("a\\b"));
+        assertFalse(CustomCspSetting.isSafeId("registry.json"));
+        assertFalse(CustomCspSetting.isSafeId("registry.json.bak"));
+    }
+
+    @Test
+    public void safeCopyNameOnlyReplacesUrlBreakingChars() {
+        assertEquals("missav.py", CustomCspSetting.safeCopyName("missav.py"));
+        assertEquals("我的 源.py", CustomCspSetting.safeCopyName("我的 源.py"));
+        assertEquals("a_b_c_d.py", CustomCspSetting.safeCopyName("a#b?c%d.py"));
+        assertEquals("_.ziying-tmp-x.py", CustomCspSetting.safeCopyName(".ziying-tmp-x.py"));
+        assertEquals("", CustomCspSetting.safeCopyName(".."));
+        assertEquals("", CustomCspSetting.safeCopyName(null));
+    }
+
+    @Test
+    public void referencesDirFindsApiPointingAtCopyDir() {
+        CustomCspSetting.Item item = new com.google.gson.Gson().fromJson(
+                "{\"id\":\"other_id\",\"api\":\"file://Ziying/CustomCsp/abc123/source.py\"}",
+                CustomCspSetting.Item.class);
+        CustomCspSetting.Registry registry = new CustomCspSetting.Registry();
+        registry.setItems(List.of(item));
+        assertTrue(CustomCspSetting.referencesDir(registry, "abc123"));
+        assertFalse(CustomCspSetting.referencesDir(registry, "abc12"));
+        assertFalse(CustomCspSetting.referencesDir(registry, "other_id"));
+        assertFalse(CustomCspSetting.referencesDir(null, "abc123"));
     }
 }

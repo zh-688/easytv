@@ -269,6 +269,10 @@
     <string name="setting_shell_proxy_config">代理</string>
     <string name="setting_custom_csp">自訂站點腳本</string>
     <string name="setting_custom_csp_add">新增</string>
+    <string name="setting_custom_csp_batch_import">批次注入</string>
+    <string name="setting_custom_csp_batch_summary">新增 %1$d · 更新 %2$d · 失敗 %3$d</string>
+    <string name="setting_custom_csp_batch_unsupported">不支援的檔案類型（僅 .py/.js）</string>
+    <string name="setting_custom_csp_batch_renamed">%1$s 已改名為 %2$s（站名重複）</string>
     <string name="setting_custom_csp_insert_short">位置</string>
     <string name="setting_custom_csp_recognize">識別</string>
     <string name="setting_custom_csp_recognize_title">自動識別</string>

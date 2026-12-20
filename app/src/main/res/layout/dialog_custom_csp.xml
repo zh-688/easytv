@@ -29,19 +29,18 @@
             android:textStyle="bold" />
 
 
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/enabled"
-            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:minHeight="36dp"
-            android:minWidth="84dp"
-            android:nextFocusDown="@id/insertMinus"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/setting_disable"
-            android:textColor="@color/dialog_tonal_button_text"
-            app:backgroundTint="@color/dialog_tonal_button_bg" />
+            android:layout_height="40dp"
+            android:contentDescription="@string/setting_custom_csp"
+            android:minHeight="40dp"
+            android:nextFocusDown="@id/batchImport"
+            android:text="@string/setting_enable"
+            android:textColor="@color/dialog_dark_text"
+            android:textSize="14sp"
+            app:thumbTint="@color/dialog_switch_thumb"
+            app:trackTint="@color/dialog_switch_track" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -52,19 +51,34 @@
         android:orientation="vertical">
 
         <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/primaryRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/batchImport"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1.25"
+            android:minHeight="40dp"
+            android:minWidth="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="@string/setting_custom_csp_batch_import"
+            android:textColor="@color/dialog_primary_button_text"
+            app:backgroundTint="@color/dialog_primary_button_bg" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/add"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_marginStart="0dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:minHeight="38dp"
+            android:minHeight="40dp"
             android:minWidth="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
@@ -76,10 +90,10 @@
             android:id="@+id/recognize"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:minHeight="38dp"
+            android:minHeight="40dp"
             android:minWidth="0dp"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
@@ -88,37 +102,6 @@
             app:backgroundTint="@color/dialog_outlined_button_bg"
             app:strokeColor="?attr/colorOutline" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/sort"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:minHeight="38dp"
-            android:minWidth="0dp"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:text="@string/setting_custom_csp_sort"
-            android:textColor="@color/dialog_outlined_button_text"
-            app:backgroundTint="@color/dialog_outlined_button_bg"
-            app:strokeColor="?attr/colorOutline" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/reverse"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:minHeight="38dp"
-            android:minWidth="0dp"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:text="@string/setting_order_reverse"
-            android:textColor="@color/dialog_outlined_button_text"
-            app:backgroundTint="@color/dialog_outlined_button_bg"
-            app:strokeColor="?attr/colorOutline" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -126,14 +109,14 @@
             android:id="@+id/toolRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/insertPanel"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="40dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -148,8 +131,8 @@
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/insertMinus"
-                    android:layout_width="36dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="36dp"
                     android:background="@drawable/selector_dialog_step_button"
                     android:clickable="true"
                     android:contentDescription="@string/setting_custom_csp_insert_decrease"
@@ -162,7 +145,7 @@
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/insertIndex"
-                    android:layout_width="24dp"
+                    android:layout_width="22dp"
                     android:layout_height="36dp"
                     android:gravity="center"
                     android:text="1"
@@ -172,8 +155,8 @@
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/insertPlus"
-                    android:layout_width="36dp"
-                    android:layout_height="40dp"
+                    android:layout_width="32dp"
+                    android:layout_height="36dp"
                     android:background="@drawable/selector_dialog_step_button"
                     android:clickable="true"
                     android:contentDescription="@string/setting_custom_csp_insert_increase"
@@ -189,8 +172,8 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/searchLayout"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:hint="@string/setting_custom_csp_search_hint"
                 app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
@@ -217,6 +200,38 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/sort"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="40dp"
+                android:minWidth="52dp"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="@string/setting_custom_csp_sort"
+                android:textColor="@color/dialog_outlined_button_text"
+                android:textSize="13sp"
+                app:backgroundTint="@color/dialog_outlined_button_bg"
+                app:strokeColor="?attr/colorOutline" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/reverse"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="40dp"
+                android:minWidth="52dp"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="@string/setting_order_reverse"
+                android:textColor="@color/dialog_outlined_button_text"
+                android:textSize="13sp"
+                app:backgroundTint="@color/dialog_outlined_button_bg"
+                app:strokeColor="?attr/colorOutline" />
+
         </androidx.appcompat.widget.LinearLayoutCompat>
 
     </androidx.appcompat.widget.LinearLayoutCompat>
@@ -225,7 +240,7 @@
         android:id="@+id/modeGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         app:selectionRequired="true"
         app:singleSelection="true">
 
@@ -233,9 +248,9 @@
             android:id="@+id/uiMode"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="34dp"
             android:layout_weight="1"
-            android:minHeight="36dp"
+            android:minHeight="34dp"
             android:text="@string/setting_proxy_ui_mode"
             android:textColor="@color/dialog_toggle_button_text"
             app:backgroundTint="@color/dialog_toggle_button_bg"
@@ -245,9 +260,9 @@
             android:id="@+id/textMode"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="34dp"
             android:layout_weight="1"
-            android:minHeight="36dp"
+            android:minHeight="34dp"
             android:text="@string/setting_proxy_text_mode"
             android:textColor="@color/dialog_toggle_button_text"
             app:backgroundTint="@color/dialog_toggle_button_bg"

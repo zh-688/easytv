@@ -319,6 +319,8 @@ public class SyncFiles {
         if (skipTree(path)) return true;
         String name = path.substring(path.lastIndexOf('/') + 1);
         if (name.matches("(?i)(tv-|webhometv-).*\\.bk\\.gz") || AppBackup.isBackupZipName(name)) return true;
+        // CustomCsp 原子写的临时文件（崩溃遗留）不进备份；registry.json.bak 要进，它是恢复副本。
+        if (name.startsWith(".ziying-tmp-")) return true;
         return ".DS_Store".equals(name) || name.startsWith("._");
     }
 

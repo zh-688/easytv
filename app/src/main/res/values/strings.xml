@@ -299,6 +299,10 @@
     <string name="setting_shell_proxy_config">Proxy</string>
     <string name="setting_custom_csp">Custom site scripts</string>
     <string name="setting_custom_csp_add">Add</string>
+    <string name="setting_custom_csp_batch_import">Batch import</string>
+    <string name="setting_custom_csp_batch_summary">Added %1$d · Updated %2$d · Failed %3$d</string>
+    <string name="setting_custom_csp_batch_unsupported">Unsupported file type (.py/.js only)</string>
+    <string name="setting_custom_csp_batch_renamed">%1$s renamed to %2$s (name already used)</string>
     <string name="setting_custom_csp_insert_short">Pos</string>
     <string name="setting_custom_csp_recognize">Detect</string>
     <string name="setting_custom_csp_recognize_title">Detect sites</string>
