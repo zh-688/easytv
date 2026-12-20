@@ -650,7 +650,7 @@ public class CacheManagementDialog extends DialogFragment {
 
     private boolean supportsLimit(CacheModuleId id) {
         return switch (id) {
-            case EXO, GLIDE, EPG, PLUGIN_SCRIPTS, TEMP_FILES -> true;
+            case EXO, GLIDE, PLUGIN_SCRIPTS, TEMP_FILES -> true;
             default -> false;
         };
     }
@@ -772,7 +772,6 @@ public class CacheManagementDialog extends DialogFragment {
             case MPV_HLS -> R.string.cache_module_mpv_hls;
             case MPV_DEMUXER -> R.string.cache_module_mpv_demuxer;
             case MPV_RUNTIME -> R.string.cache_module_mpv_runtime;
-            case EPG -> R.string.cache_module_epg;
             case GLIDE -> R.string.cache_module_glide;
             case PLUGIN_SCRIPTS -> R.string.cache_module_plugin_scripts;
             case HTTP_RESPONSE -> R.string.cache_module_http_response;

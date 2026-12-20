@@ -111,7 +111,6 @@ public final class NavItemsDialog {
         return switch (key) {
             case "history" -> Setting.isNavHistory();
             case "keep" -> Setting.isNavKeep();
-            case "live" -> Setting.isNavLive();
             default -> true;
         };
     }
@@ -120,7 +119,6 @@ public final class NavItemsDialog {
         switch (key) {
             case "history" -> Setting.putNavHistory(show);
             case "keep" -> Setting.putNavKeep(show);
-            case "live" -> Setting.putNavLive(show);
             default -> { }
         }
     }
@@ -129,7 +127,6 @@ public final class NavItemsDialog {
         return switch (key) {
             case "history" -> R.string.nav_history;
             case "keep" -> R.string.home_keep;
-            case "live" -> R.string.nav_live;
             case "setting" -> R.string.nav_setting;
             default -> R.string.nav_vod;
         };

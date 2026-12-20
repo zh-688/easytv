@@ -38,7 +38,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.databinding.AdapterCustomCspBinding;
 import com.fongmi.android.tv.databinding.DialogCustomCspBinding;
@@ -52,7 +51,6 @@ import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.Util;
-import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Path;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -87,7 +85,6 @@ public class CustomCspDialog extends Fragment {
     private static final int MIN_INSERT_INDEX = 0;
     private static final int MAX_INSERT_INDEX = 9;
     private static final String KIND_CSP = "csp";
-    private static final String KIND_LIVE = "live";
     private static final String KIND_OTHER = "other";
 
     private DialogCustomCspBinding binding;
@@ -404,11 +401,11 @@ public class CustomCspDialog extends Fragment {
             else if (name.startsWith(prefix + " ")) max = Math.max(max, parseInt(name.substring(prefix.length() + 1), 0));
         }
         int next = Math.max(1, max + 1);
-        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other_name : KIND_LIVE.equals(kind) ? R.string.setting_custom_csp_live_name : R.string.setting_custom_csp_common_name, next);
+        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other_name : R.string.setting_custom_csp_common_name, next);
     }
 
     private String getKindPrefix(String kind) {
-        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other : KIND_LIVE.equals(kind) ? R.string.setting_custom_csp_live : R.string.setting_custom_csp_common);
+        return getString(KIND_OTHER.equals(kind) ? R.string.setting_custom_csp_other : R.string.setting_custom_csp_common);
     }
 
     private boolean onPositive() {
@@ -601,8 +598,6 @@ public class CustomCspDialog extends Fragment {
     private void reloadConfigs() {
         VodConfig.get().clear("custom-csp-reload").config(VodConfig.get().getConfig()).load(new Callback() {
         });
-        if (LiveConfig.hasLoadedLives() || !LiveConfig.get().getConfig().isEmpty() || CustomCspSetting.hasLives()) LiveConfig.get().clear().config(LiveConfig.get().getConfig()).load(new Callback() {
-        });
     }
 
     private boolean syncJsonFromForm(boolean validate) {
@@ -757,7 +752,6 @@ public class CustomCspDialog extends Fragment {
             try {
                 CustomCspSetting.Registry parsed = CustomCspSetting.parse(candidate);
                 List<CustomCspSetting.Item> items = new ArrayList<>(parsed.getItems());
-                if (allowsRemoteLiveRecognition(candidate)) recognizeRemoteLive(items);
                 items.removeIf(item -> item == null || !item.isValid());
                 if (!items.isEmpty()) return items;
             } catch (Exception e) {
@@ -766,49 +760,6 @@ public class CustomCspDialog extends Fragment {
         }
         if (failure != null) throw failure;
         return Collections.emptyList();
-    }
-
-    private boolean allowsRemoteLiveRecognition(String candidate) {
-        try {
-            JsonElement element = CustomCspSetting.parseFlexible(candidate);
-            if (hasExplicitKind(element)) return false;
-            if (!element.isJsonObject()) return true;
-            JsonObject object = element.getAsJsonObject();
-            if (object.has("sites") || object.has("items")) return false;
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private boolean hasExplicitKind(JsonElement element) {
-        if (element == null || element.isJsonNull()) return false;
-        if (element.isJsonObject()) {
-            JsonObject object = element.getAsJsonObject();
-            if (object.has("kind") && object.get("kind").isJsonPrimitive() && !TextUtils.isEmpty(object.get("kind").getAsString())) return true;
-            if (object.has("items") && hasExplicitKind(object.get("items"))) return true;
-            return false;
-        }
-        if (!element.isJsonArray()) return false;
-        for (JsonElement child : element.getAsJsonArray()) if (hasExplicitKind(child)) return true;
-        return false;
-    }
-
-    private void recognizeRemoteLive(List<CustomCspSetting.Item> items) {
-        for (CustomCspSetting.Item item : items) {
-            if (item == null || item.isLive() || item.isOther()) continue;
-            String api = item.getApi();
-            if (!CustomCspSetting.isRemoteScript(api)) continue;
-            String script = OkHttp.string(api, 8000);
-            if (!CustomCspSetting.hasLiveMethod(api, script)) continue;
-            String ext = item.getExt();
-            String jar = item.getJar();
-            item.setKind(KIND_LIVE);
-            item.setType(0);
-            item.setApi(api);
-            item.setExt(ext);
-            item.setJar(jar);
-        }
     }
 
     private void addRecognizeCandidate(List<String> candidates, String value) {
@@ -1090,7 +1041,7 @@ public class CustomCspDialog extends Fragment {
         for (CustomCspSetting.Item item : adapter.getItems()) {
             if (item == null) continue;
             usedNames.add(item.getName().toLowerCase(Locale.ROOT));
-            if (item.isLive() || item.isOther()) continue;
+            if (item.isOther()) continue;
             String copyName = CustomCspSetting.localCopyFileName(item.getApi(), item.getId());
             if (copyName != null) {
                 BatchPlan target = new BatchPlan();
@@ -1338,7 +1289,6 @@ public class CustomCspDialog extends Fragment {
 
     private String primaryDetail(CustomCspSetting.Item item) {
         if (item.isOther()) return item.getOtherKey() + ": " + empty(shortText(item.getOtherText(), 120));
-        if (item.isLive()) return getString(R.string.setting_custom_csp_live_url) + ": " + empty(item.getUrl());
         return getString(R.string.setting_custom_csp_api) + ": " + empty(item.getApi());
     }
 
@@ -1346,12 +1296,11 @@ public class CustomCspDialog extends Fragment {
         boolean effective = effectiveEnabled(item);
         String status = effective ? getString(item.isValid() ? R.string.playback_webhook_active : R.string.playback_webhook_incomplete) : getString(R.string.setting_disable);
         if (item.isOther()) return status + " · " + item.getOtherKey();
-        if (item.isLive()) return status + " · " + getString(R.string.setting_custom_csp_player_type) + " " + empty(String.valueOf(item.getPlayerType()));
         return status + " · " + getString(R.string.setting_custom_csp_type) + " " + item.getType();
     }
 
     private String kindName(CustomCspSetting.Item item) {
-        return getString(item.isOther() ? R.string.setting_custom_csp_other : item.isLive() ? R.string.setting_custom_csp_live : R.string.setting_custom_csp_common);
+        return getString(item.isOther() ? R.string.setting_custom_csp_other : R.string.setting_custom_csp_common);
     }
 
     private String empty(String value) {
@@ -1609,11 +1558,11 @@ public class CustomCspDialog extends Fragment {
         void replace(int position, CustomCspSetting.Item item) {
             if (position < 0 || position >= items.size()) return;
             CustomCspSetting.Item old = items.set(position, item);
-            // 只有通用 CSP 才能持有首页指针：other/live 的 site key 是空串，
+            // 只有通用 CSP 才能持有首页指针：other 的 site key 是空串，
             // 首页为空时空串相等会把 other 变 CSP 的条目误设成首页。
-            if (!old.isLive() && !old.isOther() && !registry.getHomeKey().isEmpty()
+            if (!old.isOther() && !registry.getHomeKey().isEmpty()
                     && old.site().getKey().equals(registry.getHomeKey())) {
-                registry.setHomeKey(item.isLive() || item.isOther() ? "" : item.site().getKey());
+                registry.setHomeKey(item.isOther() ? "" : item.site().getKey());
             }
             refreshVisibleIndices();
             markJsonDirty();
@@ -1669,7 +1618,7 @@ public class CustomCspDialog extends Fragment {
             if (index < 0 || index >= items.size()) return;
             focusBeforeRemove(removed);
             CustomCspSetting.Item item = items.remove(index);
-            if (!item.isLive() && !item.isOther() && !registry.getHomeKey().isEmpty()
+            if (!item.isOther() && !registry.getHomeKey().isEmpty()
                     && item.site().getKey().equals(registry.getHomeKey())) registry.setHomeKey("");
             if (!TextUtils.isEmpty(item.getId())) pendingDeleteIds.add(item.getId());
             refreshVisibleIndices();
@@ -1692,7 +1641,7 @@ public class CustomCspDialog extends Fragment {
         }
 
         void setHome(CustomCspSetting.Item item) {
-            if (item.isLive() || item.isOther()) return;
+            if (item.isOther()) return;
             String key = item.site().getKey();
             registry.setHomeKey(key.equals(registry.getHomeKey()) ? "" : key);
             markJsonDirty();
@@ -1737,7 +1686,7 @@ public class CustomCspDialog extends Fragment {
             void bind(CustomCspSetting.Item item, int position) {
                 this.item = item;
                 boolean effective = effectiveEnabled(item);
-                boolean home = !item.isLive() && !item.isOther() && item.site().getKey().equals(registry.getHomeKey());
+                boolean home = !item.isOther() && item.site().getKey().equals(registry.getHomeKey());
                 root.removeAllViews();
                 root.setBackground(rowBackground(item));
                 root.setFocusable(true);
@@ -1774,7 +1723,7 @@ public class CustomCspDialog extends Fragment {
                     badgeParams.leftMargin = dp(8);
                     header.addView(badge(getString(R.string.setting_custom_csp_home)), badgeParams);
                 }
-                if (item.isLive() || item.isOther()) {
+                if (item.isOther()) {
                     LinearLayoutCompat.LayoutParams badgeParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     badgeParams.leftMargin = dp(8);
                     header.addView(badge(kindName(item)), badgeParams);
@@ -1830,7 +1779,7 @@ public class CustomCspDialog extends Fragment {
                 actions.addView(status, metaParams);
                 if (expanded) {
                     addDetail(root, primaryDetail(item));
-                    if (!item.isLive() && !item.isOther()) addDetail(root, getString(R.string.setting_custom_csp_key) + ": " + item.getKey());
+                    if (!item.isOther()) addDetail(root, getString(R.string.setting_custom_csp_key) + ": " + item.getKey());
                 }
                 if (sortMode) return;
 
@@ -1839,7 +1788,7 @@ public class CustomCspDialog extends Fragment {
                 edit.setOnClickListener(view -> editCurrent());
                 actions.addView(edit, chipLayout(6));
 
-                if (!item.isLive() && !item.isOther()) {
+                if (!item.isOther()) {
                     MaterialButton homeButton = chipButton(R.string.setting_custom_csp_home, home);
                     linkCardFocus(root, homeButton);
                     homeButton.setOnClickListener(view -> setHome(item));
@@ -1898,26 +1847,16 @@ public class CustomCspDialog extends Fragment {
             binding.jar.addTextChangedListener(new TextSync(this));
             binding.click.addTextChangedListener(new TextSync(this));
             binding.playUrl.addTextChangedListener(new TextSync(this));
-            binding.liveUrl.addTextChangedListener(new TextSync(this));
-            binding.logo.addTextChangedListener(new TextSync(this));
-            binding.epg.addTextChangedListener(new TextSync(this));
-            binding.ua.addTextChangedListener(new TextSync(this));
-            binding.referer.addTextChangedListener(new TextSync(this));
-            binding.origin.addTextChangedListener(new TextSync(this));
-            binding.timeZone.addTextChangedListener(new TextSync(this));
-            binding.timeout.addTextChangedListener(new TextSync(this));
             binding.otherValue.addTextChangedListener(new TextSync(this));
             binding.enabled.setOnClickListener(view -> toggleEnabled());
             binding.typeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> onTypeChecked(checkedId, isChecked));
-            binding.liveTypeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> onLiveTypeChecked(checkedId, isChecked));
-            binding.playerTypeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> onPlayerTypeChecked(checkedId, isChecked));
             binding.hide.setOnCheckedChangeListener((button, checked) -> sync());
             binding.searchable.setOnCheckedChangeListener((button, checked) -> sync());
             binding.changeable.setOnCheckedChangeListener((button, checked) -> sync());
             binding.quickSearch.setOnCheckedChangeListener((button, checked) -> sync());
             binding.localFiles.setOnClickListener(view -> chooseLocalFiles(item));
             binding.otherField.setOnClickListener(view -> showOtherFieldMenu());
-            trackFileTarget(binding.api, binding.ext, binding.jar, binding.liveUrl, binding.logo, binding.epg, binding.click, binding.playUrl, binding.ua, binding.referer, binding.origin);
+            trackFileTarget(binding.api, binding.ext, binding.jar, binding.click, binding.playUrl);
             binding.home.setVisibility(View.GONE);
             binding.up.setVisibility(View.GONE);
             binding.down.setVisibility(View.GONE);
@@ -1933,7 +1872,7 @@ public class CustomCspDialog extends Fragment {
             autoKey = isAutoKey(item.getKey());
             binding.enabled.setAlpha(item.isEnabled() ? 1.0f : 0.45f);
             binding.enabled.setText(item.isEnabled() ? R.string.setting_enable : R.string.setting_disable);
-            binding.typeGroup.check(item.isOther() ? R.id.otherMode : item.isLive() ? R.id.liveMode : R.id.cspMode);
+            binding.typeGroup.check(item.isOther() ? R.id.otherMode : R.id.cspMode);
             setText(binding.name, item.getName());
             setText(binding.key, item.getKey());
             setText(binding.type, String.valueOf(item.getType()));
@@ -1942,16 +1881,6 @@ public class CustomCspDialog extends Fragment {
             setText(binding.jar, item.getJar());
             setText(binding.click, item.getClick());
             setText(binding.playUrl, item.getPlayUrl());
-            setText(binding.liveUrl, item.getUrl());
-            setText(binding.logo, item.getLogo());
-            setText(binding.epg, item.getEpg());
-            setText(binding.ua, item.getUa());
-            setText(binding.referer, item.getReferer());
-            setText(binding.origin, item.getOrigin());
-            setText(binding.timeZone, item.getTimeZone());
-            setText(binding.timeout, item.getTimeout() == null ? "" : String.valueOf(item.getTimeout()));
-            binding.liveTypeGroup.check(liveTypeId(item.getType()));
-            binding.playerTypeGroup.check(playerTypeId(item.getPlayerType()));
             binding.hide.setChecked(item.getHide() == 1);
             binding.searchable.setChecked(item.getSearchable() == 1);
             binding.changeable.setChecked(item.getChangeable() == 1);
@@ -1973,31 +1902,18 @@ public class CustomCspDialog extends Fragment {
         private void onTypeChecked(int checkedId, boolean isChecked) {
             if (bindingItem || item == null || !isChecked) return;
             String oldKind = item.getKind();
-            String newKind = checkedId == R.id.otherMode ? KIND_OTHER : checkedId == R.id.liveMode ? KIND_LIVE : KIND_CSP;
+            String newKind = checkedId == R.id.otherMode ? KIND_OTHER : KIND_CSP;
             if (oldKind.equals(newKind)) return;
             item.setKind(newKind);
-            // kind 切换 type 重置为新 kind 的默认（直播 0 / CSP 3），
+            // kind 切换 type 重置为 CSP 默认 3，
             // 并同步编辑框，否则 sync() 会把旧 kind 的 type 文本写回去。
-            if (KIND_LIVE.equals(newKind)) item.setType(0);
-            else if (KIND_CSP.equals(newKind)) item.setType(3);
+            if (KIND_CSP.equals(newKind)) item.setType(3);
             bindingItem = true;
             setText(binding.type, String.valueOf(item.getType()));
-            binding.liveTypeGroup.check(liveTypeId(item.getType()));
-            binding.playerTypeGroup.check(playerTypeId(item.getPlayerType()));
             bindingItem = false;
             if (KIND_OTHER.equals(newKind)) {
                 ensureOtherValue();
                 updateOtherEditor();
-            }
-            if (KIND_LIVE.equals(newKind) && !KIND_LIVE.equals(oldKind)) {
-                item.setApi("");
-                item.setExt("");
-                item.setJar("");
-                item.setClick("");
-                setText(binding.api, "");
-                setText(binding.ext, "");
-                setText(binding.jar, "");
-                setText(binding.click, "");
             }
             if (KIND_OTHER.equals(oldKind) && !KIND_OTHER.equals(newKind)) autoName = true;
             if (autoName) {
@@ -2010,38 +1926,20 @@ public class CustomCspDialog extends Fragment {
             updateValidity();
         }
 
-        private void onLiveTypeChecked(int checkedId, boolean isChecked) {
-            if (bindingItem || item == null || !item.isLive() || !isChecked) return;
-            item.setType(liveTypeFromId(checkedId));
-            updateValidity();
-        }
-
-        private void onPlayerTypeChecked(int checkedId, boolean isChecked) {
-            if (bindingItem || item == null || !item.isLive() || !isChecked) return;
-            item.setPlayerType(playerTypeFromId(checkedId));
-            updateValidity();
-        }
-
         private void updateTypePanels() {
-            boolean live = item != null && item.isLive();
             boolean other = item != null && item.isOther();
             binding.home.setVisibility(View.GONE);
             binding.nameLayout.setVisibility(other ? View.GONE : View.VISIBLE);
-            binding.apiLayout.setVisibility(live || other ? View.GONE : View.VISIBLE);
-            binding.liveUrlLayout.setVisibility(live ? View.VISIBLE : View.GONE);
-            binding.liveTypePanel.setVisibility(View.GONE);
-            binding.cspOptionsPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
-            binding.keyLayout.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
-            binding.typeLayout.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
+            binding.apiLayout.setVisibility(other ? View.GONE : View.VISIBLE);
+            binding.cspOptionsPanel.setVisibility(other ? View.GONE : View.VISIBLE);
+            binding.keyLayout.setVisibility(other ? View.GONE : View.VISIBLE);
+            binding.typeLayout.setVisibility(other ? View.GONE : View.VISIBLE);
             binding.otherPanel.setVisibility(other ? View.VISIBLE : View.GONE);
-            binding.liveMetaPanel.setVisibility(live ? View.VISIBLE : View.GONE);
-            binding.liveHeaderPanel.setVisibility(live ? View.VISIBLE : View.GONE);
-            binding.liveTunePanel.setVisibility(live ? View.VISIBLE : View.GONE);
-            binding.flagsPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
-            binding.advancedPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
-            binding.localFiles.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
-            binding.playPanel.setVisibility(!live && !other ? View.VISIBLE : View.GONE);
-            binding.playUrlLayout.setVisibility(live || other ? View.GONE : View.VISIBLE);
+            binding.flagsPanel.setVisibility(other ? View.GONE : View.VISIBLE);
+            binding.advancedPanel.setVisibility(other ? View.GONE : View.VISIBLE);
+            binding.localFiles.setVisibility(other ? View.GONE : View.VISIBLE);
+            binding.playPanel.setVisibility(other ? View.GONE : View.VISIBLE);
+            binding.playUrlLayout.setVisibility(other ? View.GONE : View.VISIBLE);
         }
 
         TextInputEditText getFileTarget() {
@@ -2070,42 +1968,22 @@ public class CustomCspDialog extends Fragment {
             autoName = autoName || isAutoName(item.getName(), item.getKind());
             if (!name.equals(item.getName())) autoName = false;
             item.setName(name);
-            if (autoKey && !item.isLive() && !binding.key.getText().toString().trim().equals(item.getKey())) {
+            if (autoKey && !binding.key.getText().toString().trim().equals(item.getKey())) {
                 bindingItem = true;
                 setText(binding.key, item.getKey());
                 bindingItem = false;
             }
-            if (item.isLive()) {
-                item.setUrl(binding.liveUrl.getText().toString().trim());
-                item.setApi(binding.api.getText().toString().trim());
-                item.setExt(binding.ext.getText().toString().trim());
-                item.setJar(binding.jar.getText().toString().trim());
-                item.setClick(binding.click.getText().toString().trim());
-                item.setLogo(binding.logo.getText().toString().trim());
-                item.setEpg(binding.epg.getText().toString().trim());
-                item.setUa(binding.ua.getText().toString().trim());
-                item.setReferer(binding.referer.getText().toString().trim());
-                item.setOrigin(binding.origin.getText().toString().trim());
-                item.setTimeZone(binding.timeZone.getText().toString().trim());
-                item.setTimeout(parseOptionalInt(binding.timeout.getText().toString()));
-                item.setPlayUrl("");
-            } else {
-                item.setKey(binding.key.getText().toString().trim());
-                item.setType(parseInt(binding.type.getText().toString(), 3));
-                item.setApi(binding.api.getText().toString().trim());
-                item.setHide(binding.hide.isChecked() ? 1 : 0);
-                item.setSearchable(binding.searchable.isChecked() ? 1 : 0);
-                item.setChangeable(binding.changeable.isChecked() ? 1 : 0);
-                item.setQuickSearch(binding.quickSearch.isChecked() ? 1 : 0);
-            }
-            if (item.isLive()) {
-                item.setPlayUrl("");
-            } else {
-                item.setExt(binding.ext.getText().toString().trim());
-                item.setJar(binding.jar.getText().toString().trim());
-                item.setClick(binding.click.getText().toString().trim());
-                item.setPlayUrl(binding.playUrl.getText().toString().trim());
-            }
+            item.setKey(binding.key.getText().toString().trim());
+            item.setType(parseInt(binding.type.getText().toString(), 3));
+            item.setApi(binding.api.getText().toString().trim());
+            item.setHide(binding.hide.isChecked() ? 1 : 0);
+            item.setSearchable(binding.searchable.isChecked() ? 1 : 0);
+            item.setChangeable(binding.changeable.isChecked() ? 1 : 0);
+            item.setQuickSearch(binding.quickSearch.isChecked() ? 1 : 0);
+            item.setExt(binding.ext.getText().toString().trim());
+            item.setJar(binding.jar.getText().toString().trim());
+            item.setClick(binding.click.getText().toString().trim());
+            item.setPlayUrl(binding.playUrl.getText().toString().trim());
             updateValidity();
         }
 
@@ -2166,32 +2044,6 @@ public class CustomCspDialog extends Fragment {
             updateValidity();
         }
 
-        private int liveTypeId(int value) {
-            if (value == 1) return R.id.liveType1;
-            if (value == 2) return R.id.liveType2;
-            return R.id.liveType0;
-        }
-
-        private int playerTypeId(Integer value) {
-            if (value == null) return R.id.playerTypeUnset;
-            if (value == 0) return R.id.playerType0;
-            if (value == 1) return R.id.playerType1;
-            return R.id.playerType2;
-        }
-
-        private int liveTypeFromId(int id) {
-            if (id == R.id.liveType1) return 1;
-            if (id == R.id.liveType2) return 2;
-            return 0;
-        }
-
-        private Integer playerTypeFromId(int id) {
-            if (id == R.id.playerTypeUnset) return null;
-            if (id == R.id.playerType0) return 0;
-            if (id == R.id.playerType1) return 1;
-            return 2;
-        }
-
         private boolean isAutoName(String name, String kind) {
             String prefix = getKindPrefix(kind);
             if (TextUtils.isEmpty(name)) return true;
@@ -2217,12 +2069,6 @@ public class CustomCspDialog extends Fragment {
         } catch (Exception e) {
             return fallback;
         }
-    }
-
-    private Integer parseOptionalInt(String text) {
-        String value = text == null ? "" : text.trim();
-        if (value.isEmpty()) return null;
-        return parseInt(value, 0);
     }
 
     private static class TextSync extends CustomTextListener {

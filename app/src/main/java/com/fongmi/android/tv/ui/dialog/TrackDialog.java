@@ -263,7 +263,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     private void addTrack(List<Track> items) {
-        // 只取一次轨道快照：MPV/IJK 的快照由原生回调线程写入，分两次读可能拿到不同的轨道集合。
+        // 只取一次轨道快照：MPV 的快照由原生回调线程写入，分两次读可能拿到不同的轨道集合。
         Tracks tracks = player.getCurrentTracks();
         List<Tracks.Group> groups = tracks.getGroups();
         Format active = activeFormat(tracks);

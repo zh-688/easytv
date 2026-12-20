@@ -21,7 +21,7 @@ import com.fongmi.android.tv.utils.Util;
 /**
  * 播放页。设备形态在运行期决定，编译期不再分 flavour。
  *
- * <p><b>为什么是这个形状。</b>与 {@link HomeActivity}、{@link LiveActivity} 同一套做法：TV 与触屏
+ * <p><b>为什么是这个形状。</b>与 {@link HomeActivity} 同一套做法：TV 与触屏
  * 两套播放实现（13,245 / 11,948 行）方法共享率 40.1%、签名在 {@code boolean cast} 上不兼容，
  * 合并类体等于重写。两套实现原样保留并改名为 {@link VideoActivityTv} / {@link VideoActivityPhone}
  * 迁入 main，本类只做转发。

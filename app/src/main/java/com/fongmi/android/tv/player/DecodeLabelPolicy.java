@@ -8,8 +8,8 @@ import androidx.annotation.Nullable;
  *
  * <p>Classification is deliberately NOT done here. {@link PlaybackMediaFactsMapper} already
  * resolves the running decoder into a {@link PlaybackAutoContext.DecodeMode}, and it does so
- * better than a name heuristic can: it trusts the kind each engine reports about itself (IJK
- * via {@code FFP_PROPV_DECODER_*}, MPV via {@code hwdec}) and only falls back to parsing the
+ * better than a name heuristic can: it trusts the kind each engine reports about itself (MPV
+ * via {@code hwdec}) and only falls back to parsing the
  * decoder name when the engine reports {@code UNKNOWN}. Reusing that fact keeps one source of
  * truth and covers every kernel rather than just Exo.
  */

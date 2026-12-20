@@ -7,7 +7,7 @@ import com.fongmi.android.tv.setting.AudioEffectSetting;
 
 /**
  * 把系统 AudioEffect 挂到当前播放的 audio session 上。
- * EXO/IJK/System 能拿到 session id 就挂；MPV 拿不到（0）静默跳过。
+ * EXO/System 能拿到 session id 就挂；MPV 拿不到（0）静默跳过。
  * 任何失败都吞掉，绝不影响播放。
  */
 public final class AudioEffectController {

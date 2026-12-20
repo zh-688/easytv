@@ -105,7 +105,7 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
      * 8 个子类原本各自复制了一份逐字相同的私有 configureWindow(Dialog)，提到这里后
      * 它们只调用本方法，行为逐字保持不变。
      *
-     * 名字刻意不叫 configureWindow：ControlDialogTv / LiveDialogPhone /
+     * 名字刻意不叫 configureWindow：ControlDialogTv /
      * DanmakuSettingDialog 各有一个**签名相同但实现不同**的私有 configureWindow，
      * 同名会在 javac 里判成「试图用 private 覆盖 protected」。
      */

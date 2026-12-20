@@ -20,7 +20,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Config;
@@ -52,11 +51,6 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
 
     public HistoryDialog vod() {
         type = 0;
-        return this;
-    }
-
-    public HistoryDialog live() {
-        type = 1;
         return this;
     }
 
@@ -121,7 +115,6 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
     private void onAdd() {
         ConfigDialog dialog = ConfigDialog.create();
         if (type == 0) dialog.vod();
-        else if (type == 1) dialog.live();
         else dialog.wall();
         if (getParentFragment() != null) dialog.show(getParentFragment());
         else dialog.show(requireActivity());
@@ -142,7 +135,6 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
     private Config getConfig() {
         return switch (type) {
             case 0 -> VodConfig.get().getConfig();
-            case 1 -> LiveConfig.get().getConfig();
             case 2 -> WallConfig.get().getConfig();
             default -> Config.create(type);
         };
@@ -165,7 +157,6 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
     public void onEditClick(Config item) {
         ConfigDialog dialog = ConfigDialog.create().target(item).edit();
         if (type == 0) dialog.vod();
-        else if (type == 1) dialog.live();
         else dialog.wall();
         if (getParentFragment() != null) dialog.show(getParentFragment());
         else dialog.show(requireActivity().getSupportFragmentManager(), null);

@@ -466,7 +466,6 @@ private int mNavigationRightInset;
     private String mContextWallLockedUrl;
     private long detailStartTime;
     private long playerStartTime;
-    private long pendingResumeSeekMs = C.TIME_UNSET;
 
     private Vod mVod;
     private String mSourceVodName = "";
@@ -1510,7 +1509,7 @@ private int mNavigationRightInset;
     }
 
     private void setPlayer() {
-        mBinding.control.action.player.setText(service() == null ? ResUtil.getStringArray(R.array.select_player)[PlayerSetting.getActivePlayer()] : player().getPlayerText());
+        mBinding.control.action.player.setText(service() == null ? ResUtil.getStringArray(R.array.select_player)[PlayerSetting.kernelRank(PlayerSetting.getActivePlayer())] : player().getPlayerText());
     }
 
     private void setupActionButtons() {
@@ -2219,7 +2218,7 @@ private int mNavigationRightInset;
         mBinding.control.parse.setVisibility(isFullscreen() && isUseParse() && PlayerButtonSetting.isVisible(PlayerButtonSetting.PARSE) ? View.VISIBLE : View.GONE);
         List<Danmaku> siteDanmakus = result.getDanmaku();
         mInitialPlaybackPosition = resolveInitialPlaybackPosition();
-        SpiderDebug.log("video-flow", "startPlayer dispatch initialPosition=%d ijk=%s", mInitialPlaybackPosition, service() != null && player().isIjk());
+        SpiderDebug.log("video-flow", "startPlayer dispatch initialPosition=%d", mInitialPlaybackPosition);
         if (SubtitleRestoreCoordinator.restore(mHistory, player(), result)) syncHistory();
         PlayerManager danmakuManager = player();
         String beforeTrace = danmakuManager.getPlaybackTraceId();
@@ -4406,11 +4405,10 @@ private int mNavigationRightInset;
                 // 仍可能宣称 READY，那正是「拖拽后先卡画面」的那一帧。圈已由 onSeekStarted
                 // 亮起，这里不收它就仍在屏上，由最小可见计时器与网速 ticker 收尾。
                 if (canHideSeekProgress()) showPlaybackContent();
-                boolean pendingResumeSeekApplied = applyPendingResumeSeek();
                 checkControl();
                 player().reset();
                 requestIntroSkipPlan();
-                if (!pendingResumeSeekApplied) applyAutoIntroSkip();
+                applyAutoIntroSkip();
                 break;
             case Player.STATE_ENDED:
                 checkEnded(true);
@@ -4651,17 +4649,7 @@ private int mNavigationRightInset;
         finish();
     }
 
-    private boolean applyPendingResumeSeek() {
-        if (pendingResumeSeekMs == C.TIME_UNSET || controller() == null) return false;
-        long target = pendingResumeSeekMs;
-        pendingResumeSeekMs = C.TIME_UNSET;
-        if (Math.abs(player().getPosition() - target) < 1500) return false;
-        controller().seekTo(target);
-        return true;
-    }
-
     private void setPosition() {
-        pendingResumeSeekMs = C.TIME_UNSET;
         if (mHistory == null) {
             mInitialPlaybackPosition = C.TIME_UNSET;
             return;
@@ -4678,10 +4666,7 @@ private int mNavigationRightInset;
             return;
         }
         mInitialPlaybackPosition = C.TIME_UNSET;
-        if (player().isIjk()) pendingResumeSeekMs = position;
-        else {
-            player().seekTo(position);
-        }
+        player().seekTo(position);
     }
 
     private void setSpeed() {

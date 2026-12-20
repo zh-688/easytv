@@ -119,11 +119,10 @@ public final class DialogSystemBars {
         return !night;
     }
 
-    /** 宿主自己明确把图标覆盖成白色（直播内嵌 / 详情页顶部纯黑），主题兜底不适用。 */
+    /** 宿主自己明确把图标覆盖成白色（详情页顶部纯黑），主题兜底不适用。 */
     private static boolean hasWhiteIconOverride(Activity activity) {
         String name = activity.getClass().getSimpleName();
-        return "LiveActivityPhone".equals(name)
-                || "VideoActivityPhone".equals(name);
+        return "VideoActivityPhone".equals(name);
     }
 
     /** 宿主打开弹窗前是否全屏（系统栏隐藏）。未记录时先补记。 */

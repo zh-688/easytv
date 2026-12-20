@@ -35,7 +35,6 @@ import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceUiPolicy;
 import com.fongmi.android.tv.setting.PlaybackProfileMergePolicy;
 import com.fongmi.android.tv.setting.MpvPerformanceSetting;
-import com.fongmi.android.tv.setting.IjkPerformanceSetting;
 import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
@@ -555,8 +554,8 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
 
     private String playerName() {
         return switch (PlayerSetting.getPlayer()) {
-            case PlayerSetting.IJK -> "IJK";
             case PlayerSetting.MPV -> "MPV";
+            case PlayerSetting.SYSTEM -> "系统";
             default -> "EXO";
         };
     }
@@ -614,20 +613,6 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.MPV_FRAME_DROP -> MpvPerformanceSetting.getFrameDropText();
             case PlaybackPerformanceCatalog.MPV_INTERPOLATION -> onOff(MpvPerformanceSetting.isInterpolation());
             case PlaybackPerformanceCatalog.MPV_SOFT_TUNE -> MpvPerformanceSetting.getSoftTuneText();
-            case PlaybackPerformanceCatalog.IJK_SCENE -> IjkPerformanceSetting.getSceneText();
-            case PlaybackPerformanceCatalog.IJK_BUFFER -> ijkBufferText();
-            case PlaybackPerformanceCatalog.IJK_PACKET_BUFFERING -> onOff(IjkPerformanceSetting.isPacketBuffering());
-            case PlaybackPerformanceCatalog.IJK_WATER -> PlaybackPerformanceSetting.isAuto(PlayerSetting.IJK, id)
-                    ? "自动 · 0.1～5秒" : IjkPerformanceSetting.getWaterText();
-            case PlaybackPerformanceCatalog.IJK_PICTURE_QUEUE -> PlaybackPerformanceSetting.isAuto(PlayerSetting.IJK, id)
-                    ? "自动 · 3帧" : IjkPerformanceSetting.getPictureQueue() + "帧";
-            case PlaybackPerformanceCatalog.IJK_FRAME_DROP -> IjkPerformanceSetting.getDropText();
-            case PlaybackPerformanceCatalog.IJK_ACCURATE_SEEK -> onOff(IjkPerformanceSetting.isAccurateSeek());
-            case PlaybackPerformanceCatalog.IJK_PROBE -> IjkPerformanceSetting.getProbeText();
-            case PlaybackPerformanceCatalog.IJK_SOFT_TUNE -> PlaybackPerformanceSetting.isAuto(PlayerSetting.IJK, id)
-                    ? "自动 · 关闭～积极" : IjkPerformanceSetting.getSoftTuneText();
-            case PlaybackPerformanceCatalog.IJK_RTSP_TRANSPORT -> IjkPerformanceSetting.getRtspTransportText();
-            case PlaybackPerformanceCatalog.IJK_RECONNECT -> onOff(IjkPerformanceSetting.isReconnect());
             case PlaybackPerformanceCatalog.EXO_FRAME_RATE -> ExoPerformanceSetting.getFrameRateText();
             case PlaybackPerformanceCatalog.EXO_START_BUFFER -> PlaybackPerformanceSetting.getExoStartBufferText();
             case PlaybackPerformanceCatalog.EXO_REBUFFER -> PlaybackPerformanceSetting.getExoRebufferText();
@@ -726,26 +711,6 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                 refresh();
             };
             case PlaybackPerformanceCatalog.MPV_SOFT_TUNE -> () -> showChoice(title, new String[]{"关闭","温和","积极"}, MpvPerformanceSetting.getSoftTuneMode(), MpvPerformanceSetting::putSoftTuneMode);
-            case PlaybackPerformanceCatalog.IJK_SCENE -> () -> showChoice(title, new String[]{"自动","点播","直播稳定","直播低延迟"}, IjkPerformanceSetting.getScene(), IjkPerformanceSetting::putScene);
-            case PlaybackPerformanceCatalog.IJK_BUFFER -> () -> showBufferBytesChoice(title);
-            case PlaybackPerformanceCatalog.IJK_PACKET_BUFFERING -> () -> {
-                IjkPerformanceSetting.putPacketBuffering(!IjkPerformanceSetting.isPacketBuffering());
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_WATER -> () -> showChoice(title, new String[]{"低","标准","稳定"}, IjkPerformanceSetting.getWaterMode(), IjkPerformanceSetting::putWaterMode);
-            case PlaybackPerformanceCatalog.IJK_PICTURE_QUEUE -> () -> showChoice(title, new String[]{"3帧","5帧","8帧"}, IjkPerformanceSetting.getPictureQueue()==3?0:IjkPerformanceSetting.getPictureQueue()==5?1:2, i -> IjkPerformanceSetting.putPictureQueue(new int[]{3,5,8}[i]));
-            case PlaybackPerformanceCatalog.IJK_FRAME_DROP -> () -> showChoice(title, new String[]{"关闭","标准","积极"}, IjkPerformanceSetting.getDropMode(), IjkPerformanceSetting::putDropMode);
-            case PlaybackPerformanceCatalog.IJK_ACCURATE_SEEK -> () -> {
-                IjkPerformanceSetting.putAccurateSeek(!IjkPerformanceSetting.isAccurateSeek());
-                refresh();
-            };
-            case PlaybackPerformanceCatalog.IJK_PROBE -> () -> showChoice(title, new String[]{"系统默认","快速","完整"}, IjkPerformanceSetting.getProbeMode(), IjkPerformanceSetting::putProbeMode);
-            case PlaybackPerformanceCatalog.IJK_SOFT_TUNE -> () -> showChoice(title, new String[]{"关闭","温和","积极"}, IjkPerformanceSetting.getSoftTuneMode(), IjkPerformanceSetting::putSoftTuneMode);
-            case PlaybackPerformanceCatalog.IJK_RTSP_TRANSPORT -> () -> showChoice(title, new String[]{"自动","TCP","UDP"}, IjkPerformanceSetting.getRtspTransport(), IjkPerformanceSetting::putRtspTransport);
-            case PlaybackPerformanceCatalog.IJK_RECONNECT -> () -> {
-                IjkPerformanceSetting.putReconnect(!IjkPerformanceSetting.isReconnect());
-                refresh();
-            };
             case PlaybackPerformanceCatalog.EXO_FRAME_RATE -> () -> showChoice(title, new String[]{"关闭","仅无缝","电影强制","分辨率+刷新率"}, ExoPerformanceSetting.getFrameRateMode(), ExoPerformanceSetting::putFrameRateMode);
             case PlaybackPerformanceCatalog.EXO_START_BUFFER -> () -> showStartBufferChoice(title);
             case PlaybackPerformanceCatalog.EXO_REBUFFER -> () -> showSecondsChoice(title, new int[]{1000,2000,3000,5000,8000,10000,15000}, ExoPerformanceSetting.getRebufferMs(), ExoPerformanceSetting::putRebufferMs);
@@ -962,9 +927,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
                 : new String[]{"设备自适应 · 最高256MB", "64MB", "128MB", "256MB"};
         showChoice(title, labels, PlayerSetting.getBufferBytesOption(), option -> {
             PlayerSetting.putBufferBytesOption(option);
-            PlaybackPerformanceSetting.markOverride(PlayerSetting.getPlayer() == PlayerSetting.IJK
-                    ? PlaybackPerformanceCatalog.IJK_BUFFER
-                    : PlaybackPerformanceCatalog.BUFFER_BYTES);
+            PlaybackPerformanceSetting.markOverride(PlaybackPerformanceCatalog.BUFFER_BYTES);
         });
     }
 
@@ -1030,17 +993,6 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         int seconds = PreloadSetting.getPreloadAheadSeconds();
         return seconds == PreloadSetting.WHOLE_MEDIA_AHEAD_SECONDS
                 ? "整部影片" : seconds / 60 + " 分钟";
-    }
-
-    private String ijkBufferText() {
-        long configuredBytes = PlayerSetting.getBufferBytes(PlayerSetting.IJK);
-        if (configuredBytes > 0) {
-            return FileUtil.byteCountToDisplaySize(configuredBytes);
-        }
-        return PlaybackPerformanceSetting.isAuto(
-                PlayerSetting.IJK,
-                PlaybackPerformanceCatalog.IJK_BUFFER)
-                ? "自动 · 4～15MB" : IjkPerformanceSetting.getBufferMb() + "MB";
     }
 
     private String pausePreloadText() {

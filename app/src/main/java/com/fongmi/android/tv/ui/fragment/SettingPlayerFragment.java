@@ -19,7 +19,6 @@ import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlayerButtonSetting;
-import com.fongmi.android.tv.setting.LiveSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.player.AudioEffectController;
 import com.fongmi.android.tv.setting.AudioEffectSetting;
@@ -50,7 +49,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
     private String[] caption;
     private String[] failureFallback;
     private String[] kernel;
-    private String[] padLiveMode;
     private String[] scale;
     private String[] badgePosition;
     private String[] osd;
@@ -74,7 +72,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         PlaybackPerformanceSetting.ensureInitialized();
         mBinding.uaText.setText(Setting.getUa());
         setPerformanceText();
-        setPadLiveModeText();
         setPlayerButtonsText();
         mBinding.playSpeedText.setText(String.format(java.util.Locale.US, "%.2f", PlayerSetting.getDefaultSpeed()));
         mBinding.speedText.setText(format.format(PlayerSetting.getSpeed()));
@@ -84,7 +81,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.voiceEnhanceText.setText(getSwitch(AudioEffectSetting.isVoiceEnhance()));
         mBinding.autoChangeText.setText(getSwitch(PlayerSetting.isAutoChange()));
         mBinding.deferFlagSwitchText.setText(getSwitch(PlayerSetting.isDeferFlagSwitchPlayback()));
-        mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
         mBinding.rememberBrightnessText.setText(getSwitch(PlayerSetting.isRememberBrightness()));
         mBinding.failureFallbackText.setText((failureFallback = ResUtil.getStringArray(R.array.select_player_failure_fallback))[PlayerSetting.getFailureFallback()]);
         mBinding.caption.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
@@ -92,7 +88,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         setPlaybackStatsText();
         badgePosition = ResUtil.getStringArray(R.array.select_media_badge_position);
         updateBadgePositionText();
-        mBinding.kernelText.setText((kernel = ResUtil.getStringArray(R.array.select_player_kernel))[PlayerSetting.getPlayer()]);
+        mBinding.kernelText.setText((kernel = ResUtil.getStringArray(R.array.select_player_kernel))[PlayerSetting.kernelRank(PlayerSetting.getPlayer())]);
         mBinding.scaleText.setText((scale = ResUtil.getStringArray(R.array.select_scale))[PlayerSetting.getScale()]);
         mBinding.lutText.setText(LutSetting.getSummary());
         setMpvRows();
@@ -111,7 +107,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.playbackStats.setOnClickListener(view -> PlaybackStatsDialog.show(this, this::setPlaybackStatsText));
         mBinding.osdMediaBadgePosition.setOnClickListener(this::onBadgePosition);
         mBinding.playerButtons.setOnClickListener(view -> PlayerButtonConfigDialog.show(this, this::setPlayerButtonsText));
-        mBinding.padLive.setOnClickListener(this::setPadLiveMode);
         mBinding.playSpeed.setOnClickListener(this::setPlaySpeed);
         mBinding.speed.setOnClickListener(this::onSpeed);
         mBinding.autoPlay.setOnClickListener(this::setAutoPlay);
@@ -120,10 +115,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
         mBinding.voiceEnhance.setOnClickListener(this::setVoiceEnhance);
         mBinding.autoChange.setOnClickListener(this::setAutoChange);
         mBinding.deferFlagSwitch.setOnClickListener(this::setDeferFlagSwitch);
-        mBinding.liveSourceFallback.setOnClickListener(view -> {
-            LiveSetting.putSourceFallback(!LiveSetting.isSourceFallback());
-            mBinding.liveSourceFallbackText.setText(getSwitch(LiveSetting.isSourceFallback()));
-        });
         mBinding.rememberBrightness.setOnClickListener(this::setRememberBrightness);
         mBinding.failureFallback.setOnClickListener(this::setFailureFallback);
         mBinding.exo4kCompat.setOnClickListener(this::onPerformance);
@@ -144,7 +135,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
 
     private void onKernel(View view) {
         PlayerKernelDialog.showSetting(this, PlayerSetting.getPlayer(), which -> {
-            mBinding.kernelText.setText(kernel[which]);
+            mBinding.kernelText.setText(kernel[PlayerSetting.kernelRank(which)]);
             PlayerSetting.putPlayer(which);
             setMpvRows();
             setPerformanceText();
@@ -181,17 +172,6 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, S
 
     private void setPlayerButtonsText() {
         mBinding.playerButtonsText.setText(getString(R.string.player_button_config_summary, PlayerButtonSetting.getVisibleCount(), PlayerButtonSetting.getTotalCount()));
-    }
-
-    private void setPadLiveModeText() {
-        mBinding.padLive.setVisibility(ResUtil.isPad() ? View.VISIBLE : View.GONE);
-        mBinding.padLiveText.setText((padLiveMode = ResUtil.getStringArray(R.array.select_pad_live_mode))[PlayerSetting.getPadLiveMode()]);
-    }
-
-    private void setPadLiveMode(View view) {
-        int index = (PlayerSetting.getPadLiveMode() + 1) % padLiveMode.length;
-        PlayerSetting.putPadLiveMode(index);
-        mBinding.padLiveText.setText(padLiveMode[index]);
     }
 
     private void onBadgePosition(View view) {
