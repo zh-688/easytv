@@ -27,8 +27,8 @@ import com.fongmi.android.tv.utils.KeyUtil;
 public class SearchActivity extends BaseActivity {
 
     public static void start(Activity activity) {
-        // 与最近观看一致：120ms 纯淡入（见 FloatingNav#startTab），不再整页滑入。
-        FloatingNav.startTab(activity, new Intent(activity, SearchActivity.class));
+        // 普通入口走二级页动画（见 FloatingNav#startPage）
+        FloatingNav.startPage(activity, new Intent(activity, SearchActivity.class));
     }
 
     public static void start(Activity activity, String keyword) {
@@ -45,7 +45,7 @@ public class SearchActivity extends BaseActivity {
         intent.putExtra("siteKey", siteKey);
         intent.putExtra("pic", pic);
         intent.putExtra("wallPic", wallPic);
-        FloatingNav.startTab(activity, intent);
+        FloatingNav.startPage(activity, intent);
     }
 
     public static void directFromHistory(Activity activity, HistoryView history) {
@@ -141,17 +141,17 @@ public class SearchActivity extends BaseActivity {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-        // 与最近观看一致：API 34+ 登记打开/关闭纯淡入，返回同样淡入不闪。
-        if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
-        FloatingNav.applyTabCloseTransition(this);
+        // API 34+ 按进入场景登记打开/关闭转场，返回与进入同档成对
+        FloatingNav.applyEntryOpenTransition(this);
+        FloatingNav.applyEntryCloseTransition(this);
         initPhoneView(savedInstanceState);
     }
 
     @Override
     public void finish() {
         super.finish();
-        // API 34 以下没有预登记关闭转场，finish 后覆盖为淡入/垫底（返回键同路）。
-        FloatingNav.applyPendingTabTransition(this);
+        // API 34 以下没有预登记关闭转场，finish 后按进入场景覆盖（返回键同路）
+        FloatingNav.applyEntryPendingCloseTransition(this);
     }
 
     public void showDialog() {

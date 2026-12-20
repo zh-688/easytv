@@ -1693,8 +1693,18 @@
     <string name="setting_toolbar_items_summary">已選 %1$d/3</string>
     <string name="setting_toolbar_items_hint">最多選 3 個顯示為圖示，其餘收進三點選單</string>
     <string name="setting_toolbar_items_max">最多顯示 3 個，先取消一個</string>
-    <string name="setting_page_transition_animation">頁面切換動畫</string>
+    <string name="setting_page_transition_animation">二級頁動畫</string>
+    <string name="setting_detail_transition_animation">詳情頁動畫</string>
+    <string name="setting_tab_transition_animation">底欄切換動畫</string>
+    <string name="setting_setting_transition_animation">設定頁動畫</string>
     <string-array name="select_page_transition_style">
+        <item>純淡入</item>
+        <item>輕移淡入</item>
+        <item>整頁滑入</item>
+        <item>無動畫</item>
+    </string-array>
+    <string-array name="select_setting_transition_style">
+        <item>縮放淡入</item>
         <item>純淡入</item>
         <item>輕移淡入</item>
         <item>整頁滑入</item>

@@ -67,7 +67,7 @@ public class Backup {
             "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics",
             "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
             "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "playback_bluray_menu",
-            "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "page_transition_style", "detail_backdrop",
+            "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "page_transition_style", "detail_transition_style", "tab_transition_style", "setting_transition_style", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "audio_pass_through",
             "auto_backup", "csp_warmup", "csp_warmup_mode",

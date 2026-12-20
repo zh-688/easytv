@@ -13,6 +13,8 @@ import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Flag;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.ui.custom.PageTransition;
 import com.fongmi.android.tv.utils.Util;
 
 
@@ -57,6 +59,9 @@ public class VideoActivity extends AppCompatActivity {
         String impl = PHONE_IMPL;
         startActivity(Util.stripResetTaskFlag(new Intent(getIntent()).setClassName(this, impl)));
         finish();
+        // 外部入口（VIEW/SEND 等）按详情页动画打开真身：API 34+ 由真身
+        // initView 登记 OPEN，这里只补 API 34 以下的调用方覆盖。
+        PageTransition.applyPendingOpen(this, Setting.getDetailTransitionStyle());
     }
 
     // ------------------------------------------------------------------ 静态入口转发

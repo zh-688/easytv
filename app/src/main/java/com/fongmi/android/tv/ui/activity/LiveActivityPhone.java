@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.activity;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -178,12 +179,15 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
     private int epgBasePaddingBottom;
     private int statusBarInset;
 
+    /** 普通入口（开机直达、外部链接等）：走二级页动画。 */
     public static void start(Context context) {
-        context.startActivity(new Intent(context, LiveActivityPhone.class).putExtra("empty", LiveConfig.isEmpty()));
+        Intent intent = new Intent(context, LiveActivityPhone.class).putExtra("empty", LiveConfig.isEmpty());
+        if (context instanceof Activity activity) FloatingNav.startPage(activity, intent);
+        else context.startActivity(intent);
     }
 
-    /** 底栏 tab 式进入：无动画转场（普通入口走 start，保持原转场）。 */
-    public static void startTab(android.app.Activity activity) {
+    /** 底栏胶囊互跳进入：底栏切换动画（见 {@link FloatingNav#startTab}）。 */
+    public static void startTab(Activity activity) {
         FloatingNav.startTab(activity, new Intent(activity, LiveActivityPhone.class).putExtra("empty", LiveConfig.isEmpty()));
     }
 
@@ -280,8 +284,28 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // singleTop 复用：进入场景可能与首次不同（胶囊/普通入口互换），
+        // 打开/关闭转场按本次进入方式重新登记。
+        FloatingNav.applyEntryOpenTransition(this);
+        FloatingNav.applyEntryCloseTransition(this);
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，finish 后按进入场景覆盖（返回键同路）
+        FloatingNav.applyEntryPendingCloseTransition(this);
+    }
+
+    @Override
     protected void initView(Bundle savedInstanceState) {
-        if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
+        // 按进入场景登记打开/关闭转场：胶囊进来走底栏档、普通/外部入口走
+        // 二级页档，返回与进入同档成对。
+        FloatingNav.applyEntryOpenTransition(this);
+        FloatingNav.applyEntryCloseTransition(this);
         super.initView(savedInstanceState);
         applyPlaybackOverlay();
         mKeyDown = CustomKeyDown.create(this, mBinding.exo);

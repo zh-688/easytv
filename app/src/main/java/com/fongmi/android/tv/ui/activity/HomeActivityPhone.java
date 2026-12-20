@@ -74,11 +74,10 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     private Config mStartupConfig;
     private boolean wideWindow;
     private int currentPosition;
-    /** tab 跳回首页时抑制 Fragment 上浮动画，只留 Activity 转场一层（防抽动）。 */
-    // 非底栏路径（返回键/打开设置）经 selectNavigation 借道底栏监听时，
-    // 用它把 animate 透传过去；底栏直接点按恒为 false（无动画，与
-    // 最近观看/收藏 tab 跳转一致）。
-    private boolean pendingNavAnimate;
+    // 非底栏路径（返回键/tab 跳回）经 selectNavigation 借道底栏监听时，
+    // 用它把转场样式透传过去；底栏直接点按不设它，走底栏切换动画档。
+    private int pendingNavStyle;
+    private boolean pendingNavStyleSet;
     private boolean returnVodFromEnhance;
 
     @Override
@@ -98,7 +97,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.Theme_App);
-        // 首页是底栏 tab 根：打开一律无动画。预先登记是因为从最近观看/收藏
+        // 首页是底栏 tab 根：打开转场按底栏切换动画档预先登记，是因为从最近观看/收藏
         // CLEAR_TOP 回来时复用已有实例（只走 onNewIntent），那时再登记可能赶不上转场；
         // 冷启动是跨任务转场，系统会忽略此登记，不受影响。
         FloatingNav.applyTabOpenTransition(this);
@@ -174,10 +173,11 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     private void handleAction(Intent intent) {
         if (intent.hasExtra(EXTRA_NAV_POSITION)) {
-            // 从最近观看/收藏 tab 跳回：tab 跳转全无动画，Fragment 也不播
-            // animateIn，瞬间切换。
+            // 从底栏 tab 跳回：Activity 转场已按底栏档播放，Fragment 不再叠
+            // 一层动画（防抽动）；非底栏路径带 nav_position 时按底栏档切页。
             change(intent.getIntExtra(EXTRA_NAV_POSITION, 0),
-                    !intent.getBooleanExtra(FloatingNav.EXTRA_TAB, false));
+                    intent.getBooleanExtra(FloatingNav.EXTRA_TAB, false)
+                            ? Setting.PAGE_TRANSITION_NONE : Setting.getTabTransitionStyle());
             intent.removeExtra(EXTRA_NAV_POSITION);
         } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
             VideoActivity.push(this, intent.getStringExtra(Intent.EXTRA_TEXT));
@@ -209,14 +209,14 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             case 7 -> SettingAdFragment.newInstance();
             default -> null;
         });
-        if (savedInstanceState == null) change(0, false);
+        if (savedInstanceState == null) change(0, Setting.PAGE_TRANSITION_NONE);
         else restorePosition(currentPosition);
     }
 
     private void restorePosition(int position) {
         setNavigation();
         syncNavigationSelection();
-        changeFragment(position <= 0 ? 0 : position, false);
+        changeFragment(position <= 0 ? 0 : position, Setting.PAGE_TRANSITION_NONE);
     }
 
     private void initConfig() {
@@ -271,7 +271,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         LiveConfig.load(Config.find(url, 1), new Callback() {
             @Override
             public void success() {
-                openLive();
+                // 外部链接打开直播是普通入口，走二级页动画，不走底栏档
+                LiveActivityPhone.start(HomeActivityPhone.this);
             }
         });
     }
@@ -332,17 +333,22 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         return true;
     }
 
+    /**
+     * 按场景选档切页：进/出设置二级页（position>=2 或当前在二级页）走
+     * 设置页动画，影视↔设置一级页走底栏切换动画。设置子页入口、返回键
+     * 都经这里，进/返同档成对。
+     */
     public void change(int position) {
-        change(position, true);
+        change(position, position >= 2 || currentPosition >= 2
+                ? Setting.getSettingTransitionStyle() : Setting.getTabTransitionStyle());
     }
 
-    /** @param animate 底栏切换（点播↔设置、tab 跳回）传 false 瞬间切换，
-     *                  与最近观看/收藏一致；设置子页、返回键等非底栏路径保持动画。 */
-    public void change(int position, boolean animate) {
+    /** @param style 转场样式（Setting.PAGE_TRANSITION_*）；初始/tab 跳回传无动画。 */
+    public void change(int position, int style) {
         if (position != 3) returnVodFromEnhance = false;
         setNavigationVisible(true);
-        if (position < 2) selectNavigation(position, animate);
-        else changeFragment(position, animate);
+        if (position < 2) selectNavigation(position, style);
+        else changeFragment(position, style);
     }
 
     public void setNavigationVisible(boolean visible) {
@@ -385,8 +391,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         returnVodFromEnhance = false;
         setNavigationVisible(true);
-        if (item.getItemId() == R.id.setting) return changeFragment(1, consumePendingNavAnimate());
-        if (item.getItemId() == R.id.vod) return changeFragment(0, consumePendingNavAnimate());
+        if (item.getItemId() == R.id.setting) return changeFragment(1, consumePendingNavStyle());
+        if (item.getItemId() == R.id.vod) return changeFragment(0, consumePendingNavStyle());
         if (item.getItemId() == R.id.live) return openLive();
         if (item.getItemId() == R.id.history) {
             HistoryActivity.startTab(this);
@@ -399,24 +405,25 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         return false;
     }
 
-    private void selectNavigation(int position, boolean animate) {
+    private void selectNavigation(int position, int style) {
         int itemId = position == 0 ? R.id.vod : R.id.setting;
         if (mBinding.navigation.getSelectedItemId() == itemId) {
-            changeFragment(position, animate);
+            changeFragment(position, style);
         } else {
-            // setSelectedItemId 会回调 onNavigationItemSelected，animate 经
-            // pendingNavAnimate 透传；底栏直接点按不走这里，恒无动画。
-            pendingNavAnimate = animate;
+            // setSelectedItemId 会回调 onNavigationItemSelected，样式经
+            // pendingNavStyle 透传；底栏直接点按不走这里，走底栏档。
+            pendingNavStyle = style;
+            pendingNavStyleSet = true;
             mBinding.navigation.setSelectedItemId(itemId);
             // 回调是同步的；若某次没回调（如项不可见），别让残留漏到下一次点按。
-            pendingNavAnimate = false;
+            pendingNavStyleSet = false;
         }
     }
 
-    private boolean consumePendingNavAnimate() {
-        boolean animate = pendingNavAnimate;
-        pendingNavAnimate = false;
-        return animate;
+    private int consumePendingNavStyle() {
+        if (!pendingNavStyleSet) return Setting.getTabTransitionStyle();
+        pendingNavStyleSet = false;
+        return pendingNavStyle;
     }
 
     private void syncNavigationSelection() {
@@ -427,12 +434,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         mBinding.navigation.setOnItemSelectedListener(this);
     }
 
-    private boolean changeFragment(int position) {
-        return changeFragment(position, true);
-    }
-
-    private boolean changeFragment(int position, boolean animate) {
-        boolean changed = mManager.change(position, animate);
+    private boolean changeFragment(int position, int style) {
+        boolean changed = mManager.change(position, style, position > currentPosition);
         if (changed) currentPosition = position;
         return changed;
     }
@@ -451,7 +454,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     public void openEnhanceFromVod() {
         returnVodFromEnhance = true;
         setNavigationVisible(true);
-        changeFragment(3);
+        change(3);
     }
 
     @Override

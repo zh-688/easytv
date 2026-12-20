@@ -39,6 +39,13 @@ public class SettingPersonalFragment extends BaseFragment {
     private String[] interfaceFailoverMode;
     private String[] searchResultSort;
     private String[] pageTransitionStyle;
+    private String[] settingTransitionStyle;
+    // 设置页动画弹窗顺序：缩放淡入（默认）/纯淡入/轻移淡入/整页滑入/无动画，
+    // 与 select_setting_transition_style 一一对应到样式值
+    private static final int[] SETTING_TRANSITION_VALUES = {
+            Setting.PAGE_TRANSITION_SCALE, Setting.PAGE_TRANSITION_FADE,
+            Setting.PAGE_TRANSITION_SHIFT, Setting.PAGE_TRANSITION_SLIDE,
+            Setting.PAGE_TRANSITION_NONE};
     private boolean globalHistoryTouchStarted;
 
     public static SettingPersonalFragment newInstance() {
@@ -65,6 +72,9 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.navItems.setOnClickListener(this::setNavItems);
         mBinding.toolbarItems.setOnClickListener(this::setToolbarItems);
         mBinding.pageTransition.setOnClickListener(this::setPageTransition);
+        mBinding.detailTransition.setOnClickListener(this::setDetailTransition);
+        mBinding.tabTransition.setOnClickListener(this::setTabTransition);
+        mBinding.settingTransition.setOnClickListener(this::setSettingTransition);
         mBinding.detailBackdrop.setOnClickListener(this::setDetailBackdrop);
         mBinding.autoBackup.setOnClickListener(this::setAutoBackup);
         mBinding.playbackOverlay.setOnClickListener(this::setPlaybackOverlay);
@@ -93,6 +103,10 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
         mBinding.toolbarItemsText.setText(getString(R.string.setting_toolbar_items_summary, Setting.getToolbarItems().size()));
         mBinding.pageTransitionText.setText((pageTransitionStyle = getResources().getStringArray(R.array.select_page_transition_style))[Setting.getPageTransitionStyle()]);
+        mBinding.detailTransitionText.setText(pageTransitionStyle[Setting.getDetailTransitionStyle()]);
+        mBinding.tabTransitionText.setText(pageTransitionStyle[Setting.getTabTransitionStyle()]);
+        settingTransitionStyle = getResources().getStringArray(R.array.select_setting_transition_style);
+        mBinding.settingTransitionText.setText(settingTransitionStyle[settingTransitionIndex()]);
         mBinding.detailBackdropText.setText(getSwitch(Setting.isDetailBackdrop()));
         mBinding.autoBackupText.setText(getAutoBackupText());
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
@@ -176,14 +190,42 @@ public class SettingPersonalFragment extends BaseFragment {
         setText();
     }
 
+    // 分场景动画四行：每行独立弹窗一次显示完，行尾显示当前档，进/返成对
     private void setPageTransition(View view) {
-        // 四档样式弹窗一次显示完：纯淡入/轻移淡入/整页滑入/无动画
         ChoiceDialog.showSingle(this, R.string.setting_page_transition_animation, pageTransitionStyle, Setting.getPageTransitionStyle(), which -> {
             Setting.putPageTransitionStyle(which);
-            // 首页 OPEN 转场在 onCreate 预登记，样式变更后同步刷新，免得回首页仍按旧值
+            setText();
+        });
+    }
+
+    private void setDetailTransition(View view) {
+        ChoiceDialog.showSingle(this, R.string.setting_detail_transition_animation, pageTransitionStyle, Setting.getDetailTransitionStyle(), which -> {
+            Setting.putDetailTransitionStyle(which);
+            setText();
+        });
+    }
+
+    private void setTabTransition(View view) {
+        ChoiceDialog.showSingle(this, R.string.setting_tab_transition_animation, pageTransitionStyle, Setting.getTabTransitionStyle(), which -> {
+            Setting.putTabTransitionStyle(which);
+            // 首页 OPEN 转场在 onCreate 预登记，底栏档变更后同步刷新，免得胶囊回首页仍按旧值
             if (getActivity() != null) FloatingNav.applyTabOpenTransition(getActivity());
             setText();
         });
+    }
+
+    private void setSettingTransition(View view) {
+        ChoiceDialog.showSingle(this, R.string.setting_setting_transition_animation, settingTransitionStyle, settingTransitionIndex(), which -> {
+            Setting.putSettingTransitionStyle(SETTING_TRANSITION_VALUES[which]);
+            setText();
+        });
+    }
+
+    private int settingTransitionIndex() {
+        int style = Setting.getSettingTransitionStyle();
+        for (int i = 0; i < SETTING_TRANSITION_VALUES.length; i++)
+            if (SETTING_TRANSITION_VALUES[i] == style) return i;
+        return 0;
     }
 
     private void setEpisodeHistory(View view) {

@@ -6,6 +6,8 @@ import android.os.Bundle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.ui.custom.PageTransition;
 import com.fongmi.android.tv.utils.Util;
 
 /**
@@ -63,5 +65,8 @@ public class LiveActivity extends AppCompatActivity {
         String impl = PHONE_IMPL;
         startActivity(Util.stripResetTaskFlag(new Intent(getIntent()).setClassName(this, impl)));
         finish();
+        // 外部入口（桌面快捷方式等）按二级页动画打开真身：API 34+ 由真身
+        // initView 登记 OPEN，这里只补 API 34 以下的调用方覆盖。
+        PageTransition.applyPendingOpen(this, Setting.getPageTransitionStyle());
     }
 }

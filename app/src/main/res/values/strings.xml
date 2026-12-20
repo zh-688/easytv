@@ -1767,8 +1767,18 @@
     <string name="setting_toolbar_items_summary">%1$d of 3 shown</string>
     <string name="setting_toolbar_items_hint">Pick up to 3 icons; the rest go in the more menu</string>
     <string name="setting_toolbar_items_max">At most 3 icons — uncheck one first</string>
-    <string name="setting_page_transition_animation">Page transition animation</string>
+    <string name="setting_page_transition_animation">Secondary page animation</string>
+    <string name="setting_detail_transition_animation">Detail page animation</string>
+    <string name="setting_tab_transition_animation">Bottom bar switch animation</string>
+    <string name="setting_setting_transition_animation">Settings page animation</string>
     <string-array name="select_page_transition_style">
+        <item>Fade</item>
+        <item>Shift + fade</item>
+        <item>Slide</item>
+        <item>None</item>
+    </string-array>
+    <string-array name="select_setting_transition_style">
+        <item>Scale + fade</item>
         <item>Fade</item>
         <item>Shift + fade</item>
         <item>Slide</item>

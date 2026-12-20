@@ -814,14 +814,20 @@ public class Setting {
         Prefers.put("home_toolbar_items", String.join(",", items));
     }
 
-    // 页面切换动画样式（二级页进入/返回，见 FloatingNav）：纯淡入/轻移淡入/
-    // 整页滑入/无动画，个性设置弹窗一次选完。原开关合并进样式：旧值关迁移
-    // 为无动画、开迁移为纯淡入（现行默认）；旧键同步写回兼容旧备份恢复。
+    // 分场景页面动画样式（个性设置四行弹窗一次选完，进/返成对）：
+    // 二级页（搜索/站点脚本/最近观看/收藏/直播的普通入口）/详情页/底栏
+    // tab 切换各四档：纯淡入/轻移淡入/整页滑入/无动画；设置一二级页多一档
+    // 缩放淡入（现行默认，弹窗里排第一）。各场景独立键、独立默认值：
+    // 二级页纯淡入、详情页整页滑入（保持现状）、底栏纯淡入、设置缩放淡入。
     public static final int PAGE_TRANSITION_FADE = 0;
     public static final int PAGE_TRANSITION_SHIFT = 1;
     public static final int PAGE_TRANSITION_SLIDE = 2;
     public static final int PAGE_TRANSITION_NONE = 3;
+    // 缩放淡入只供设置一二级页（Fragment 属性动画，见 FragmentStateManager）
+    public static final int PAGE_TRANSITION_SCALE = 4;
 
+    // 二级页：原开关合并进样式，旧值关迁移为无动画、开迁移为纯淡入；
+    // 旧键同步写回兼容旧备份恢复，迁移不回退。
     public static int getPageTransitionStyle() {
         int style = Prefers.getInt("page_transition_style", -1);
         if (style < PAGE_TRANSITION_FADE || style > PAGE_TRANSITION_NONE)
@@ -837,6 +843,43 @@ public class Setting {
 
     public static boolean isPageTransitionAnimation() {
         return getPageTransitionStyle() != PAGE_TRANSITION_NONE;
+    }
+
+    // 详情页进入/返回：默认整页滑入，与原主题 Animation.Activity 一致
+    public static int getDetailTransitionStyle() {
+        return clampTransitionStyle(Prefers.getInt("detail_transition_style", -1),
+                PAGE_TRANSITION_SLIDE, PAGE_TRANSITION_NONE);
+    }
+
+    public static void putDetailTransitionStyle(int style) {
+        Prefers.put("detail_transition_style",
+                clampTransitionStyle(style, PAGE_TRANSITION_SLIDE, PAGE_TRANSITION_NONE));
+    }
+
+    // 底栏 tab 切换（胶囊互跳 + 首页内影视↔设置）：默认纯淡入
+    public static int getTabTransitionStyle() {
+        return clampTransitionStyle(Prefers.getInt("tab_transition_style", -1),
+                PAGE_TRANSITION_FADE, PAGE_TRANSITION_NONE);
+    }
+
+    public static void putTabTransitionStyle(int style) {
+        Prefers.put("tab_transition_style",
+                clampTransitionStyle(style, PAGE_TRANSITION_FADE, PAGE_TRANSITION_NONE));
+    }
+
+    // 设置一二级页：默认缩放淡入（现行 0.97 缩放 + 淡入），共五档
+    public static int getSettingTransitionStyle() {
+        return clampTransitionStyle(Prefers.getInt("setting_transition_style", -1),
+                PAGE_TRANSITION_SCALE, PAGE_TRANSITION_SCALE);
+    }
+
+    public static void putSettingTransitionStyle(int style) {
+        Prefers.put("setting_transition_style",
+                clampTransitionStyle(style, PAGE_TRANSITION_SCALE, PAGE_TRANSITION_SCALE));
+    }
+
+    private static int clampTransitionStyle(int style, int fallback, int max) {
+        return style < PAGE_TRANSITION_FADE || style > max ? fallback : style;
     }
 
     // 详情页剧照背景：封面图铺满详情页背景，默认开；关掉后详情页用纯色背景，文字更易读

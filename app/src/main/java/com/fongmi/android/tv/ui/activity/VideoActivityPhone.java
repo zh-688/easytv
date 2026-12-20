@@ -129,6 +129,7 @@ import com.fongmi.android.tv.bean.ViewType;
 import com.fongmi.android.tv.ui.custom.CustomKeyDown;
 import com.fongmi.android.tv.ui.custom.CustomMovement;
 import com.fongmi.android.tv.ui.custom.CustomSeekView;
+import com.fongmi.android.tv.ui.custom.PageTransition;
 import com.fongmi.android.tv.ui.custom.PlayerOsdController;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.CodecCapabilityDialog;
@@ -565,7 +566,7 @@ private int mNavigationRightInset;
         intent.putExtra("mark", vod.getRemarks());
         intent.putExtra("content", vod.getContent());
         putDetailVodCache(intent, vod);
-        activity.startActivity(intent);
+        PageTransition.start(activity, intent, Setting.getDetailTransitionStyle());
     }
 
     public static void start(Activity activity, String url) {
@@ -639,7 +640,7 @@ private int mNavigationRightInset;
         intent.putExtra("content", content);
         intent.putExtra("key", key);
         intent.putExtra("id", id);
-        activity.startActivity(intent);
+        PageTransition.start(activity, intent, Setting.getDetailTransitionStyle());
     }
 
     /**
@@ -681,12 +682,12 @@ private int mNavigationRightInset;
 
     public static void startFromOriginHistory(Activity activity, History origin, Flag flag, Episode episode) {
         if (activity == null || origin == null) return;
-        activity.startActivity(originHistoryIntent(activity, origin, flag, episode));
+        PageTransition.start(activity, originHistoryIntent(activity, origin, flag, episode), Setting.getDetailTransitionStyle());
     }
 
     public static void startFromOriginHistory(Activity activity, History origin) {
         if (activity == null || origin == null) return;
-        activity.startActivity(originHistoryIntent(activity, origin));
+        PageTransition.start(activity, originHistoryIntent(activity, origin), Setting.getDetailTransitionStyle());
     }
 
 
@@ -713,7 +714,7 @@ private int mNavigationRightInset;
                 : Flag.stableKey(flag, flagIndex);
         putIntentPlaybackSelection(intent, flag.getFlag(), flagKey, episode.getName(), episode.getUrl());
         putDetailVodCache(intent, target);
-        activity.startActivity(intent);
+        PageTransition.start(activity, intent, Setting.getDetailTransitionStyle());
     }
 
     public static void startDirect(Activity activity, String key, String id, String name, String pic) {
@@ -763,7 +764,7 @@ private int mNavigationRightInset;
             intent.putExtra(EXTRA_RESUME_HISTORY_KEY, HistoryResumePayload.encode(resumeHistory));
         }
         putIntentPlaybackSelection(intent, playFlag, playFlagKey, playEpisodeName, playEpisodeUrl);
-        activity.startActivity(intent);
+        PageTransition.start(activity, intent, Setting.getDetailTransitionStyle());
     }
 
     private static void putIntentPlaybackSelection(Intent intent, String playFlag, String playEpisodeName, String playEpisodeUrl) {
@@ -1124,7 +1125,17 @@ private int mNavigationRightInset;
     }
 
     @Override
+    public void finish() {
+        super.finish();
+        // API 34 以下没有预登记关闭转场，finish 后按详情页动画覆盖（返回键同路）
+        PageTransition.applyPendingClose(this, Setting.getDetailTransitionStyle());
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
+        // singleTop 复用换条目：样式可能已在设置里改过，重新登记打开/关闭转场
+        PageTransition.applyOpen(this, Setting.getDetailTransitionStyle());
+        PageTransition.applyClose(this, Setting.getDetailTransitionStyle());
         String oldKey = getKey();
         String oldId = getId();
         super.onNewIntent(intent);
@@ -1171,6 +1182,10 @@ private int mNavigationRightInset;
     @Override
     protected void initView(Bundle savedInstanceState) {
         StartupTiming.begin("detail-enter");
+        // 详情页动画（默认整页滑入保持现状）：API 34+ 登记打开/关闭转场，
+        // 返回与进入同档成对；API 34 以下打开侧由各 start 入口覆盖。
+        PageTransition.applyOpen(this, Setting.getDetailTransitionStyle());
+        PageTransition.applyClose(this, Setting.getDetailTransitionStyle());
         super.initView(savedInstanceState);
         applyDetailStatusBarAppearance();
         // 初始值必须来自平台真实状态：进程在画中画里被回收后重建时不会再走一次回调，

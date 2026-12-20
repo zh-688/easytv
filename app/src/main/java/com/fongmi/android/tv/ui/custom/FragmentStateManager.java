@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
+import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 
 import java.util.function.IntFunction;
@@ -24,25 +25,26 @@ public class FragmentStateManager {
         this.fm = fm;
     }
 
-    public boolean change(int position) {
-        return change(position, true);
-    }
-
     /**
-     * @param animate 是否播设置子页转场（新页轻微缩放 + 淡入）。底栏切换全无
-     *                动画（首页内点播↔设置、最近观看/收藏 tab 跳转都传 false
-     *                瞬间切换）；设置子页、返回键等非底栏路径传 true。
+     * @param style   转场样式（Setting.PAGE_TRANSITION_*）：底栏切换传底栏档
+     *                （纯淡入/轻移淡入/整页滑入/无动画），设置一二级页传设置档
+     *                （多一档缩放淡入，默认）；初始/恢复/tab 跳回传无动画，
+     *                只留 Activity 转场一层（防抽动）。
+     * @param forward 进入方向：true 新页从右侧进（影视→设置、一级→二级），
+     *                false 从左侧进（返回），轻移/整页档进返方向成对；
+     *                纯淡入/缩放淡入无方向。
      *
      *                转场不用 FragmentTransaction 自定义动画：hide/show 配
      *                fillAfter 的退出动画结束时序不可靠，旧页会半透明残留在
      *                新页上叠影（2026-12-18 真机）。改为事务无动画同步
      *                hide 旧页（commitNow 后旧页 View 立即 GONE），只对新页
-     *                View 做属性动画：0.97→1 轻微放大 + 淡入（180ms，无
-     *                位移；上浮版 Aurora 不喜欢，2026-12-18 换此款），
-     *                结束/取消都强制复位 alpha/位移/缩放，保证任何时刻
-     *                最多一页可见、结束新页完全不透明。
+     *                View 做属性动画，结束/取消都强制复位 alpha/位移/缩放，
+     *                保证任何时刻最多一页可见、结束新页完全不透明。
+     *                时长与 Activity 侧同档：纯淡入/轻移淡入 120ms（同
+     *                nav_fade/activity_open），缩放淡入 180ms（现行），
+     *                整页滑入 250ms（整页位移略放慢，避免甩页感）。
      */
-    public boolean change(int position, boolean animate) {
+    public boolean change(int position, int style, boolean forward) {
         String tag = getTag(position);
         Fragment expected = factory.apply(position);
         if (expected == null) return false;
@@ -69,7 +71,39 @@ public class FragmentStateManager {
         View view = fragment.getView();
         if (view != null) {
             view.setVisibility(View.VISIBLE);
-            if (switching && animate) {
+            if (switching) animateIn(view, style, forward);
+            else reset(view);
+        }
+        return true;
+    }
+
+    private void animateIn(View view, int style, boolean forward) {
+        int width = view.getWidth() > 0 ? view.getWidth() : container.getWidth();
+        float sign = forward ? 1f : -1f;
+        switch (style) {
+            case Setting.PAGE_TRANSITION_FADE -> {
+                view.setAlpha(0f);
+                view.animate().alpha(1f).setDuration(120)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .withEndAction(() -> reset(view))
+                        .start();
+            }
+            case Setting.PAGE_TRANSITION_SHIFT -> {
+                view.setAlpha(0f);
+                view.setTranslationX(sign * width * 0.06f);
+                view.animate().alpha(1f).translationX(0f).setDuration(120)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .withEndAction(() -> reset(view))
+                        .start();
+            }
+            case Setting.PAGE_TRANSITION_SLIDE -> {
+                view.setTranslationX(sign * width);
+                view.animate().translationX(0f).setDuration(250)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .withEndAction(() -> reset(view))
+                        .start();
+            }
+            case Setting.PAGE_TRANSITION_SCALE -> {
                 view.setAlpha(0f);
                 view.setScaleX(0.97f);
                 view.setScaleY(0.97f);
@@ -77,11 +111,9 @@ public class FragmentStateManager {
                         .setInterpolator(new DecelerateInterpolator())
                         .withEndAction(() -> reset(view))
                         .start();
-            } else {
-                reset(view);
             }
+            default -> reset(view);
         }
-        return true;
     }
 
     private void reset(View view) {

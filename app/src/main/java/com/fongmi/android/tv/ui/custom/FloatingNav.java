@@ -2,7 +2,6 @@ package com.fongmi.android.tv.ui.custom;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.os.Build;
 import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,131 +27,91 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * 互跳时 finish 当前页，避免两页来回叠栈；直播直接打开并 finish 本页，
  * 返回时回首页而不是回到已经离开的列表页。
  *
- * <p>tab 式跳转（影视/最近观看/收藏/直播/设置互跳）用纯淡入掩盖窗口重画：
- * 新页 120ms 淡入、旧页保持不透明垫底（nav_fade_enter/exit），无滑动无缩放，
- * 胶囊位置全程静止。无动画版整页表面重画一帧肉眼可见地闪，Aurora 要求加
- * 动画掩盖。最近观看/收藏的工具栏入口（右上角时钟、三点菜单）曾走全局转场
- * （新页淡入右移 + 旧页淡到 0.6），中间帧两页同时半透明、透出窗口后面的
- * 底色，同样闪一下（Aurora 2026-12-18 报告），现与底栏统一走本淡入，
- * 从这两页返回也一样。首页内点播↔设置不换窗口，仍瞬间切换；搜索/自定义
- * 站点脚本页同走本转场，进详情等其它页面保持原转场。样式由个性设置
- * 「页面切换动画」自选（纯淡入/轻移淡入/整页滑入/无动画，默认纯淡入），
- * 进入与返回成对；无动画时转场资源取 0 瞬间切换。
+ * <p>动画分两个场景（个性设置独立选档，进/返成对，映射见 {@link PageTransition}）：
+ * 底栏胶囊互跳走「底栏切换动画」（默认纯淡入：新页 120ms 淡入、旧页保持不透明
+ * 垫底，胶囊位置全程静止，不透底不闪）；搜索/站点脚本/最近观看/收藏/直播的
+ * 普通入口（顶部快捷入口、三点菜单等）走「二级页动画」（默认纯淡入，原
+ * 页面切换动画键/迁移保留）。目标页凭 Intent 标记区分进入方式，返回与进入
+ * 同档；从普通入口进来的页再点胶囊离开，离开那一下按底栏档。
  */
 public final class FloatingNav {
 
-    /** tab 式跳转标记：目标页凭它在 onCreate 阶段登记淡入转场（API 34+）。 */
+    /** 经本类打开的标记：目标页凭它在 onCreate 阶段登记打开转场（API 34+）。 */
     public static final String EXTRA_TAB = "floating_nav_tab";
+
+    /** 底栏胶囊互跳标记：有它走底栏切换动画，没有走二级页动画。 */
+    public static final String EXTRA_TAB_SWITCH = "floating_nav_tab_switch";
 
     private FloatingNav() {
     }
 
-    /**
-     * 以 tab 式淡入打开目标页：API 34+ 目标页自己登记 OPEN 淡入
-     * （见 {@link #applyTabOpenTransition}）；API 34 以下调用方在 startActivity 后
-     * overridePendingTransition 淡入/垫底（该方法 API 34 起已弃用，故只在旧系统走）。
-     * 回首页是 CLEAR_TOP 复用已有实例，旧页（最近观看/收藏）由系统随之出栈，
-     * 它的退出动画就是打开转场的 exit 一侧（保持不透明垫底）。
-     */
+    /** 普通入口打开二级页（搜索/站点脚本/最近观看/收藏/直播）：二级页动画。 */
+    public static void startPage(Activity activity, Intent intent) {
+        intent.putExtra(EXTRA_TAB, true);
+        PageTransition.start(activity, intent, Setting.getPageTransitionStyle());
+    }
+
+    /** 底栏胶囊互跳打开目标页：底栏切换动画。 */
     public static void startTab(Activity activity, Intent intent) {
         intent.putExtra(EXTRA_TAB, true);
-        // 无动画时压掉打开侧转场（目标页登记的 OPEN 同步取 0，见 applyTabOpenTransition）
-        if (!Setting.isPageTransitionAnimation()) intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-        activity.startActivity(intent);
-        applyPendingTransition(activity, true);
+        intent.putExtra(EXTRA_TAB_SWITCH, true);
+        PageTransition.start(activity, intent, Setting.getTabTransitionStyle());
     }
 
-    /** 打开转场新页资源，按用户选的样式；无动画为 0。 */
-    private static int openEnterAnim() {
-        return switch (Setting.getPageTransitionStyle()) {
-            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_open_enter;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_in_right;
-            case Setting.PAGE_TRANSITION_NONE -> 0;
-            default -> R.anim.nav_fade_enter;
-        };
-    }
-
-    /** 打开转场旧页资源，与 {@link #openEnterAnim} 成对。 */
-    private static int openExitAnim() {
-        return switch (Setting.getPageTransitionStyle()) {
-            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_open_exit;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_out_left;
-            case Setting.PAGE_TRANSITION_NONE -> 0;
-            default -> R.anim.nav_fade_exit;
-        };
-    }
-
-    /** 关闭转场下层页资源，按用户选的样式；无动画为 0。 */
-    private static int closeEnterAnim() {
-        return switch (Setting.getPageTransitionStyle()) {
-            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_close_enter;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_in_left;
-            case Setting.PAGE_TRANSITION_NONE -> 0;
-            default -> R.anim.nav_fade_enter;
-        };
-    }
-
-    /** 关闭转场当前页资源，与 {@link #closeEnterAnim} 成对。 */
-    private static int closeExitAnim() {
-        return switch (Setting.getPageTransitionStyle()) {
-            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_close_exit;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_out_right;
-            case Setting.PAGE_TRANSITION_NONE -> 0;
-            default -> R.anim.nav_fade_exit;
-        };
-    }
-
-    /**
-     * tab 互跳时 finish 当前页，关闭转场同样淡入/垫底：API 34+ 必须在 finish 前
-     * 登记 CLOSE（只登记这一次，不影响之后返回键的关闭转场——本页已出栈）；
-     * API 34 以下 finish 后 overridePendingTransition 覆盖。
-     */
+    /** 胶囊互跳时 finish 当前页，关闭转场按底栏档与打开成对。 */
     public static void finishTab(Activity activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, closeEnterAnim(), closeExitAnim());
-        activity.finish();
-        applyPendingTransition(activity, false);
+        PageTransition.finish(activity, Setting.getTabTransitionStyle());
+    }
+
+    /** 本页的进入场景样式：胶囊互跳为底栏档，其余（含无标记的外部入口）为二级页档。 */
+    private static int entryStyle(Activity activity) {
+        return isTabSwitch(activity) ? Setting.getTabTransitionStyle() : Setting.getPageTransitionStyle();
     }
 
     /**
-     * API 34 以下在 finish 后覆盖关闭转场（该方法 API 34 起已弃用，故只在旧
-     * 系统走）。各二级页 finish() 调它，覆盖返回键，方向与打开成对。
+     * 二级页/直播在 initView 登记打开转场（API 34+），按进入场景选档；
+     * 无标记的外部入口（桌面快捷方式经转发壳等）按二级页档。
      */
-    public static void applyPendingTabTransition(Activity activity) {
-        applyPendingTransition(activity, false);
+    public static void applyEntryOpenTransition(Activity activity) {
+        PageTransition.applyOpen(activity, entryStyle(activity));
     }
 
-    private static void applyPendingTransition(Activity activity, boolean open) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overridePendingTransition(open ? openEnterAnim() : closeEnterAnim(),
-                    open ? openExitAnim() : closeExitAnim());
+    /** 二级页/直播登记关闭转场（API 34+）：返回键退出与进入同档成对。 */
+    public static void applyEntryCloseTransition(Activity activity) {
+        PageTransition.applyClose(activity, entryStyle(activity));
+    }
+
+    /** API 34 以下各二级页 finish() 后覆盖关闭转场，与进入同档成对。 */
+    public static void applyEntryPendingCloseTransition(Activity activity) {
+        PageTransition.applyPendingClose(activity, entryStyle(activity));
     }
 
     /**
-     * 目标页在 onCreate 阶段调用（initView 亦在 onCreate 调用栈内）：API 34+ 登记
-     * 打开转场为淡入。最近观看/收藏另在 initView 登记 CLOSE 淡入（见
-     * {@link #applyTabCloseTransition}），返回键退出同样不闪。
+     * 首页登记打开转场（API 34+）：首页是底栏 tab 根，胶囊回首页按底栏档；
+     * onCreate 预登记（CLEAR_TOP 复用实例时 onNewIntent 再登记可能赶不上
+     * 转场），底栏档变更后由个性设置同步刷新。冷启动是跨任务转场，
+     * 系统会忽略此登记，不受影响。
      */
     public static void applyTabOpenTransition(Activity activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, openEnterAnim(), openExitAnim());
+        PageTransition.applyOpen(activity, Setting.getTabTransitionStyle());
     }
 
     /**
-     * 登记关闭转场为淡入/垫底（API 34+；低版本靠 startTab/finish 的
-     * overridePendingTransition 覆盖）。两种调用时机：回首页时本页被 CLEAR_TOP
-     * 由系统出栈、不走 {@link #finishTab}，在 startActivity 前预登记；最近观看/
-     * 收藏在 initView 预登记，返回键退出走同一淡入，不再用全局关闭转场
-     * （当前页淡到 0 + 下层页 0.6 淡入，中间帧两页半透明透底、闪一下）。
+     * 胶囊回首页前预登记本页关闭转场为底栏档（API 34+）：本页被 CLEAR_TOP
+     * 由系统出栈、不走 {@link #finishTab}，打开侧由首页的 OPEN 登记决定。
      */
     public static void applyTabCloseTransition(Activity activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, closeEnterAnim(), closeExitAnim());
+        PageTransition.applyClose(activity, Setting.getTabTransitionStyle());
     }
 
-    /** 本页是否由底栏 tab 跳转打开（普通入口为 false）。 */
+    /** 本页是否经本类打开（普通入口与胶囊互跳都为 true）。 */
     public static boolean isTabEntry(Activity activity) {
         return activity.getIntent() != null && activity.getIntent().getBooleanExtra(EXTRA_TAB, false);
+    }
+
+    /** 本页是否由底栏胶囊互跳打开（普通入口为 false）。 */
+    public static boolean isTabSwitch(Activity activity) {
+        return activity.getIntent() != null && activity.getIntent().getBooleanExtra(EXTRA_TAB_SWITCH, false);
     }
 
     /**
@@ -345,9 +304,8 @@ public final class FloatingNav {
         // 直达手机实现而非转发壳 HomeActivity：壳不在栈里，CLEAR_TOP 清不掉本页、
         // 还会新建一个首页实例（整页重建正是回 tab 卡顿的一部分）；直达时 CLEAR_TOP
         // 复用栈里已有首页、只切 Fragment，本页随之出栈。底栏只在手机端出现，不涉及 TV。
-        // 本页是被 CLEAR_TOP 由系统出栈、不走 finishTab，关闭转场要在这里预登记
-        // 为 0（首页 onCreate 登记的 OPEN 只对首次打开有效，复用实例时不再登记）；
-        // 打开侧靠 startTab 的 FLAG_ACTIVITY_NO_ANIMATION 压掉。
+        // 本页是被 CLEAR_TOP 由系统出栈、不走 finishTab，关闭转场要在这里按
+        // 底栏档预登记；打开侧由首页 OPEN 登记决定（onCreate/onNewIntent 刷新）。
         applyTabCloseTransition(activity);
         startTab(activity, new Intent(activity, HomeActivityPhone.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)

@@ -71,15 +71,15 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone
     private final AtomicInteger loadGeneration = new AtomicInteger();
 
     /**
-     * 普通入口（顶部快捷入口的最近观看等）：手机端与底栏统一走 120ms 纯淡入。全局转场
-     * 新页淡入右移 + 旧页淡到 0.6，中间帧两页同时半透明透出窗口底色、闪一下
-     * （Aurora 2026-12-18 报告）。TV 无悬浮底栏且主题本就无转场，保持直开。
+     * 普通入口（顶部快捷入口的最近观看等）：走二级页动画（默认纯淡入，
+     * 旧页不透明垫底不透底不闪，Aurora 2026-12-18 报告的闪烁即全局转场
+     * 两页半透明所致）。
      */
     public static void start(Activity activity) {
-        startTab(activity);
+        FloatingNav.startPage(activity, new Intent(activity, HistoryActivity.class));
     }
 
-    /** tab 式淡入进入（底栏与手机端普通入口共用，见 {@link FloatingNav#startTab}）。 */
+    /** 底栏胶囊互跳进入：底栏切换动画（见 {@link FloatingNav#startTab}）。 */
     public static void startTab(Activity activity) {
         FloatingNav.startTab(activity, new Intent(activity, HistoryActivity.class));
     }
@@ -104,9 +104,10 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone
     protected void initView(Bundle savedInstanceState) {
         {
             setSupportActionBar(toolbarView);
-            if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
-            // 返回键退出同样走淡入掩盖（全局关闭转场两页半透明透底、闪一下）。
-            FloatingNav.applyTabCloseTransition(this);
+            // 按进入场景登记打开/关闭转场：胶囊进来走底栏档、普通入口走
+            // 二级页档，返回键退出与进入同档成对。
+            FloatingNav.applyEntryOpenTransition(this);
+            FloatingNav.applyEntryCloseTransition(this);
             FloatingNav.setup(this, navigation, R.id.history);
             navReady = true;
         }
@@ -118,8 +119,8 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone
     @Override
     public void finish() {
         super.finish();
-        // API 34 以下没有预登记关闭转场，finish 后覆盖为淡入/垫底（返回键同路）。
-        FloatingNav.applyPendingTabTransition(this);
+        // API 34 以下没有预登记关闭转场，finish 后按进入场景覆盖（返回键同路）
+        FloatingNav.applyEntryPendingCloseTransition(this);
     }
 
     @Override
