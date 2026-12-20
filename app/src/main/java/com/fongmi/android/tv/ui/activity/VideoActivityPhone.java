@@ -1516,10 +1516,13 @@ private int mNavigationRightInset;
         setAudioEqState();
     }
 
-    /** 均衡仅 EXO 生效：非 EXO 时按钮置灰，点击只提示，不打开选档面板。 */
+    /** 音效仅 EXO 生效：非 EXO 时按钮置灰，点击只提示，不打开选档面板。按钮文字显示当前档，关时显示「音效」。 */
     private void setAudioEqState() {
         boolean exo = service() != null ? player().isExo() : PlayerSetting.getActivePlayer() == PlayerSetting.EXO;
         mBinding.control.action.audioEq.setAlpha(exo ? 1.0f : 0.45f);
+        String[] shortNames = ResUtil.getStringArray(R.array.select_audio_eq_short);
+        int preset = Math.max(0, Math.min(AudioEffectSetting.getEqPreset(), shortNames.length - 1));
+        mBinding.control.action.audioEq.setText(shortNames[preset]);
     }
 
     private void onAudioEq() {
@@ -1533,6 +1536,7 @@ private int mNavigationRightInset;
                 items, AudioEffectSetting.getEqPreset(), which -> {
                     AudioEffectSetting.putEqPreset(which);
                     AudioEffectController.refresh();
+                    setAudioEqState();
                 });
     }
 

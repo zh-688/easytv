@@ -337,6 +337,7 @@ if (binding == null || controls == null || player == null) return;
         binding.decode.setText(controls.decode.getText());
         binding.decode.setVisibility(controls.decode.getVisibility());
         binding.audioEq.setAlpha(controls.audioEq.getAlpha());
+        binding.audioEq.setText(controls.audioEq.getText());
         binding.danmaku.setVisibility(controls.danmaku.getVisibility());
         // setTitleVisible 会带上 setTrackVisible；章节可见性也参与轨道行的计算，
         // 只抄轨道不抄章节的话，回退后弹窗会拿旧章节状态算出错的轨道行。
@@ -392,6 +393,7 @@ if (binding == null || controls == null || player == null) return;
             binding.lut.setVisibility(controls.lut.getVisibility());
             binding.audioEq.setVisibility(controls.audioEq.getVisibility());
             binding.audioEq.setAlpha(controls.audioEq.getAlpha());
+            binding.audioEq.setText(controls.audioEq.getText());
             binding.reset.setVisibility(controls.reset.getVisibility());
             binding.repeat.setVisibility(controls.repeat.getVisibility());
             binding.scale.setVisibility(controls.scale.getVisibility());

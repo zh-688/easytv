@@ -620,16 +620,23 @@
     <string name="player_background">后台播放</string>
     <string name="player_auto_play">点播自动播放</string>
     <string name="player_kernel_prewarm">播放内核预热</string>
-    <string name="player_audio_eq">音频均衡（仅EXO）</string>
+    <string name="player_audio_eq">音效（仅EXO）</string>
     <string name="player_voice_enhance">人声增强</string>
-    <string name="play_audio_eq">均衡</string>
-    <string name="player_audio_eq_exo_only">音频均衡仅 EXO 内核可用</string>
+    <string name="play_audio_eq">音效</string>
+    <string name="player_audio_eq_exo_only">音效仅 EXO 内核可用</string>
     <string-array name="select_audio_eq">
         <item>关闭</item>
         <item>人声</item>
         <item>低音</item>
         <item>夜间</item>
         <item>人声增强</item>
+    </string-array>
+    <string-array name="select_audio_eq_short">
+        <item>音效</item>
+        <item>人声</item>
+        <item>低音</item>
+        <item>夜间</item>
+        <item>增强</item>
     </string-array>
     <string name="player_auto_change">自动换源</string>
     <string name="player_defer_flag_switch">切换线路不自动播放</string>
