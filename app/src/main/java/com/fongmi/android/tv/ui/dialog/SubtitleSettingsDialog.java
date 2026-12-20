@@ -100,7 +100,7 @@ public final class SubtitleSettingsDialog {
         container.setPadding(horizontal, dp(activity, 8), horizontal, 0);
         container.addView(layout);
         AlertDialog dialog = new WebHtvAlertDialogBuilder(activity, R.style.Theme_WebHTV_Dialog)
-                .setTitle(displayName(provider))
+                .setTitle(displayName(activity, provider))
                 .setView(container)
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, null)
