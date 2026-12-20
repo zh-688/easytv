@@ -1694,6 +1694,12 @@
     <string name="setting_toolbar_items_hint">最多選 3 個顯示為圖示，其餘收進三點選單</string>
     <string name="setting_toolbar_items_max">最多顯示 3 個，先取消一個</string>
     <string name="setting_page_transition_animation">頁面切換動畫</string>
+    <string-array name="select_page_transition_style">
+        <item>純淡入</item>
+        <item>輕移淡入</item>
+        <item>整頁滑入</item>
+        <item>無動畫</item>
+    </string-array>
     <string name="setting_detail_backdrop">詳情頁劇照背景</string>
     <string name="home_error_title">內容載入失敗</string>
     <string name="home_error_description">內容源沒有回傳資料，可重試或切換內容源。</string>

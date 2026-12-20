@@ -38,6 +38,7 @@ public class SettingPersonalFragment extends BaseFragment {
     private String[] globalHistoryMode;
     private String[] interfaceFailoverMode;
     private String[] searchResultSort;
+    private String[] pageTransitionStyle;
     private boolean globalHistoryTouchStarted;
 
     public static SettingPersonalFragment newInstance() {
@@ -91,7 +92,7 @@ public class SettingPersonalFragment extends BaseFragment {
         mBinding.searchThreadText.setText(String.valueOf(Setting.getSearchThread()));
         mBinding.navItemsText.setText(getString(R.string.setting_nav_items_summary, 2 + (Setting.isNavHistory() ? 1 : 0) + (Setting.isNavKeep() ? 1 : 0) + (Setting.isNavLive() ? 1 : 0)));
         mBinding.toolbarItemsText.setText(getString(R.string.setting_toolbar_items_summary, Setting.getToolbarItems().size()));
-        mBinding.pageTransitionText.setText(getSwitch(Setting.isPageTransitionAnimation()));
+        mBinding.pageTransitionText.setText((pageTransitionStyle = getResources().getStringArray(R.array.select_page_transition_style))[Setting.getPageTransitionStyle()]);
         mBinding.detailBackdropText.setText(getSwitch(Setting.isDetailBackdrop()));
         mBinding.autoBackupText.setText(getAutoBackupText());
         mBinding.playbackOverlayText.setText(getSwitch(Setting.isPlaybackOverlayEnabled()));
@@ -176,10 +177,13 @@ public class SettingPersonalFragment extends BaseFragment {
     }
 
     private void setPageTransition(View view) {
-        Setting.putPageTransitionAnimation(!Setting.isPageTransitionAnimation());
-        // 首页 OPEN 转场在 onCreate 预登记，开关变更后同步刷新，免得回首页仍按旧值
-        if (getActivity() != null) FloatingNav.applyTabOpenTransition(getActivity());
-        setText();
+        // 四档样式弹窗一次显示完：纯淡入/轻移淡入/整页滑入/无动画
+        ChoiceDialog.showSingle(this, R.string.setting_page_transition_animation, pageTransitionStyle, Setting.getPageTransitionStyle(), which -> {
+            Setting.putPageTransitionStyle(which);
+            // 首页 OPEN 转场在 onCreate 预登记，样式变更后同步刷新，免得回首页仍按旧值
+            if (getActivity() != null) FloatingNav.applyTabOpenTransition(getActivity());
+            setText();
+        });
     }
 
     private void setEpisodeHistory(View view) {

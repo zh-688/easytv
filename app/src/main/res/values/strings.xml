@@ -1768,6 +1768,12 @@
     <string name="setting_toolbar_items_hint">Pick up to 3 icons; the rest go in the more menu</string>
     <string name="setting_toolbar_items_max">At most 3 icons — uncheck one first</string>
     <string name="setting_page_transition_animation">Page transition animation</string>
+    <string-array name="select_page_transition_style">
+        <item>Fade</item>
+        <item>Shift + fade</item>
+        <item>Slide</item>
+        <item>None</item>
+    </string-array>
     <string name="setting_detail_backdrop">Detail backdrop</string>
     <string name="home_error_title">Failed to load content</string>
     <string name="home_error_description">The content source returned no data. Retry or switch sources.</string>

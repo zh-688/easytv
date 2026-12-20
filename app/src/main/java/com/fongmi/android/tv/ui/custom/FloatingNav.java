@@ -35,9 +35,9 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * （新页淡入右移 + 旧页淡到 0.6），中间帧两页同时半透明、透出窗口后面的
  * 底色，同样闪一下（Aurora 2026-12-18 报告），现与底栏统一走本淡入，
  * 从这两页返回也一样。首页内点播↔设置不换窗口，仍瞬间切换；搜索/自定义
- * 站点脚本页同走本淡入（Aurora 2026-12-20 要求与最近观看一致），进详情
- * 等其它页面保持原转场。个性设置「页面切换动画」关掉时，上述跨窗口跳转
- * 全部改为无动画瞬间切换（转场资源取 0），供 Aurora 对比有/无淡入的差异。
+ * 站点脚本页同走本转场，进详情等其它页面保持原转场。样式由个性设置
+ * 「页面切换动画」自选（纯淡入/轻移淡入/整页滑入/无动画，默认纯淡入），
+ * 进入与返回成对；无动画时转场资源取 0 瞬间切换。
  */
 public final class FloatingNav {
 
@@ -56,20 +56,50 @@ public final class FloatingNav {
      */
     public static void startTab(Activity activity, Intent intent) {
         intent.putExtra(EXTRA_TAB, true);
-        // 动画关时压掉打开侧转场（目标页登记的 OPEN 同步取 0，见 applyTabOpenTransition）
+        // 无动画时压掉打开侧转场（目标页登记的 OPEN 同步取 0，见 applyTabOpenTransition）
         if (!Setting.isPageTransitionAnimation()) intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         activity.startActivity(intent);
-        applyPendingTabTransition(activity);
+        applyPendingTransition(activity, true);
     }
 
-    /** 进入侧转场资源：动画开为淡入，关为 0（无动画）。 */
-    private static int enterAnim() {
-        return Setting.isPageTransitionAnimation() ? R.anim.nav_fade_enter : 0;
+    /** 打开转场新页资源，按用户选的样式；无动画为 0。 */
+    private static int openEnterAnim() {
+        return switch (Setting.getPageTransitionStyle()) {
+            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_open_enter;
+            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_in_right;
+            case Setting.PAGE_TRANSITION_NONE -> 0;
+            default -> R.anim.nav_fade_enter;
+        };
     }
 
-    /** 退出侧转场资源：动画开为不透明垫底，关为 0（无动画）。 */
-    private static int exitAnim() {
-        return Setting.isPageTransitionAnimation() ? R.anim.nav_fade_exit : 0;
+    /** 打开转场旧页资源，与 {@link #openEnterAnim} 成对。 */
+    private static int openExitAnim() {
+        return switch (Setting.getPageTransitionStyle()) {
+            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_open_exit;
+            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_out_left;
+            case Setting.PAGE_TRANSITION_NONE -> 0;
+            default -> R.anim.nav_fade_exit;
+        };
+    }
+
+    /** 关闭转场下层页资源，按用户选的样式；无动画为 0。 */
+    private static int closeEnterAnim() {
+        return switch (Setting.getPageTransitionStyle()) {
+            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_close_enter;
+            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_in_left;
+            case Setting.PAGE_TRANSITION_NONE -> 0;
+            default -> R.anim.nav_fade_enter;
+        };
+    }
+
+    /** 关闭转场当前页资源，与 {@link #closeEnterAnim} 成对。 */
+    private static int closeExitAnim() {
+        return switch (Setting.getPageTransitionStyle()) {
+            case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_close_exit;
+            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_out_right;
+            case Setting.PAGE_TRANSITION_NONE -> 0;
+            default -> R.anim.nav_fade_exit;
+        };
     }
 
     /**
@@ -79,18 +109,23 @@ public final class FloatingNav {
      */
     public static void finishTab(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, enterAnim(), exitAnim());
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, closeEnterAnim(), closeExitAnim());
         activity.finish();
-        applyPendingTabTransition(activity);
+        applyPendingTransition(activity, false);
     }
 
     /**
-     * API 34 以下在 startActivity/finish 后覆盖转场为淡入/垫底（该方法 API 34
-     * 起已弃用，故只在旧系统走）。最近观看/收藏的 finish() 也调它，覆盖返回键。
+     * API 34 以下在 finish 后覆盖关闭转场（该方法 API 34 起已弃用，故只在旧
+     * 系统走）。各二级页 finish() 调它，覆盖返回键，方向与打开成对。
      */
     public static void applyPendingTabTransition(Activity activity) {
+        applyPendingTransition(activity, false);
+    }
+
+    private static void applyPendingTransition(Activity activity, boolean open) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overridePendingTransition(enterAnim(), exitAnim());
+            activity.overridePendingTransition(open ? openEnterAnim() : closeEnterAnim(),
+                    open ? openExitAnim() : closeExitAnim());
     }
 
     /**
@@ -100,7 +135,7 @@ public final class FloatingNav {
      */
     public static void applyTabOpenTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, enterAnim(), exitAnim());
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, openEnterAnim(), openExitAnim());
     }
 
     /**
@@ -112,7 +147,7 @@ public final class FloatingNav {
      */
     public static void applyTabCloseTransition(Activity activity) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, enterAnim(), exitAnim());
+            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, closeEnterAnim(), closeExitAnim());
     }
 
     /** 本页是否由底栏 tab 跳转打开（普通入口为 false）。 */

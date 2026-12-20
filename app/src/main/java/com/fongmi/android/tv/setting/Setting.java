@@ -814,14 +814,29 @@ public class Setting {
         Prefers.put("home_toolbar_items", String.join(",", items));
     }
 
-    // 页面切换动画：底栏/工具栏跨窗口跳转的 120ms 淡入掩盖，默认开；
-    // 关掉则瞬间切换（Aurora 想亲自对比有/无动画的闪烁差异）
-    public static boolean isPageTransitionAnimation() {
-        return Prefers.getBoolean("page_transition_animation", true);
+    // 页面切换动画样式（二级页进入/返回，见 FloatingNav）：纯淡入/轻移淡入/
+    // 整页滑入/无动画，个性设置弹窗一次选完。原开关合并进样式：旧值关迁移
+    // 为无动画、开迁移为纯淡入（现行默认）；旧键同步写回兼容旧备份恢复。
+    public static final int PAGE_TRANSITION_FADE = 0;
+    public static final int PAGE_TRANSITION_SHIFT = 1;
+    public static final int PAGE_TRANSITION_SLIDE = 2;
+    public static final int PAGE_TRANSITION_NONE = 3;
+
+    public static int getPageTransitionStyle() {
+        int style = Prefers.getInt("page_transition_style", -1);
+        if (style < PAGE_TRANSITION_FADE || style > PAGE_TRANSITION_NONE)
+            return Prefers.getBoolean("page_transition_animation", true) ? PAGE_TRANSITION_FADE : PAGE_TRANSITION_NONE;
+        return style;
     }
 
-    public static void putPageTransitionAnimation(boolean enabled) {
-        Prefers.put("page_transition_animation", enabled);
+    public static void putPageTransitionStyle(int style) {
+        if (style < PAGE_TRANSITION_FADE || style > PAGE_TRANSITION_NONE) style = PAGE_TRANSITION_FADE;
+        Prefers.put("page_transition_style", style);
+        Prefers.put("page_transition_animation", style != PAGE_TRANSITION_NONE);
+    }
+
+    public static boolean isPageTransitionAnimation() {
+        return getPageTransitionStyle() != PAGE_TRANSITION_NONE;
     }
 
     // 详情页剧照背景：封面图铺满详情页背景，默认开；关掉后详情页用纯色背景，文字更易读

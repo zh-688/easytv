@@ -1724,6 +1724,12 @@
     <string name="setting_toolbar_items_hint">最多选 3 个显示为图标，其余收进三点菜单</string>
     <string name="setting_toolbar_items_max">最多显示 3 个，先取消一个</string>
     <string name="setting_page_transition_animation">页面切换动画</string>
+    <string-array name="select_page_transition_style">
+        <item>纯淡入</item>
+        <item>轻移淡入</item>
+        <item>整页滑入</item>
+        <item>无动画</item>
+    </string-array>
     <string name="setting_detail_backdrop">详情页剧照背景</string>
     <string name="home_error_title">内容加载失败</string>
     <string name="home_error_description">内容源没有返回数据，可重试或切换内容源。</string>
