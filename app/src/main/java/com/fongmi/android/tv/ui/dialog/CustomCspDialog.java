@@ -1363,16 +1363,16 @@ public class CustomCspDialog extends Fragment {
         return value.substring(0, max) + "...";
     }
 
-    // 卡片配色：页面背景与首页/最近观看同一壁纸（恒深色），固定深梅半透明
-    // 玻璃 + 白字，不随深浅模式变（与 res csp_glass_* 同值，勿另起一套）。
-    // 最坏情况（纯白壁纸透出）实算：卡片 #CC352E47 白字 6.8:1/次级 5.3:1，
-    // 选中 #D94A3D66 白字 6.3:1/次级 4.9:1；默认梦幻紫霞壁纸下均 >9:1。
-    private static final int GLASS_CARD = 0xCC352E47;
-    private static final int GLASS_SELECTED = 0xD94A3D66;
-    private static final int GLASS_PILL = 0xCC4A3D66;
+    // 卡片配色：同设置页样式（与 res csp_glass_* 同值，勿另起一套）：
+    // 卡片 glass_card #665E4A8A、选中/胶囊 glass_title_band #405E4A8A、
+    // 描边 glass_card_stroke #2EFFFFFF、次级字 webhtv_on_wallpaper_variant
+    // #CCFFFFFF。壁纸恒深色，固定值不随深浅模式变，与设置行一致。
+    private static final int GLASS_CARD = 0x665E4A8A;
+    private static final int GLASS_SELECTED = 0x405E4A8A;
+    private static final int GLASS_PILL = 0x405E4A8A;
     private static final int GLASS_TEXT = Color.WHITE;
-    private static final int GLASS_SECONDARY = 0xFFE6DEF7;
-    private static final int GLASS_OUTLINE = 0x59C9B4FF;
+    private static final int GLASS_SECONDARY = 0xCCFFFFFF;
+    private static final int GLASS_OUTLINE = 0x2EFFFFFF;
     private int accentColor() {
         return 0xFFC9B4FF;
     }
@@ -1413,10 +1413,10 @@ public class CustomCspDialog extends Fragment {
         int normalFill = GLASS_CARD;
         int normalStroke = invalid ? errorColor() : GLASS_OUTLINE;
         StateListDrawable drawable = new StateListDrawable();
-        drawable.addState(new int[]{android.R.attr.state_focused}, rowShape(selectedFill, accentColor(), 2, 20));
-        drawable.addState(new int[]{android.R.attr.state_pressed}, rowShape(selectedFill, accentColor(), 2, 20));
-        drawable.addState(new int[]{android.R.attr.state_activated}, rowShape(selectedFill, accentColor(), 2, 20));
-        drawable.addState(new int[]{}, rowShape(normalFill, normalStroke, 1, 20));
+        drawable.addState(new int[]{android.R.attr.state_focused}, rowShape(selectedFill, accentColor(), 2, 14));
+        drawable.addState(new int[]{android.R.attr.state_pressed}, rowShape(selectedFill, accentColor(), 2, 14));
+        drawable.addState(new int[]{android.R.attr.state_activated}, rowShape(selectedFill, accentColor(), 2, 14));
+        drawable.addState(new int[]{}, rowShape(normalFill, normalStroke, 1, 14));
         return drawable;
     }
 
