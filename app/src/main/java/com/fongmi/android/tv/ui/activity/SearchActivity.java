@@ -4,6 +4,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.View;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import androidx.viewbinding.ViewBinding;
 
@@ -127,6 +132,15 @@ public class SearchActivity extends BaseActivity {
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 只吃系统栏 inset，忽略键盘 inset：原 fitsSystemWindows 会随键盘动画逐帧
+        // 改底部 padding，列表重排且键盘上方闪白条。搜索框在顶部，键盘覆盖底部内容即可。
+        View container = findViewById(R.id.container);
+        View root = container != null && container.getParent() instanceof View ? (View) container.getParent() : container;
+        if (root != null) ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
         // 与最近观看一致：API 34+ 登记打开/关闭纯淡入，返回同样淡入不闪。
         if (FloatingNav.isTabEntry(this)) FloatingNav.applyTabOpenTransition(this);
         FloatingNav.applyTabCloseTransition(this);

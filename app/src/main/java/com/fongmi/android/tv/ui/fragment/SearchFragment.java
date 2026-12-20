@@ -411,7 +411,13 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         scopePopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         scopePopup.setOutsideTouchable(true);
         scopePopup.setElevation(ResUtil.dp2px(6));
-        scopePopup.showAsDropDown(anchor, anchor.getWidth() - width, 0);
+        // 右对齐锚点但钳制在屏幕内（左右各留 12dp），避免贴边/遮挡错乱。
+        int[] location = new int[2];
+        anchor.getLocationOnScreen(location);
+        int margin = ResUtil.dp2px(12);
+        int screenWidth = ResUtil.getScreenWidth(requireContext());
+        int left = Math.max(margin, Math.min(location[0] + anchor.getWidth() - width, screenWidth - margin - width));
+        scopePopup.showAsDropDown(anchor, left - location[0], ResUtil.dp2px(4));
     }
 
     private GradientDrawable getScopePopupBackground() {
@@ -426,13 +432,15 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     private int getScopePopupWidth(List<String> groups) {
         int width = 0;
         for (String group : groups) width = Math.max(width, ResUtil.getTextWidth(group + " ✓", 15));
-        int contentWidth = width + ResUtil.dp2px(48);
+        // 内容 padding 6*2 + 条目 padding 12*2 = 36dp，再留 4dp 余量；原 48dp 右侧留白过多。
+        int contentWidth = width + ResUtil.dp2px(40);
         int maxWidth = ResUtil.getScreenWidth(requireContext()) - ResUtil.dp2px(32);
         return Math.min(contentWidth, maxWidth);
     }
 
     private int getScopePopupHeight(int itemCount) {
-        int itemHeight = ResUtil.dp2px(SCOPE_POPUP_ITEM_HEIGHT);
+        // 条目上下各 2dp margin，高度必须含 margin，否则最后一项被裁。
+        int itemHeight = ResUtil.dp2px(SCOPE_POPUP_ITEM_HEIGHT + 4);
         int padding = ResUtil.dp2px(12);
         int contentHeight = itemCount * itemHeight + padding;
         int maxHeight = Math.min(ResUtil.getScreenHeight(requireContext()) - mBinding.toolbar.getHeight() - ResUtil.dp2px(32), SCOPE_POPUP_MAX_ITEMS * itemHeight + padding);
@@ -444,11 +452,11 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         MaterialTextView view = new MaterialTextView(requireContext());
         view.setText(selected ? group + " ✓" : group);
         view.setSingleLine(true);
-        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setGravity(Gravity.CENTER);
         view.setIncludeFontPadding(false);
         view.setTextColor(LightDialog.text(requireContext()));
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        view.setPadding(ResUtil.dp2px(16), 0, ResUtil.dp2px(16), 0);
+        view.setPadding(ResUtil.dp2px(12), 0, ResUtil.dp2px(12), 0);
         // 药丸行随深浅模式：选中浅紫/深梅+紫描边。
         view.setBackgroundResource(R.drawable.selector_dialog_pill);
         view.setActivated(selected);
