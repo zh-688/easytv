@@ -81,7 +81,7 @@ public class Backup {
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
             "theme_profile_json",
-            "ui_scale", "http_cache");
+            "ui_scale", "http_cache", "episode_file_size");
 
     /**
      * 已删除功能的死键黑名单：备份、恢复、同步共用，逐键列明，永不写出、永不落盘。

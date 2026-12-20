@@ -89,7 +89,6 @@ public class ExoPlayerEngine implements PlayerEngine {
     private PlaySpec dolbyVisionFallbackSpec;
     private ExoFrameSchedulingPlayerSettings frameSchedulingSettings;
     private ExoFrameSchedulingPlayerSettings pendingFrameSchedulingSettings;
-    private ExoDecoderRuntimeSession.OutputConfig frameSchedulingOutput;
     private PlaybackResourceClassifier.Classification resourceClassification;
     private long byteSessionSequence = -1;
     private final ExoTunnelingWatchdog tunnelingWatchdog = new ExoTunnelingWatchdog();
@@ -185,8 +184,6 @@ public class ExoPlayerEngine implements PlayerEngine {
         this.frameSchedulingSessionLock =
                 new ExoFrameSchedulingSessionLock(
                         frameSchedulingSettings.decision());
-        this.frameSchedulingOutput = ExoDecoderRuntimeProfiles.currentOutput(
-                ExoUtil.isTunnelingEnabled(decode, false));
         MediaSourceFactory.acquireCacheSession();
         this.assSession = ExoAssSession.createIfEnabled(AppContext.current().context(), ExoUtil.isTunnelingEnabled(decode, false));
         this.subtitleSession = new ExoSubtitleSession();
@@ -285,8 +282,6 @@ public class ExoPlayerEngine implements PlayerEngine {
                 PlaybackPerformanceSetting.isAuto(PlayerSetting.EXO);
         dv7Hdr10FallbackEnabledForPlayer =
                 PlaybackPerformanceSetting.isDv7Hdr10FallbackEnabled();
-        frameSchedulingOutput = ExoDecoderRuntimeProfiles.currentOutput(
-                tunnelingEnabledForSession);
         assSession = ExoAssSession.createIfEnabled(AppContext.current().context(), tunnelingEnabledForSession);
         subtitleSession = new ExoSubtitleSession();
         player = ExoUtil.buildPlayer(
@@ -377,7 +372,6 @@ public class ExoPlayerEngine implements PlayerEngine {
                 || tunnelingFallbackAttempted) return false;
         tunnelingFallbackAttempted = true;
         tunnelingEnabledForSession = false;
-        frameSchedulingOutput = ExoDecoderRuntimeProfiles.currentOutput(false);
         cancelTunnelingProgressWatchdog();
         cancelTunnelingWatchdog();
         int failures = ExoTunnelingRuntimeState.recordFailure(ExoUtil.getTunnelingRuntimeKey(decode));
@@ -1102,11 +1096,7 @@ public class ExoPlayerEngine implements PlayerEngine {
         finishDecoderRuntimeAttempt();
         dolbyVisionPlaybackState.resetAttempt();
         PlaybackAnalyticsListener.finishSession(player.getCurrentPosition());
-        PlaybackAnalyticsListener.beginSession(
-                spec.getPlaybackTraceId(),
-                frameSchedulingSessionLock.sessionDecision(),
-                frameSchedulingOutput,
-                frameSchedulingSettings.codecQueueModeLabel());
+        PlaybackAnalyticsListener.beginSession(spec.getPlaybackTraceId());
         if (decoderRuntimeEnabledForPlayer) {
             decoderRuntimeSession.beginAttempt(
                     ExoDecoderRuntimeProfiles.currentOutput(tunnelingEnabledForSession),

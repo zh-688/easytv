@@ -776,7 +776,7 @@ public class Setting {
     // 勾选最多 3 个。顺序与勾选分开存：home_toolbar_order 是全集排序，
     // home_toolbar_items 是已勾选（按顺序），未设置过时默认搜索+最近观看（升级保持现状），
     // 存空串表示一个都不显示。
-    public static final String[] TOOLBAR_KEYS = {"search", "history", "keep", "custom_csp", "danmaku", "refresh", "enhance"};
+    public static final String[] TOOLBAR_KEYS = {"search", "history", "keep", "custom_csp", "refresh", "enhance"};
     public static final int TOOLBAR_MAX = 3;
 
     public static java.util.List<String> getToolbarOrder() {

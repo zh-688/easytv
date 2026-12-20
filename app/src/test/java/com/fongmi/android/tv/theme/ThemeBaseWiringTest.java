@@ -193,7 +193,7 @@ public class ThemeBaseWiringTest {
      * light foreground is correct and no state list is needed.
      */
     private static final String[] DARK_GLASS_SHEETS = {
-            "dialog_danmaku.xml", "dialog_danmaku_search.xml", "dialog_danmaku_setting.xml",
+            "dialog_danmaku.xml", "dialog_danmaku_setting.xml",
             "dialog_episode_list.xml", "dialog_live.xml", "dialog_live_epg.xml",
             "dialog_offset.xml", "dialog_quick_search.xml", "dialog_timer.xml",
             "dialog_title.xml", "dialog_track.xml", "dialog_video_content.xml",

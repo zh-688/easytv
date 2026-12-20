@@ -77,8 +77,7 @@ public class PlaybackPerformanceSetting {
         // the migration chain below is a dozen pref probes per call. The
         // migrations are one-shot (marker-gated), so after the first full
         // pass in this process there is nothing left for them to do. A backup
-        // restore that rewrites these keys takes effect on next process start,
-        // the same as the experiment resolution cache.
+        // restore that rewrites these keys takes effect on next process start.
         if (initialized) return;
         synchronized (PlaybackPerformanceSetting.class) {
             if (initialized) return;
@@ -88,7 +87,6 @@ public class PlaybackPerformanceSetting {
     }
 
     private static void ensureInitializedLocked() {
-        PlaybackExperimentSetting.ensureInitialized();
         if (!Prefers.getPrefers().contains(KEY_INITIALIZED)) {
             applyAutoValues();
             Prefers.put(KEY_INITIALIZED, true);

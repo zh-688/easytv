@@ -2,8 +2,6 @@
 
     <!-- App -->
    <string name="app_name">紫映</string>
-   <string name="setting_app_branding">App icon</string>
-   <string name="app_branding_icon_select">Select icon</string>
 
     <!-- Live -->
     <string name="live_pass">Pass</string>
@@ -21,20 +19,14 @@
     <string name="detail_type">Type: <xliff:g name="name">%s</xliff:g></string>
     <string name="detail_director">Director: <xliff:g name="name">%s</xliff:g></string>
     <string name="detail_actor">Actor: <xliff:g name="name">%s</xliff:g></string>
-    <string name="detail_content">Summary: <xliff:g name="name">%s</xliff:g></string>
     <string name="detail_content_label">Summary: </string>
     <string name="detail_desc">Summary</string>
     <string name="detail_episode">Episode</string>
     <string name="detail_episode_season_context">Season %1$d</string>
     <string name="detail_episode_reverse">Reverse</string>
     <string name="detail_episode_forward">Forward</string>
-    <string name="detail_episode_view_grid">Grid</string>
-    <string name="detail_episode_view_list">List</string>
     <string name="detail_episode_view_grid_action">Switch to grid</string>
     <string name="detail_episode_view_list_action">Switch to list</string>
-    <string name="detail_episode_file_name_original">Original</string>
-    <string name="detail_episode_file_name_scraped">Scraped</string>
-    <string name="detail_episode_file_name_original_action">Switch to original filename</string>
     <string name="detail_episode_file_name_scraped_action">Switch to scraped filename</string>
 
     <!-- Keep -->
@@ -51,15 +43,9 @@
     <string name="history_empty_title">No watch history yet</string>
     <string name="history_empty_description">Titles you play show up here so you can pick up where you left off.</string>
     <string name="history_empty_action">Browse Vod</string>
-    <string name="exit_confirm_title">Exit app</string>
-    <string name="exit_confirm_message">The app, playback, and background services will stop.</string>
-    <string name="exit_confirm_playing_message">Playback is active. Background playback keeps it playing; Exit completely stops playback and background services.</string>
-    <string name="exit_confirm_background">Background playback</string>
-    <string name="exit_confirm_positive">Exit completely</string>
 
     <!-- Play -->
     <string name="play">Play</string>
-    <string name="pause">Pause</string>
     <string name="play_op">OP</string>
     <string name="play_ed">ED</string>
     <string name="play_exo">EXO</string>
@@ -118,8 +104,6 @@
 
     <!-- Danmaku Setting -->
     <string name="danmaku">Danmaku</string>
-    <string name="danmaku_show_on">Danmaku enabled</string>
-    <string name="danmaku_show_off">Danmaku disabled</string>
     <string name="danmaku_select">Select danmaku</string>
     <string name="danmaku_setting">Danmaku setting</string>
     <string name="danmaku_text_size">Text scale</string>
@@ -140,15 +124,9 @@
     <string name="danmaku_color_colorful">Colorful</string>
     <string name="danmaku_color_gradient">Gradient</string>
     <string name="danmaku_color_override_hint">Original colors will be ignored</string>
-    <string name="danmaku_auto">Auto</string>
     <string name="danmaku_duration">Scroll duration</string>
     <string name="danmaku_fixed_duration">Fixed duration</string>
     <string name="danmaku_time_offset">Time offset</string>
-    <string name="danmaku_max_on_screen">Max on screen</string>
-    <string name="danmaku_scroll_area_ratio">Scroll area</string>
-    <string name="danmaku_max_scroll_lines">Max scroll rows</string>
-    <string name="danmaku_max_top_lines">Max top rows</string>
-    <string name="danmaku_max_bottom_lines">Max bottom rows</string>
     <string name="danmaku_display_rows">Display rows</string>
     <string name="danmaku_rows_1">1 row</string>
     <string name="danmaku_rows_2">2 rows</string>
@@ -157,13 +135,6 @@
     <string name="danmaku_rows_5">5 rows</string>
     <string name="danmaku_line_spacing">Line gap</string>
     <string name="danmaku_scroll_gap_ratio">Row gap</string>
-    <string name="danmaku_show_scroll">Scrolling</string>
-    <string name="danmaku_show_top">Top pinned</string>
-    <string name="danmaku_show_bottom">Bottom pinned</string>
-    <string name="danmaku_show_reverse">Reverse scroll</string>
-    <string name="danmaku_show_positioned">Positioned</string>
-    <string name="danmaku_show_subtitle">Subtitle type</string>
-    <string name="danmaku_show_special">Special type</string>
     <string name="danmaku_section_display">Display</string>
     <string name="danmaku_section_timing">Timing</string>
     <string name="danmaku_reset">Reset</string>
@@ -194,15 +165,12 @@
     <string name="setting_enhance">Enhancements</string>
     <string name="setting_personal">Personal</string>
 
-    <string name="setting_home_vod_auto_load">Auto-load VOD</string>
-    <string name="setting_home_site_lock">Home source lock</string>
     <string name="setting_auto_backup">Automatic backup</string>
     <string name="setting_auto_backup_last_time">Last backup %1$s</string>
     <string name="setting_auto_backup_never">Never backed up</string>
-    <string name="setting_fullscreen_menu_key">Fullscreen menu key</string>
-    <string name="setting_home_menu_key">Home menu key</string>
    <string name="setting_playback_overlay">Control bar background gradient</string>
-   <string name="setting_play_speed">Playback speed</string>
+   <string name="setting_play_speed">Default playback speed</string>
+    <string name="player_current_speed">Current playback speed</string>
     <string name="setting_episode_history">Remember episode progress</string>
     <string name="setting_global_history">Resume history across configs</string>
     <string name="history_other_config">Other config</string>
@@ -218,7 +186,6 @@
     <string name="config_delete_title">Delete source?</string>
     <string name="config_delete_message">Delete “%1$s”? Related playback history may also be lost. This cannot be undone.</string>
     <string name="config_current_delete_message">This interface is currently in use. Switch to another interface before deleting it.</string>
-    <string name="setting_home_history">Home recent history</string>
     <string name="setting_auto_skip_intro_outro">Auto skip intro/outro</string>
     <string name="intro_skip_confirm_title">Skip intro/outro?</string>
     <string name="intro_skip_confirm_intro">Skip intro</string>
@@ -263,38 +230,10 @@
     <string name="setting_csp_warmup_select_site">Select sites to warm up</string>
     <string name="setting_csp_warmup_no_site">No jar sites available to warm up</string>
     <string name="setting_csp_warmup_select_required">Select at least one site</string>
-    <string name="setting_viewing_record_sync">Viewing record sync</string>
-    <string name="playback_remote_sync">Remote sync</string>
-    <string name="playback_webhook">Webhook reporting</string>
     <string name="playback_webhook_back">Back</string>
     <string name="playback_webhook_save">Save</string>
     <string name="playback_webhook_active">Active</string>
     <string name="playback_webhook_incomplete">Incomplete</string>
-    <string-array name="playback_webhook_field_descriptions">
-        <item>Local vod configuration id. Not stable across devices.</item>
-        <item>Stable vod configuration key, used to separate different interfaces.</item>
-        <item>Vod configuration display name.</item>
-        <item>App history key, usually siteKey + vodId.</item>
-        <item>Source site key.</item>
-        <item>Source site display name.</item>
-        <item>Vod id.</item>
-        <item>Vod title.</item>
-        <item>Poster URL.</item>
-        <item>Playback line or source name.</item>
-        <item>Episode name or remark.</item>
-        <item>Player state, such as playing, paused, or ended.</item>
-        <item>Current position in milliseconds.</item>
-        <item>Total duration in milliseconds.</item>
-        <item>Progress ratio from 0 to 1.</item>
-        <item>Playback speed.</item>
-        <item>Whether playback speed explicitly overrides the personal default.</item>
-        <item>Whether this item is considered completed.</item>
-        <item>Original episode URL. May contain source-site parameters.</item>
-        <item>Episode index when available.</item>
-        <item>App version name.</item>
-        <item>Client flavor, such as mobile or leanback.</item>
-        <item>Hashed device id. Use only for trusted services.</item>
-    </string-array>
     <string name="setting_shell_proxy">Proxy</string>
     <string name="setting_shell_proxy_config">Proxy</string>
     <string name="setting_custom_csp">Custom site scripts</string>
@@ -322,7 +261,6 @@
     <string name="setting_custom_csp_search_hint">Search site injections…</string>
     <string name="setting_custom_csp_search_empty">No matching site injections</string>
     <string name="setting_custom_csp_sort">Sort</string>
-    <string name="setting_custom_csp_details">Details</string>
     <string name="setting_custom_csp_sort_done">Done</string>
     <string name="setting_custom_csp_sort_drag">Drag to sort</string>
     <string name="setting_custom_csp_sort_more">Sort actions</string>
@@ -403,7 +341,6 @@
     <string name="setting_proxy_test_success">Proxy test passed: %1$s</string>
     <string name="setting_proxy_test_failed">Proxy test failed: %1$s</string>
     <string name="setting_incognito">Incognito mode</string>
-    <string name="setting_touch_optimization">Touch optimization</string>
     <string name="setting_drive_check">Drive link check</string>
     <string name="setting_site_name">Site names and groups</string>
     <string name="setting_site_name_summary">%1$d customized</string>
@@ -422,8 +359,6 @@
     <string name="theme_editor_edit_mode">Preview &amp; edit</string>
     <string name="theme_editor_dark">Dark</string>
     <string name="theme_editor_light">Light</string>
-    <string name="theme_editor_preview">Live preview</string>
-    <string name="theme_editor_inherit">Inherit default</string>
     <string name="theme_editor_clear">Use automatic color</string>
     <string name="theme_editor_dirty">Previewing unsaved changes on this page only</string>
     <string name="theme_editor_save_failed">Unable to save: %1$s</string>
@@ -443,9 +378,6 @@
     <string name="theme_editor_preset_orange">Amber</string>
     <string name="theme_editor_preset_red">Rose</string>
     <string name="theme_editor_preset_purple">Iris</string>
-    <string name="theme_editor_preview_title">Aa Title</string>
-    <string name="theme_editor_preview_filled">Filled button</string>
-    <string name="theme_editor_preview_tonal">Tonal button</string>
     <string name="theme_editor_slot_primary">Primary</string>
     <string name="theme_editor_slot_primary_container">Primary container</string>
     <string name="theme_editor_slot_secondary_container">Secondary container</string>
@@ -523,7 +455,6 @@
     <string name="dialog_close">Close</string>
     <string name="setting_doh">DoH (encrypted DNS)</string>
     <string name="setting_long_press_manage">Long-press to manage</string>
-    <string name="setting_long_press_clear">Long-press to clear</string>
     <string name="setting_long_press_history">Long-press refresh for history</string>
     <string name="setting_long_press_system_caption">Long-press for system settings</string>
     <string name="player_subtitle_style_entry">System caption settings</string>
@@ -594,8 +525,6 @@
     <string name="setting_backup">Backup</string>
     <string name="setting_restore">Restore</string>
     <string name="setting_about">About</string>
-    <string name="setting_choose">Choose</string>
-    <string name="setting_choose_dir">Folder</string>
     <string name="setting_reset">Reset</string>
     <string name="setting_delete">Delete</string>
     <string name="setting_disable">Disable</string>
@@ -622,11 +551,8 @@
     <string name="backup_permission_denied">Storage permission is required to back up or restore data</string>
 
     <!-- Device Sync -->
-    <string name="sync_paths_refresh">Refresh</string>
 
     <!-- Player -->
-    <string name="player">Player</string>
-    <string name="player_render">Render</string>
     <string name="player_button_config">Player buttons</string>
     <string name="player_button_config_summary">Globally enabled %1$d/%2$d; availability varies by player mode</string>
     <string name="player_pad_live">Tablet live</string>
@@ -665,30 +591,12 @@
     <string name="disc_menu_open_hint">Open the disc top menu. Long press for navigation controls.</string>
     <string name="disc_menu_navigation">Menu navigation</string>
     <string name="disc_menu_touch_hint">Tap the disc buttons directly, or select with these controls.</string>
-    <string name="mpv_config_history">History</string>
     <string name="mpv_config_custom_button_new">New script button</string>
     <string name="mpv_config_custom_button_new_desc">Add a button to the player controls</string>
-    <string name="mpv_config_custom_button_title">Script buttons</string>
-    <string name="mpv_config_custom_button_subtitle">Manage playback buttons in the script list</string>
-    <string name="mpv_config_custom_button_empty_slot">Empty slot</string>
-    <string name="mpv_config_custom_button_drag">Drag to reorder</string>
-    <string name="mpv_config_custom_button_import_export">Import / Export</string>
-    <string name="mpv_config_custom_button_import_export_desc">Back up or share custom buttons and their Lua scripts as an XML file</string>
-    <string name="mpv_config_custom_button_import">Import</string>
-    <string name="mpv_config_custom_button_export">Export</string>
-    <string name="mpv_config_custom_button_imported">Imported %1$d buttons</string>
-    <string name="mpv_config_custom_button_exported">Buttons exported</string>
-    <string name="mpv_config_custom_button_file_invalid">Unable to read or write the selected file</string>
-    <string name="mpv_config_custom_button_lua_section">Lua scripts</string>
     <string name="mpv_config_custom_button_edit">Edit script button</string>
     <string name="mpv_config_custom_button_name">Button title</string>
     <string name="mpv_config_custom_button_name_hint">For example: Change quality</string>
-    <string name="mpv_config_custom_button_short">Short press Lua</string>
-    <string name="mpv_config_custom_button_long">Long press Lua</string>
-    <string name="mpv_config_custom_button_startup">Run on MPV startup</string>
     <string name="mpv_config_custom_button_enabled">Enable button</string>
-    <string name="mpv_config_custom_button_delete">Delete button</string>
-    <string name="mpv_config_custom_button_delete_message">Delete “%1$s”?</string>
     <string name="mpv_config_custom_button_saved">Custom button saved</string>
     <string name="mpv_config_custom_button_trigger">Trigger</string>
     <string name="mpv_config_custom_button_trigger_click">Click</string>
@@ -720,7 +628,6 @@
     <string name="mpv_config_delete_message">Delete “%1$s”? This cannot be undone.</string>
     <string name="mpv_config_create_title">New config</string>
     <string name="mpv_config_create_desc">Choose how to start. Leave the name blank to generate one automatically.</string>
-    <string name="mpv_config_name">Name</string>
     <string name="mpv_config_name_optional">Name (optional)</string>
     <string name="mpv_config_name_example">For example: 4K playback</string>
     <string name="mpv_config_method">Config method</string>
@@ -745,27 +652,6 @@
     <string name="mpv_config_close">Close</string>
     <string name="player_caption">System caption style</string>
     <string name="player_background">Background play</string>
-    <string name="player_audio_decode">Audio software decode</string>
-    <string name="player_audio_passthrough">Audio passthrough</string>
-    <string name="player_video_decode">Video software decode</string>
-    <string name="player_aac_track">Prefer aac track</string>
-    <string name="player_tunnel">Tunnel mode</string>
-    <string name="player_buffer">Forward buffer target</string>
-    <string name="player_buffer_bytes">Memory buffer limit</string>
-    <string name="player_back_buffer">Played-data retention</string>
-    <string name="player_cache">HLS disk cache limit</string>
-    <string name="player_preload">Disk preload</string>
-    <string name="player_preload_threads">Preload concurrency</string>
-    <string name="player_preload_threads_value">%1$d threads</string>
-    <string name="player_preload_size">Disk preload quota</string>
-    <string name="player_preload_time">Preload chunk duration</string>
-    <string name="player_preload_time_value">%1$d seconds</string>
-    <string name="player_preload_ahead">Preload-ahead target</string>
-    <string name="player_preload_ahead_value">%1$d min</string>
-    <string name="player_preload_ahead_whole">Entire media</string>
-    <string name="player_preload_pause">Continue preload while paused</string>
-    <string name="player_preload_pause_wifi">Wi-Fi only</string>
-    <string name="player_preload_pause_always">Always</string>
     <string name="player_auto_play">Auto play VOD</string>
     <string name="player_kernel_prewarm">Playback kernel prewarm</string>
     <string name="player_audio_eq">Audio equalizer</string>
@@ -781,7 +667,7 @@
     <string name="player_defer_flag_switch">Don\'t auto-play on line switch</string>
     <string name="player_remember_brightness">Remember playback brightness</string>
     <string name="player_failure_fallback">Auto-switch on playback failure</string>
-    <string name="player_speed">Press speed</string>
+    <string name="player_speed">Long-press speed</string>
     <string name="player_ua">Browser identity (User-Agent)</string>
     <string name="player_osd">Playback info display</string>
     <string name="player_stats">Playback stats</string>
@@ -826,7 +712,6 @@
     <string name="player_subtitle_source_assrt_invalid">Paste the API Key directly, or use {\"ASSRT_TOKEN\":\"your API Key\"} for JSON.</string>
     <string name="player_subtitle_source">Subtitle sources</string>
     <string name="player_subtitle_source_count">%1$d loaded</string>
-    <string name="subtitle_source_loading">Loading…</string>
     <string name="subtitle_source_tap_to_load">Tap to load</string>
     <string name="player_subtitle_source_empty">No subtitle sources available</string>
     <string name="subtitle_auto_match_hit">Subtitle matched: %1$s</string>
@@ -885,35 +770,21 @@
     <string name="search_keyword">Keywords…</string>
     <string name="search_column">Search layout</string>
     <string name="site_search_hint">Search sites…</string>
-    <string name="site_dialog_title">Select site</string>
-    <string name="site_dialog_title_action">Manage sites</string>
-    <string name="site_dialog_count">%1$d sites</string>
-    <string name="site_group_all">All</string>
     <string name="site_group_sort_desc">%1$s, long press to reorder</string>
-    <string name="site_group_sort_tv_desc">%1$s, long press OK to reorder</string>
-    <string name="site_group_sort_tv_hint">Long press OK on a group to reorder</string>
-    <string name="site_group_sort_tv_active">Reordering: Left/Right move, OK save, Back cancel</string>
-    <string name="site_group_sort_tv_active_desc">%1$s, reordering. Left or right to move, OK to save, Back to cancel</string>
-    <string name="site_group_sort_saved">Group order saved</string>
-    <string name="site_group_sort_cancelled">Group reorder canceled</string>
     <string name="search_record">History</string>
     <string name="search_suggest">Suggest</string>
     <string name="search_hot">Hot</string>
     <string name="search_hot_tv">TV</string>
     <string name="search_hot_movie">Movie</string>
     <string name="search_hot_variety">Variety</string>
-    <string name="search_loading">Searching...</string>
     <string name="loading_plain">Loading…</string>
     <string name="loading_site">Loading %1$s…</string>
-    <string name="search_progress">(%1$d/%2$d)</string>
-    <string name="search_no_result">No results</string>
 
     <!-- Dialog -->
     <string name="dialog_edit">Edit</string>
     <string name="dialog_positive">OK</string>
     <string name="dialog_action_clean">Clean</string>
     <string name="dialog_action_disable">Disable</string>
-    <string name="dialog_action_rollback">Roll back</string>
     <string name="dialog_negative">Cancel</string>
     <string name="setting_reset_app">Reset app</string>
     <string name="dialog_reset_app">Reset app?</string>
@@ -956,7 +827,6 @@
         no failure reason, and retrying can never succeed), so the title is not error-colored and
         the primary action is "Add source" rather than "Retry".
     -->
-    <string name="home_no_config_action">Add source</string>
     <!--
         本地文件浏览器空态。主动作是**重新扫描当前目录**，不是"返回上级"——因为：
         根目录没有上级（返回会退出页面），而"重新扫描"在任何目录都成立，
@@ -998,8 +868,6 @@
     <string name="error_empty">Nothing here 👀</string>
 
     <!-- Update -->
-    <string name="update_proxy_mode_full">Full URL prefix</string>
-    <string name="update_proxy_mode_strip">Remove https://</string>
 
     <!-- Crash -->
     <string name="crash_info">An unexpected error occurred.\nRestarting automatically without reloading the interface.</string>
@@ -1054,7 +922,6 @@
     <string name="yes">Yes</string>
     <string name="none">None</string>
     <string name="times">times</string>
-    <string name="lines">lines</string>
 
     <!-- SEARCH -->
     <string name="search_scope_all">All</string>
@@ -1094,35 +961,12 @@
         <item>Off</item>
     </string-array>
 
-    <string-array name="select_render">
-        <item>Surface</item>
-        <item>Texture</item>
-    </string-array>
 
     <string-array name="select_player_kernel">
         <item>EXO</item>
         <item>IJK</item>
         <item>System</item>
         <item>MPV</item>
-    </string-array>
-    <string-array name="select_buffer_bytes">
-        <item>Auto</item>
-        <item>64MB</item>
-        <item>128MB</item>
-        <item>256MB</item>
-    </string-array>
-    <string-array name="select_back_buffer">
-        <item>Off</item>
-        <item>15s</item>
-        <item>30s</item>
-        <item>60s</item>
-    </string-array>
-    <string-array name="select_play_cache">
-        <item>128MB</item>
-        <item>256MB</item>
-        <item>512MB</item>
-        <item>1GB</item>
-        <item>2GB</item>
     </string-array>
 
     <string-array name="select_size">
@@ -1132,25 +976,7 @@
         <item>Extra</item>
     </string-array>
 
-    <string-array name="select_fullscreen_menu_key">
-        <item>Control</item>
-        <item>Episodes</item>
-        <item>Next episode</item>
-    </string-array>
 
-    <string-array name="select_home_menu_key">
-        <item>Select dialog</item>
-        <item>Change site</item>
-        <item>Change config</item>
-        <item>Live page</item>
-        <item>History page</item>
-        <item>Search page</item>
-        <item>Push page</item>
-        <item>Cast page</item>
-        <item>Keep page</item>
-        <item>Setting page</item>
-        <item>Site injection</item>
-    </string-array>
 
     <string-array name="select_search_ui">
         <item>Landscape</item>
@@ -1274,13 +1100,6 @@
         <item>@string/display_media_badges</item>
     </string-array>
 
-    <string-array name="select_live_player_osd">
-        <item>@string/display_time</item>
-        <item>@string/display_traffic</item>
-        <item>@string/display_size</item>
-        <item>@string/display_title</item>
-        <item>@string/play_params</item>
-    </string-array>
 
     <string-array name="select_track">
         <item>Select audio track</item>
@@ -1289,37 +1108,7 @@
     </string-array>
     <string name="select_secondary_subtitle_track">Select secondary subtitle</string>
 
-    <string name="setting_detail_open_mode">Detail page mode</string>
-    <string name="setting_detail_open_original_enhanced">Native enhancement</string>
-    <string name="setting_detail_open_fusion">Immersive fusion</string>
-    <string name="setting_detail_open_enhanced">Colorful detail</string>
-    <string name="setting_detail_open_player">Detail direct play</string>
-    <string name="setting_detail_open_direct">Native playback</string>
-    <string name="setting_detail_theme_mode">Detail page theme</string>
-    <string name="setting_detail_theme_current">Current theme</string>
-    <string name="setting_detail_theme_native">Native dark</string>
-    <string name="setting_detail_theme_profile">Luminous color</string>
-    <string name="setting_detail_theme_cinema">Cinema stage</string>
-    <string name="setting_configured">Configured</string>
-    <string name="setting_unconfigured">Unconfigured</string>
-    <string name="dialog_omdb_api_key_label">OMDb API Key (Optional, for IMDB ratings)</string>
-    <string name="dialog_omdb_api_key_hint">Enter OMDb API Key</string>
-    <string name="dialog_omdb_api_key_tip">Get free API Key (1000/day): https://www.omdbapi.com/apikey.aspx</string>
-    <string name="detail_loading_episodes">Loading episodes...</string>
-    <string name="detail_work_searching">Searching current source for %1$s...</string>
-    <string name="detail_work_global_searching">No current-source result. Searching all sites for %1$s...</string>
-    <string name="detail_image_save">Save</string>
-    <string name="detail_image_saving">Saving image...</string>
-    <string name="detail_image_save_success">Saved to: %1$s</string>
-    <string name="detail_image_save_failed">Image save failed</string>
-    <string name="detail_external_open_failed">Unable to open external link</string>
-    <string name="detail_external_opening">Opening external page</string>
-    <string name="detail_external_open_title">Open external link</string>
-    <string name="detail_external_open_builtin">Built-in browser</string>
-    <string name="detail_external_open_external">System or external browser</string>
-    <string name="detail_image_permission_denied">Storage permission denied</string>
 
-    <string name="detail_image_rotate">Rotate</string>
     <string name="control_display">Display</string>
     <string name="display_time">Time</string>
     <string name="display_traffic">Speed</string>
@@ -1336,50 +1125,8 @@
         <item>Bottom right</item>
         <item>Off</item>
     </string-array>
-    <string name="play_decode_idle">Decode</string>
-    <string name="detail_close">Close</string>
-    <string name="detail_expand">Read more</string>
-    <string name="detail_collapse">Collapse</string>
     <string name="detail_flag">Line</string>
     <string name="detail_quality">Quality</string>
-    <string name="detail_play_now">Play now</string>
-    <string name="detail_play_resume">Resume - %1$s</string>
-    <string name="detail_score">Score %1$s</string>
-    <string name="detail_runtime_format">%1$d min</string>
-    <string name="detail_season_format">Season %1$d</string>
-    <string name="detail_season">Season</string>
-    <string name="detail_season_other">Unmatched</string>
-    <string name="detail_media_movie">Movie</string>
-    <string name="detail_media_tv">Series</string>
-    <string name="detail_media_unknown">Detail</string>
-    <string name="detail_source_current">Current source: %1$s</string>
-    <string name="detail_source_route_chip">Switch · %1$s</string>
-    <string name="detail_source_route_chip_entry">Same site · %1$s</string>
-    <string name="detail_source_empty">No available source</string>
-    <string name="detail_source_episode_empty">No available episodes or source</string>
-    <string name="detail_source_searching">Searching sources...</string>
-    <string name="detail_theme_dark">Dark</string>
-    <string name="detail_theme_light">Light</string>
-    <string name="detail_episode_guests">Guest Cast</string>
-    <string name="detail_episode_crew">Crew</string>
-    <string name="detail_person_biography">Biography</string>
-    <string name="detail_person_empty">No person information</string>
-    <string name="detail_person_info">Personal Info</string>
-    <string name="detail_person_photos">Photos</string>
-    <string name="detail_person_works">Works</string>
-    <string name="detail_person_work_count">%1$d works</string>
-    <string name="detail_person_score_title">Overall Score</string>
-    <string name="detail_person_score_value">%1$d</string>
-    <string name="detail_person_score_meta">Focus: %1$s\nCast %2$d · Director %3$d · Crew %4$d\nWork avg %5$s</string>
-    <string name="detail_filter_all">All</string>
-    <string name="detail_filter_cast">Cast</string>
-    <string name="detail_filter_crew">Crew</string>
-    <string name="detail_filter_director">Director</string>
-    <string name="detail_filter_movie">Movies</string>
-    <string name="detail_filter_tv">TV</string>
-    <string name="detail_image_previous">Previous</string>
-    <string name="detail_image_next">Next</string>
-    <string name="detail_image_close">Close</string>
 
     <!-- Viewing Report -->
 
@@ -1456,14 +1203,6 @@
     <string name="ad_rule_hls_enabled">Enabled</string>
     <string name="ad_rule_hls_disabled">Off by default</string>
     <string name="ad_rule_hls_invalid">Invalid rule: %1$s</string>
-    <string name="ad_rule_detail_hint">View full rule</string>
-    <string name="ad_rule_detail_hosts">Applies to hosts</string>
-    <string name="ad_rule_detail_regex">Match patterns</string>
-    <string name="ad_rule_detail_script">Automation script</string>
-    <string name="ad_rule_detail_exclude">Allowlist / content protection</string>
-    <string name="ad_rule_detail_json">Full rule (JSON)</string>
-    <string name="ad_rule_detail_id">Rule ID: %1$s</string>
-    <string name="ad_rule_detail_source">Source: %1$s</string>
     <string name="ad_rule_default_disable_confirm">Temporarily disable this source config rule?\nSome ads may stop being filtered. You can re-enable it at any time.</string>
     <string name="ad_rule_imported_disable_confirm">Temporarily disable this imported source rule?\nYou can re-enable it at any time, and re-import it from the pending review list after deleting.</string>
     <string name="ad_rule_ai_disable_confirm">Temporarily disable this AI rule?\nYou can re-enable it at any time.</string>
@@ -1521,7 +1260,6 @@
 
 
 
-<string name="player_audio_options">Playback options</string>
 
 
 
@@ -1586,7 +1324,6 @@
 
 
 
-<string name="player_audio_badge_audio">Audio</string>
 
 
 
@@ -1607,7 +1344,6 @@
 
 
 
-<string name="player_audio_more">More</string>
 
 
 
@@ -1624,34 +1360,11 @@
 
 
 
-<string-array name="select_lyrics_size">
-        <item>Small</item>
-        <item>Default</item>
-        <item>Large</item>
-        <item>Extra large</item>
-    </string-array>
 
-<string-array name="select_lyrics_source">
-        <item>Auto</item>
-        <item>Local</item>
-        <item>AMLL TTML</item>
-        <item>QQMusic QRC</item>
-        <item>Netease YRC</item>
-        <item>Kuwo</item>
-        <item>LRCLIB</item>
-        <item>Kugou</item>
-        <item>Migu</item>
-    </string-array>
 
-<string-array name="select_karaoke_difficulty">
-        <item>Easy</item>
-        <item>Standard</item>
-        <item>Strict</item>
-    </string-array>
 
 
 
-    <string name="web_theme_detail_loading">Loading details…</string>
     <string name="setting_ad">Ad blocking</string>
     <string name="setting_ad_summary">Master switch, rules, intro skip</string>
     <string name="setting_ad_group_basic">Basic</string>
@@ -1663,17 +1376,13 @@
 
     <string name="app_keep">Keep</string>
     <string name="control_other">Other</string>
-    <string name="device_scan">Please scan WebHTV QRCode to bind</string>
     <string name="menu_delete">Delete</string>
     <string name="menu_reset">Reset</string>
     <string name="nav_vod">Vod</string>
     <string name="nav_setting">Settings</string>
-    <string name="push_clip">Push clipboard content</string>
     <string name="nav_live">Live</string>
     <string name="menu_search">Search</string>
     <string name="menu_site">Site</string>
-    <string name="home_history">History</string>
-    <string name="push_info">Scan QR Code or enter the URL in browser\n<xliff:g name="name">%s</xliff:g></string>
 
     <string name="vod_home">Home</string>
 
@@ -1700,20 +1409,7 @@
     <string name="live_epg_follow">Source</string>
     <string name="live_epg_hint">XML/GZ or {name}/{date} template URL</string>
     <string name="live_epg_select">Select EPG source</string>
-    <string name="filter_reset">Filters cleared</string>
-    <string name="home_cast">Danmaku</string>
-    <string name="home_custom_csp">Site injection</string>
-    <string name="home_custom_csp_off">Site injection: Off</string>
-    <string name="home_custom_csp_on">Site injection: On</string>
-    <string name="home_history_button">History</string>
     <string name="home_keep">Keep</string>
-    <string name="home_live">Live</string>
-    <string name="home_push">Push</string>
-    <string name="home_search">Search</string>
-    <string name="home_setting">Setting</string>
-    <string name="home_vod">Vod</string>
-    <string name="home_recommend">Recommend</string>
-    <string name="home">Home</string>
     <string-array name="select_background">
         <item>Off</item>
         <item>On</item>
@@ -1722,9 +1418,7 @@
         <item>Fullscreen</item>
         <item>Standard</item>
     </string-array>
-    <string name="shortcut">Shortcut has been added.</string>
     <string name="live_program_empty">No program guide</string>
-    <string name="dialog_clear">Clear</string>
 
     <!--
         ADR-0081：以下 19 个键此前**只**定义在 values-television*，但引用它们的是
@@ -1741,9 +1435,6 @@
         这里补的是英文默认值（与 values/ 的既有语言一致）；values-television*
         的中文/尺寸变体仍然覆盖它们，电视端行为不变。
     -->
-    <string name="setting_home_buttons">Home buttons</string>
-    <string name="home_buttons_selected">%1$d/%2$d enabled</string>
-    <string name="home_buttons_reset">Reset</string>
     <string name="collect_result">Search results for <xliff:g name="name">%s</xliff:g></string>
     <string name="dialog_delete_record">Delete all records?</string>
     <string name="dialog_delete_history">All viewing history will be deleted.</string>
@@ -1792,13 +1483,11 @@
     <string name="toast_invalid_web_url">Invalid web address</string>
     <string name="toast_action_done">Done</string>
     <string name="toast_content_empty">Content cannot be empty</string>
-    <string name="toast_cannot_open_link">Cannot open link</string>
     <string name="game_page_crashed">Game page crashed and exited</string>
     <string name="game_url_empty">Game address is empty</string>
     <string name="hint_long_press_reload_config">Long-press to reload config</string>
     <string name="hint_long_press_link">Filter; long-press to open config</string>
     <string name="hint_long_press_search_current_site">Search; long-press to search current site</string>
-    <string name="hint_long_press_live_shortcut">Live; long-press to add home-screen shortcut</string>
     <string name="control_back">Back</string>
     <string name="control_info">Playback info</string>
     <string name="control_setting">Playback settings</string>

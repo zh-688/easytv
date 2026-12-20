@@ -27,8 +27,6 @@ import com.fongmi.android.tv.player.PreloadPausePolicy;
 import com.fongmi.android.tv.diskbuf.PlaybackDiskBufferStore;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceCatalog;
-import com.fongmi.android.tv.setting.PlaybackExperimentSetting;
-import com.fongmi.android.tv.player.PlaybackExperimentPolicy;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 
@@ -133,20 +131,6 @@ public class PreCache implements Player.Listener {
                 PlaybackPerformanceCatalog.PRELOAD_THREADS,
                 PlaybackPerformanceCatalog.PRELOAD_TIME);
         boolean automatic = automaticPreload || automaticTuning;
-        boolean experimentAllowed = PlaybackExperimentSetting.isAllowed(
-                PlaybackExperimentPolicy.Action.EXO_AUTO_PRELOAD);
-        if (automatic && !experimentAllowed) {
-            if (!automaticPreload) {
-                automatic = false;
-            } else {
-                if (BuildConfig.DEBUG) {
-                    Log.i(TAG, "start skipped reason=experiment-suppressed automatic=true");
-                }
-                PlaybackTrace.log("exo-preload", this.playbackTraceId,
-                        "event=experiment-suppressed action=keep-foreground-only");
-                return;
-            }
-        }
         this.player = player;
         this.handler = new Handler(player.getApplicationLooper());
         this.mediaKey = PlaybackDiskBufferStore.mediaKey(mediaItem);
@@ -356,11 +340,6 @@ public class PreCache implements Player.Listener {
 
     private boolean update() {
         if (helper == null || player == null) return false;
-        if (autoPolicy != null && !PlaybackExperimentSetting.isAllowed(
-                PlaybackExperimentPolicy.Action.EXO_AUTO_PRELOAD)) {
-            stop("experiment-disabled");
-            return false;
-        }
         if (!PreloadSetting.isPreload(PlayerSetting.EXO)) {
             stop("disabled");
             return false;

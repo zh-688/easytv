@@ -2,7 +2,6 @@
 
     <!-- App -->
     <string name="app_name">紫映</string>
-   <string name="setting_app_branding">應用圖示</string>
 
     <!-- Live -->
     <string name="live_pass">密碼</string>
@@ -19,20 +18,14 @@
     <string name="detail_type">類型：<xliff:g name="name">%s</xliff:g></string>
     <string name="detail_director">導演：<xliff:g name="name">%s</xliff:g></string>
     <string name="detail_actor">演員：<xliff:g name="name">%s</xliff:g></string>
-    <string name="detail_content">簡介：<xliff:g name="name">%s</xliff:g></string>
     <string name="detail_content_label">簡介：</string>
     <string name="detail_desc">簡介</string>
     <string name="detail_episode">選集</string>
     <string name="detail_episode_season_context">第%1$d季</string>
     <string name="detail_episode_reverse">倒序</string>
     <string name="detail_episode_forward">正序</string>
-    <string name="detail_episode_view_grid">網格</string>
-    <string name="detail_episode_view_list">列表</string>
     <string name="detail_episode_view_grid_action">切換到網格</string>
     <string name="detail_episode_view_list_action">切換到列表</string>
-    <string name="detail_episode_file_name_original">原文件名</string>
-    <string name="detail_episode_file_name_scraped">刮削文件名</string>
-    <string name="detail_episode_file_name_original_action">切換到原文件名</string>
     <string name="detail_episode_file_name_scraped_action">切換到刮削文件名</string>
 
     <!-- Keep -->
@@ -48,15 +41,9 @@
     <string name="history_empty_title">還沒有觀看記錄</string>
     <string name="history_empty_description">播放過的內容會自動出現在這裡，方便繼續觀看。</string>
     <string name="history_empty_action">去點播</string>
-    <string name="exit_confirm_title">退出應用</string>
-    <string name="exit_confirm_message">應用將關閉，播放和後台服務也會停止。</string>
-    <string name="exit_confirm_playing_message">目前正在播放；後台播放會繼續播放，完全退出會停止播放和後台服務。</string>
-    <string name="exit_confirm_background">後台播放</string>
-    <string name="exit_confirm_positive">完全退出</string>
 
     <!-- Play -->
     <string name="play">播放</string>
-    <string name="pause">暫停</string>
     <string name="play_op">片頭</string>
     <string name="play_ed">片尾</string>
     <string name="play_exo">EXO</string>
@@ -115,8 +102,6 @@
 
     <!-- Danmaku Setting -->
     <string name="danmaku">彈幕</string>
-    <string name="danmaku_show_on">彈幕已開啟</string>
-    <string name="danmaku_show_off">彈幕已關閉</string>
     <string name="danmaku_select">選擇彈幕</string>
     <string name="danmaku_setting">彈幕設定</string>
     <string name="danmaku_text_size">字體縮放</string>
@@ -137,15 +122,9 @@
     <string name="danmaku_color_colorful">彩色</string>
     <string name="danmaku_color_gradient">漸層</string>
     <string name="danmaku_color_override_hint">彈幕原始顏色將被忽略</string>
-    <string name="danmaku_auto">自動</string>
     <string name="danmaku_duration">滾動時間</string>
     <string name="danmaku_fixed_duration">固定顯示時間</string>
     <string name="danmaku_time_offset">時間偏移</string>
-    <string name="danmaku_max_on_screen">最多同時顯示</string>
-    <string name="danmaku_scroll_area_ratio">滾動區域</string>
-    <string name="danmaku_max_scroll_lines">最大滾動行數</string>
-    <string name="danmaku_max_top_lines">最大頂部行數</string>
-    <string name="danmaku_max_bottom_lines">最大底部行數</string>
     <string name="danmaku_display_rows">顯示行數</string>
     <string name="danmaku_rows_1">1行</string>
     <string name="danmaku_rows_2">2行</string>
@@ -154,13 +133,6 @@
     <string name="danmaku_rows_5">5行</string>
     <string name="danmaku_line_spacing">垂直間距</string>
     <string name="danmaku_scroll_gap_ratio">水平間距</string>
-    <string name="danmaku_show_scroll">滾動彈幕</string>
-    <string name="danmaku_show_top">頂部固定</string>
-    <string name="danmaku_show_bottom">底部固定</string>
-    <string name="danmaku_show_reverse">反向滾動</string>
-    <string name="danmaku_show_positioned">定位彈幕</string>
-    <string name="danmaku_show_subtitle">字幕型</string>
-    <string name="danmaku_show_special">特效型</string>
     <string name="danmaku_section_display">顯示</string>
     <string name="danmaku_section_timing">時間</string>
     <string name="danmaku_reset">重設</string>
@@ -233,38 +205,10 @@
     <string name="setting_csp_warmup_select_site">選擇要預熱的站點</string>
     <string name="setting_csp_warmup_no_site">沒有可預熱的 Jar 站點</string>
     <string name="setting_csp_warmup_select_required">請至少選擇一個站點</string>
-    <string name="setting_viewing_record_sync">觀影記錄同步</string>
-    <string name="playback_remote_sync">遠端同步</string>
-    <string name="playback_webhook">Webhook 上報</string>
     <string name="playback_webhook_back">返回</string>
     <string name="playback_webhook_save">儲存</string>
     <string name="playback_webhook_active">運行中</string>
     <string name="playback_webhook_incomplete">未完成</string>
-    <string-array name="playback_webhook_field_descriptions">
-        <item>本地點播配置 id，跨設備不穩定。</item>
-        <item>點播接口穩定 key，用於區分不同接口。</item>
-        <item>點播接口顯示名稱。</item>
-        <item>App 歷史主鍵，通常由 siteKey 和 vodId 組成。</item>
-        <item>來源站點 key。</item>
-        <item>來源站點顯示名稱。</item>
-        <item>影片 id。</item>
-        <item>影片名稱。</item>
-        <item>封面 URL。</item>
-        <item>播放線路或來源名稱。</item>
-        <item>目前集名稱或備註。</item>
-        <item>播放器狀態，如 playing、paused、ended。</item>
-        <item>目前進度，單位毫秒。</item>
-        <item>總時長，單位毫秒。</item>
-        <item>進度比例，範圍 0 到 1。</item>
-        <item>播放倍速。</item>
-        <item>播放倍速是否明確覆蓋個人預設值。</item>
-        <item>是否視為完播。</item>
-        <item>目前集原始 URL，可能包含源站參數。</item>
-        <item>目前集序號，可識別時返回。</item>
-        <item>App 版本名。</item>
-        <item>客戶端類型，例如 mobile 或 leanback。</item>
-        <item>設備標識雜湊，只建議可信服務使用。</item>
-    </string-array>
     <string name="setting_shell_proxy">代理</string>
     <string name="setting_shell_proxy_config">代理</string>
     <string name="setting_custom_csp">自訂站點腳本</string>
@@ -356,7 +300,6 @@
     <string name="setting_proxy_test_success">代理測試通過：%1$s</string>
     <string name="setting_proxy_test_failed">代理測試失敗：%1$s</string>
     <string name="setting_incognito">無痕模式</string>
-    <string name="setting_touch_optimization">觸屏優化</string>
     <string name="setting_drive_check">網盤檢測</string>
     <string name="setting_site_name">站源名稱與分組</string>
     <string name="setting_site_name_summary">已自訂 %1$d 個</string>
@@ -375,8 +318,6 @@
     <string name="theme_editor_edit_mode">預覽與編輯</string>
     <string name="theme_editor_dark">深色</string>
     <string name="theme_editor_light">淺色</string>
-    <string name="theme_editor_preview">即時預覽</string>
-    <string name="theme_editor_inherit">繼承預設</string>
     <string name="theme_editor_clear">恢復自動</string>
     <string name="theme_editor_dirty">僅在本頁預覽，尚未儲存</string>
     <string name="theme_editor_save_failed">儲存失敗：%1$s</string>
@@ -396,9 +337,6 @@
     <string name="theme_editor_preset_orange">暖砂金</string>
     <string name="theme_editor_preset_red">薔薇紅</string>
     <string name="theme_editor_preset_purple">鳶尾紫</string>
-    <string name="theme_editor_preview_title">標題文字</string>
-    <string name="theme_editor_preview_filled">填充按鈕</string>
-    <string name="theme_editor_preview_tonal">色調按鈕</string>
     <string name="theme_editor_slot_primary">主色</string>
     <string name="theme_editor_slot_primary_container">主色容器</string>
     <string name="theme_editor_slot_secondary_container">次色容器</string>
@@ -476,7 +414,6 @@
     <string name="dialog_close">關閉</string>
     <string name="setting_doh">DoH（加密 DNS）</string>
     <string name="setting_long_press_manage">長按管理</string>
-    <string name="setting_long_press_clear">長按清除</string>
     <string name="setting_long_press_history">長按重新整理看歷史</string>
     <string name="setting_long_press_system_caption">長按開啟系統設定</string>
     <string name="player_subtitle_style_entry">系統字幕設定</string>
@@ -547,8 +484,6 @@
     <string name="setting_backup">備份</string>
     <string name="setting_restore">還原</string>
     <string name="setting_about">關於</string>
-    <string name="setting_choose">選擇</string>
-    <string name="setting_choose_dir">資料夾</string>
     <string name="setting_reset">重置</string>
     <string name="setting_delete">刪除</string>
     <string name="setting_disable">禁用</string>
@@ -575,11 +510,8 @@
     <string name="backup_permission_denied">需要儲存權限才能備份或恢復資料</string>
 
     <!-- Device Sync -->
-    <string name="sync_paths_refresh">刷新</string>
 
     <!-- Player -->
-    <string name="player">播放核心</string>
-    <string name="player_render">渲染方式</string>
     <string name="player_button_config">播放器按鈕</string>
     <string name="player_button_config_summary">全域啟用 %1$d/%2$d，各模式依支援與可用狀態顯示</string>
     <string name="player_pad_live">平板直播</string>
@@ -618,7 +550,6 @@
     <string name="disc_menu_open_hint">開啟原碟主選單；長按開啟選單導覽</string>
     <string name="disc_menu_navigation">選單導覽</string>
     <string name="disc_menu_touch_hint">可直接點選畫面中的選單按鈕，也可使用方向鍵選擇</string>
-    <string name="mpv_config_history">歷史</string>
     <string name="mpv_config_new">新增</string>
     <string name="mpv_config_in_use">使用中</string>
     <string name="mpv_config_more">更多操作</string>
@@ -632,7 +563,6 @@
     <string name="mpv_config_delete_message">確定刪除「%1$s」嗎？此操作無法復原。</string>
     <string name="mpv_config_create_title">新增設定</string>
     <string name="mpv_config_create_desc">選擇一種方式開始；名稱可以留空，系統會自動產生。</string>
-    <string name="mpv_config_name">名稱</string>
     <string name="mpv_config_name_optional">名稱（選填）</string>
     <string name="mpv_config_name_example">例如：4K 播放最佳化</string>
     <string name="mpv_config_method">設定方式</string>
@@ -657,27 +587,10 @@
     <string name="mpv_config_close">關閉</string>
     <string name="mpv_config_custom_button_new">新增腳本按鈕</string>
     <string name="mpv_config_custom_button_new_desc">新增至播放器控制層</string>
-    <string name="mpv_config_custom_button_title">腳本按鈕</string>
-    <string name="mpv_config_custom_button_subtitle">在腳本清單中管理播放控制按鈕</string>
-    <string name="mpv_config_custom_button_empty_slot">空白位</string>
-    <string name="mpv_config_custom_button_drag">拖動調整順序</string>
-    <string name="mpv_config_custom_button_import_export">匯入/匯出</string>
-    <string name="mpv_config_custom_button_import_export_desc">將全部自訂按鈕及其 Lua 指令碼儲存為 XML 檔案備份或分享</string>
-    <string name="mpv_config_custom_button_import">匯入</string>
-    <string name="mpv_config_custom_button_export">匯出</string>
-    <string name="mpv_config_custom_button_imported">已匯入 %1$d 個按鈕</string>
-    <string name="mpv_config_custom_button_exported">按鈕匯出成功</string>
-    <string name="mpv_config_custom_button_file_invalid">無法讀取或寫入所選檔案</string>
-    <string name="mpv_config_custom_button_lua_section">Lua 指令碼</string>
     <string name="mpv_config_custom_button_edit">編輯腳本按鈕</string>
     <string name="mpv_config_custom_button_name">按鈕名稱</string>
     <string name="mpv_config_custom_button_name_hint">例如：切換畫質</string>
-    <string name="mpv_config_custom_button_short">短按 Lua</string>
-    <string name="mpv_config_custom_button_long">長按 Lua</string>
-    <string name="mpv_config_custom_button_startup">MPV 啟動時執行</string>
     <string name="mpv_config_custom_button_enabled">啟用按鈕</string>
-    <string name="mpv_config_custom_button_delete">刪除按鈕</string>
-    <string name="mpv_config_custom_button_delete_message">確定刪除「%1$s」嗎？</string>
     <string name="mpv_config_custom_button_saved">自訂按鈕已儲存</string>
     <string name="mpv_config_custom_button_trigger">執行時機</string>
     <string name="mpv_config_custom_button_trigger_click">點擊</string>
@@ -698,27 +611,6 @@
     <string name="mpv_config_script_import_file_desc">從本機選擇 Lua/JS 指令碼檔案</string>
     <string name="player_caption">系統字幕樣式</string>
     <string name="player_background">背景播放</string>
-    <string name="player_audio_decode">音訊軟解</string>
-    <string name="player_audio_passthrough">音訊直通</string>
-    <string name="player_video_decode">視訊軟解</string>
-    <string name="player_aac_track">AAC優先</string>
-    <string name="player_tunnel">隧道模式</string>
-    <string name="player_buffer">前向緩衝目標</string>
-    <string name="player_buffer_bytes">記憶體緩衝上限</string>
-    <string name="player_back_buffer">已播放資料保留</string>
-    <string name="player_cache">HLS 磁碟快取上限</string>
-    <string name="player_preload">磁碟預載</string>
-    <string name="player_preload_threads">預載並行數</string>
-    <string name="player_preload_threads_value">%1$d 條</string>
-    <string name="player_preload_size">磁碟預載配額</string>
-    <string name="player_preload_time">單次預載時長</string>
-    <string name="player_preload_time_value">%1$d 秒</string>
-    <string name="player_preload_ahead">向前預載目標</string>
-    <string name="player_preload_ahead_value">%1$d 分鐘</string>
-    <string name="player_preload_ahead_whole">整部影片</string>
-    <string name="player_preload_pause">暫停時繼續預載</string>
-    <string name="player_preload_pause_wifi">僅 WiFi</string>
-    <string name="player_preload_pause_always">始終</string>
     <string name="player_auto_play">點播自動播放</string>
     <string name="player_kernel_prewarm">播放內核預熱</string>
     <string name="player_audio_eq">音頻均衡</string>
@@ -734,7 +626,7 @@
     <string name="player_defer_flag_switch">切換線路不自動播放</string>
     <string name="player_remember_brightness">記住播放亮度</string>
     <string name="player_failure_fallback">播放失敗自動切換</string>
-    <string name="player_speed">長按倍速</string>
+    <string name="player_speed">長按加速</string>
     <string name="player_ua">瀏覽器標識（User-Agent）</string>
     <string name="player_osd">播放資訊顯示</string>
     <string name="player_stats">播放參數</string>
@@ -779,7 +671,6 @@
     <string name="player_subtitle_source_assrt_invalid">請直接貼上 API Key；若填寫 JSON，請使用 {\"ASSRT_TOKEN\":\"你的 API Key\"}。</string>
     <string name="player_subtitle_source">字幕源</string>
     <string name="player_subtitle_source_count">已載入 %1$d 個</string>
-    <string name="subtitle_source_loading">載入中…</string>
     <string name="subtitle_source_tap_to_load">點擊載入</string>
     <string name="player_subtitle_source_empty">暫無可用字幕源</string>
     <string name="subtitle_auto_match_hit">已自動匹配字幕：%1$s</string>
@@ -837,35 +728,21 @@
     <!-- Search -->
     <string name="search_keyword">關鍵字…</string>
     <string name="site_search_hint">搜尋站點…</string>
-    <string name="site_dialog_title">選擇站點</string>
-    <string name="site_dialog_title_action">管理站點</string>
-    <string name="site_dialog_count">共 %1$d 個站點</string>
-    <string name="site_group_all">全部</string>
     <string name="site_group_sort_desc">%1$s，長按拖動排序</string>
-    <string name="site_group_sort_tv_desc">%1$s，長按確定鍵排序</string>
-    <string name="site_group_sort_tv_hint">在分組上長按確定鍵可調整順序</string>
-    <string name="site_group_sort_tv_active">排序中：左右移動，確定儲存，返回取消</string>
-    <string name="site_group_sort_tv_active_desc">%1$s，正在排序。左右移動，確定儲存，返回取消</string>
-    <string name="site_group_sort_saved">分組順序已儲存</string>
-    <string name="site_group_sort_cancelled">已取消分組排序</string>
     <string name="search_record">歷史</string>
     <string name="search_suggest">建議</string>
     <string name="search_hot">熱搜</string>
     <string name="search_hot_tv">電視榜</string>
     <string name="search_hot_movie">電影榜</string>
     <string name="search_hot_variety">綜藝榜</string>
-    <string name="search_loading">搜尋中...</string>
     <string name="loading_plain">正在載入…</string>
     <string name="loading_site">正在載入 %1$s…</string>
-    <string name="search_progress">(%1$d/%2$d)</string>
-    <string name="search_no_result">沒有搜到</string>
 
     <!-- Dialog -->
     <string name="dialog_edit">修改</string>
     <string name="dialog_positive">確定</string>
     <string name="dialog_action_clean">清理</string>
     <string name="dialog_action_disable">停用</string>
-    <string name="dialog_action_rollback">回退</string>
     <string name="dialog_negative">取消</string>
     <string name="setting_reset_app">重置應用</string>
     <string name="dialog_reset_app">重置App?</string>
@@ -901,7 +778,6 @@
         它**不是失敗**（沒有網址可請求，也沒有失敗原因，重試永遠不會成功），所以標題不用
         錯誤色、主動作也不是「重試」而是「新增接口」——直接把使用者帶到接口管理清單。
     -->
-    <string name="home_no_config_action">新增接口</string>
     <!--
         本機檔案瀏覽器空態。主動作是**重新掃描目前目錄**，不是「返回上級」——因為：
         根目錄沒有上級（返回會離開頁面），而「重新掃描」在任何目錄都成立，
@@ -942,8 +818,6 @@
     <string name="error_empty">這裡什麼都沒有 👀</string>
 
     <!-- Update -->
-    <string name="update_proxy_mode_full">完整 URL 前綴</string>
-    <string name="update_proxy_mode_strip">移除 https://</string>
 
     <!-- Crash -->
     <string name="crash_info">發生意外錯誤\n即將自動重新啟動，本次不重新載入介面</string>
@@ -998,7 +872,6 @@
     <string name="yes">有</string>
     <string name="none">無</string>
     <string name="times">倍</string>
-    <string name="lines">行</string>
 
     <string-array name="select_player">
         <item>EXO</item>
@@ -1024,25 +897,6 @@
         <item>IJK</item>
         <item>系統</item>
         <item>MPV</item>
-    </string-array>
-    <string-array name="select_buffer_bytes">
-        <item>自動</item>
-        <item>64MB</item>
-        <item>128MB</item>
-        <item>256MB</item>
-    </string-array>
-    <string-array name="select_back_buffer">
-        <item>關閉</item>
-        <item>15秒</item>
-        <item>30秒</item>
-        <item>60秒</item>
-    </string-array>
-    <string-array name="select_play_cache">
-        <item>128MB</item>
-        <item>256MB</item>
-        <item>512MB</item>
-        <item>1GB</item>
-        <item>2GB</item>
     </string-array>
 
     <string-array name="select_size">
@@ -1127,13 +981,6 @@
         <item>@string/display_media_badges</item>
     </string-array>
 
-    <string-array name="select_live_player_osd">
-        <item>@string/display_time</item>
-        <item>@string/display_traffic</item>
-        <item>@string/display_size</item>
-        <item>@string/display_title</item>
-        <item>@string/play_params</item>
-    </string-array>
 
     <string-array name="select_track">
         <item>選擇音軌</item>
@@ -1142,37 +989,7 @@
     </string-array>
     <string name="select_secondary_subtitle_track">選擇第二字幕</string>
 
-    <string name="setting_detail_open_mode">詳情頁模式</string>
-    <string name="setting_detail_open_original_enhanced">原生增強</string>
-    <string name="setting_detail_open_fusion">沉浸融合</string>
-    <string name="setting_detail_open_enhanced">炫彩詳情</string>
-    <string name="setting_detail_open_player">詳情直放</string>
-    <string name="setting_detail_open_direct">影視原生</string>
-    <string name="setting_detail_theme_mode">詳情頁主題</string>
-    <string name="setting_detail_theme_current">目前主題</string>
-    <string name="setting_detail_theme_native">原生暗色</string>
-    <string name="setting_detail_theme_profile">清透流彩</string>
-    <string name="setting_detail_theme_cinema">光影劇幕</string>
-    <string name="setting_configured">已配置</string>
-    <string name="setting_unconfigured">未配置</string>
-    <string name="dialog_omdb_api_key_label">OMDb API Key（可選，用於 IMDB 評分）</string>
-    <string name="dialog_omdb_api_key_hint">輸入 OMDb API Key</string>
-    <string name="dialog_omdb_api_key_tip">免費獲取 API Key（每天1000次）: https://www.omdbapi.com/apikey.aspx</string>
-    <string name="detail_loading_episodes">正在載入劇集資訊...</string>
-    <string name="detail_work_searching">正在當前站源搜尋 %1$s...</string>
-    <string name="detail_work_global_searching">當前站源無結果，正在全局搜尋 %1$s...</string>
-    <string name="detail_image_save">儲存</string>
-    <string name="detail_image_saving">正在儲存圖片...</string>
-    <string name="detail_image_save_success">已儲存至：%1$s</string>
-    <string name="detail_image_save_failed">圖片儲存失敗</string>
-    <string name="detail_external_open_failed">無法開啟外部連結</string>
-    <string name="detail_external_opening">正在開啟外部頁面</string>
-    <string name="detail_external_open_title">開啟外部連結</string>
-    <string name="detail_external_open_builtin">內置瀏覽器</string>
-    <string name="detail_external_open_external">系統或外部瀏覽器</string>
-    <string name="detail_image_permission_denied">儲存權限被拒絕</string>
 
-    <string name="detail_image_rotate">旋轉</string>
     <string name="control_display">屏顯</string>
     <string name="display_time">時間</string>
     <string name="display_traffic">網速</string>
@@ -1189,48 +1006,8 @@
         <item>右下角</item>
         <item>關閉</item>
     </string-array>
-    <string name="play_decode_idle">解碼</string>
-    <string name="detail_close">關閉</string>
-    <string name="detail_expand">展開</string>
-    <string name="detail_collapse">收起</string>
     <string name="detail_flag">線路</string>
     <string name="detail_quality">畫質</string>
-    <string name="detail_play_now">立即播放</string>
-    <string name="detail_play_resume">繼續播放 - %1$s</string>
-    <string name="detail_score">評分 %1$s</string>
-    <string name="detail_runtime_format">%1$d 分鐘</string>
-    <string name="detail_season_format">第 %1$d 季</string>
-    <string name="detail_media_movie">電影</string>
-    <string name="detail_media_tv">劇集</string>
-    <string name="detail_media_unknown">詳情</string>
-    <string name="detail_source_current">目前站源：%1$s</string>
-    <string name="detail_source_route_chip">換源·%1$s</string>
-    <string name="detail_source_route_chip_entry">同站·%1$s</string>
-    <string name="detail_source_empty">暫無可用站源</string>
-    <string name="detail_source_episode_empty">暫無可用選集或站源</string>
-    <string name="detail_source_searching">正在搜尋站源...</string>
-    <string name="detail_theme_dark">深色</string>
-    <string name="detail_theme_light">淺色</string>
-    <string name="detail_episode_guests">客串演員</string>
-    <string name="detail_episode_crew">職員</string>
-    <string name="detail_person_biography">簡介</string>
-    <string name="detail_person_empty">暫無人物資訊</string>
-    <string name="detail_person_info">個人資訊</string>
-    <string name="detail_person_photos">相冊</string>
-    <string name="detail_person_works">參與作品</string>
-    <string name="detail_person_work_count">%1$d 部作品</string>
-    <string name="detail_person_score_title">綜合得分</string>
-    <string name="detail_person_score_value">%1$d</string>
-    <string name="detail_person_score_meta">主攻：%1$s\n出演 %2$d · 導演 %3$d · 製作 %4$d\n作品均分 %5$s</string>
-    <string name="detail_filter_all">全部</string>
-    <string name="detail_filter_cast">出演</string>
-    <string name="detail_filter_crew">製作</string>
-    <string name="detail_filter_director">導演</string>
-    <string name="detail_filter_movie">電影</string>
-    <string name="detail_filter_tv">劇集</string>
-    <string name="detail_image_previous">上一張</string>
-    <string name="detail_image_next">下一張</string>
-    <string name="detail_image_close">關閉</string>
 
     <string-array name="select_search_ui">
         <item>橫屏</item>
@@ -1328,7 +1105,6 @@
 
 
 
-<string name="player_audio_options">播放選項</string>
 
 
 
@@ -1393,7 +1169,6 @@
 
 
 
-<string name="player_audio_badge_audio">音訊</string>
 
 
 
@@ -1414,7 +1189,6 @@
 
 
 
-<string name="player_audio_more">更多</string>
 
 
 
@@ -1431,44 +1205,19 @@
 
 
 
-<string-array name="select_lyrics_size">
-        <item>小</item>
-        <item>預設</item>
-        <item>大</item>
-        <item>特大</item>
-    </string-array>
-
-<string-array name="select_lyrics_source">
-        <item>自動</item>
-        <item>本地</item>
-        <item>AMLL TTML</item>
-        <item>QQMusic QRC</item>
-        <item>網易 YRC</item>
-        <item>酷我</item>
-        <item>LRCLIB</item>
-        <item>酷狗</item>
-        <item>咪咕</item>
-    </string-array>
-
-<string-array name="select_karaoke_difficulty">
-        <item>輕鬆</item>
-        <item>標準</item>
-        <item>嚴格</item>
-    </string-array>
+
+
 
 
 
     <!-- Auto-generated missing translations -->
     <string name="live_no_epg">00:00 - 23:59 暫無節目信息</string>
-    <string name="setting_home_vod_auto_load">默認加載點播</string>
-    <string name="setting_home_site_lock">首頁源鎖定</string>
     <string name="setting_auto_backup">自動備份</string>
     <string name="setting_auto_backup_last_time">上次備份 %1$s</string>
     <string name="setting_auto_backup_never">從未備份</string>
-    <string name="setting_fullscreen_menu_key">全屏菜單鍵</string>
-    <string name="setting_home_menu_key">首頁菜單鍵</string>
    <string name="setting_playback_overlay">控制欄背景漸變</string>
-   <string name="setting_play_speed">播放倍速</string>
+   <string name="setting_play_speed">預設播放倍速</string>
+    <string name="player_current_speed">當前播放倍速</string>
     <string name="setting_episode_history">記錄分集進度</string>
     <string name="setting_global_history">跨介面歷史續播</string>
     <string name="setting_interface_failover">介面失效自動切換</string>
@@ -1490,9 +1239,7 @@
     <string name="config_delete_title">刪除播放源？</string>
     <string name="config_delete_message">確定刪除「%1$s」嗎？相關播放歷史也可能遺失，此操作無法復原。</string>
     <string name="config_current_delete_message">目前接口正在使用中，請先切換到其他接口再刪除。</string>
-    <string name="setting_home_history">首頁最近觀看</string>
     <string name="setting_custom_csp_sort">排序</string>
-    <string name="setting_custom_csp_details">詳情</string>
     <string name="setting_custom_csp_sort_done">完成</string>
     <string name="setting_custom_csp_sort_drag">拖拽排序</string>
     <string name="setting_custom_csp_sort_more">排序操作</string>
@@ -1577,40 +1324,10 @@
     <string name="ad_rule_hls_enabled">已啓用</string>
     <string name="ad_rule_hls_disabled">默認關閉</string>
     <string name="ad_rule_hls_invalid">規則異常：%1$s</string>
-    <string name="ad_rule_detail_hint">查看完整規則</string>
-    <string name="ad_rule_detail_hosts">適用域名</string>
-    <string name="ad_rule_detail_regex">匹配規則</string>
-    <string name="ad_rule_detail_script">自動化腳本</string>
-    <string name="ad_rule_detail_exclude">白名單 / 正片保護</string>
-    <string name="ad_rule_detail_json">完整規則（JSON）</string>
-    <string name="ad_rule_detail_id">規則 ID：%1$s</string>
-    <string name="ad_rule_detail_source">來源：%1$s</string>
     <string name="ad_rule_default_disable_confirm">臨時停用此接口配置規則？\n可能導致部分廣告無法過濾，可隨時重新啓用。</string>
     <string name="ad_rule_imported_disable_confirm">臨時停用此接口導入規則？\n可隨時重新啓用，刪除後也可從待審核規則重新導入。</string>
     <string name="ad_rule_ai_disable_confirm">臨時停用此 AI 識別規則？\n可隨時重新啓用。</string>
     <string name="ad_rule_manual_disable_confirm">臨時停用此手動規則？\n可隨時重新啓用。</string>
-    <string-array name="select_render">
-        <item>Surface</item>
-        <item>Texture</item>
-    </string-array>
-    <string-array name="select_fullscreen_menu_key">
-        <item>控制欄</item>
-        <item>選集</item>
-        <item>下一集</item>
-    </string-array>
-    <string-array name="select_home_menu_key">
-        <item>選項彈窗</item>
-        <item>切換站源</item>
-        <item>切換線路</item>
-        <item>直播頁面</item>
-        <item>歷史頁面</item>
-        <item>搜索頁面</item>
-        <item>推送頁面</item>
-        <item>投屏頁面</item>
-        <item>收藏頁面</item>
-        <item>設置頁面</item>
-        <item>站點注入</item>
-    </string-array>
     <string name="setting_ad">去廣告</string>
     <string name="setting_ad_summary">總開關、規則、片頭片尾</string>
     <string name="setting_ad_group_basic">基礎</string>
@@ -1640,20 +1357,7 @@
     <string name="live_epg_follow">隨源</string>
     <string name="live_epg_hint">輸入 XML/GZ 或 {name}/{date} 模板地址</string>
     <string name="live_epg_select">選擇EPG源</string>
-    <string name="filter_reset">已重置篩選</string>
-    <string name="home_cast">彈幕</string>
-    <string name="home_custom_csp">站點注入</string>
-    <string name="home_custom_csp_off">站點注入：關</string>
-    <string name="home_custom_csp_on">站點注入：開</string>
-    <string name="home_history_button">歷史</string>
     <string name="home_keep">收藏</string>
-    <string name="home_live">直播</string>
-    <string name="home_push">推送</string>
-    <string name="home_search">搜尋</string>
-    <string name="home_setting">設定</string>
-    <string name="home_vod">點播</string>
-    <string name="home_recommend">更新推薦</string>
-    <string name="home">首頁</string>
     <string-array name="select_background">
         <item>關閉</item>
         <item>開啟</item>
@@ -1662,7 +1366,6 @@
         <item>全屏</item>
         <item>標準</item>
     </string-array>
-    <string name="shortcut"> 已於主螢幕新增捷徑。</string>
     <string name="live_program_empty">暫無節目預告</string>
     <string name="vod_home">推薦</string>
     <string name="nav_vod">點播</string>
@@ -1675,7 +1378,6 @@
     <string name="live_source_select">選擇直播源</string>
     <string name="dialog_delete_record">刪除全部紀錄？</string>
     <string name="dialog_delete_history">觀看紀錄將會全部刪除。</string>
-    <string name="dialog_clear">清空</string>
     <string name="control_other">其它</string>
     <string name="app_keep">我的收藏</string>
     <string name="app_history">最近觀看</string>
@@ -1718,13 +1420,11 @@
     <string name="toast_invalid_web_url">網頁地址無效</string>
     <string name="toast_action_done">操作完成</string>
     <string name="toast_content_empty">內容不能為空</string>
-    <string name="toast_cannot_open_link">無法開啟連結</string>
     <string name="game_page_crashed">遊戲頁面已崩潰退出</string>
     <string name="game_url_empty">遊戲地址為空</string>
     <string name="hint_long_press_reload_config">長按重新載入配置</string>
     <string name="hint_long_press_link">篩選，長按開啟介面</string>
     <string name="hint_long_press_search_current_site">搜尋，長按搜尋目前站點</string>
-    <string name="hint_long_press_live_shortcut">直播，長按新增桌面捷徑</string>
     <string name="control_back">返回</string>
     <string name="control_info">播放資訊</string>
     <string name="control_setting">播放設定</string>

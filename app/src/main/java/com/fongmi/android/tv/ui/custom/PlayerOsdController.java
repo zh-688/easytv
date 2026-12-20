@@ -1486,12 +1486,7 @@ public class PlayerOsdController {
 
     private String summarizeFrameTiming() {
         com.fongmi.android.tv.player.exo.ExoFrameTimingMetrics.Snapshot timing = PlaybackAnalyticsListener.getFrameTimingSnapshot();
-        com.fongmi.android.tv.player.exo.ExoFrameSchedulingExperimentMetrics.Snapshot experiment = PlaybackAnalyticsListener.getFrameSchedulingExperimentSnapshot();
-        String unit = experiment.experimentApplied()
-                ? "帧调度A/B " + experiment.earlySchedulingThresholdUs() / 1000
-                + "ms / 耗时推进"
-                + (experiment.durationToProgressRequested() ? "开" : "关")
-                : "";
+        String unit = "";
         if (timing.frameCount() <= 0 && timing.releaseFrameCount() <= 0 && timing.codecErrorCount() <= 0) return unit;
         if (timing.codecErrorCount() > 0) return join(" / ", unit, "解码错误 " + timing.codecErrorCount());
         if (timing.lateReleaseFrameCount() > 0) {

@@ -41,7 +41,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
     private static volatile long lastMediaEstimateLogMs;
     private static volatile long lastFrameTimingLogMs;
     private static volatile boolean loading;
-    private static volatile boolean frameSchedulingExperimentActive;
     private static volatile long seekSequence;
     private static volatile long activeSeekSequence;
     private static volatile long seekRequestedAtMs;
@@ -67,8 +66,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
     private static final ObservedMediaBitrateEstimator BITRATE_ESTIMATOR = new ObservedMediaBitrateEstimator();
     private static final ObservedVideoFrameRateEstimator FRAME_RATE_ESTIMATOR = new ObservedVideoFrameRateEstimator();
     private static final ExoFrameTimingMetrics FRAME_TIMING_METRICS = new ExoFrameTimingMetrics();
-    private static final ExoFrameSchedulingExperimentMetrics FRAME_SCHEDULING_METRICS =
-            new ExoFrameSchedulingExperimentMetrics();
     private static final ForwardBufferTrend BUFFER_TREND = new ForwardBufferTrend();
     private static final DebugEventLimiter LOADING_LOG_LIMITER = new DebugEventLimiter(1);
 
@@ -77,33 +74,8 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
     }
 
     public static void beginSession(String traceId) {
-        beginSession(
-                traceId,
-                ExoFrameSchedulingExperimentPolicy.stableDecision(
-                        false, false, false),
-                ExoDecoderRuntimeSession.OutputConfig.unknown(),
-                "unknown");
-    }
-
-    public static void beginSession(
-            String traceId,
-            ExoFrameSchedulingExperimentPolicy.Decision schedulingDecision,
-            ExoDecoderRuntimeSession.OutputConfig output,
-            String codecQueueMode) {
         reset();
         playbackTraceId = PlaybackTrace.normalize(traceId);
-        frameSchedulingExperimentActive = FRAME_SCHEDULING_METRICS.begin(
-                playbackTraceId,
-                schedulingDecision,
-                output,
-                codecQueueMode,
-                schedulingDecision == null
-                        ? "" : schedulingDecision.deviceDigest(),
-                safeElapsedRealtime());
-        if (frameSchedulingExperimentActive) {
-            ExoFrameSchedulingPerfettoTrace.begin(
-                    playbackTraceId, schedulingDecision);
-        }
     }
 
     public static String getPlaybackTraceId() {
@@ -167,15 +139,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
     /** The part of the total that arrived outside a playing window (pause-settled tail). */
     public static long pauseSettledDroppedFrames() {
         return DROPPED_FRAME_ACCOUNTING.pauseSettledDroppedFrames();
-    }
-
-    public static ExoFrameSchedulingExperimentMetrics.Snapshot
-    getFrameSchedulingExperimentSnapshot() {
-        Snapshot current = snapshot;
-        return FRAME_SCHEDULING_METRICS.snapshot(
-                FRAME_TIMING_METRICS.snapshot(),
-                current.droppedFrames(),
-                current.rebufferCount());
     }
 
     public static DecoderFailureEvidence getDecoderFailureEvidence(
@@ -256,7 +219,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
         lastMediaEstimateLogMs = 0;
         lastFrameTimingLogMs = 0;
         loading = false;
-        frameSchedulingExperimentActive = false;
         activeSeekSequence = 0;
         seekRequestedAtMs = 0;
         seekBufferingAtMs = 0;
@@ -273,8 +235,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
         BITRATE_ESTIMATOR.reset();
         FRAME_RATE_ESTIMATOR.reset();
         FRAME_TIMING_METRICS.reset();
-        FRAME_SCHEDULING_METRICS.reset();
-        ExoFrameSchedulingPerfettoTrace.reset();
         BUFFER_TREND.reset();
         lastStableBufferTrend = ForwardBufferTrend.Snapshot.unknown();
         LOADING_LOG_LIMITER.clear();
@@ -283,21 +243,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
     }
 
     public static void finishSession(long finalPositionMs) {
-        Snapshot finished = snapshot;
-        String finishedTraceId = playbackTraceId;
-        ExoFrameSchedulingExperimentMetrics.Snapshot frameScheduling =
-                FRAME_SCHEDULING_METRICS.snapshot(
-                        FRAME_TIMING_METRICS.snapshot(),
-                        finished.droppedFrames(),
-                        finished.rebufferCount());
-        if (frameScheduling.active()) {
-            PlaybackTrace.log(
-                    "exo-frame-ab",
-                    finishedTraceId,
-                    "%s",
-                    frameScheduling.logSummary());
-            ExoFrameSchedulingPerfettoTrace.finish(frameScheduling);
-        }
         reset();
     }
 
@@ -325,10 +270,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
         boolean rebufferEnded = previous.rebufferStartMs() > 0 && next.rebufferStartMs() <= 0;
         snapshot = next;
         logSeekState(eventTime, state, now);
-        if (rebufferStarted) {
-            FRAME_SCHEDULING_METRICS.observeBoundary(
-                    ExoFrameSchedulingExperimentMetrics.Boundary.REBUFFER);
-        }
         observeAutoThresholds(
                 eventTime.totalBufferedDurationMs,
                 next.rebufferStartMs() > 0,
@@ -356,8 +297,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
             @Player.PlayWhenReadyChangeReason int reason) {
         if (playWhenReady) return;
         FRAME_TIMING_METRICS.resetReleaseContinuity();
-        FRAME_SCHEDULING_METRICS.observeBoundary(
-                ExoFrameSchedulingExperimentMetrics.Boundary.PAUSE);
     }
 
     @Override
@@ -376,24 +315,15 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
     @Override
     public void onVideoDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
         snapshot = snapshot.withVideoDecoder(decoderName);
-        FRAME_SCHEDULING_METRICS.observeDecoder(decoderName);
         if (!SpiderDebug.isEnabled()) return;
         traceLog("video decoder=%s init=%dms", decoderName, initializationDurationMs);
     }
 
     @Override
     public void onVideoInputFormatChanged(EventTime eventTime, Format format, @Nullable DecoderReuseEvaluation decoderReuseEvaluation) {
-        Format previousFormat = snapshot.videoFormat();
-        boolean changed = previousFormat != null
-                && !previousFormat.equals(format);
         snapshot = snapshot.withVideoFormat(format);
         FRAME_RATE_ESTIMATOR.reset();
         FRAME_TIMING_METRICS.resetReleaseContinuity();
-        if (changed) {
-            FRAME_SCHEDULING_METRICS.observeBoundary(
-                    ExoFrameSchedulingExperimentMetrics.Boundary.FORMAT_CHANGE);
-        }
-        FRAME_SCHEDULING_METRICS.observeFormat(format);
         BITRATE_ESTIMATOR.updateFormats(snapshot.videoFormat(), snapshot.audioFormat());
         if (!SpiderDebug.isEnabled()) return;
         traceLog("video format mime=%s codecs=%s size=%dx%d fps=%.3f bitrate=%d bitrateSource=%s color=%s", format.sampleMimeType, format.codecs, format.width, format.height, format.frameRate, ExoPlaybackDiagnostics.formatBitrate(format), ExoPlaybackDiagnostics.bitrateSource(format), format.colorInfo);
@@ -519,14 +449,12 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
         // The per-frame lateness distribution is the one measurement that separates 「跳帧」 from
         // 「顿住」: media3 reports one sample per processed frame (rendered, skipped or dropped),
         // positive = processed early enough, negative = the position had already passed it.
-        // It used to be collected only for devices enrolled in the A/B experiment, so an ordinary
-        // dropped-frame report could not answer "how late were the frames". Collect it whenever
-        // diagnostics are on as well; the buckets cost a few adds per sample, and release builds
-        // keep the previous behaviour.
+        // Collect it whenever diagnostics are on; the buckets cost a few adds
+        // per sample, and release builds keep the previous behaviour.
         FRAME_TIMING_METRICS.observeProcessingOffset(
                 totalProcessingOffsetUs,
                 frameCount,
-                frameSchedulingExperimentActive || SpiderDebug.isEnabled());
+                SpiderDebug.isEnabled());
         logFrameTimingIfDue();
     }
 
@@ -606,10 +534,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
         BITRATE_ESTIMATOR.disrupt();
         FRAME_RATE_ESTIMATOR.reset();
         FRAME_TIMING_METRICS.resetReleaseContinuity();
-        if (seek) {
-            FRAME_SCHEDULING_METRICS.observeBoundary(
-                    ExoFrameSchedulingExperimentMetrics.Boundary.SEEK);
-        }
         BUFFER_TREND.reset();
         lastStableBufferTrend = ForwardBufferTrend.Snapshot.unknown();
         PlaybackAutoContext.SessionToken thresholdSession =
@@ -660,10 +584,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
     @Override
     public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs, Format format, @Nullable MediaFormat mediaFormat) {
         FRAME_RATE_ESTIMATOR.observe(presentationTimeUs);
-        if (frameSchedulingExperimentActive) {
-            FRAME_TIMING_METRICS.observeFrameRelease(
-                    presentationTimeUs, releaseTimeNs, System.nanoTime());
-        }
         long now = nowElapsed();
         PlaybackAutoContext.SessionToken thresholdSession =
                 ExoPlaybackThresholdCoordinator.currentSession();
@@ -710,7 +630,6 @@ public class PlaybackAnalyticsListener implements AnalyticsListener, VideoFrameM
             EventTime eventTime,
             Object output,
             long renderTimeMs) {
-        FRAME_SCHEDULING_METRICS.observeFirstFrame(renderTimeMs);
         long now = nowElapsed();
         if (activeSeek(now) && !seekFirstFrameLogged) {
             seekFirstFrameLogged = true;

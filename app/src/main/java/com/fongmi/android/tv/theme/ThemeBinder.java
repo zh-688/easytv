@@ -73,12 +73,7 @@ public final class ThemeBinder {
             "selector_item",
             "selector_item_round",
             "selector_vod",
-            "selector_vod_oval",
-            "selector_keyboard",
-            "selector_search_hot_word",
             "selector_video_item",
-            "selector_tv_search_field",
-            "selector_empty_action",
     };
 
     /**
@@ -94,14 +89,12 @@ public final class ThemeBinder {
     private static final String[] ITEM_OVERLAY_PARENTS = {
             "selector_item",
             "selector_item_round",
-            "selector_search_hot_word",
-            "selector_tv_search_field",
     };
 
     /**
      * 唯一允许改写**实心填充**的「条目遮罩」drawable 名字。
      *
-     * <p>为什么需要一条独立的名单，而不是按颜色反查角色：这七个 drawable 的填充是
+     * <p>为什么需要一条独立的名单，而不是按颜色反查角色：这四个 drawable 的填充是
      * {@code @color/black_40}（{@code #66000000}），而这个取值在 leanback 里被 28 个 drawable
      * 共用——键盘键底（{@code shape_keyboard_normal}）、卡片信息条带（{@code shape_vod_name}）、
      * 控件底座（{@code shape_widget}）、实验区玻璃族都在用它。按颜色反查（{@link ThemeColorIndex}）
@@ -123,14 +116,11 @@ public final class ThemeBinder {
             "shape_item_activated",
             "shape_item_round_focused",
             "shape_item_round_activated",
-            "shape_search_hot_word_focused",
-            "shape_tv_search_field",
-            "shape_tv_search_field_focused",
     };
 
     /**
      * 常态（未聚焦、未选中）的条目底座：{@code shape_item_normal} /
-     * {@code shape_item_round_normal} / {@code shape_search_hot_word_normal}。
+     * {@code shape_item_round_normal}。
      *
      * <p>为什么要单独一张名单、单独一档强度：它们的编译期填充是 {@code @color/black_20}
      * （{@code #33000000}），恰好是遮罩底色 {@code @color/black_40}（{@code #66000000}）的
@@ -146,7 +136,6 @@ public final class ThemeBinder {
     private static final String[] ITEM_OVERLAY_REST_FILLS = {
             "shape_item_normal",
             "shape_item_round_normal",
-            "shape_search_hot_word_normal",
     };
 
     /** 条目遮罩的两档强度（百分比 alpha）：全强度（聚焦/选中）与半强度（常态底座）。 */
@@ -1076,9 +1065,8 @@ public final class ThemeBinder {
      *
      * <p>这里不收名字、只按<b>编译期填充</b>归一档：{@code black_40} 归全强度、{@code black_20}
      * 归半强度，其余（{@code black_30} 的选中档等）直接跳过。之所以在 selector 子项路径上能用
-     * 填充当判据，是因为这四个父 selector 的状态子项只有自己那几档形状：{@code selector_item} /
-     * {@code selector_item_round} 是 focused+activated+normal，{@code selector_search_hot_word} 是
-     * focused+normal，{@code selector_tv_search_field} 两态都是 {@code black_40} 成员。
+     * 填充当判据，是因为这两个父 selector 的状态子项只有自己那几档形状：
+     * {@code selector_item} / {@code selector_item_round} 是 focused+activated+normal。
      * 形状签名（填充 + 圆角 + 内边距）随后再区分具体是哪一个，因此这条判据只决定强度、不决定身份。
      */
     private static void collectSelectorChildren(Context context,

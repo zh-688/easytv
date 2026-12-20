@@ -97,7 +97,6 @@ import com.fongmi.android.tv.ui.dialog.phone.PassDialogPhone;
 import com.fongmi.android.tv.ui.dialog.PlayerKernelDialog;
 import com.fongmi.android.tv.ui.dialog.SubtitleDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
-import com.fongmi.android.tv.utils.Biometric;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PiP;
@@ -114,7 +113,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown.Listener, TrackDialog.Listener, Biometric.Callback, PassListener, ConfigListener<Config>, LiveListener<Live>, GroupAdapterPhone.OnClickListener, ChannelAdapterPhone.OnClickListener, EpgDataAdapterPhone.OnClickListener, InfoDialog.Listener, LiveControlDialog.Listener, LiveEpgDialog.Listener {
+public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown.Listener, TrackDialog.Listener, PassListener, ConfigListener<Config>, LiveListener<Live>, GroupAdapterPhone.OnClickListener, ChannelAdapterPhone.OnClickListener, EpgDataAdapterPhone.OnClickListener, InfoDialog.Listener, LiveControlDialog.Listener, LiveEpgDialog.Listener {
 
     private static final int LIVE_PIP_WIDTH = 16;
     private static final int LIVE_PIP_HEIGHT = 9;
@@ -1227,8 +1226,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         mChannelAdapter.addAll(item.getChannel(), getCurrentChannelPosition(item));
         scrollToChannelPosition(Math.max(item.getPosition(), 0));
         if (!item.isKeep() || ++count < 5 || mHides.isEmpty()) return;
-        if (Biometric.enable()) Biometric.show(this);
-        else PassDialogPhone.create().show(this);
+        PassDialogPhone.create().show(this);
         resetPass();
     }
 
@@ -1771,11 +1769,6 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
     @Override
     public void setPass(String pass) {
         unlock(pass);
-    }
-
-    @Override
-    public void onBiometricSuccess() {
-        unlock(null);
     }
 
     private void unlock(String pass) {
