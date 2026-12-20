@@ -49,7 +49,9 @@ public class UrlUtil {
         if ("assets".equals(scheme)) path = "/";
         else if ("file".equals(scheme)) path = "/file/";
         else if ("proxy".equals(scheme)) path = "/proxy?";
-        return path == null ? url : url.replace(scheme + "://", "http://127.0.0.1:" + Proxy.getPort() + path);
+        if (path == null) return url;
+        Proxy.ensureStarted();
+        return url.replace(scheme + "://", "http://127.0.0.1:" + Proxy.getPort() + path);
     }
 
     public static String getName(String url) {

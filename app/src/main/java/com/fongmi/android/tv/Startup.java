@@ -32,7 +32,8 @@ public class Startup implements Initializer<Void> {
     @NonNull
     @Override
     public Void create(@NonNull Context context) {
-        if (CrashReport.isErrorProcess(context) || PlaybackRecoveryMonitor.isRecoveryProcess(context)) return null;
+        if (CrashReport.isErrorProcess(context) || PlaybackRecoveryMonitor.isRecoveryProcess(context)
+                || com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) return null;
         CaocConfig.Builder.create().trackActivities(true).backgroundMode(CaocConfig.BACKGROUND_MODE_SHOW_CUSTOM).errorActivity(CrashActivity.class).apply();
         Logger.addLogAdapter(new AndroidLogAdapter(PrettyFormatStrategy.newBuilder().methodCount(0).showThreadInfo(false).tag("TV").build()));
         installEventBus();

@@ -45,22 +45,6 @@ import java.util.stream.Collectors;
 
 public class VodConfig extends BaseConfig {
 
-    /**
-     * Starts the local HTTP server before a config load. Injected by the server side at
-     * startup rather than called statically, because {@code api -> server} was a
-     * bidirectional package edge and starting a server is not config loading.
-     */
-    private static volatile Runnable serverStarter;
-
-    public static void onServerStart(Runnable starter) {
-        serverStarter = starter;
-    }
-
-    static void ensureServer() {
-        Runnable starter = serverStarter;
-        if (starter != null) starter.run();
-    }
-
     private static final String TAG = VodConfig.class.getSimpleName();
 
     private Site home;

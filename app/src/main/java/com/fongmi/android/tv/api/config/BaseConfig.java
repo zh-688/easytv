@@ -68,7 +68,6 @@ abstract class BaseConfig {
                 if (isLoaded()) return;
                 beforeLoad();
                 if (config == null) config = defaultConfig();
-                if (!originPrivateLoad) VodConfig.ensureServer();
                 load(config);
                 onLoadSuccess();
             }
@@ -121,7 +120,6 @@ abstract class BaseConfig {
     protected void loadConfig(int id, Config config, Callback callback) {
         try {
             BaseLoader.get().awaitClear();
-            if (!originPrivateLoad) VodConfig.ensureServer();
             OkHttp.cancel(getTag());
             load(config);
             if (taskId.get() != id) return;

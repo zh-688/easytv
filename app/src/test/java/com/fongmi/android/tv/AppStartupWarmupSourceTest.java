@@ -40,7 +40,7 @@ public class AppStartupWarmupSourceTest {
         assertTrue("the existing startup contract must stay intact",
                 body.contains("ThemeController.applyNightModeToApp();"));
         assertTrue("the existing startup contract must stay intact",
-                body.contains("resumeBackgroundServices();"));
+                body.contains("Proxy.setStarter"));
         assertTrue("the badge warmup must stay (it is not a script runtime)",
                 body.contains("warmMediaBadgePatterns();"));
     }

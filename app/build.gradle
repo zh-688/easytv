@@ -158,10 +158,10 @@ android {
 
     buildTypes {
         release {
-            // R8 关闭：正式包与日常包都不做代码压缩/混淆与资源收缩，
-            // 避免反射调用被误删；代价是正式包体积变大。
-            minifyEnabled = false
-            shrinkResources = false
+            // R8：正式包开代码压缩/混淆与资源收缩缩小体积；
+            // fastRelease 日常包关，省打包耗时且方便看堆栈。
+            minifyEnabled = !fastRelease
+            shrinkResources = !fastRelease
             signingConfig = hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules-media.pro'
         }

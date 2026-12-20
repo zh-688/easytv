@@ -13,12 +13,6 @@ import com.github.catvod.utils.Util;
 
 public class Server {
 
-    static {
-        // Register from this side: api.config.BaseConfig only knows a Runnable, so the
-        // api -> server edge disappears. See BaseConfig.onServerStart.
-        com.fongmi.android.tv.api.config.VodConfig.onServerStart(() -> Server.get().start());
-    }
-
     /** 与 setting.Setting.isServerLan() 同一个键；这里经 core 的 SettingSource 读，避免 server 反向依赖 setting 门面。 */
     private static final String LAN_KEY = "server_lan";
     private static final String LOOPBACK = "127.0.0.1";
@@ -66,7 +60,7 @@ public class Server {
 
     /**
      * 用户设置：是否允许局域网访问本地 HTTP 服务。默认关，只绑回环。
-     * 读设置失败也按关处理（fail-closed）：冷启动配置加载会经 ensureServer 调到
+     * 读设置失败也按关处理（fail-closed）：本地包加载会经按需启动调到
      * start()，这里绝不能抛错把本地包加载打断，更不能因为异常误开局域网。
      */
     public static boolean isLanEnabled() {

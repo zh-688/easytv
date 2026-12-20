@@ -6,6 +6,18 @@ public class Proxy {
 
     private static int port = -1;
     private static volatile boolean lan;
+    private static volatile Runnable starter;
+
+    /** app 侧注册本地服务器启动器；真正需要本地地址时才拉起，不在冷启动无条件启动。 */
+    public static void setStarter(Runnable starter) {
+        Proxy.starter = starter;
+    }
+
+    /** 确保本地服务器已启动（未注册启动器时空转，如原源 worker）。 */
+    public static void ensureStarted() {
+        Runnable value = starter;
+        if (port < 0 && value != null) value.run();
+    }
 
     public static void set(int port) {
         Proxy.port = port;
@@ -33,6 +45,7 @@ public class Proxy {
     }
 
     public static String getUrl(boolean local) {
+        ensureStarted();
         return "http://" + (local || !lan ? "127.0.0.1" : Util.getIp()) + ":" + getPort() + "/proxy";
     }
 }
