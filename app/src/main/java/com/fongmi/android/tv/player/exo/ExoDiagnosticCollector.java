@@ -54,22 +54,6 @@ public final class ExoDiagnosticCollector implements AnalyticsListener {
         handler.postDelayed(tick, 5000);
     }
 
-    public static void effects(ExoPlayer player, List<androidx.media3.common.Effect> effects) {
-        if (!PlaybackDiagnosticCollector.enabled()) return;
-        ExoDiagnosticCollector collector;
-        synchronized (PLAYERS) {
-            WeakReference<ExoDiagnosticCollector> reference = PLAYERS.get(player);
-            collector = reference == null ? null : reference.get();
-        }
-        if (collector == null) return;
-        collector.log.emit("video.effects", "ExoPlayer.setVideoEffects", e -> e.observed("count", effects.size()).observed("phase", "requested"));
-        for (int i = 0; i < effects.size(); i++) {
-            int index = i;
-            collector.log.emit("video.effects", "ExoPlayer.setVideoEffects", e -> e.observed("candidateIndex", index)
-                    .observed("value", effects.get(index).getClass().getSimpleName()).observed("phase", "requested"));
-        }
-    }
-
     public static MediaItem prepare(ExoPlayer player, MediaItem item, String trace) {
         ExoDiagnosticCollector collector;
         synchronized (PLAYERS) {
