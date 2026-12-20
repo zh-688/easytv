@@ -127,11 +127,6 @@ public class Config {
         return item == null ? create(0) : item;
     }
 
-    public static Config live() {
-        Config item = lastActive(1);
-        return item == null ? create(1) : item;
-    }
-
     public static Config wall() {
         Config item = lastActive(2);
         return item == null ? create(2) : item;

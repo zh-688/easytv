@@ -27,8 +27,6 @@
     native <methods>;
 }
 
--keep class tv.danmaku.ijk.media.player.** { *; }
--keepclassmembers class tv.danmaku.ijk.media.player.** { *; }
 -keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
 
 -keep class androidx.media3.decoder.VideoDecoderOutputBuffer { *; }

@@ -25,7 +25,7 @@ import java.util.Map;
 /**
  * 按配置标识读取站源清单，且<b>不触碰当前激活配置</b>。
  *
- * <p>{@link VodConfig} 是"当前激活源"的全局单例：它的解析路径会顺带写入 live/wall 配置行、
+ * <p>{@link VodConfig} 是"当前激活源"的全局单例：它的解析路径会顺带写入 wall 配置行、
  * 注册全局 spider 加载器与配置行上的 logo/notice。
  * PC 端桥接需要一次拿到某一配置的全部站源并逐个切换，因此这里只做纯解析：
  * 当前激活配置仍归 VodConfig，非激活配置归本类。

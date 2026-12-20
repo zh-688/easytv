@@ -284,6 +284,15 @@ public class Migrations {
         }
     };
 
+    public static final Migration MIGRATION_51_52 = new Migration(51, 52) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // 直播整套删除：Live 表下线。Config/Keep 的 type=1 孤儿行保留不删
+            // （无入口再读，留作历史数据；旧备份恢复时过滤，不再复活）。
+            database.execSQL("DROP TABLE IF EXISTS `Live`");
+        }
+    };
+
     private static void addColumnIfMissing(
             SupportSQLiteDatabase database,
             String table,

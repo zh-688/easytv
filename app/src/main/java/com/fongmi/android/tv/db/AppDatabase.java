@@ -14,13 +14,11 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Keep;
-import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.db.dao.ConfigDao;
 import com.fongmi.android.tv.db.dao.HistoryDao;
 import com.fongmi.android.tv.db.dao.KeepDao;
-import com.fongmi.android.tv.db.dao.LiveDao;
 import com.fongmi.android.tv.db.dao.SiteDao;
 import com.fongmi.android.tv.db.dao.TrackDao;
 import com.fongmi.android.tv.utils.AppBackup;
@@ -39,14 +37,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-@Database(entities = {Keep.class, Site.class, Live.class, Track.class, Config.class, History.class}, version = AppDatabase.VERSION, exportSchema = true)
+@Database(entities = {Keep.class, Site.class, Track.class, Config.class, History.class}, version = AppDatabase.VERSION, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     // VERSION = 47 was the pre-identity-alias schema; 48 adds migration clues;
     // 49 remembers the playback kernel per line instead of once per show;
     // 50 drops the Device and PlaybackDeleteTombstone tables (sync deleted);
-    // 51 drops the legacy season-progress table and identity columns on History.
-    public static final int VERSION = 51;
+    // 51 drops the legacy season-progress table and identity columns on History;
+    // 52 drops the Live table (live TV removed; Config/Keep type=1 rows kept as orphans).
+    public static final int VERSION = 52;
     public static final String NAME = "tv";
     public static final String SYMBOL = "@@@";
     private static final int BACKUP_KEEP_COUNT = 7;
@@ -214,6 +213,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 .addMigrations(Migrations.MIGRATION_48_49)
                 .addMigrations(Migrations.MIGRATION_49_50)
                 .addMigrations(Migrations.MIGRATION_50_51)
+                .addMigrations(Migrations.MIGRATION_51_52)
                 .openHelperFactory(new IntegrityRecoveringOpenHelperFactory(new FrameworkSQLiteOpenHelperFactory()))
                 .addCallback(new RoomDatabase.Callback() {
                     @Override
@@ -371,7 +371,6 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract SiteDao getSiteDao();
 
-    public abstract LiveDao getLiveDao();
 
     public abstract TrackDao getTrackDao();
 

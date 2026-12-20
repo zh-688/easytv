@@ -9,7 +9,6 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.HlsRuleConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
@@ -56,7 +55,7 @@ public class Backup {
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
             "shell_proxy_hosts", "adblock",
             "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
-            "wall_color", "crash", "render", "pad_live_mode", "size", "scale",
+            "wall_color", "crash", "render", "size", "scale",
             "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
             "preload", "preload_threads", "preload_size", "preload_time", "player_auto_change", "player_failure_fallback",
             "background", "speed", "play_speed", "caption", "tunnel",
@@ -65,17 +64,16 @@ public class Backup {
             "subtitle_text_size", "subtitle_position", "display_time", "display_traffic", "display_size", "display_progress",
             "display_mini", "display_title", "player_osd_title", "player_osd_resolution", "player_osd_time", "player_osd_progress",
             "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics",
-            "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
-            "change", "invert", "scale_live", "live_epg_url", "live_epg_history",
-            "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "page_transition_style", "detail_transition_style", "tab_transition_style", "setting_transition_style", "detail_backdrop",
+            "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist",
+            "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "page_transition_style", "detail_transition_style", "tab_transition_style", "setting_transition_style", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "audio_pass_through",
             "auto_backup", "csp_warmup", "csp_warmup_mode",
             "csp_warmup_sites", "episode_column", "episode_grid_mode", "fullscreen_menu_key",
             "home_button", "home_button_sorted", "home_history", "home_menu_key", "home_site_lock", "home_vod_auto_load",
             "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode",
-            "language", "live_list_style",
-            "live_source_fallback", "mpv_render",
+            "language",
+            "mpv_render",
             "night_mode_level", "player",
             "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "audio_eq_preset", "audio_voice_enhance", "player_remember_brightness",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
@@ -176,7 +174,10 @@ public class Backup {
             "danmaku_show_special",
             // 以下三键全仓零引用：跳过片头片尾实际读 intro_skip_mode，
             // karaoke_basic_pitch_tflite / play_back_to_detail 无任何读写方
-            "auto_skip_intro_outro", "karaoke_basic_pitch_tflite", "play_back_to_detail");
+            "auto_skip_intro_outro", "karaoke_basic_pitch_tflite", "play_back_to_detail",
+            // 直播已删除：直播/EPG/底栏直播项的旧键永不备份恢复（nav_order 本身保留，值内 live 由 Setting.getNavOrder 丢弃）
+            "pad_live_mode", "boot_live", "across", "change", "invert", "scale_live",
+            "live_epg_url", "live_epg_history", "nav_live", "live_list_style", "live_source_fallback");
     // 解析包（Thunder/Force/JianPian/TVBus）与 YouTube/NewPipe 已删除，
     // 经核查它们不写默认 prefs，无死键可列。
 
@@ -245,8 +246,7 @@ public class Backup {
 
     @SerializedName("site")
     private List<Site> site;
-    @SerializedName("live")
-    private List<Live> live;
+    // 旧备份 JSON 的 "live" 字段无对应成员，Gson 自动忽略，不复活直播数据。
     @SerializedName("keep")
     private List<Keep> keep;
     @SerializedName("config")
@@ -270,7 +270,6 @@ public class Backup {
         Map<String, Object> prefers = stripExcluded(Prefers.getPrefers().getAll());
         backup.setPrefers(includeCredentials ? prefers : stripCredentials(prefers));
         backup.setSite(AppDatabase.get().getSiteDao().findAll());
-        backup.setLive(AppDatabase.get().getLiveDao().findAll());
         backup.setKeep(AppDatabase.get().getKeepDao().findAll());
         backup.setConfig(AppDatabase.get().getConfigDao().findAll());
         backup.setHistory(AppDatabase.get().getHistoryDao().findAll());
@@ -282,7 +281,6 @@ public class Backup {
         Backup backup = new Backup();
         if (options.isConfig()) {
             backup.setSite(AppDatabase.get().getSiteDao().findAll());
-            backup.setLive(AppDatabase.get().getLiveDao().findAll());
             backup.setConfig(AppDatabase.get().getConfigDao().findAll());
         }
         if (options.isKeep()) backup.setKeep(AppDatabase.get().getKeepDao().findAll());
@@ -310,13 +308,11 @@ public class Backup {
         // 改为事务内逐表 DELETE（等价的整表清空，只是不回收文件空间）。
         AppDatabase.get().runInTransaction(() -> {
             AppDatabase.get().getSiteDao().delete();
-            AppDatabase.get().getLiveDao().delete();
             AppDatabase.get().getKeepDao().deleteAll();
             AppDatabase.get().getConfigDao().delete();
             AppDatabase.get().getHistoryDao().delete();
             AppDatabase.get().getTrackDao().deleteAll();
             AppDatabase.get().getSiteDao().insertOrUpdate(getSite());
-            AppDatabase.get().getLiveDao().insertOrUpdate(getLive());
             AppDatabase.get().getKeepDao().insertOrUpdate(getKeep());
             AppDatabase.get().getConfigDao().insertOrUpdate(getConfig());
             AppDatabase.get().getHistoryDao().insertOrUpdate(getHistory());
@@ -340,11 +336,9 @@ public class Backup {
             if (options.isConfig()) {
                 if (force) {
                     AppDatabase.get().getSiteDao().delete();
-                    AppDatabase.get().getLiveDao().delete();
                     AppDatabase.get().getConfigDao().delete();
                 }
                 AppDatabase.get().getSiteDao().insertOrUpdate(getSite());
-                AppDatabase.get().getLiveDao().insertOrUpdate(getLive());
                 cids.putAll(restoreConfig(restoredConfigs));
             }
             if (options.isKeep()) {
@@ -372,7 +366,6 @@ public class Backup {
 
     private void reloadConfig() {
         VodConfig.get().clear("sync-restore").init().load();
-        LiveConfig.get().clear().init().load();
         WallConfig.get().initPreservingSelection().load();
         RefreshHooks.configCommon();
     }
@@ -654,6 +647,8 @@ public class Backup {
         // 插件已删除：plugin_*（含 plugin_source_config / plugin_environment）与
         // plugin_chip_pos:<id> 位置键永不备份恢复，旧备份不复活插件参数。
         return DEAD_PREFS.contains(key)
+                // IJK 内核已删除：perf_ijk_* 性能键永不备份恢复
+                || key.startsWith("perf_ijk_")
                 || key.startsWith("multi_thread_proxy_")
                 || key.startsWith("web_home_")
                 || key.startsWith("plugin_")
@@ -662,7 +657,7 @@ public class Backup {
 
     private static boolean isAppPref(String key) {
         return APP_PREFS.contains(key)
-                // 设置命名空间前缀：perf_*（含 perf_exo_/perf_mpv_/perf_ijk_/perf_kernel_，
+                // 设置命名空间前缀：perf_*（含 perf_exo_/perf_mpv_/perf_kernel_，perf_ijk_ 已在 isDeadPref 先行排除，
                 // 其迁移/实验标记已在上方先行排除）、弹幕、播放性能、播放参数显示、LUT。
                 || key.startsWith("danmaku_") || key.startsWith("playback_performance_")
                 || key.startsWith("perf_") || key.startsWith("player_stats_")
@@ -712,8 +707,7 @@ public class Backup {
             Map<String, ?> values) {
         return values.containsKey("playback_performance_profile")
                 || values.containsKey("perf_exo_profile")
-                || values.containsKey("perf_mpv_profile")
-                || values.containsKey("perf_ijk_profile");
+                || values.containsKey("perf_mpv_profile");
     }
 
     /**
@@ -776,28 +770,30 @@ public class Backup {
         this.site = site;
     }
 
-    public List<Live> getLive() {
-        return live == null ? Collections.emptyList() : live;
-    }
-
-    public void setLive(List<Live> live) {
-        this.live = live;
-    }
-
+    // 直播删除后 Config/Keep 的 type=1 行是孤儿：库里保留，但备份写出与旧备份恢复都过滤，
+    // 不让直播配置/收藏借备份复活。Gson 反序列化直写字段，故 getter 也必须过滤。
     public List<Keep> getKeep() {
-        return keep == null ? Collections.emptyList() : keep;
+        if (keep == null) return Collections.emptyList();
+        List<Keep> items = new ArrayList<>();
+        for (Keep item : keep) if (item != null && item.getType() != 1) items.add(item);
+        return items;
     }
 
     public void setKeep(List<Keep> keep) {
-        this.keep = keep;
+        this.keep = keep == null ? null : new ArrayList<>(keep);
+        if (this.keep != null) this.keep.removeIf(item -> item == null || item.getType() == 1);
     }
 
     public List<Config> getConfig() {
-        return config == null ? Collections.emptyList() : config;
+        if (config == null) return Collections.emptyList();
+        List<Config> items = new ArrayList<>();
+        for (Config item : config) if (item != null && item.getType() != 1) items.add(item);
+        return items;
     }
 
     public void setConfig(List<Config> config) {
-        this.config = config;
+        this.config = config == null ? null : new ArrayList<>(config);
+        if (this.config != null) this.config.removeIf(item -> item == null || item.getType() == 1);
     }
 
     public List<History> getHistory() {

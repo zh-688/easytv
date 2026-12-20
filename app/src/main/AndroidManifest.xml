@@ -173,7 +173,7 @@
              HomeActivityCurrent 同时挂 LAUNCHER 与 LEANBACK_LAUNCHER 并保留 TV banner。 -->
 
         <!--
-          4.6-c6 转发壳的真身。壳（HomeActivity / LiveActivity / VideoActivity）在
+          4.6-c6 转发壳的真身。壳（HomeActivity / VideoActivity）在
           onCreate 里 startActivity(new Intent(intent).setClassName(this, XxxTv|XxxPhone))
           后 finish()，被转发的类必须自己也在清单里。
 
@@ -210,15 +210,6 @@
             android:screenOrientation="fullUser"
             android:theme="@style/Theme.Splash"
             android:windowSoftInputMode="adjustPan"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:name=".ui.activity.LiveActivityPhone"
-            android:parentActivityName=".ui.activity.HomeActivity"
-            android:screenOrientation="fullUser"
-            android:supportsPictureInPicture="true"
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|uiMode"
@@ -281,15 +272,6 @@
             android:name=".ui.activity.KeepActivity"
             android:screenOrientation="fullUser"
             android:theme="@style/Theme.App.TabPage"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:name=".ui.activity.LiveActivity"
-            android:parentActivityName=".ui.activity.HomeActivity"
-            android:screenOrientation="fullUser"
-            android:supportsPictureInPicture="true"
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

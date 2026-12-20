@@ -165,7 +165,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
             }
             @Override public void reloadConfigsAfterRestore() {
                 com.fongmi.android.tv.api.config.VodConfig.get().clear("app-backup").init().load(null);
-                com.fongmi.android.tv.api.config.LiveConfig.get().clear().init().load();
                 com.fongmi.android.tv.api.config.WallConfig.get().initPreservingSelection().load();
             }
         });
@@ -185,7 +184,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
         com.fongmi.android.tv.core.CacheHooks.install(new com.fongmi.android.tv.core.CacheHooks.Impl() {
             @Override public boolean isUpdating() { return false; }
             @Override public java.util.Set<String> activePluginKeys() { return com.fongmi.android.tv.api.loader.BaseLoader.get().activePluginKeys(); }
-            @Override public boolean clearEpgCache() { return com.fongmi.android.tv.api.parser.EpgParser.clearCache(); }
             @Override public boolean clearMpvHlsCache() {
                 return androidx.media3.mpvplayer.MpvHlsCacheCoordinator
                         .shared(com.github.catvod.utils.Path.cache("mpv_hls")).clearIfIdle();

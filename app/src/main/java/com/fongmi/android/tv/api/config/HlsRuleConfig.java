@@ -58,7 +58,6 @@ public final class HlsRuleConfig {
         Map<String, Boolean> overrides = HlsRuleStateStore.load();
         compileBuiltin(builtin, overrides, compiled, summaries);
         compileExternal("vod", VodConfig.get().getConfig().getUrl(), VodConfig.get().getHlsRules(), overrides, compiled, summaries);
-        compileExternal("live", LiveConfig.get().getConfig().getUrl(), LiveConfig.get().getHlsRules(), overrides, compiled, summaries);
         compileLegacyRules(RuleConfig.get().getRules(), compiled);
         boolean fallbackEnabled = !Boolean.FALSE.equals(overrides.get(LEGACY_FALLBACK_KEY));
         summaries.add(new Entry(LEGACY_FALLBACK_KEY, LEGACY_FALLBACK_KEY,

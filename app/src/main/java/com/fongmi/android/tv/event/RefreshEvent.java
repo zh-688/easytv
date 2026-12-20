@@ -42,10 +42,6 @@ public class RefreshEvent {
         EventBus.getDefault().post(new RefreshEvent(Type.LANGUAGE));
     }
 
-    public static void live() {
-        EventBus.getDefault().post(new RefreshEvent(Type.LIVE));
-    }
-
     public static void detail() {
         EventBus.getDefault().post(new RefreshEvent(Type.DETAIL));
     }
@@ -115,7 +111,7 @@ public class RefreshEvent {
     }
 
     public enum Type {
-        HOME, CATEGORY, HISTORY, KEEP, SIZE, UI_SCALE, THEME, LANGUAGE, LIVE, DETAIL, PLAYER, SUBTITLE, DANMAKU,
+        HOME, CATEGORY, HISTORY, KEEP, SIZE, UI_SCALE, THEME, LANGUAGE, DETAIL, PLAYER, SUBTITLE, DANMAKU,
         VOD, VOD_CORE, VOD_EPISODE_TITLES, VOD_RELATED_VIDEOS, CACHE
     }
 }

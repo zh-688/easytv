@@ -47,20 +47,17 @@ public class RuleConfig {
 
     /**
      * 获取所有 APP 默认规则（未过滤禁用状态），供规则管理界面展示。
-     * 来自 VodConfig + LiveConfig，不含用户自定义规则。
+     * 来自 VodConfig，不含用户自定义规则。
      */
     public List<Rule> getDefaultRules() {
         List<Rule> defaultRules = new ArrayList<>(VodConfig.get().getRules());
-        defaultRules.addAll(LiveConfig.get().getRules());
         return defaultRules;
     }
 
     public List<DefaultRuleEntry> getDefaultRuleEntries() {
         List<DefaultRuleEntry> entries = new ArrayList<>();
         String vodSource = formatSource("点播接口", VodConfig.get().getConfig().getName(), VodConfig.get().getConfig().getUrl());
-        String liveSource = formatSource("直播接口", LiveConfig.get().getConfig().getName(), LiveConfig.get().getConfig().getUrl());
         for (Rule rule : VodConfig.get().getRules()) entries.add(new DefaultRuleEntry(rule, vodSource));
-        for (Rule rule : LiveConfig.get().getRules()) entries.add(new DefaultRuleEntry(rule, liveSource));
         return entries;
     }
 
@@ -74,14 +71,12 @@ public class RuleConfig {
 
         // 收集默认规则，过滤被禁用的
         List<Rule> defaultRules = new ArrayList<>(VodConfig.get().getRules());
-        defaultRules.addAll(LiveConfig.get().getRules());
         List<Rule> enabledDefaults = defaultRules.stream()
                 .filter(r -> !disabledIds.contains(RuleIdUtil.computeRuleId(r)))
                 .collect(Collectors.toList());
 
         // ads: 默认 ads + 用户规则的 hosts
         List<String> ads = new ArrayList<>(VodConfig.get().getAds());
-        ads.addAll(LiveConfig.get().getAds());
         ads.addAll(UserAdRuleStore.toAds());
         this.ads = ads;
 
