@@ -73,7 +73,7 @@ public final class PageTransition {
     private static int openEnterAnim(int style) {
         return switch (style) {
             case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_open_enter;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_in_right;
+            case Setting.PAGE_TRANSITION_SLIDE -> R.anim.page_slide_in_right;
             case Setting.PAGE_TRANSITION_SCALE -> R.anim.setting_page_enter;
             case Setting.PAGE_TRANSITION_NONE -> 0;
             default -> R.anim.nav_fade_enter;
@@ -84,7 +84,7 @@ public final class PageTransition {
     private static int openExitAnim(int style) {
         return switch (style) {
             case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_open_exit;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_out_left;
+            case Setting.PAGE_TRANSITION_SLIDE -> R.anim.page_slide_out_left;
             case Setting.PAGE_TRANSITION_SCALE -> R.anim.setting_page_exit;
             case Setting.PAGE_TRANSITION_NONE -> 0;
             default -> R.anim.nav_fade_exit;
@@ -95,7 +95,7 @@ public final class PageTransition {
     private static int closeEnterAnim(int style) {
         return switch (style) {
             case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_close_enter;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_in_left;
+            case Setting.PAGE_TRANSITION_SLIDE -> R.anim.page_slide_in_left;
             case Setting.PAGE_TRANSITION_SCALE -> R.anim.setting_page_enter;
             case Setting.PAGE_TRANSITION_NONE -> 0;
             default -> R.anim.nav_fade_enter;
@@ -106,7 +106,7 @@ public final class PageTransition {
     private static int closeExitAnim(int style) {
         return switch (style) {
             case Setting.PAGE_TRANSITION_SHIFT -> R.anim.activity_close_exit;
-            case Setting.PAGE_TRANSITION_SLIDE -> android.R.anim.slide_out_right;
+            case Setting.PAGE_TRANSITION_SLIDE -> R.anim.page_slide_out_right;
             case Setting.PAGE_TRANSITION_SCALE -> R.anim.setting_page_exit;
             case Setting.PAGE_TRANSITION_NONE -> 0;
             default -> R.anim.nav_fade_exit;

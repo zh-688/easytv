@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 整页滑入（返回下层页）：从左侧整页滑回，与 page_slide_out_right 成对。 -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="300"
+    android:fromXDelta="-100%"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:toXDelta="0" />

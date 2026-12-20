@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 整页滑入（打开新页）：从右侧整页滑入，与 page_slide_out_left 成对。
+     框架 android.R.anim 无 slide_in_right/slide_out_left，故自备四件套。 -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="300"
+    android:fromXDelta="100%"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:toXDelta="0" />
