@@ -42,7 +42,6 @@ for abi in arm64-v8a armeabi-v7a; do
   # shellcheck disable=SC2086
   pack mpv "$abi" "app/src/$flavor/assets/mpv-libs/$abi" $MPV_NAMES
   # shellcheck disable=SC2086
-  pack ijk "$abi" "app/src/main/jniLibs/$abi" libijkffmpeg.so libijkplayer.so libijksdl.so
   pack sherpa "$abi" "app/src/main/jniLibs/$abi" libsherpa-onnx-jni.so
 done
 echo "Done. Copy the .zip and .sha256 pairs to <external-files>/ext/cores/ on device."

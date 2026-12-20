@@ -155,14 +155,11 @@ done
 REQUIRED_ACTIVITIES=(
   "com.fongmi.android.tv.ui.activity.HomeActivity"
   "com.fongmi.android.tv.ui.activity.VideoActivity"
-  "com.fongmi.android.tv.ui.activity.LiveActivity"
   "com.fongmi.android.tv.ui.activity.SearchActivity"
   # 4.6-c6 转发壳的真身。壳只做 setClassName(...)+startActivity+finish，
   # 真身不在清单里就抛 ActivityNotFoundException——壳类在场不代表能用。
   "com.fongmi.android.tv.ui.activity.HomeActivityTv"
   "com.fongmi.android.tv.ui.activity.HomeActivityPhone"
-  "com.fongmi.android.tv.ui.activity.LiveActivityTv"
-  "com.fongmi.android.tv.ui.activity.LiveActivityPhone"
   "com.fongmi.android.tv.ui.activity.VideoActivityTv"
   "com.fongmi.android.tv.ui.activity.VideoActivityPhone"
 )

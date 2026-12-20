@@ -96,9 +96,6 @@
         <item name="keep_content_on_player_reset">false</item>
     </style>
 
-    <style name="Player.Live">
-        <item name="keep_content_on_player_reset">true</item>
-    </style>
 
     <style name="Video" />
 
@@ -216,7 +213,7 @@
             at androidx.appcompat.widget.LinearLayoutCompat.generateLayoutParams
 
         受影响节点数（按 style 统计，全部在 LinearLayout* 父容器下）：
-          ControlSheetButton          101   （dialog_control_phone / adapter_live_phone …）
+          ControlSheetButton          101   （dialog_control_phone …）
           VideoActionButton            50   （activity_video_phone 的音频操作按钮行）
           ControlSheetTitle            24   （各 dialog_control_* 的标题）
           Widget.WebHTV.TvGroupHeader   4   （activity_setting 分组标题）

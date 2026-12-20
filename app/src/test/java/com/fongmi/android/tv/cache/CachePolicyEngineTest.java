@@ -13,7 +13,7 @@ public class CachePolicyEngineTest {
 
     @Test
     public void lightPlanContainsOnlyLowRiskModules() {
-        assertEquals(List.of(CacheModuleId.EPG, CacheModuleId.TEMP_FILES, CacheModuleId.LEGACY_FILES),
+        assertEquals(List.of(CacheModuleId.TEMP_FILES, CacheModuleId.LEGACY_FILES),
                 CachePolicyEngine.plan(CacheCleanupMode.LIGHT).modules());
     }
 
@@ -111,8 +111,8 @@ public class CachePolicyEngineTest {
 
     @Test
     public void modulePlanIsExplicitAndSingleModule() {
-        assertEquals(List.of(CacheModuleId.EPG),
-                CachePolicyEngine.module(CacheModuleId.EPG).modules());
+        assertEquals(List.of(CacheModuleId.TEMP_FILES),
+                CachePolicyEngine.module(CacheModuleId.TEMP_FILES).modules());
     }
 
     @Test
@@ -127,7 +127,7 @@ public class CachePolicyEngineTest {
 
     @Test
     public void automaticCleanupExcludesPlaybackAndOwnerManagedModules() {
-        assertTrue(CachePolicyEngine.allowsAutomatic(CacheModuleId.EPG));
+        assertTrue(CachePolicyEngine.allowsAutomatic(CacheModuleId.TEMP_FILES));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.EXO));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.GLIDE));
         assertFalse(CachePolicyEngine.allowsAutomatic(CacheModuleId.PLUGIN_SCRIPTS));

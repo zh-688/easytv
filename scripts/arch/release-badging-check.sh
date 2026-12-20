@@ -5,7 +5,7 @@
 # 源码侧信息能覆盖的部分；本脚本核对的是「打出来的这个包」本身是否还是 WebHTV：
 #   1. applicationId 必须等于 com.zh.easytv（紫映包名，单包化后无 flavor 后缀）
 #   2. leanback / touchscreen / microphone 三项 not-required（否则商店侧静默过滤）
-#   3. 6 个转发壳真身必须在场（Home/Live/Video x Tv/Phone）
+#   3. 4 个转发壳真身必须在场（Home/Video x Tv/Phone）
 #
 # R8 会改类名，所以这三项必须在 **release 产物** 上验，不是只验 debug。
 #
@@ -102,7 +102,7 @@ xmltree="$("$AAPT" dump xmltree "$APK" --file AndroidManifest.xml 2>/dev/null)"
 [[ -n "$xmltree" ]] || xmltree="$("$AAPT" dump xmltree "$APK" AndroidManifest.xml 2>/dev/null)"
 [[ -n "$xmltree" ]] || { echo "ERROR: cannot read AndroidManifest.xml from APK" >&2; exit 2; }
 
-for name in HomeActivityTv HomeActivityPhone LiveActivityTv LiveActivityPhone VideoActivityTv VideoActivityPhone; do
+for name in HomeActivityTv HomeActivityPhone VideoActivityTv VideoActivityPhone; do
   fqn="com.fongmi.android.tv.ui.activity.$name"
   if grep -q "android:name([^)]*)=\"$fqn\"" <<<"$xmltree"; then
     ok "$name 在场"

@@ -197,9 +197,6 @@ public class CacheFullCleanupTest {
         String execution = method(source, "private static Outcome executeCleanup(CacheModuleId id, CacheCleanupMode mode)");
         assertTrue("the module loop must ask the shared rule once: " + execution,
                 execution.contains("boolean now = explicitRequest(mode);"));
-        // ADR-0043：EPG 的清理入口已从 EpgParser.clearCache() 反转为 CacheHooks.clearEpgCache()，
-        // 「按 mode 决定是否立即清」这条不变量不变，只是被调方换了。
-        assertTrue(execution.contains("case EPG -> now ? outcome(CacheHooks.clearEpgCache())"));
         assertTrue(execution.contains("case PLUGIN_SCRIPTS -> clearPluginCache(explicitRetention(mode, retention),"));
         assertTrue(execution.contains("case TEMP_FILES -> clearTemporaryFiles(cache, explicitRetention(mode, TEMP_RETENTION_MS), limit,"));
         assertTrue(execution.contains("case LEGACY_FILES -> clearLegacyPaths(cache, mode);"));

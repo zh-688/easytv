@@ -5,7 +5,7 @@
 ## 为什么需要它
 
 `badging-gate.sh` 的 `REQUIRED_ACTIVITIES` 是**手写类名清单**。2026-12 的 P0 回归
-就是它的失败模式：`HomeActivity`/`LiveActivity`/`VideoActivity` 三个转发壳用
+就是它的失败模式：`HomeActivity`/`VideoActivity` 两个转发壳用
 `setClassName(...)` 跳到 `*Tv`/`*Phone` 真身，而六个真身从未注册进任何清单。
 壳类在场、`assemble` 全绿、全量单测全绿——直到装到设备上点开图标才崩。
 

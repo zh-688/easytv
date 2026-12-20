@@ -5,7 +5,7 @@ takes". A static call can be replaced by reflection; a class literal or a type
 declaration cannot. This script prints the split so the plan can be sized
 before any file is touched.
 
-Usage: python scripts/arch/ref_forms.py VideoActivity HomeActivity LiveActivity
+Usage: python scripts/arch/ref_forms.py VideoActivity HomeActivity
 """
 
 import glob
@@ -48,4 +48,4 @@ def main(classes, roots=("app/src/main",)):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["VideoActivity", "HomeActivity", "LiveActivity"])
+    main(sys.argv[1:] or ["VideoActivity", "HomeActivity"])

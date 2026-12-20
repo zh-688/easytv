@@ -50,7 +50,7 @@ public class CustomCspDialogTest {
         ContextThemeWrapper context = new ContextThemeWrapper(RuntimeEnvironment.getApplication(),
                 R.style.Theme_WebHTV_Dialog);
         binding = DialogCustomCspBinding.inflate(LayoutInflater.from(context));
-        items = new ArrayList<>(Arrays.asList(live("Alpha"), live("Beta"), live("Gamma")));
+        items = new ArrayList<>(Arrays.asList(site("Alpha"), site("Beta"), site("Gamma")));
         Class<?> type = Class.forName(CustomCspDialog.class.getName() + "$CspAdapter");
         Constructor<?> constructor = type.getDeclaredConstructor(CustomCspDialog.class, List.class);
         constructor.setAccessible(true);
@@ -89,7 +89,7 @@ public class CustomCspDialogTest {
         ReflectionHelpers.callInstanceMethod(adapter, "setReverseOrder", ClassParameter.from(boolean.class, true));
         assertEquals(2, itemIndex(0));
         assertEquals(0, itemIndex(1));
-        CustomCspSetting.Item replacement = live("Match Delta");
+        CustomCspSetting.Item replacement = site("Match Delta");
         ReflectionHelpers.callInstanceMethod(adapter, "replace", ClassParameter.from(int.class, itemIndex(0)),
                 ClassParameter.from(CustomCspSetting.Item.class, replacement));
         assertSame(replacement, items.get(2));
@@ -150,7 +150,7 @@ public class CustomCspDialogTest {
     public void normalizeClearsDanglingHomeKeyAndKeepsCspHome() {
         CustomCspSetting.Item csp = csp("Home Site", "home_key");
         CustomCspSetting.Registry registry = new CustomCspSetting.Registry();
-        registry.setItems(new ArrayList<>(Arrays.asList(csp, live("Live One"))));
+        registry.setItems(new ArrayList<>(Arrays.asList(csp, site("Other One"))));
         registry.setHomeKey("missing_key");
         registry.normalize();
         assertEquals("", registry.getHomeKey());
@@ -192,15 +192,12 @@ public class CustomCspDialogTest {
     public void kindSwitchResetsType() {
         CustomCspSetting.Item item = csp("Switch", "switch_key");
         item.setType(3);
-        item.setKind("live");
-        assertEquals(Integer.valueOf(0), item.getType());
-        item.setType(1);
-        item.setKind("other");
-        item.setKind("live");
-        assertEquals(Integer.valueOf(0), item.getType());
         item.setKind("other");
         item.setKind("csp");
         assertEquals(Integer.valueOf(3), item.getType());
+        // 直播已删除：旧 kind=live 在条目层归一为 csp（registry 层整条丢弃存量条目）。
+        item.setKind("live");
+        assertEquals("csp", item.getKind());
     }
 
     private static CustomCspSetting.Item csp(String name, String key) {
@@ -214,11 +211,14 @@ public class CustomCspDialogTest {
         return item;
     }
 
-    private static CustomCspSetting.Item live(String name) {
+    private static CustomCspSetting.Item site(String name) {
         CustomCspSetting.Item item = new CustomCspSetting.Item();
-        item.setKind("live");
+        item.setId("id_" + name);
+        item.setKind("csp");
         item.setName(name);
-        item.setUrl("https://example.com/" + name + ".m3u8");
+        item.setKey("key_" + name);
+        item.setApi("https://example.com/" + name + ".py");
+        item.setType(3);
         return item;
     }
 

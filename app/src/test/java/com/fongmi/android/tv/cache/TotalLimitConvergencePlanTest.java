@@ -37,7 +37,6 @@ public class TotalLimitConvergencePlanTest {
 
         assertTrue(modules.contains(CacheModuleId.GLIDE));
         assertTrue(modules.contains(CacheModuleId.DIAGNOSTIC_LOGS));
-        assertTrue(modules.contains(CacheModuleId.EPG));
     }
 
     /**
