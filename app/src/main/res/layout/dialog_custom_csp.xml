@@ -34,21 +34,38 @@
             android:textSize="17sp"
             android:textStyle="bold" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/enabled"
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/enabledRow"
             android:layout_width="wrap_content"
             android:layout_height="28dp"
             android:background="@drawable/custom_csp_pill"
-            android:contentDescription="@string/setting_custom_csp"
-            android:minHeight="28dp"
-            android:nextFocusDown="@id/batchImport"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/setting_enable"
-            android:textColor="@color/csp_glass_text"
-            android:textSize="13sp"
-            app:thumbTint="@color/csp_glass_switch_thumb"
-            app:trackTint="@color/csp_glass_switch_track" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/enabledText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="@string/setting_enable"
+                android:textColor="@color/csp_glass_text"
+                android:textSize="13sp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/enabled"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:contentDescription="@string/setting_custom_csp"
+                android:minHeight="28dp"
+                android:nextFocusDown="@id/batchImport"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                app:thumbTint="@color/csp_glass_switch_thumb"
+                app:trackTint="@color/csp_glass_switch_track" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

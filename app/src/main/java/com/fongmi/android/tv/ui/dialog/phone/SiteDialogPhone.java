@@ -99,10 +99,8 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         TextViewCompat.setCompoundDrawableTintList(binding.keyword, theme.accent());
         theme.tint(binding.block);
         theme.tint(binding.search);
-        theme.apply(binding.searchAll);
-        theme.apply(binding.searchNone);
-        theme.apply(binding.changeAll);
-        theme.apply(binding.changeNone);
+        theme.apply(binding.searchToggle);
+        theme.apply(binding.changeToggle);
         updateBatchRow();
         adapter = new SiteAdapterPhone(this, theme);
         groupAdapter = new SiteGroupAdapter(this::onGroupClick, theme);
@@ -204,28 +202,52 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         });
         binding.block.setOnClickListener(this::onBlockToggle);
         binding.search.setOnClickListener(this::onColumnToggle);
-        binding.searchAll.setOnClickListener(v -> setAllSearchable(true));
-        binding.searchNone.setOnClickListener(v -> setAllSearchable(false));
-        binding.changeAll.setOnClickListener(v -> setAllChangeable(true));
-        binding.changeNone.setOnClickListener(v -> setAllChangeable(false));
+        binding.searchToggle.setOnClickListener(v -> setAllSearchable(!allSearchable()));
+        binding.changeToggle.setOnClickListener(v -> setAllChangeable(!allChangeable()));
     }
 
     private void updateBatchRow() {
         binding.batchRow.setVisibility(!block && (search || change) ? View.VISIBLE : View.GONE);
-        binding.searchAll.setVisibility(search ? View.VISIBLE : View.GONE);
-        binding.searchNone.setVisibility(search ? View.VISIBLE : View.GONE);
-        binding.changeAll.setVisibility(change ? View.VISIBLE : View.GONE);
-        binding.changeNone.setVisibility(change ? View.VISIBLE : View.GONE);
+        binding.searchToggle.setVisibility(search ? View.VISIBLE : View.GONE);
+        binding.changeToggle.setVisibility(change ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean allSearchable() {
+        boolean any = false;
+        for (Site site : adapter.getItems()) {
+            if (site.getSearchable() == 0) continue;
+            any = true;
+            if (!site.isSearchable()) return false;
+        }
+        return any;
+    }
+
+    private boolean allChangeable() {
+        boolean any = false;
+        for (Site site : adapter.getItems()) {
+            if (site.getChangeable() == 0) continue;
+            any = true;
+            if (!site.isChangeable()) return false;
+        }
+        return any;
+    }
+
+    private void updateBatchLabels() {
+        if (adapter == null) return;
+        binding.searchToggle.setText(allSearchable() ? R.string.site_search_none : R.string.site_search_all);
+        binding.changeToggle.setText(allChangeable() ? R.string.site_change_none : R.string.site_change_all);
     }
 
     private void setAllSearchable(boolean value) {
         adapter.getItems().forEach(site -> site.setSearchable(value).save());
         adapter.notifyItemRangeChanged(0, adapter.getItemCount());
+        updateBatchLabels();
     }
 
     private void setAllChangeable(boolean value) {
         adapter.getItems().forEach(site -> site.setChangeable(value).save());
         adapter.notifyItemRangeChanged(0, adapter.getItemCount());
+        updateBatchLabels();
     }
 
     private void onBlockToggle(View view) {
@@ -297,6 +319,7 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
 
     private void filter() {
         adapter.filter(selectedGroup, binding.keyword.getText().toString());
+        updateBatchLabels();
     }
 
     @Override
@@ -314,12 +337,14 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
     public void onSearchClick(int position, Site item) {
         item.setSearchable(!item.isSearchable()).save();
         adapter.notifyItemChanged(position);
+        updateBatchLabels();
     }
 
     @Override
     public void onChangeClick(int position, Site item) {
         item.setChangeable(!item.isChangeable()).save();
         adapter.notifyItemChanged(position);
+        updateBatchLabels();
     }
 
     @Override
@@ -335,6 +360,7 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         boolean result = !item.isSearchable();
         adapter.getItems().forEach(site -> site.setSearchable(result).save());
         adapter.notifyItemRangeChanged(0, adapter.getItemCount());
+        updateBatchLabels();
         return true;
     }
 
@@ -343,6 +369,7 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         boolean result = !item.isChangeable();
         adapter.getItems().forEach(site -> site.setChangeable(result).save());
         adapter.notifyItemRangeChanged(0, adapter.getItemCount());
+        updateBatchLabels();
         return true;
     }
 

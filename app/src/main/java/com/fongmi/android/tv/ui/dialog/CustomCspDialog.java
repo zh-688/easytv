@@ -251,7 +251,7 @@ public class CustomCspDialog extends Fragment {
     private void updateEnabledText() {
         // 总开关用开关式控件：状态一眼可辨，不再靠按钮文字+透明度猜。
         binding.enabled.setChecked(enabled);
-        binding.enabled.setText(enabled ? R.string.setting_enable : R.string.setting_disable);
+        binding.enabledText.setText(enabled ? R.string.setting_enable : R.string.setting_disable);
     }
 
     private void updateReverseText() {
@@ -335,7 +335,7 @@ public class CustomCspDialog extends Fragment {
         sortParams.width = sortMode ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
         sortParams.weight = sortMode ? 1 : 0;
         binding.sort.setLayoutParams(sortParams);
-        binding.enabled.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
+        binding.enabledRow.setVisibility(editMode || sortMode ? View.GONE : View.VISIBLE);
         binding.reverse.setVisibility(editMode || sortMode || textMode ? View.GONE : View.VISIBLE);
         binding.insertPanel.setVisibility(sortMode || textMode ? View.GONE : View.VISIBLE);
         binding.toolRow.setVisibility(editMode || textMode ? View.GONE : View.VISIBLE);

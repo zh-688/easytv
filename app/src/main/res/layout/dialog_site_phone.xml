@@ -83,55 +83,33 @@
         android:visibility="gone">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/searchAll"
+            android:id="@+id/searchToggle"
             style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="32dp"
+            android:layout_weight="1"
             android:minWidth="0dp"
             android:minHeight="32dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
+            android:singleLine="true"
             android:text="@string/site_search_all"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/searchNone"
+            android:id="@+id/changeToggle"
             style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="32dp"
             android:layout_marginStart="8dp"
+            android:layout_weight="1"
             android:minWidth="0dp"
             android:minHeight="32dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:text="@string/site_search_none"
-            android:textSize="12sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/changeAll"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
-            android:minWidth="0dp"
-            android:minHeight="32dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:singleLine="true"
             android:text="@string/site_change_all"
-            android:textSize="12sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/changeNone"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
-            android:minWidth="0dp"
-            android:minHeight="32dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="@string/site_change_none"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
