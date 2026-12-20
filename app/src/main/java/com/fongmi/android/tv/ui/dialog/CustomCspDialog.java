@@ -187,7 +187,6 @@ public class CustomCspDialog extends Fragment {
         showList();
     }
 
-    @Override
     private void initEvent() {
         binding.enabled.setOnClickListener(view -> {
             enabled = binding.enabled.isChecked();
