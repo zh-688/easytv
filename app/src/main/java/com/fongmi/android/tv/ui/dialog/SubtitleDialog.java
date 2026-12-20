@@ -3,6 +3,7 @@ package com.fongmi.android.tv.ui.dialog;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -19,6 +20,7 @@ import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.utils.MDColor;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 public final class SubtitleDialog extends BaseBottomSheetDialog {
 
@@ -69,7 +71,25 @@ public final class SubtitleDialog extends BaseBottomSheetDialog {
 
     @Override
     protected boolean transparent() {
-        return isFull();
+        // 浮条自带底板，sheet 恒透明，避免首帧露出默认底板再变透明闪一下。
+        return true;
+    }
+
+    @Override
+    protected boolean stableOverlay() {
+        // 与其他播放面板一致：无压暗、不随软键盘调整。之前缺这一项，
+        // 弹出时先压暗再配合窗口改尺寸，平板大屏上闪几下，手机不明显。
+        return true;
+    }
+
+    @Override
+    protected void setBehavior(BottomSheetDialog dialog) {
+        // 窗口尺寸在 OnShow（首帧绘制前）定好。之前在 onResume 里
+        // setLayout，窗口已按默认全宽上屏再缩到浮条宽，必然闪一帧；
+        // 平板默认宽与浮条宽差距大，闪得更明显。
+        Window window = dialog.getWindow();
+        if (window != null) window.setLayout(ResUtil.dp2px(isFull() ? 232 : 216), ViewGroup.LayoutParams.MATCH_PARENT);
+        super.setBehavior(dialog);
     }
 
     @Override
@@ -178,11 +198,5 @@ public final class SubtitleDialog extends BaseBottomSheetDialog {
         if (searchAction == null) return;
         dismiss();
         App.post(searchAction::run, 100);
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        getDialog().getWindow().setLayout(ResUtil.dp2px(isFull() ? 232 : 216), -1);
     }
 }
