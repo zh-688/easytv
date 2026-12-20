@@ -293,10 +293,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     protected void onServiceConnected() {
     }
 
-    protected boolean isLutAllowed() {
-        return true;
-    }
-
     protected void onPrepare() {
     }
 
@@ -856,7 +852,6 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
 
     private int getRender() {
         if (mService != null && player().isNativePlayer()) return 0;
-        if (mService != null && player().requiresTextureRenderForLut()) return PlayerSetting.RENDER_TEXTURE;
         return PlayerSetting.getRender();
     }
 
@@ -987,7 +982,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
             if (!isOwner()) return;
             int targetRender = getRender();
             if (render == targetRender) return;
-            if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "LUT switch render from=%d to=%d", render, targetRender);
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "switch render from=%d to=%d", render, targetRender);
             setRender();
             applyResizeMode(requestedAspectMode);
         }
@@ -1224,7 +1219,6 @@ public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
         getSeekView().setProgressPlayer(player().getPlayer());
         // 引擎可能还没吐出总时长，展示层要能用本页记住的这一集时长先顶上。
         player().setDurationFallback(this::getDurationFallbackMs);
-        player().setLutAllowed(isLutAllowed());
         syncKeepScreenOn();
         player().setDanmakuForeground(true);
         publishRenderTarget(getExoView().getVideoSurfaceView());

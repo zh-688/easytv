@@ -2598,8 +2598,6 @@ HPLcom/fongmi/android/tv/ui/custom/CustomSeekView;->logPausedBufferProgress(Land
 HPLcom/fongmi/android/tv/ui/custom/CustomSeekView;->stableSeekPosition(J)J
 HPLcom/fongmi/android/tv/ui/custom/CustomSeekView;->stringToTime(J)Ljava/lang/String;
 HPLcom/fongmi/android/tv/ui/custom/CustomSeekView;->updateProgress()V
-HPLcom/fongmi/android/tv/ui/custom/LutQuickPanel$ImportCallback;->onImportLut()V
-HPLcom/fongmi/android/tv/ui/custom/LutQuickPanel$ImportCallback;->onSelectLutDir()V
 HPLcom/fongmi/android/tv/ui/custom/MiniProgressView;->onDraw(Landroid/graphics/Canvas;)V
 HPLcom/fongmi/android/tv/ui/custom/MiniProgressView;->setProgress(JJ)V
 HPLcom/fongmi/android/tv/ui/custom/PlayerOsdController$Source;->getPlayer()Lcom/fongmi/android/tv/player/PlayerManager;

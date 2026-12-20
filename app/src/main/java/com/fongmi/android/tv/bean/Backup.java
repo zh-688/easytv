@@ -53,7 +53,7 @@ public class Backup {
             "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
             "preload", "preload_threads", "preload_size", "preload_time", "player_auto_change", "player_failure_fallback",
             "background", "speed", "play_speed", "caption", "tunnel",
-            // playback_performance_*/perf_*/player_stats_*/danmaku_*/lut_* 由 isAppPref 前缀规则覆盖，不逐键列
+            // playback_performance_*/perf_*/player_stats_*/danmaku_* 由 isAppPref 前缀规则覆盖，不逐键列
             "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac",
             "subtitle_text_size", "subtitle_position", "display_time", "display_traffic", "display_size", "display_progress",
             "display_mini", "display_title", "player_osd_diagnostics",
@@ -454,10 +454,9 @@ public class Backup {
         return APP_PREFS.contains(key)
                 // 设置命名空间前缀：perf_*（含 perf_exo_/perf_mpv_/perf_kernel_；已删 IJK 的
                 // perf_ijk_* 落到这里也只是 inert 残留，其迁移/实验标记已在上方先行排除）、
-                // 弹幕、播放性能、播放参数显示、LUT。
+                // 弹幕、播放性能、播放参数显示。
                 || key.startsWith("danmaku_") || key.startsWith("playback_performance_")
-                || key.startsWith("perf_") || key.startsWith("player_stats_")
-                || key.startsWith("lut_");
+                || key.startsWith("perf_") || key.startsWith("player_stats_");
     }
 
     private static void restorePrefers(Map<String, ?> rawValues, boolean clear) {

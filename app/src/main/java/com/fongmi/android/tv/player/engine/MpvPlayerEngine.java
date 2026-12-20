@@ -27,8 +27,6 @@ import com.fongmi.android.tv.trace.PlaybackTrace;
 import com.fongmi.android.tv.player.codec.CodecCapabilityInspector;
 import com.fongmi.android.tv.player.exo.ExoUtil;
 import com.fongmi.android.tv.player.exo.TrackUtil;
-import com.fongmi.android.tv.medialut.MpvLutShader;
-import com.fongmi.android.tv.medialut.LutSetting;
 import com.fongmi.android.tv.core.mpvconf.MpvConfigStore;
 import com.fongmi.android.tv.player.mpv.MpvAutoControlPolicy;
 import com.fongmi.android.tv.player.mpv.MpvAutoOutputPolicy;
@@ -65,7 +63,6 @@ public class MpvPlayerEngine implements PlayerEngine {
     private boolean retriedFormat;
     private boolean surfaceDirect;
     private Boolean surfaceDirectOverride;
-    private boolean lutAllowed = true;
     private Boolean vulkanRenderOverride;
     private String vulkanBackendOverride;
     private String vulkanBackend = MpvVulkanBackendPolicy.AUTO;
@@ -81,9 +78,8 @@ public class MpvPlayerEngine implements PlayerEngine {
     private final BiConsumer<Integer, Integer> videoSizeProbeListener;
     private int decode;
 
-    public MpvPlayerEngine(int decode, boolean lutAllowed, Player.Listener listener, BiConsumer<Integer, Integer> videoSizeProbeListener) {
+    public MpvPlayerEngine(int decode, Player.Listener listener, BiConsumer<Integer, Integer> videoSizeProbeListener) {
         this.decode = decode;
-        this.lutAllowed = lutAllowed;
         this.videoSizeProbeListener = videoSizeProbeListener;
         resetDv7HandlingForNewItem();
         resetDv8HandlingForNewItem();
@@ -331,11 +327,6 @@ public class MpvPlayerEngine implements PlayerEngine {
         return player.isSeekBuffering();
     }
 
-    @Override
-    public boolean supportsNativeLut() {
-        return !isSurfaceDirect();
-    }
-
     public boolean isSurfaceDirect() {
         if (player.isAndroidFelActive()) return false;
         String observed = player.getObservedCurrentVideoOutput();
@@ -357,13 +348,6 @@ public class MpvPlayerEngine implements PlayerEngine {
 
     public void setSurfaceDirectOverride(@Nullable Boolean value) {
         surfaceDirectOverride = value;
-    }
-
-    // 直播等场景会禁用 LUT，此时不能因为全局 LUT 开关而放弃电视直出，
-    // 否则与 PlayerManager 的 lutAllowed && LutSetting.isEnabled() 判断相反，
-    // 会在启播后多触发一次播放器重建。仅影响下一次 buildConfig()。
-    public void setLutAllowed(boolean allowed) {
-        lutAllowed = allowed;
     }
 
     public void setVulkanBackendOverride(@Nullable String value) {
@@ -451,16 +435,6 @@ public class MpvPlayerEngine implements PlayerEngine {
     /** Proxy-only upstream and disk facts; this never performs a native query. */
     public MpvPlayer.AutoHlsPreloadRuntimeSnapshot getAutoHlsPreloadRuntimeSnapshot() {
         return player.getAutoHlsPreloadRuntimeSnapshot();
-    }
-
-    @Override
-    public void setNativeLutShader(MpvLutShader shader) {
-        player.setLutShader(shader);
-    }
-
-    @Override
-    public void setNativeLutPreviewProgress(float progress) {
-        player.setLutPreviewProgress(progress);
     }
 
     @Override
@@ -990,7 +964,7 @@ public class MpvPlayerEngine implements PlayerEngine {
         boolean autoDirectEligible = !zeroCopyBlocked && MpvAutoOutputPolicy.canStartSurfaceDirect(
                 decode == HARD,
                 false,
-                MpvPerformanceSetting.isInterpolation() || lutAllowed && LutSetting.isEnabled(),
+                MpvPerformanceSetting.isInterpolation(),
                 MpvConfigStore.hasGpuVideoProcessing());
         surfaceDirect = (surfaceDirectOverride == null
                 ? MpvPerformanceSetting.shouldUseSurfaceDirect(autoDirectEligible, false, decode == HARD)
