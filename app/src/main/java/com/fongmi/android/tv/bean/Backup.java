@@ -120,6 +120,12 @@ public class Backup {
             // 远程托管已删除（含中转令牌，旧备份恢复不复活）
             "remote_trust_store",
             // 起播学习已删除：学习数据与旧自动值键永不备份/恢复，旧备份带不回来
+            // 起播编码学习已删除（不记、现解析）：学习/负记忆旧键同列，
+            // 旧备份恢复/同步不复活毒数据；本机残留由起播时运行时清除
+            "hls_chunkless_codecs_v1",
+            "hls_chunkless_generic_disabled_v1", "hls_chunkless_generic_disabled_v2",
+            "hls_chunkless_generic_disabled_v3", "hls_chunkless_generic_disabled_v4",
+            "hls_chunkless_generic_disabled_v5",
             "perf_exo_rebuffer_learning_v1",
             "perf_exo_rebuffer_learning_v2",
             "perf_exo_auto_rebuffer_ms",
@@ -200,9 +206,8 @@ public class Backup {
      */
     private static final Set<String> DEVICE_LOCAL_PREFS = Set.of(
             "ad_block_stats",
-            // HLS chunkless 轨道学习/负记忆与标题学习是本机实测结果：
-            // 同步到另一台设备等于替它下结论，故不同步；全量备份保留
-            "hls_chunkless_codecs_v1", "hls_chunkless_generic_disabled_v5",
+            // 标题学习是本机实测结果：同步到另一台设备等于替它下结论，
+            // 故不同步；全量备份保留（HLS 编码学习已删除，旧键在 DEAD_PREFS）
             "media_title_learning",
             "player_brightness",
             "crash_restart_skip_config_once", "debug_last_process_exit_timestamp",

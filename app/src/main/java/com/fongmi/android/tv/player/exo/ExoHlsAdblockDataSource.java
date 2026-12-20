@@ -42,68 +42,6 @@ final class ExoHlsAdblockDataSource implements DataSource {
     // 本次 open 的请求分类（响应头判定）：计时标记与分片字节只认非清单请求，
     // 避免无后缀清单被标成首分片、清单字节被标成首数据。
     private boolean manifestRequest;
-    // 本次请求是 chunkless 合成 master 的内层 variant（标记已剥给源站）。
-    private boolean hasChunklessMarker;
-    // 合成包装时已整表下载的 media 清单内存缓存：内层 variant 请求直接命中，
-    // 不再二次整表下载（大表 pacing 时二次下载等于起播时间翻倍）。访问序 LRU
-    // 加条数/总字节双上限并过期清理：无上限时每播一个新源就常驻一份整表。
-    private static final int WRAPPED_CACHE_MAX_ENTRIES = 16;
-    private static final long WRAPPED_CACHE_MAX_BYTES = 8L * 1024 * 1024;
-    private static final long WRAPPED_CACHE_TTL_MS = 120_000;
-    private static final Map<String, CachedManifest> WRAPPED_MANIFEST_CACHE =
-            new java.util.LinkedHashMap<>(16, 0.75f, true);
-    private boolean servedFromCache;
-    // 缓存命中时上游未 open，getUri 须返回包装时保存的最终（重定向后）URI，
-    // 内层清单的相对分片地址才能按真实清单位置解析。
-    private Uri servedFinalUri;
-
-    record CachedManifest(byte[] bytes, long atMs, @Nullable String finalUri) {
-    }
-
-    /** 只有从头整表读（position=0 且未限长）才能用整表缓存应答。 */
-    static boolean canServeWrappedCache(long position, long length) {
-        return position == 0 && length == C.LENGTH_UNSET;
-    }
-
-    @Nullable
-    static CachedManifest getWrappedManifest(String key, long nowMs) {
-        synchronized (WRAPPED_MANIFEST_CACHE) {
-            purgeWrappedCacheLocked(nowMs);
-            return WRAPPED_MANIFEST_CACHE.get(key);
-        }
-    }
-
-    static void putWrappedManifest(String key, byte[] bytes,
-                                   @Nullable String finalUri, long nowMs) {
-        if (key == null || bytes == null || bytes.length > WRAPPED_CACHE_MAX_BYTES) return;
-        synchronized (WRAPPED_MANIFEST_CACHE) {
-            purgeWrappedCacheLocked(nowMs);
-            WRAPPED_MANIFEST_CACHE.put(key, new CachedManifest(bytes, nowMs, finalUri));
-            long totalBytes = 0;
-            for (CachedManifest entry : WRAPPED_MANIFEST_CACHE.values()) {
-                totalBytes += entry.bytes().length;
-            }
-            java.util.Iterator<Map.Entry<String, CachedManifest>> iterator =
-                    WRAPPED_MANIFEST_CACHE.entrySet().iterator();
-            while (iterator.hasNext()
-                    && (WRAPPED_MANIFEST_CACHE.size() > WRAPPED_CACHE_MAX_ENTRIES
-                    || totalBytes > WRAPPED_CACHE_MAX_BYTES)) {
-                totalBytes -= iterator.next().getValue().bytes().length;
-                iterator.remove();
-            }
-        }
-    }
-
-    private static void purgeWrappedCacheLocked(long nowMs) {
-        WRAPPED_MANIFEST_CACHE.entrySet().removeIf(
-                e -> nowMs - e.getValue().atMs() > WRAPPED_CACHE_TTL_MS);
-    }
-
-    static void clearWrappedManifestCache() {
-        synchronized (WRAPPED_MANIFEST_CACHE) {
-            WRAPPED_MANIFEST_CACHE.clear();
-        }
-    }
 
     ExoHlsAdblockDataSource(DataSource upstream) {
         this.upstream = upstream;
@@ -116,45 +54,20 @@ final class ExoHlsAdblockDataSource implements DataSource {
 
     @Override
     public long open(DataSpec dataSpec) throws IOException {
-        // chunkless 合成 master 的 variant 带标记参数：剥掉再请求源站，签名 URL
-        // 看到的仍是原地址；内层 media 清单也不再二次包装。
         String requestUrl = dataSpec.uri.toString();
-        hasChunklessMarker = HlsChunklessCodecs.hasMarker(requestUrl);
         // 分片请求发出时刻：分片 URL 常无后缀（实测起播行无「分片请求」段），
         // 不能只认后缀。清单已见过之后的 position=0 请求即首分片请求入口，
         // 与响应头时刻（首分片）切开 loader 调度与 TTFB。
-        if (!hasChunklessMarker && dataSpec.position == 0
+        if (dataSpec.position == 0
                 && (isSegmentUrl(requestUrl)
                 || StartupTiming.hasStage(StartupTiming.Stage.MANIFEST_CLEAN))) {
             StartupTiming.mark(StartupTiming.Stage.SEGMENT_REQ);
             StartupTiming.countSegmentOpen();
         }
-        if (hasChunklessMarker && canServeWrappedCache(dataSpec.position, dataSpec.length)) {
-            String cacheKey = HlsChunklessCodecs.stripMarker(requestUrl);
-            CachedManifest cached = getWrappedManifest(cacheKey, System.currentTimeMillis());
-            if (cached != null) {
-                manifestRequest = true;
-                servedFromCache = true;
-                servedFinalUri = cached.finalUri() == null
-                        ? null : Uri.parse(cached.finalUri());
-                manifest = cached.bytes();
-                position = 0;
-                StartupTiming.mark(StartupTiming.Stage.MANIFEST);
-                HlsChunklessCodecs.recordManifestHost(HlsChunklessCodecs.hostOf(
-                        cached.finalUri() != null ? cached.finalUri() : cacheKey));
-                return manifest.length;
-            }
-        }
-        if (hasChunklessMarker) {
-            dataSpec = dataSpec.buildUpon()
-                    .setUri(Uri.parse(HlsChunklessCodecs.stripMarker(requestUrl)))
-                    .build();
-            requestUrl = dataSpec.uri.toString();
-        }
         long upstreamLength = upstream.open(dataSpec);
         manifestRequest = isManifestRequest(requestUrl, upstream.getResponseHeaders());
         // 无 .m3u8 后缀且 Content-Type 不明（octet-stream/text/plain/缺失）的清单
-        // 会被误判成分片：去广告、CODECS 注入/包装、清单注记全不触发（实测本地包
+        // 会被误判成分片：去广告、清单注记全不触发（实测本地包
         // jar 源起播行无「首清单」段）。这类请求探头看正文，#EXTM3U 即按清单处理；
         // 不是清单则探头字节走 prefix 流式透传，不整段缓冲。
         // 首份清单已清洗后，后续 position=0 请求是分片/key，不再探头：
@@ -209,12 +122,11 @@ final class ExoHlsAdblockDataSource implements DataSource {
             }
             manifestRequest = true;
             StartupTiming.mark(StartupTiming.Stage.MANIFEST);
-            HlsChunklessCodecs.recordManifestHost(HlsChunklessCodecs.hostOf(requestUrl));
-            // 清单统一整表缓冲：去广告清洗之外还要做 chunkless CODECS 注入/合成包装
-            // 并给起播 OSD 标注清单类型。清单体积小，解析器本就要读全表；超大清单
+            // 清单统一整表缓冲：去广告清洗并给起播 OSD 标注清单类型（编码
+            // 不记、现解析，不注入/包装）。清单体积小，解析器本就要读全表；超大清单
             // （异常源）探头后流式透传，避免整表读入拖慢起播，注记写明原因。
             if (upstreamLength > MAX_BUFFERED_MANIFEST_BYTES) {
-                if (!hasChunklessMarker) StartupTiming.setManifestNote("清单:过大未处理");
+                StartupTiming.setManifestNote("清单:过大未处理");
                 prefix = head;
                 prefixLength = head.length;
                 prefixPosition = 0;
@@ -224,7 +136,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
             if (original == null) {
                 // chunked/未知长度清单整表读超上限：已读部分走 prefix、其余
                 // 流式透传（readRestCapped 已设好 prefix），不整表入内存。
-                if (!hasChunklessMarker) StartupTiming.setManifestNote("清单:过大未处理");
+                StartupTiming.setManifestNote("清单:过大未处理");
                 return upstreamLength;
             }
             StartupTiming.mark(StartupTiming.Stage.MANIFEST_BODY);
@@ -232,39 +144,20 @@ final class ExoHlsAdblockDataSource implements DataSource {
             if (jsonEncoded) text = decodeJsonEncodedPlaylist(text);
             HlsAdblockPipeline.Outcome outcome = HlsAdblockPipeline.apply(
                     requestUrl, text, rules, legacyFallback);
-            // 去广告之后再做 chunkless 变换：master 缺 CODECS 时注入同 host
-            // 实测记忆值，media 清单合成带 CODECS 的 master 包装。标记内层
-            // 请求（requestUrl 已剥标记）靠原始 dataSpec 判定不二次包装。
-            String host = HlsChunklessCodecs.hostOf(requestUrl);
-            String remembered = HlsChunklessCodecs.rememberedCodecs(host);
-            HlsChunklessCodecs.Result chunkless = HlsChunklessCodecs.transform(
-                    hasChunklessMarker ? requestUrl + "?" + HlsChunklessCodecs.MARKER_PARAM + "=1" : requestUrl,
-                    outcome.manifest(), remembered,
-                    host == null || !HlsChunklessCodecs.isGenericDisabled(host));
+            // 去广告之后只分类注记：编码不记、起播现解析，清单不注入猜测
+            // CODECS、不合成包装（master 自带 CODECS 照常 chunkless；
+            // 缺 CODECS/直达 media 由首分片真实 format 现解析）。
+            String chunklessNote = HlsChunklessCodecs.classify(outcome.manifest());
             StartupTiming.mark(StartupTiming.Stage.MANIFEST_CLEAN);
-            if (chunkless.injected()) {
-                HlsChunklessCodecs.markInjected(host);
-                // media 合成包装：内层清单已在手，缓存供内层请求命中免二次下载。
-                if (chunkless.note().contains("media已包装")) {
-                    Uri finalUri = upstream.getUri();
-                    putWrappedManifest(requestUrl,
-                            outcome.manifest().getBytes(StandardCharsets.UTF_8),
-                            finalUri == null ? null : finalUri.toString(),
-                            System.currentTimeMillis());
-                }
-            }
-            // 内层 media 请求不覆盖外层合成 master 的注记，OSD 保留「已包装」。
-            if (!hasChunklessMarker) {
-                StartupTiming.setManifestNote(chunkless.note()
-                        + " 清单" + (original.length / 1024) + "KB");
-            }
-            manifest = chunkless.manifest().getBytes(StandardCharsets.UTF_8);
+            StartupTiming.setManifestNote(chunklessNote
+                    + " 清单" + (original.length / 1024) + "KB");
+            manifest = outcome.manifest().getBytes(StandardCharsets.UTF_8);
             position = 0;
             recordAndNotify(dataSpec.uri, outcome);
             if (SpiderDebug.isEnabled()) {
                 SpiderDebug.log(TAG, "manifest bytes=%d rewritten=%d removed=%d structured=%s legacy=%s chunkless=%s url=%s",
                         original.length, manifest.length, outcome.removedSegments(), outcome.structured(),
-                        outcome.legacy(), chunkless.note(), dataSpec.uri);
+                        outcome.legacy(), chunklessNote, dataSpec.uri);
             }
             return manifest.length;
         } catch (RuntimeException e) {
@@ -298,7 +191,6 @@ final class ExoHlsAdblockDataSource implements DataSource {
     @Nullable
     @Override
     public Uri getUri() {
-        if (servedFromCache && servedFinalUri != null) return servedFinalUri;
         return upstream.getUri();
     }
 
@@ -315,10 +207,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
         prefixLength = 0;
         prefixPosition = 0;
         manifestRequest = false;
-        hasChunklessMarker = false;
-        if (!servedFromCache) upstream.close();
-        servedFromCache = false;
-        servedFinalUri = null;
+        upstream.close();
     }
 
     private static final String[] SEGMENT_SUFFIXES = {

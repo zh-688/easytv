@@ -6,158 +6,75 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+/**
+ * 起播编码不记、现解析：清单只分类注记，永不注入/包装猜测 CODECS。
+ * classify 顺带清旧学习 prefs，单元测试无 Android context 时应静默跳过。
+ */
 public class HlsChunklessCodecsTest {
 
-    private static final String CODECS = "avc1.640029,mp4a.40.2";
-
     @Test
-    public void masterWithoutCodecsGetsInjected() {
-        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1920x800\nindex.m3u8\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/master.m3u8", master, CODECS);
-        assertTrue(result.injected());
-        assertTrue(result.manifest().contains("CODECS=\"" + CODECS + "\""));
-        assertTrue(result.manifest().contains("RESOLUTION=1920x800"));
-    }
-
-    @Test
-    public void masterWithCodecsUnchanged() {
+    public void masterWithCodecsClassifiedForChunkless() {
         String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"hev1.1.6.L120\"\nindex.m3u8\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/master.m3u8", master, CODECS);
-        assertFalse(result.injected());
-        assertEquals(master, result.manifest());
+        assertEquals("清单:master有CODECS", HlsChunklessCodecs.classify(master));
     }
 
     @Test
-    public void masterWithoutMemoryUnchanged() {
-        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nindex.m3u8\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/master.m3u8", master, null);
-        assertFalse(result.injected());
-        assertEquals(master, result.manifest());
-        assertTrue(result.note().contains("未记忆"));
+    public void masterWithoutCodecsClassifiedAsParseNow() {
+        // 缺 CODECS 不注入默认值：注记现解析，轨道 format 等首分片真实值。
+        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1920x800\nindex.m3u8\n";
+        assertEquals("清单:master无CODECS现解析", HlsChunklessCodecs.classify(master));
     }
 
     @Test
-    public void mediaPlaylistWrappedInSyntheticMaster() {
-        String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/v/index.m3u8?token=abc", media, CODECS);
-        assertTrue(result.injected());
-        assertTrue(result.manifest().contains("#EXT-X-STREAM-INF:BANDWIDTH=1000000,CODECS=\"" + CODECS + "\""));
-        assertTrue(result.manifest().contains(
-                "https://cdn.example.test/v/index.m3u8?token=abc&" + HlsChunklessCodecs.MARKER_PARAM + "=1"));
-    }
-
-    @Test
-    public void variantMediaUnderMasterNotWrapped() {
+    public void masterWithPartialCodecsClassifiedAsParseNow() {
         String master = "#EXTM3U\n"
-                + "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"a\",URI=\"audio/main.m3u8\"\n"
-                + "#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"avc1.640029,mp4a.40.2\",AUDIO=\"a\"\n"
-                + "hd/index.m3u8\n";
-        HlsChunklessCodecs.transform(
-                "https://cdn.example.test/root/master.m3u8", master, CODECS);
-        String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
-        HlsChunklessCodecs.Result variant = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/root/hd/index.m3u8?access_token=x&segment_path=hls",
-                media, CODECS);
-        assertFalse(variant.injected());
-        assertEquals(media, variant.manifest());
-        HlsChunklessCodecs.Result audio = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/root/audio/main.m3u8?access_token=x",
-                media, CODECS);
-        assertFalse(audio.injected());
-        assertEquals(media, audio.manifest());
+                + "#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"avc1.640029,mp4a.40.2\"\nhd/index.m3u8\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=800000\nsd/index.m3u8\n";
+        assertEquals("清单:master部分CODECS现解析", HlsChunklessCodecs.classify(master));
     }
 
     @Test
-    public void liveMediaPlaylistNotWrapped() {
+    public void crlfMasterCodecsStillDetected() {
+        String master = "#EXTM3U\r\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"avc1.640029\"\r\nindex.m3u8\r\n";
+        assertEquals("清单:master有CODECS", HlsChunklessCodecs.classify(master));
+    }
+
+    @Test
+    public void directMediaPlaylistClassifiedAsParseNowNotWrapped() {
+        // 直达 media 不再合成 master 包装：现解析首分片真实 format。
+        String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
+        assertEquals("清单:media现解析", HlsChunklessCodecs.classify(media));
+    }
+
+    @Test
+    public void variantMediaUnderMasterClassifiedAsMedia() {
+        // master 下层 variant 是 media 清单，分类为 media、内容原样透传，
+        // 不会被包装成 master（2026-12-19 AV01/Beeg 解析失败回归防线）。
+        String media = "#EXTM3U\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
+        assertEquals("清单:media现解析", HlsChunklessCodecs.classify(media));
+    }
+
+    @Test
+    public void liveMediaPlaylistClassifiedLive() {
         String media = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nseg1.ts\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/live.m3u8", media, CODECS);
-        assertFalse(result.injected());
-        assertEquals(media, result.manifest());
+        assertEquals("清单:media直播", HlsChunklessCodecs.classify(media));
     }
 
     @Test
-    public void markerStrippedBeforeUpstream() {
-        assertEquals("https://cdn.example.test/v/index.m3u8?token=abc",
-                HlsChunklessCodecs.stripMarker(
-                        "https://cdn.example.test/v/index.m3u8?token=abc&" + HlsChunklessCodecs.MARKER_PARAM + "=1"));
-        assertEquals("https://cdn.example.test/v/index.m3u8",
-                HlsChunklessCodecs.stripMarker(
-                        "https://cdn.example.test/v/index.m3u8?" + HlsChunklessCodecs.MARKER_PARAM + "=1"));
-        assertEquals("https://cdn.example.test/v/index.m3u8?token=abc",
-                HlsChunklessCodecs.stripMarker("https://cdn.example.test/v/index.m3u8?token=abc"));
+    public void unknownManifestClassifiedUnknown() {
+        assertEquals("清单:未知", HlsChunklessCodecs.classify(null));
+        assertEquals("清单:未知", HlsChunklessCodecs.classify("not a playlist"));
+        assertEquals("清单:未知", HlsChunklessCodecs.classify("#EXTM3U\n#EXT-X-VERSION:3\n"));
     }
 
     @Test
-    public void innerMarkerRequestNotWrappedAgain() {
-        String media = "#EXTM3U\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/v/index.m3u8?" + HlsChunklessCodecs.MARKER_PARAM + "=1",
-                media, CODECS);
-        assertFalse(result.injected());
-        assertEquals(media, result.manifest());
-    }
-
-    @Test
-    public void masterWithoutMemoryGetsGenericCodecsWhenAllowed() {
-        String master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\nindex.m3u8\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/master.m3u8", master, null, true);
-        assertTrue(result.injected());
-        assertTrue(result.manifest().contains(HlsChunklessCodecs.DEFAULT_CODECS));
-        assertTrue(result.note().contains("默认"));
-    }
-
-    @Test
-    public void mediaWithoutMemoryWrappedWithGenericCodecsWhenAllowed() {
-        String media = "#EXTM3U\n#EXTINF:6,\nseg1.ts\n#EXT-X-ENDLIST\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://cdn.example.test/v/index.m3u8", media, null, true);
-        assertTrue(result.injected());
-        assertTrue(result.manifest().contains(HlsChunklessCodecs.DEFAULT_CODECS));
-        assertTrue(result.note().contains("默认"));
-    }
-
-    @Test
-    public void crlfMasterInjectsCodecsBeforeLineEnding() {
-        String master = "#EXTM3U\r\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\r\nindex.m3u8\r\n";
-        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
-                "https://crlf.example.test/master.m3u8", master, CODECS);
-        assertTrue(result.injected());
-        assertTrue(result.manifest().contains(
-                "#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"" + CODECS + "\"\n"));
-        assertFalse(result.manifest().contains("\r,CODECS"));
-    }
-
-    @Test
-    public void variantKeyIncludesHostAndIframeUriRecorded() {
-        String master = "#EXTM3U\n"
-                + "#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=100000,CODECS=\"avc1.640029\",URI=\"iframe/index.m3u8\"\n"
-                + "#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"avc1.640029,mp4a.40.2\"\n"
-                + "hd/index.m3u8\n";
-        HlsChunklessCodecs.transform(
-                "https://variant.example.test/root/master.m3u8", master, CODECS);
-        assertTrue(HlsChunklessCodecs.isVariantPlaylist(
-                "https://variant.example.test/root/hd/index.m3u8?token=x"));
-        assertTrue(HlsChunklessCodecs.isVariantPlaylist(
-                "https://variant.example.test/root/iframe/index.m3u8"));
-        // 同路径、不同 host 的直达 media 不能被误判为 master 下层。
-        assertFalse(HlsChunklessCodecs.isVariantPlaylist(
-                "https://other.example.test/root/hd/index.m3u8"));
-        assertFalse(HlsChunklessCodecs.isVariantPlaylist(
-                "https://other.example.test/root/iframe/index.m3u8"));
-    }
-
-    @Test
-    public void codecsValidationRequiresVideoCodec() {
-        assertTrue(HlsChunklessCodecs.isValidCodecs(CODECS));
-        assertTrue(HlsChunklessCodecs.isValidCodecs("hev1.1.6.L120.B0"));
-        assertFalse(HlsChunklessCodecs.isValidCodecs("mp4a.40.2"));
-        assertFalse(HlsChunklessCodecs.isValidCodecs("avc1.640029\";evil"));
-        assertFalse(HlsChunklessCodecs.isValidCodecs(""));
+    public void codecKindDetectionForGating() {
+        assertTrue(HlsChunklessCodecs.hasVideoCodec("avc1.640029,mp4a.40.2"));
+        assertTrue(HlsChunklessCodecs.hasVideoCodec("hev1.1.6.L120.B0"));
+        assertFalse(HlsChunklessCodecs.hasVideoCodec("mp4a.40.2"));
+        assertFalse(HlsChunklessCodecs.hasVideoCodec(null));
+        assertTrue(HlsChunklessCodecs.hasAudioCodec("avc1.640029,mp4a.40.2"));
+        assertFalse(HlsChunklessCodecs.hasAudioCodec("avc1.640029"));
+        assertFalse(HlsChunklessCodecs.hasAudioCodec(null));
     }
 }

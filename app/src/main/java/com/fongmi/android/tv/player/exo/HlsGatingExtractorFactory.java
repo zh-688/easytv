@@ -38,34 +38,25 @@ import java.util.Set;
  * 放大了这个门控。
  *
  * <p>本工厂在 extractor 输出层丢弃会拖门控的队列：每种音/视频只保留第一条
- * （已学到多音轨的 host 保留额外音轨），且同 host 实测 codecs 明确
- * 无音频时丢弃全部音频队列（幻影流）。元数据/文本轨 format 立即发出，不动。
- * 首次播放即启用，不等 codecs 学习。
+ * （编码不记、不按站学习，多音轨的额外音轨一律丢弃，与旧首次播放一致）。
+ * 元数据/文本轨 format 立即发出，不动。每次起播即启用、现解析。
  *
  * <p>保留的第一条音/视频队列仍可能拖门控：PMT 已声明、extractor 已建轨，
  * 但 format 要等首个 PES（音频 ADTS 头 / 视频 SPS）才发出。首段是无声片头、
  * 音频交织靠后或首个关键帧不在段首时，format 迟到数秒（实测轨道等 3 秒、
  * 已下 1.3MB、open=8 连下多段），已变快的源 format 在首段前部即到达。
- * 对策：队列创建时先发一份按实测/默认 codecs 合成的 format 解除门控；
+ * 对策：队列创建时先发一份名义 codecs 合成的占位 format 解除门控；
  * extractor 恒在首个样本前发真实 format 并覆盖它，合成 format 下不会有
  * 任何样本入队，解码器不会按合成参数初始化。
  */
 final class HlsGatingExtractorFactory implements HlsExtractorFactory {
 
     private final DefaultHlsExtractorFactory delegate = new DefaultHlsExtractorFactory();
-    private final boolean discardAudio;
-    private final boolean keepExtraAudio;
-    private final String codecs;
     private final GatingState state = new GatingState();
 
-    HlsGatingExtractorFactory(@Nullable String rememberedCodecs, boolean keepExtraAudio) {
-        // 未学习时 rememberedCodecs 为空：不能据此判定无音频，只丢额外队列。
-        this.discardAudio = rememberedCodecs != null && !rememberedCodecs.isEmpty()
-                && !HlsChunklessCodecs.hasAudioCodec(rememberedCodecs);
-        this.keepExtraAudio = keepExtraAudio;
-        // 合成 format 用的 codecs：实测值优先，未学习时用与清单注入相同的默认值。
-        this.codecs = rememberedCodecs != null && !rememberedCodecs.isEmpty()
-                ? rememberedCodecs : HlsChunklessCodecs.DEFAULT_CODECS;
+    HlsGatingExtractorFactory() {
+        // 编码不记：不读任何按站学习值。顺带清掉旧学习记录（每进程一次）。
+        HlsChunklessCodecs.clearLegacyLearning();
     }
 
     @Override
@@ -82,7 +73,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
                 responseHeaders, sniffingExtractorInput, playerId);
         // 独立音频 rendition 的 format 是纯音频：那条队列是该流的主轨，不能丢。
         if (isAudioOnlyFormat(format)) return extractor;
-        return new GatingExtractor(extractor, state, discardAudio, keepExtraAudio, codecs);
+        return new GatingExtractor(extractor, state);
     }
 
     @Override
@@ -99,7 +90,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
                 uri, format, muxedCaptionFormats, timestampAdjuster,
                 responseHeaders, sniffingExtractorInput, playerId, isSampleAesIdentityEncrypted);
         if (isAudioOnlyFormat(format)) return extractor;
-        return new GatingExtractor(extractor, state, discardAudio, keepExtraAudio, codecs);
+        return new GatingExtractor(extractor, state);
     }
 
     @Override
@@ -150,22 +141,15 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
 
         private final HlsMediaChunkExtractor delegate;
         private final GatingState state;
-        private final boolean discardAudio;
-        private final boolean keepExtraAudio;
-        private final String codecs;
 
-        GatingExtractor(HlsMediaChunkExtractor delegate, GatingState state,
-                        boolean discardAudio, boolean keepExtraAudio, String codecs) {
+        GatingExtractor(HlsMediaChunkExtractor delegate, GatingState state) {
             this.delegate = delegate;
             this.state = state;
-            this.discardAudio = discardAudio;
-            this.keepExtraAudio = keepExtraAudio;
-            this.codecs = codecs;
         }
 
         @Override
         public void init(ExtractorOutput extractorOutput) {
-            delegate.init(new GatingOutput(extractorOutput, state, discardAudio, keepExtraAudio, codecs));
+            delegate.init(new GatingOutput(extractorOutput, state));
         }
 
         @Override
@@ -185,7 +169,7 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
 
         @Override
         public HlsMediaChunkExtractor recreate() {
-            return new GatingExtractor(delegate.recreate(), state, discardAudio, keepExtraAudio, codecs);
+            return new GatingExtractor(delegate.recreate(), state);
         }
 
         @Override
@@ -198,17 +182,10 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
 
         private final ExtractorOutput delegate;
         private final GatingState state;
-        private final boolean discardAudio;
-        private final boolean keepExtraAudio;
-        private final String codecs;
 
-        GatingOutput(ExtractorOutput delegate, GatingState state,
-                     boolean discardAudio, boolean keepExtraAudio, String codecs) {
+        GatingOutput(ExtractorOutput delegate, GatingState state) {
             this.delegate = delegate;
             this.state = state;
-            this.discardAudio = discardAudio;
-            this.keepExtraAudio = keepExtraAudio;
-            this.codecs = codecs;
         }
 
         @Override
@@ -223,14 +200,14 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
                     discard = state.keptVideo;
                     state.keptVideo = true;
                 } else if (type == C.TRACK_TYPE_AUDIO) {
-                    discard = discardAudio || (state.keptAudio && !keepExtraAudio);
+                    discard = state.keptAudio;
                     state.keptAudio = true;
                 }
                 if (discard) {
                     state.discardedTrackIds.add(id);
                     if (SpiderDebug.isEnabled()) {
-                        SpiderDebug.log("hls-gating", "discard track id=%d type=%d discardAudio=%s",
-                                id, type, discardAudio);
+                        SpiderDebug.log("hls-gating", "discard track id=%d type=%d",
+                                id, type);
                     }
                     return new DiscardingTrackOutput();
                 }
@@ -247,12 +224,12 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
             if (type != C.TRACK_TYPE_VIDEO && type != C.TRACK_TYPE_AUDIO) return output;
             if (!state.realFormatTrackIds.contains(id)
                     && state.preFormattedTrackIds.add(id)) {
-                Format synthetic = syntheticFormat(type, codecs);
+                Format synthetic = syntheticFormat(type, HlsChunklessCodecs.DEFAULT_CODECS);
                 if (synthetic != null) {
                     output.format(synthetic);
                     if (SpiderDebug.isEnabled()) {
                         SpiderDebug.log("hls-gating", "pre-format track id=%d type=%d codecs=%s",
-                                id, type, codecs);
+                                id, type, HlsChunklessCodecs.DEFAULT_CODECS);
                     }
                 }
             }

@@ -46,7 +46,7 @@ public final class StartupTiming {
     // 区分「数据被单连接限速 pacing」与「数据早到、某个 format 队列迟到」。
     private static long segmentBytes;
     private static long segmentBytesAtTracks = -1;
-    // 清单类型/CODECS 注入状态（取流层写入），OSD 起播行尾显示，判别 chunkless 是否生效。
+    // 清单类型/CODECS 状态（取流层写入），OSD 起播行尾显示，判别 chunkless 是否生效。
     private static String manifestNote;
     private static String gatingNote;
     // 清单后 position=0 分片 open 次数：>1 说明窗口内藏了 loader 重试退避。
@@ -102,14 +102,6 @@ public final class StartupTiming {
         if (startedAtMs < 0 || note == null || note.isEmpty()) return;
         manifestNote = note;
         if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "manifest %s", note);
-    }
-
-    /** 追加注记（如学习结果），不覆盖清单类型注记。 */
-    public static synchronized void appendManifestNote(String note) {
-        if (startedAtMs < 0 || note == null || note.isEmpty()) return;
-        if (manifestNote != null && manifestNote.contains(note)) return;
-        manifestNote = manifestNote == null ? note : manifestNote + " " + note;
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("startup-timing", "manifest %s", manifestNote);
     }
 
     public static synchronized void setGatingNote(String note) {

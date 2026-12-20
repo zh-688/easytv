@@ -467,9 +467,8 @@ public class MediaSourceFactory implements MediaSource.Factory {
 
     /**
      * HLS 走带门控 extractor 的源：丢弃幻影/额外音视频队列，解除首帧 sample
-     * queue format 门控（见 HlsGatingExtractorFactory）。首次播放即启用、不等
-     * codecs 学习——等学习正是此前「搞来搞去没效果」的原因之一。已学到多音轨
-     * 的 host 保留额外音轨；未学到时首次丢弃第二音轨、学到后下次保留。
+     * queue format 门控（见 HlsGatingExtractorFactory）。编码不记、每次起播
+     * 现解析即启用；多音轨的额外音轨一律丢弃（旧首次播放行为）。
      * 绕过 DefaultMediaSourceFactory 会丢字幕合并/裁剪/广告包装，故仅在无外挂
      * 字幕、无裁剪、无广告配置、无 ASS 字体时启用，其余走原路径并注记原因。
      */
@@ -492,12 +491,9 @@ public class MediaSourceFactory implements MediaSource.Factory {
             StartupTiming.setGatingNote("门控:裁剪广告未开");
             return null;
         }
-        String host = HlsChunklessCodecs.hostOf(url);
-        String remembered = HlsChunklessCodecs.rememberedCodecs(host);
-        boolean keepExtraAudio = HlsChunklessCodecs.rememberedMultiAudio(host);
-        StartupTiming.setGatingNote(keepExtraAudio ? "门控:开(多音轨保留)" : "门控:开");
+        StartupTiming.setGatingNote("门控:开");
         return new HlsMediaSource.Factory(getDataSourceFactory(headers))
-                .setExtractorFactory(new HlsGatingExtractorFactory(remembered, keepExtraAudio))
+                .setExtractorFactory(new HlsGatingExtractorFactory())
                 // fork 的 HlsMediaSource.Factory 无 setLoadOnlySelectedTracks
                 // （该方法只在 DefaultMediaSourceFactory 上），门控 HLS 不设。
                 .setLoadErrorHandlingPolicy(LIVE_LOAD_ERROR_POLICY)
