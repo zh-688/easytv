@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 站点脚本编辑表单卡：半透明深梅玻璃 + 淡紫描边，与列表卡片同色板。 -->
+<!-- 站点脚本卡：与首页卡片一致 12dp 圆角，底色同悬浮底栏玻璃 + 同款描边。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/csp_glass_card" />
-    <corners android:radius="20dp" />
+    <corners android:radius="12dp" />
     <stroke
         android:width="1dp"
         android:color="@color/csp_glass_outline" />

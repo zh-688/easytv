@@ -11,7 +11,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/custom_csp_wall_scrim"
+    android:background="@color/transparent"
     android:orientation="vertical"
     android:paddingStart="16dp"
     android:paddingTop="8dp"

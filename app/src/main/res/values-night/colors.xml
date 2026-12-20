@@ -9,4 +9,7 @@
     <color name="dialog_dark_outline">#5A4A7D</color>
     <color name="dialog_dark_accent">#C9B4FF</color>
     <color name="dialog_dark_on_accent">#381E72</color>
+    <!-- 站点脚本页深色：面板/卡片同悬浮底栏深色玻璃（shape_floating_nav night）。 -->
+    <color name="csp_glass_panel">#A62E2742</color>
+    <color name="csp_glass_card">#A62E2742</color>
 </resources>
