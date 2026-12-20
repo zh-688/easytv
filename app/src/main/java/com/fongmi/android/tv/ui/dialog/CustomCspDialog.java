@@ -78,9 +78,11 @@ import com.google.gson.JsonPrimitive;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public class CustomCspDialog extends BaseAlertDialog {
@@ -117,6 +119,16 @@ public class CustomCspDialog extends BaseAlertDialog {
     private String initialJson;
     private boolean jsonDirty = true;
     private boolean recognizing;
+    // 识别/批量注入都是异步的：代次令牌保证用户已离开对应界面后，
+    // 迟到的结果不劫持当前界面（不强行 showList/滚动/覆盖正在编辑的内容）。
+    private int recognizeGeneration;
+    private boolean batchImporting;
+    // 打开时 registry 文件指纹：save 前比对，外部改过先提示再覆盖。
+    private String initialRegistryStamp;
+    private boolean externalChangeAcknowledged;
+    private boolean externalChangePromptShowing;
+    private boolean pendingSaveValidate;
+    private boolean dismissing;
     private long lastAddTime;
     private String cachedJsonText;
     private OnBackInvokedCallback backCallback;
@@ -248,6 +260,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     @Override
     protected void initView() {
         registry = CustomCspSetting.load();
+        initialRegistryStamp = CustomCspSetting.registryStamp();
         initialItemIds = itemIds(registry.getItems());
         adapter = new CspAdapter(new ArrayList<>(registry.getItems()));
         enabled = registry.isEnabled();
@@ -307,6 +320,7 @@ public class CustomCspDialog extends BaseAlertDialog {
 
     @Override
     public void onCancel(@NonNull DialogInterface dialog) {
+        dismissing = true;
         save(false);
         super.onCancel(dialog);
     }
@@ -314,6 +328,8 @@ public class CustomCspDialog extends BaseAlertDialog {
     @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
         unregisterBackGesture();
+        dismissing = true;
+        invalidateRecognize();
         save(false);
         super.onDismiss(dialog);
     }
@@ -503,6 +519,12 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private boolean closeAndSave(boolean validate) {
+        // 批量注入在后台拷文件期间不许关闭：关掉后结果无处落地，
+        // 新站副本成孤儿、更新的副本却已覆盖，状态不一致。
+        if (batchImporting) {
+            Notify.show(R.string.setting_custom_csp_batch_importing);
+            return false;
+        }
         if (!save(validate)) return false;
         focusBeforeDismiss();
         dismiss();
@@ -517,6 +539,8 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private void showList() {
+        // 离开识别面板即作废在途识别结果，迟到回调不得把界面拽回列表。
+        if (recognizeMode || recognizing) invalidateRecognize();
         editMode = false;
         recognizeMode = false;
         editor = null;
@@ -533,6 +557,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private void showEdit(CustomCspSetting.Item item, int position) {
+        if (recognizing) invalidateRecognize();
         if (sortMode) setSortMode(false);
         syncAllVisibleRows();
         editMode = true;
@@ -605,6 +630,15 @@ public class CustomCspDialog extends BaseAlertDialog {
             saved = true;
             return true;
         }
+        // 快照并发缓解：打开期间 registry 被局域网管理页等外部改过时，
+        // 先提示覆盖/重新加载，不静默冲掉对方的修改。dismiss 途中无法弹窗，
+        // 那条路径只能照常保存（窗口已在关闭，拦不住）。
+        if (!externalChangeAcknowledged && !dismissing && initialRegistryStamp != null
+                && !initialRegistryStamp.equals(CustomCspSetting.registryStamp())) {
+            pendingSaveValidate = validate;
+            showExternalChangePrompt();
+            return false;
+        }
         try {
             CustomCspSetting.save(registry);
             cleanupDeletedFiles(registry);
@@ -612,10 +646,57 @@ public class CustomCspDialog extends BaseAlertDialog {
             Notify.show(e.getMessage());
             return false;
         }
+        initialRegistryStamp = CustomCspSetting.registryStamp();
         reloadConfigs();
         if (callback != null) callback.run();
         saved = true;
         return true;
+    }
+
+    private void showExternalChangePrompt() {
+        if (externalChangePromptShowing || !isAdded() || binding == null) return;
+        externalChangePromptShowing = true;
+        MaterialTextView message = text(getString(R.string.setting_custom_csp_external_changed_message), 15, LightDialog.text(requireContext()), false);
+        message.setPadding(ResUtil.dp2px(20), ResUtil.dp2px(8), ResUtil.dp2px(20), 0);
+        final Dialog[] holder = new Dialog[1];
+        holder[0] = LightDialog.create(requireContext(), getString(R.string.setting_custom_csp_external_changed_title), message,
+                getString(R.string.setting_custom_csp_external_overwrite), view -> {
+                    holder[0].dismiss();
+                    externalChangePromptShowing = false;
+                    externalChangeAcknowledged = true;
+                    closeAndSave(pendingSaveValidate);
+                },
+                getString(R.string.dialog_negative), view -> {
+                    holder[0].dismiss();
+                    externalChangePromptShowing = false;
+                },
+                getString(R.string.setting_custom_csp_external_reload), view -> {
+                    holder[0].dismiss();
+                    externalChangePromptShowing = false;
+                    reloadRegistryFromDisk();
+                });
+        holder[0].setOnDismissListener(dialog -> externalChangePromptShowing = false);
+        holder[0].show();
+    }
+
+    /** 放弃本页未保存修改，按磁盘最新 registry 重新载入列表。 */
+    private void reloadRegistryFromDisk() {
+        registry = CustomCspSetting.load();
+        initialRegistryStamp = CustomCspSetting.registryStamp();
+        externalChangeAcknowledged = false;
+        initialItemIds = itemIds(registry.getItems());
+        pendingDeleteIds.clear();
+        filesChanged = false;
+        adapter.setItems(new ArrayList<>(registry.getItems()));
+        enabled = registry.isEnabled();
+        updateEnabledText();
+        setInsertIndex(registry.getInsertIndex());
+        textMode = false;
+        binding.modeGroup.check(R.id.uiMode);
+        syncJsonFromForm(false);
+        initialJson = cachedJsonText;
+        showList();
+        Notify.show(R.string.setting_custom_csp_external_reloaded);
     }
 
     private void reloadConfigs() {
@@ -658,6 +739,7 @@ public class CustomCspDialog extends BaseAlertDialog {
     }
 
     private void showRecognizePanel() {
+        if (recognizing) invalidateRecognize();
         if (sortMode) setSortMode(false);
         syncAllVisibleRows();
         editMode = true;
@@ -699,21 +781,37 @@ public class CustomCspDialog extends BaseAlertDialog {
         }
         recognizing = true;
         binding.positive.setEnabled(false);
+        // 识别期间锁住输入：结果按提交时的文本算，用户改了文本却拿到旧结果会困惑；
+        // 返回/切走则作废本次识别（invalidateRecognize），不劫持界面。
+        if (recognizeInput != null) recognizeInput.setEnabled(false);
+        int generation = ++recognizeGeneration;
         Task.execute(() -> {
             try {
                 List<CustomCspSetting.Item> items = recognizedItems(text);
-                App.post(() -> finishRecognize(items, null));
+                App.post(() -> finishRecognize(generation, items, null));
             } catch (Exception e) {
-                App.post(() -> finishRecognize(Collections.emptyList(), e));
+                App.post(() -> finishRecognize(generation, Collections.emptyList(), e));
             }
         });
         return true;
     }
 
-    private void finishRecognize(List<CustomCspSetting.Item> items, Exception error) {
+    private void invalidateRecognize() {
+        recognizeGeneration++;
+        if (!recognizing) return;
+        recognizing = false;
+        if (binding != null) binding.positive.setEnabled(true);
+        if (recognizeInput != null) recognizeInput.setEnabled(true);
+    }
+
+    private void finishRecognize(int generation, List<CustomCspSetting.Item> items, Exception error) {
+        // 代次对不上或已离开识别面板：用户已去做别的，迟到结果直接丢弃，
+        // 不 showList、不滚动、不动 adapter，也不动新一轮识别的状态。
+        if (generation != recognizeGeneration || !recognizeMode) return;
         if (!isAdded() || binding == null) return;
         recognizing = false;
         binding.positive.setEnabled(true);
+        if (recognizeInput != null) recognizeInput.setEnabled(true);
         if (error != null || items.isEmpty()) {
             Notify.show(R.string.setting_custom_csp_recognize_invalid);
             return;
@@ -809,6 +907,7 @@ public class CustomCspDialog extends BaseAlertDialog {
             String ext = item.getExt();
             String jar = item.getJar();
             item.setKind(KIND_LIVE);
+            item.setType(0);
             item.setApi(api);
             item.setExt(ext);
             item.setJar(jar);
@@ -1063,46 +1162,148 @@ public class CustomCspDialog extends BaseAlertDialog {
     });
 
     /**
-     * 批量注入逐个处理、互不中断：站名取文件名去扩展名（后续可在「修改」里改名），
-     * 类型固定 type=3 脚本站，api 指向拷入应用目录的本地文件（复用
-     * {@link CustomCspSetting#copyFile}，不改其存储逻辑）。
-     * 同文件（现有站点 api 文件名相同）视为更新该站脚本，保留其站名/key/首页/启用态；
-     * 站名重复但文件不同则自动加序号后缀新建。单文件失败只记入汇总，不中断整批。
+     * 批量注入：校验与拷文件在后台线程做（大脚本拷贝/哈希不再卡 UI），
+     * 结果回主线程复核后才落地到列表。逐个处理、互不中断：站名取文件名
+     * 去扩展名（后续可在「修改」里改名），类型固定 type=3 脚本站，
+     * api 指向拷入应用目录的本地文件（复用 {@link CustomCspSetting#copyFile}）。
+     *
+     * <p>同名判定只认本地副本 api（{@link CustomCspSetting#localCopyFileName}）：
+     * 远程地址尾巴同名不算更新，照常新建。比对前先 {@code safeCopyName}，
+     * "a#b.py" 与已存副本 "a_b.py" 能对上。同一批里同名文件不静默合并：
+     * 第二个报错跳过。空文件直接失败，不覆盖好脚本。
+     *
+     * <p>先整批预校验（类型/空文件/批内重名）再开始拷贝，尽量让可预见的
+     * 失败在任何副本落地之前就报出来；拷贝途中失败仍可能部分落地，
+     * 汇总里逐条说明。导入期间禁止关闭本页（见 closeAndSave）。
      */
     private void importBatchFiles(List<String> paths) {
+        if (batchImporting) {
+            Notify.show(R.string.setting_custom_csp_batch_importing);
+            return;
+        }
         // 搜索过滤会把新站藏起来，注入前清掉搜索词让结果立即可见。
         if (adapter.hasSearchQuery()) binding.siteSearch.setText("");
-        int added = 0;
-        int updated = 0;
-        List<String> notes = new ArrayList<>();
-        int firstTouched = -1;
+        batchImporting = true;
+        binding.batchImport.setEnabled(false);
+        Notify.show(R.string.setting_custom_csp_batch_importing);
+        // 主线程快照：现有本地副本站（safe 文件名小写 -> 条目，首个为准）
+        // 与已用站名，后台只读快照，不碰 adapter。
+        Map<String, BatchPlan> localCopies = new HashMap<>();
+        Set<String> usedNames = new HashSet<>();
+        for (CustomCspSetting.Item item : adapter.getItems()) {
+            if (item == null) continue;
+            usedNames.add(item.getName().toLowerCase(Locale.ROOT));
+            if (item.isLive() || item.isOther()) continue;
+            String copyName = CustomCspSetting.localCopyFileName(item.getApi(), item.getId());
+            if (copyName != null) {
+                BatchPlan target = new BatchPlan();
+                target.target = item;
+                target.targetId = item.getId();
+                // 已存副本名也先 safeCopyName 再比对，与 incoming 同口径。
+                localCopies.putIfAbsent(CustomCspSetting.safeCopyName(copyName).toLowerCase(Locale.ROOT), target);
+            }
+        }
+        String fallbackName = nextName(KIND_CSP);
+        // 后台线程不碰 Fragment 资源，文案先在主线程取好。
+        String[] batchTexts = {
+                getString(R.string.setting_custom_csp_batch_unsupported),
+                getString(R.string.setting_custom_csp_batch_empty),
+                getString(R.string.setting_custom_csp_batch_duplicate),
+                getString(R.string.setting_custom_csp_batch_renamed, "%1$s", "%2$s")
+        };
+        List<String> batchPaths = new ArrayList<>(paths);
+        Task.execute(() -> {
+            BatchResult result = runBatchImport(batchPaths, localCopies, usedNames, fallbackName, batchTexts);
+            App.post(() -> finishBatchImport(result));
+        });
+    }
+
+    private static class BatchResult {
+        int total;
+        int added;
+        int updated;
+        boolean filesChanged;
+        final List<CustomCspSetting.Item> newItems = new ArrayList<>();
+        final List<CustomCspSetting.Item> updatedItems = new ArrayList<>();
+        final List<String> updatedUrls = new ArrayList<>();
+        final List<String> updatedSafeNames = new ArrayList<>();
+        final List<String> notes = new ArrayList<>();
+    }
+
+    private static class BatchPlan {
+        File source;
+        String fileName;
+        String safeName;
+        String baseName;
+        String plannedName;
+        CustomCspSetting.Item target;
+        String targetId;
+    }
+
+    private BatchResult runBatchImport(List<String> paths, Map<String, BatchPlan> localCopies,
+                                       Set<String> usedNames, String fallbackName, String[] batchTexts) {
+        BatchResult result = new BatchResult();
+        result.total = paths.size();
+        // 第一遍预校验：不拷贝，只定计划。失败项记入汇总，不中断整批。
+        List<BatchPlan> plans = new ArrayList<>();
+        Set<String> seenInBatch = new HashSet<>();
+        Set<String> plannedNames = new HashSet<>(usedNames);
         for (String path : paths) {
             File source = Path.local(path);
             String fileName = source == null ? "" : source.getName();
+            String lower = fileName.toLowerCase(Locale.ROOT);
+            if (!lower.endsWith(".py") && !lower.endsWith(".js")) {
+                result.notes.add(fileName + ": " + batchTexts[0]);
+                continue;
+            }
+            if (source == null || !source.isFile() || source.length() == 0) {
+                result.notes.add(fileName + ": " + batchTexts[1]);
+                continue;
+            }
+            String safeName = CustomCspSetting.safeCopyName(fileName);
+            if (safeName.isEmpty()) {
+                result.notes.add(fileName + ": " + batchTexts[0]);
+                continue;
+            }
+            if (!seenInBatch.add(safeName.toLowerCase(Locale.ROOT))) {
+                result.notes.add(fileName + ": " + batchTexts[2]);
+                continue;
+            }
+            BatchPlan plan = new BatchPlan();
+            plan.source = source;
+            plan.fileName = fileName;
+            plan.safeName = safeName;
+            plan.baseName = fileName.substring(0, fileName.lastIndexOf('.')).trim();
+            if (TextUtils.isEmpty(plan.baseName)) plan.baseName = fallbackName;
+            BatchPlan existing = localCopies.get(safeName.toLowerCase(Locale.ROOT));
+            if (existing != null) {
+                plan.target = existing.target;
+                plan.targetId = existing.targetId;
+            }
+            if (plan.target == null) {
+                plan.plannedName = uniqueBatchName(plan.baseName, plannedNames);
+                plannedNames.add(plan.plannedName.toLowerCase(Locale.ROOT));
+            }
+            plans.add(plan);
+        }
+        // 第二遍拷贝：副本先落地，registry 在关页 save 时才写；
+        // 单个失败只记汇总，新站失败清掉刚建的副本目录。
+        for (BatchPlan plan : plans) {
             try {
-                String lower = fileName.toLowerCase(Locale.ROOT);
-                if (!lower.endsWith(".py") && !lower.endsWith(".js")) {
-                    notes.add(fileName + ": " + getString(R.string.setting_custom_csp_batch_unsupported));
+                if (plan.target != null) {
+                    String url = CustomCspSetting.copyFile(plan.source, plan.targetId);
+                    result.filesChanged = true;
+                    result.updatedItems.add(plan.target);
+                    result.updatedUrls.add(url);
+                    result.updatedSafeNames.add(plan.safeName);
+                    result.updated++;
                     continue;
                 }
-                String baseName = fileName.substring(0, fileName.lastIndexOf('.')).trim();
-                if (TextUtils.isEmpty(baseName)) baseName = nextName(KIND_CSP);
-                CustomCspSetting.Item sameFile = findByApiFileName(fileName);
-                if (sameFile != null) {
-                    String url = CustomCspSetting.copyFile(source, sameFile.getId());
-                    filesChanged = true;
-                    sameFile.setApi(url);
-                    sameFile.setType(3);
-                    updated++;
-                    if (firstTouched < 0) firstTouched = adapter.getItems().indexOf(sameFile);
-                    continue;
-                }
-                String name = uniqueBatchName(baseName);
                 CustomCspSetting.Item item = CustomCspSetting.createDefaultItem();
                 try {
-                    item.setName(name);
-                    String url = CustomCspSetting.copyFile(source, item.getId());
-                    filesChanged = true;
+                    item.setName(plan.plannedName);
+                    String url = CustomCspSetting.copyFile(plan.source, item.getId());
+                    result.filesChanged = true;
                     item.setApi(url);
                     item.setType(3);
                     item.setEnabled(true);
@@ -1110,36 +1311,68 @@ public class CustomCspDialog extends BaseAlertDialog {
                     CustomCspSetting.deleteFiles(item.getId());
                     throw e;
                 }
-                int index = adapter.appendItem(item);
-                added++;
-                if (firstTouched < 0) firstTouched = index;
-                if (!name.equals(baseName)) notes.add(getString(R.string.setting_custom_csp_batch_renamed, baseName, name));
+                result.newItems.add(item);
+                result.added++;
+                if (!plan.plannedName.equals(plan.baseName)) {
+                    result.notes.add(String.format(Locale.ROOT, batchTexts[3], plan.baseName, plan.plannedName));
+                }
             } catch (Exception e) {
                 String message = e.getMessage();
-                notes.add(fileName + ": " + (TextUtils.isEmpty(message) ? e.getClass().getSimpleName() : message));
+                result.notes.add(plan.fileName + ": " + (TextUtils.isEmpty(message) ? e.getClass().getSimpleName() : message));
             }
         }
+        return result;
+    }
+
+    private void finishBatchImport(BatchResult result) {
+        batchImporting = false;
+        if (binding != null) binding.batchImport.setEnabled(true);
+        if (!isAdded() || binding == null || saved) {
+            // 页面已关：列表结果无处落地，只报汇总。已拷的更新副本与
+            // api 同址仍生效，新站副本成孤儿（下次清理空目录/手动处理）。
+            Notify.show(batchSummary(result));
+            return;
+        }
+        int firstTouched = -1;
+        // 落地前复核：导入期间用户可能删了目标站或改了它的 api，
+        // 目标已不在列表/不再是同一本地副本时不强行改它。
+        for (int i = 0; i < result.updatedItems.size(); i++) {
+            CustomCspSetting.Item target = result.updatedItems.get(i);
+            String copyName = CustomCspSetting.localCopyFileName(target.getApi(), target.getId());
+            boolean stillTarget = adapter.getItems().contains(target) && copyName != null
+                    && CustomCspSetting.safeCopyName(copyName).equalsIgnoreCase(result.updatedSafeNames.get(i));
+            if (!stillTarget) {
+                result.updated--;
+                result.notes.add(result.updatedSafeNames.get(i) + ": " + getString(R.string.setting_custom_csp_batch_target_changed));
+                continue;
+            }
+            target.setApi(result.updatedUrls.get(i));
+            target.setType(3);
+            if (firstTouched < 0) firstTouched = adapter.getItems().indexOf(target);
+        }
+        for (CustomCspSetting.Item item : result.newItems) {
+            // 导入期间站名可能已被占用，落地时再去重一次。
+            String unique = uniqueBatchName(item.getName());
+            if (!unique.equals(item.getName())) {
+                result.notes.add(getString(R.string.setting_custom_csp_batch_renamed, item.getName(), unique));
+                item.setName(unique);
+            }
+            int index = adapter.appendItem(item);
+            if (firstTouched < 0) firstTouched = index;
+        }
+        if (result.filesChanged) filesChanged = true;
         markJsonDirty();
         adapter.notifyDataSetChanged();
         updateModeVisibility();
         if (firstTouched >= 0) scrollToItem(adapter.displayPosition(firstTouched));
-        int failed = paths.size() - added - updated;
-        StringBuilder summary = new StringBuilder(getString(R.string.setting_custom_csp_batch_summary, added, updated, Math.max(0, failed)));
-        for (String note : notes) summary.append("\n").append(note);
-        Notify.show(summary.toString());
+        Notify.show(batchSummary(result));
     }
 
-    private CustomCspSetting.Item findByApiFileName(String fileName) {
-        for (CustomCspSetting.Item item : adapter.getItems()) {
-            if (item == null || item.isLive() || item.isOther()) continue;
-            String api = item.getApi();
-            if (TextUtils.isEmpty(api)) continue;
-            String tail = api.substring(api.lastIndexOf('/') + 1);
-            int query = tail.indexOf('?');
-            if (query >= 0) tail = tail.substring(0, query);
-            if (tail.equalsIgnoreCase(fileName)) return item;
-        }
-        return null;
+    private String batchSummary(BatchResult result) {
+        int failed = result.total - result.added - result.updated;
+        StringBuilder summary = new StringBuilder(getString(R.string.setting_custom_csp_batch_summary, result.added, result.updated, Math.max(0, failed)));
+        for (String note : result.notes) summary.append("\n").append(note);
+        return summary.toString();
     }
 
     private String uniqueBatchName(String baseName) {
@@ -1147,10 +1380,14 @@ public class CustomCspDialog extends BaseAlertDialog {
         for (CustomCspSetting.Item item : adapter.getItems()) {
             if (item != null) used.add(item.getName().toLowerCase(Locale.ROOT));
         }
-        if (!used.contains(baseName.toLowerCase(Locale.ROOT))) return baseName;
+        return uniqueBatchName(baseName, used);
+    }
+
+    private static String uniqueBatchName(String baseName, Set<String> usedLowerNames) {
+        if (!usedLowerNames.contains(baseName.toLowerCase(Locale.ROOT))) return baseName;
         for (int i = 2; ; i++) {
             String candidate = baseName + " " + i;
-            if (!used.contains(candidate.toLowerCase(Locale.ROOT))) return candidate;
+            if (!usedLowerNames.contains(candidate.toLowerCase(Locale.ROOT))) return candidate;
         }
     }
 
@@ -1464,7 +1701,12 @@ public class CustomCspDialog extends BaseAlertDialog {
         void replace(int position, CustomCspSetting.Item item) {
             if (position < 0 || position >= items.size()) return;
             CustomCspSetting.Item old = items.set(position, item);
-            if (!old.isLive() && old.site().getKey().equals(registry.getHomeKey())) registry.setHomeKey(item.isLive() ? "" : item.site().getKey());
+            // 只有通用 CSP 才能持有首页指针：other/live 的 site key 是空串，
+            // 首页为空时空串相等会把 other 变 CSP 的条目误设成首页。
+            if (!old.isLive() && !old.isOther() && !registry.getHomeKey().isEmpty()
+                    && old.site().getKey().equals(registry.getHomeKey())) {
+                registry.setHomeKey(item.isLive() || item.isOther() ? "" : item.site().getKey());
+            }
             refreshVisibleIndices();
             markJsonDirty();
             notifyDataSetChanged();
@@ -1519,7 +1761,8 @@ public class CustomCspDialog extends BaseAlertDialog {
             if (index < 0 || index >= items.size()) return;
             focusBeforeRemove(removed);
             CustomCspSetting.Item item = items.remove(index);
-            if (!item.isLive() && item.site().getKey().equals(registry.getHomeKey())) registry.setHomeKey("");
+            if (!item.isLive() && !item.isOther() && !registry.getHomeKey().isEmpty()
+                    && item.site().getKey().equals(registry.getHomeKey())) registry.setHomeKey("");
             if (!TextUtils.isEmpty(item.getId())) pendingDeleteIds.add(item.getId());
             refreshVisibleIndices();
             markJsonDirty();
@@ -1541,7 +1784,7 @@ public class CustomCspDialog extends BaseAlertDialog {
         }
 
         void setHome(CustomCspSetting.Item item) {
-            if (item.isLive()) return;
+            if (item.isLive() || item.isOther()) return;
             String key = item.site().getKey();
             registry.setHomeKey(key.equals(registry.getHomeKey()) ? "" : key);
             markJsonDirty();
@@ -1842,6 +2085,15 @@ public class CustomCspDialog extends BaseAlertDialog {
             String newKind = checkedId == R.id.otherMode ? KIND_OTHER : checkedId == R.id.liveMode ? KIND_LIVE : KIND_CSP;
             if (oldKind.equals(newKind)) return;
             item.setKind(newKind);
+            // kind 切换 type 重置为新 kind 的默认（直播 0 / CSP 3），
+            // 并同步编辑框，否则 sync() 会把旧 kind 的 type 文本写回去。
+            if (KIND_LIVE.equals(newKind)) item.setType(0);
+            else if (KIND_CSP.equals(newKind)) item.setType(3);
+            bindingItem = true;
+            setText(binding.type, String.valueOf(item.getType()));
+            binding.liveTypeGroup.check(liveTypeId(item.getType()));
+            binding.playerTypeGroup.check(playerTypeId(item.getPlayerType()));
+            bindingItem = false;
             if (KIND_OTHER.equals(newKind)) {
                 ensureOtherValue();
                 updateOtherEditor();

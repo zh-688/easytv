@@ -59,16 +59,18 @@ public class BaseLoader {
         return java.util.Set.copyOf(keys);
     }
 
+    // 扩展名大小写不敏感：Foo.PY / Bar.Js 与小写一样走对应 loader，
+    // 否则批量注入/手写的大写扩展名脚本会被当成未知 api 落到 SpiderNull。
     private static boolean isJs(String api) {
-        return api.contains(".js");
+        return api != null && api.toLowerCase(java.util.Locale.ROOT).contains(".js");
     }
 
     private static boolean isPy(String api) {
-        return api.contains(".py");
+        return api != null && api.toLowerCase(java.util.Locale.ROOT).contains(".py");
     }
 
     private static boolean isCsp(String api) {
-        return api.startsWith("csp_");
+        return api != null && api.startsWith("csp_");
     }
 
     public Future<?> clear() {

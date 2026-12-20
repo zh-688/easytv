@@ -303,6 +303,15 @@
     <string name="setting_custom_csp_batch_summary">Added %1$d · Updated %2$d · Failed %3$d</string>
     <string name="setting_custom_csp_batch_unsupported">Unsupported file type (.py/.js only)</string>
     <string name="setting_custom_csp_batch_renamed">%1$s renamed to %2$s (name already used)</string>
+    <string name="setting_custom_csp_batch_duplicate">Duplicate file name in this batch, skipped</string>
+    <string name="setting_custom_csp_batch_empty">Empty or missing file, skipped</string>
+    <string name="setting_custom_csp_batch_importing">Batch import in progress, please wait</string>
+    <string name="setting_custom_csp_batch_target_changed">Target site changed during import, update not applied</string>
+    <string name="setting_custom_csp_external_changed_title">Site injections changed elsewhere</string>
+    <string name="setting_custom_csp_external_changed_message">The site injection list was modified outside this page while you were editing. Overwriting will discard those external changes; reloading will discard your edits here.</string>
+    <string name="setting_custom_csp_external_overwrite">Overwrite</string>
+    <string name="setting_custom_csp_external_reload">Reload</string>
+    <string name="setting_custom_csp_external_reloaded">Reloaded the latest site injections</string>
     <string name="setting_custom_csp_insert_short">Pos</string>
     <string name="setting_custom_csp_recognize">Detect</string>
     <string name="setting_custom_csp_recognize_title">Detect sites</string>

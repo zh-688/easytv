@@ -60,6 +60,9 @@ public class CustomCspSetting {
     // 配置加载在后台线程，三者并发时不许读到半截文件或互相删正在导入的副本。
     // synchronized 可重入，save() 内部再 load()/deleteFiles() 不会自锁。
     private static final Object LOCK = new Object();
+    // 已验证可解析的 bak 指纹（mtime:length），仅在 LOCK 内读写：load() 高频调用，
+    // bak 没变就不重复解析整份 registry，只在指纹变化时才验一次。
+    private static String validatedBackupStamp;
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;
     // WebHome 已删除：kind="webHome" 的存量条目在 Registry.normalize 时整条丢弃（见 Item.isLegacyWebHome）。
@@ -118,20 +121,57 @@ public class CustomCspSetting {
         File backup = backupFile();
         if (!backup.isFile() || backup.length() == 0) return null;
         try {
-            return parse(Path.read(backup));
+            Registry registry = parse(Path.read(backup));
+            validatedBackupStamp = stampOf(backup);
+            return registry;
         } catch (Exception e) {
+            validatedBackupStamp = null;
             SpiderDebug.log("custom-csp", "registry backup corrupt error=%s", e.toString());
             return null;
         }
     }
 
-    /** 存量安装还没有 bak 时，用当前好主文件补一份，之后主文件损坏才有得回退。 */
+    private static String stampOf(File file) {
+        return file.lastModified() + ":" + file.length();
+    }
+
+    /** bak 是否存在且可解析；指纹未变时直接信任上次验证结果，不重复解析。 */
+    private static boolean backupValid() {
+        File backup = backupFile();
+        if (!backup.isFile() || backup.length() == 0) return false;
+        if (stampOf(backup).equals(validatedBackupStamp)) return true;
+        return readBackup() != null;
+    }
+
+    /**
+     * 主文件完好时保证 bak 也完好：存量安装还没有 bak 时补一份，
+     * bak 已损坏/为空时用当前好主文件刷新——否则 bak 坏了永远没人修，
+     * 等主文件再坏就两份一起丢。
+     */
     private static void seedBackup(String text) {
-        if (backupFile().isFile() || !Setting.hasFileAccess()) return;
+        if (!Setting.hasFileAccess() || backupValid()) return;
         try {
             atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
+            validatedBackupStamp = stampOf(backupFile());
         } catch (Throwable e) {
             SpiderDebug.log("custom-csp", "registry backup seed failed error=%s", e.toString());
+        }
+    }
+
+    /**
+     * registry 主文件指纹（mtime:length:sha256），供编辑界面 save 前比对：
+     * 打开期间被局域网管理页/另一处改过时能提示，而不是静默覆盖对方的修改。
+     * 文件不存在返回 "missing"。
+     */
+    public static String registryStamp() {
+        synchronized (LOCK) {
+            File file = registryFile();
+            if (!file.isFile()) return "missing";
+            try {
+                return stampOf(file) + ":" + sha256(file, file.length());
+            } catch (Throwable e) {
+                return stampOf(file) + ":unreadable";
+            }
         }
     }
 
@@ -403,11 +443,23 @@ public class CustomCspSetting {
                     } catch (Exception e) {
                         currentValid = false;
                     }
-                    if (currentValid) atomicWrite(backupFile(), current.getBytes(StandardCharsets.UTF_8));
-                    else preserveCorrupt(current);
-                } else if (!backupFile().isFile()) {
-                    // 首次保存没有上一份，bak 直接存本次内容，主文件日后损坏也能原样恢复。
+                    if (currentValid) {
+                        atomicWrite(backupFile(), current.getBytes(StandardCharsets.UTF_8));
+                        validatedBackupStamp = stampOf(backupFile());
+                    } else {
+                        preserveCorrupt(current);
+                        // 主文件已坏且没能自愈（bak 同样坏/缺失）：bak 刷新为本次内容，
+                        // 否则损坏的 bak 会一直留着，下次主文件再坏仍无可回退。
+                        if (!backupValid()) {
+                            atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
+                            validatedBackupStamp = stampOf(backupFile());
+                        }
+                    }
+                } else if (!backupValid()) {
+                    // 首次保存没有上一份（或 bak 已损坏），bak 直接存本次内容，
+                    // 主文件日后损坏也能原样恢复；bak 完好时它是上一份，不覆盖。
                     atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
+                    validatedBackupStamp = stampOf(backupFile());
                 }
                 atomicWrite(file, text.getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {
@@ -434,7 +486,8 @@ public class CustomCspSetting {
     public static String copyFile(File source, String id) {
         synchronized (LOCK) {
             ensureFileAccess();
-            if (source == null || !source.isFile() || !isSafeId(id)) throw saveFailed(source, null);
+            // 空文件直接失败：覆盖更新时绝不能拿 0 字节把好脚本冲掉，批量注入也靠它兜底。
+            if (source == null || !source.isFile() || source.length() == 0 || !isSafeId(id)) throw saveFailed(source, null);
             String name = safeCopyName(source.getName());
             if (name.isEmpty()) throw saveFailed(source, null);
             File destDir = new File(dir(), id);
@@ -485,7 +538,12 @@ public class CustomCspSetting {
      * 跳过删除，避免删掉仍在用的脚本，留待用户改掉引用后下次清理。
      */
     private static void deleteFilesLocked(String id, Registry current) {
-        if (TextUtils.isEmpty(id)) return;
+        // id 必须是单个目录名：含分隔符/.. 的 id（如 "x/../abc"）归一化后会指向
+        // 别的站点目录，而 referencesDir 按原文比对查不到引用，保护会被绕过。
+        if (!isSafeId(id)) {
+            if (!TextUtils.isEmpty(id)) SpiderDebug.log("custom-csp", "delete files rejected unsafe id=%s", id);
+            return;
+        }
         try {
             File root = dir().getCanonicalFile();
             File raw = new File(root, id);
@@ -495,7 +553,8 @@ public class CustomCspSetting {
                 return;
             }
             File target = raw.getCanonicalFile();
-            if (!target.isDirectory() || !isStrictlyInside(root, target)) return;
+            // 只删根目录的直接子目录，嵌套路径一律不碰。
+            if (!target.isDirectory() || !root.equals(target.getParentFile())) return;
             if (referencesDir(current == null ? loadLocked() : current, id)) {
                 SpiderDebug.log("custom-csp", "keep files still referenced id=%s", id);
                 return;
@@ -504,10 +563,6 @@ public class CustomCspSetting {
         } catch (Throwable e) {
             SpiderDebug.log("custom-csp", "delete files failed id=%s error=%s", id, e.toString());
         }
-    }
-
-    private static boolean isStrictlyInside(File root, File target) throws IOException {
-        return target.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator);
     }
 
     /** id 只能是单个目录名：拒绝分隔符、. / .. 以及与 registry 文件重名。 */
@@ -522,7 +577,7 @@ public class CustomCspSetting {
     }
 
     /** 副本文件名：只替换会破坏 file:// URL 解析的字符，其余（含中文、空格）原样保留。 */
-    static String safeCopyName(String name) {
+    public static String safeCopyName(String name) {
         if (name == null) return "";
         StringBuilder builder = new StringBuilder(name.length());
         for (int i = 0; i < name.length(); i++) {
@@ -537,20 +592,96 @@ public class CustomCspSetting {
 
     /** registry 里是否还有条目引用 CustomCsp/<id>/ 下的文件（api/ext/jar/site/live/other 全文查）。 */
     static boolean referencesDir(Registry registry, String id) {
-        if (registry == null || id == null || id.isEmpty()) return false;
-        String needle = DIR + "/" + id + "/";
-        // JSON 文本里反斜杠是转义过的双写形式，needle 也要双写才匹配得上。
-        String needleBackslash = DIR.replace("/", "\\\\") + "\\\\" + id.replace("\\", "\\\\") + "\\\\";
+        if (registry == null || !isSafeId(id)) return false;
         for (Item item : registry.getItems()) {
             if (item == null) continue;
             try {
-                String json = new com.google.gson.Gson().toJson(item);
-                if (json.contains(needle) || json.contains(needleBackslash)) return true;
+                if (referencesDir(App.gson().toJsonTree(item), id)) return true;
             } catch (Exception e) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean referencesDir(JsonElement element, String id) {
+        if (element == null || element.isJsonNull()) return false;
+        if (element.isJsonPrimitive()) {
+            return element.getAsJsonPrimitive().isString() && normalizedPathReferences(element.getAsString(), id);
+        }
+        if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) if (referencesDir(child, id)) return true;
+            return false;
+        }
+        for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+            if (normalizedPathReferences(entry.getKey(), id) || referencesDir(entry.getValue(), id)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 路径归一化后是否指向 Ziying/CustomCsp/<id>/…：反斜杠、重复斜杠、
+     * ./ 与 ../ 段先折叠再比对，手写 api 用 "CustomCsp/./abc/x.py" 或
+     * "CustomCsp/other/../abc/x.py" 也查得到，不会被删除保护漏掉。
+     */
+    private static boolean normalizedPathReferences(String value, String id) {
+        List<String> segments = normalizedSegments(value);
+        for (int i = 0; i + 2 < segments.size(); i++) {
+            if ("Ziying".equals(segments.get(i)) && "CustomCsp".equals(segments.get(i + 1)) && id.equals(segments.get(i + 2))) return true;
+        }
+        return false;
+    }
+
+    private static List<String> normalizedSegments(String value) {
+        List<String> segments = new ArrayList<>();
+        if (value == null || value.isEmpty()) return segments;
+        String path = value.trim().replace('\\', '/');
+        int query = path.indexOf('?');
+        if (query >= 0) path = path.substring(0, query);
+        int fragment = path.indexOf('#');
+        if (fragment >= 0) path = path.substring(0, fragment);
+        for (String segment : path.split("/")) {
+            if (segment.isEmpty() || ".".equals(segment)) continue;
+            if ("..".equals(segment)) {
+                if (!segments.isEmpty()) segments.remove(segments.size() - 1);
+                continue;
+            }
+            segments.add(segment);
+        }
+        return segments;
+    }
+
+    /**
+     * api 是否指向本机副本目录 {@code Ziying/CustomCsp/<id>/<文件名>}，是则返回文件名。
+     * 批量注入同名更新只认这种本地副本：远程 http(s) 地址即使尾巴同名
+     * （如 https://example.com/foo.py）也绝不能被当成本地站更新冲掉；
+     * 本机回环的 /file/ 路由与 file://、绝对/相对路径的副本地址都认。
+     * 目录 id 必须与条目 id 一致，指向别人副本目录的不算自己的更新目标。
+     */
+    public static String localCopyFileName(String api, String id) {
+        if (api == null || api.isEmpty() || !isSafeId(id)) return null;
+        String value = api.trim();
+        int scheme = value.indexOf("://");
+        if (scheme >= 0) {
+            String protocol = value.substring(0, scheme).toLowerCase(Locale.ROOT);
+            if ("http".equals(protocol) || "https".equals(protocol)) {
+                String rest = value.substring(scheme + 3);
+                int slash = rest.indexOf('/');
+                String host = slash >= 0 ? rest.substring(0, slash) : rest;
+                int colon = host.indexOf(':');
+                if (colon >= 0) host = host.substring(0, colon);
+                if (!isLocalHost(host)) return null;
+            } else if (!"file".equals(protocol)) {
+                return null;
+            }
+        }
+        List<String> segments = normalizedSegments(value);
+        int size = segments.size();
+        if (size < 4) return null;
+        if (!"Ziying".equals(segments.get(size - 4)) || !"CustomCsp".equals(segments.get(size - 3))) return null;
+        if (!id.equals(segments.get(size - 2))) return null;
+        String name = segments.get(size - 1);
+        return name.isEmpty() ? null : name;
     }
 
     private static boolean spiderRelevantChanged(Registry before, Registry after) {
@@ -715,7 +846,7 @@ public class CustomCspSetting {
     }
 
     public static File file(String id, String name) {
-        if (!isSafeId(id) || name == null || name.contains("/") || name.contains("\\")) throw new IllegalArgumentException("invalid custom csp path: " + id + "/" + name);
+        if (!isSafeId(id) || TextUtils.isEmpty(name) || ".".equals(name) || "..".equals(name) || name.contains("/") || name.contains("\\") || name.indexOf('\0') >= 0) throw new IllegalArgumentException("invalid custom csp path: " + id + "/" + name);
         return new File(new File(dir(), id), name);
     }
 
@@ -925,13 +1056,24 @@ public class CustomCspSetting {
             for (Item item : items) {
                 String oldKey = item.peekKey();
                 item.normalize();
+                // 首页指针只在首个持有该 key 的条目被改名时跟随；后续同 key 条目
+                // 被加后缀时首页仍指向首个，不能被重复条目抢走。
+                boolean homeKeyAlreadyKept = keys.contains(oldKey);
                 item.ensureUniqueKey(keys);
-                if (!TextUtils.isEmpty(oldKey) && oldKey.equals(homeKey) && !oldKey.equals(item.getKey())) homeKey = item.getKey();
+                if (!homeKeyAlreadyKept && !TextUtils.isEmpty(oldKey) && oldKey.equals(homeKey) && !oldKey.equals(item.getKey())) homeKey = item.getKey();
                 if (!ids.add(item.getId())) continue;
                 unique.add(item);
             }
             items = unique;
-            if (homeKey == null) homeKey = "";
+            // 首页指针归一化：只保留指向现存通用 CSP 条目的 key，
+            // 指向已删条目/直播/其他条目/空串的悬空指针一律清掉，
+            // 免得注入时拿不到首页、或 other 变 CSP 时被空 key 误认成首页。
+            homeKey = homeKey == null ? "" : homeKey.trim();
+            if (!homeKey.isEmpty()) {
+                String home = homeKey;
+                boolean exists = items.stream().anyMatch(item -> !item.isLive() && !item.isOther() && home.equals(item.getKey()));
+                if (!exists) homeKey = "";
+            }
             return this;
         }
 
@@ -1147,12 +1289,17 @@ public class CustomCspSetting {
 
         public void setKind(String kind) {
             boolean wasLive = isLive();
+            boolean wasOther = isOther();
             this.kind = KIND_OTHER.equals(kind) ? KIND_OTHER : KIND_LIVE.equals(kind) ? KIND_LIVE : KIND_CSP;
             this.webHome = false;
             if (KIND_OTHER.equals(this.kind)) {
                 key = null;
                 site = null;
                 live = null;
+                // type/playerType 是 CSP/直播各自的语义，切到 other 就清掉，
+                // 免得经 other 中转再切回来时把旧 kind 的 type 带进新 kind。
+                type = null;
+                playerType = null;
                 other = other == null ? new JsonObject() : other;
                 return;
             }
@@ -1161,7 +1308,9 @@ public class CustomCspSetting {
             if (KIND_LIVE.equals(this.kind)) {
                 key = null;
                 if (!wasLive) {
-                    if (type == null) type = 0;
+                    // 直播 type 只认 0/1/2：CSP 的 type=3 等越界值重置为 0，
+                    // 导入的直播条目自带合法 type 时保留。
+                    if (type == null || type < 0 || type > 2) type = 0;
                     if (playerType == null) playerType = 2;
                     if (TextUtils.isEmpty(ua)) ua = "okhttp";
                 }
@@ -1173,7 +1322,8 @@ public class CustomCspSetting {
                 site = null;
             } else {
                 live = null;
-                if (wasLive) type = null;
+                // 直播/other 的 type 不能带进 CSP（getType 默认 3）。
+                if (wasLive || wasOther) type = null;
                 url = null;
                 logo = null;
                 epg = null;

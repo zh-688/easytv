@@ -146,6 +146,74 @@ public class CustomCspDialogTest {
         assertEquals(3, items.size());
     }
 
+    @Test
+    public void normalizeClearsDanglingHomeKeyAndKeepsCspHome() {
+        CustomCspSetting.Item csp = csp("Home Site", "home_key");
+        CustomCspSetting.Registry registry = new CustomCspSetting.Registry();
+        registry.setItems(new ArrayList<>(Arrays.asList(csp, live("Live One"))));
+        registry.setHomeKey("missing_key");
+        registry.normalize();
+        assertEquals("", registry.getHomeKey());
+        registry.setHomeKey("home_key");
+        registry.normalize();
+        assertEquals("home_key", registry.getHomeKey());
+    }
+
+    @Test
+    public void normalizeDuplicateKeyDoesNotStealHome() {
+        CustomCspSetting.Item first = csp("First", "dup_key");
+        CustomCspSetting.Item second = csp("Second", "dup_key");
+        second.setId("second_id");
+        CustomCspSetting.Registry registry = new CustomCspSetting.Registry();
+        registry.setItems(new ArrayList<>(Arrays.asList(first, second)));
+        registry.setHomeKey("dup_key");
+        registry.normalize();
+        assertEquals("dup_key", registry.getHomeKey());
+        assertEquals("dup_key", first.getKey());
+        assertEquals("dup_key_2", second.getKey());
+    }
+
+    @Test
+    public void otherBecomingCspDoesNotBecomeHomeAutomatically() {
+        CustomCspSetting.Item other = new CustomCspSetting.Item();
+        other.setId("other_id");
+        other.setKind("other");
+        other.setOther("parses", new com.google.gson.JsonArray());
+        items.set(0, other);
+        CustomCspSetting.Registry registry = ReflectionHelpers.getField(dialog, "registry");
+        registry.setHomeKey("");
+        CustomCspSetting.Item replacement = csp("Converted", "converted_key");
+        ReflectionHelpers.callInstanceMethod(adapter, "replace", ClassParameter.from(int.class, 0),
+                ClassParameter.from(CustomCspSetting.Item.class, replacement));
+        assertEquals("", registry.getHomeKey());
+    }
+
+    @Test
+    public void kindSwitchResetsType() {
+        CustomCspSetting.Item item = csp("Switch", "switch_key");
+        item.setType(3);
+        item.setKind("live");
+        assertEquals(Integer.valueOf(0), item.getType());
+        item.setType(1);
+        item.setKind("other");
+        item.setKind("live");
+        assertEquals(Integer.valueOf(0), item.getType());
+        item.setKind("other");
+        item.setKind("csp");
+        assertEquals(Integer.valueOf(3), item.getType());
+    }
+
+    private static CustomCspSetting.Item csp(String name, String key) {
+        CustomCspSetting.Item item = new CustomCspSetting.Item();
+        item.setId("id_" + key);
+        item.setKind("csp");
+        item.setName(name);
+        item.setKey(key);
+        item.setApi("file://Ziying/CustomCsp/id_" + key + "/source.py");
+        item.setType(3);
+        return item;
+    }
+
     private static CustomCspSetting.Item live(String name) {
         CustomCspSetting.Item item = new CustomCspSetting.Item();
         item.setKind("live");

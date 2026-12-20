@@ -2,6 +2,7 @@ package com.fongmi.android.tv.setting;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.List;
@@ -69,5 +70,31 @@ public class CustomCspSettingTest {
         assertFalse(CustomCspSetting.referencesDir(registry, "abc12"));
         assertFalse(CustomCspSetting.referencesDir(registry, "other_id"));
         assertFalse(CustomCspSetting.referencesDir(null, "abc123"));
+    }
+
+    @Test
+    public void referencesDirNormalizesDotAndBackslashPaths() {
+        CustomCspSetting.Item item = new com.google.gson.Gson().fromJson(
+                "{\"id\":\"other_id\",\"api\":\"file://Ziying/CustomCsp/./abc123/source.py\",\"ext\":\"Ziying\\\\CustomCsp\\\\other\\\\..\\\\abc123\\\\ext.json\"}",
+                CustomCspSetting.Item.class);
+        CustomCspSetting.Registry registry = new CustomCspSetting.Registry();
+        registry.setItems(List.of(item));
+        assertTrue(CustomCspSetting.referencesDir(registry, "abc123"));
+        assertFalse(CustomCspSetting.referencesDir(registry, "other"));
+        assertFalse(CustomCspSetting.referencesDir(registry, "x/../abc123"));
+    }
+
+    @Test
+    public void localCopyFileNameOnlyAcceptsLocalCopyApi() {
+        assertEquals("foo.py", CustomCspSetting.localCopyFileName("file://Ziying/CustomCsp/abc123/foo.py", "abc123"));
+        assertEquals("foo.PY", CustomCspSetting.localCopyFileName("/storage/emulated/0/Ziying/CustomCsp/abc123/foo.PY", "abc123"));
+        assertEquals("foo.js", CustomCspSetting.localCopyFileName("http://127.0.0.1:9978/file/Ziying/CustomCsp/abc123/foo.js", "abc123"));
+        // 远程地址尾巴同名不是本地副本，批量注入不能拿它当更新目标。
+        assertNull(CustomCspSetting.localCopyFileName("https://example.com/foo.py", "abc123"));
+        assertNull(CustomCspSetting.localCopyFileName("https://example.com/Ziying/CustomCsp/abc123/foo.py", "abc123"));
+        assertNull(CustomCspSetting.localCopyFileName("csp_Foo", "abc123"));
+        // 指向别人副本目录的也不算自己的。
+        assertNull(CustomCspSetting.localCopyFileName("file://Ziying/CustomCsp/other_id/foo.py", "abc123"));
+        assertNull(CustomCspSetting.localCopyFileName(null, "abc123"));
     }
 }
