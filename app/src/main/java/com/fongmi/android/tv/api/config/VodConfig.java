@@ -18,6 +18,7 @@ import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.CustomCspSetting;
+import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.InterfaceFailoverPolicy;
 import com.fongmi.android.tv.setting.InterfaceFailoverState;
 import com.fongmi.android.tv.setting.Setting;
@@ -183,10 +184,10 @@ public class VodConfig extends BaseConfig {
 
     @Override
     protected void load(Config config) throws Throwable {
-        // 猫源 bundle 地址（.js.md5）需要已删除的 Node 运行时，serve 会明确报错；远端 T4 配置照常解析
+        DanmakuSetting.clearStaleBundleApiUrl();
         String url;
         String json;
-        if (isOriginPrivateLoad() && !CatSource.isBundle(config.getUrl()) && isLocalConfig(config.getUrl())) {
+        if (isOriginPrivateLoad() && isLocalConfig(config.getUrl())) {
             // 原源 worker 禁主 Server，file:// 不能经 Server 转 HTTP：直接在私有进程内只读原文件。
             java.io.File file;
             try { file = new java.io.File(java.net.URI.create(config.getUrl())); }
@@ -195,7 +196,7 @@ public class VodConfig extends BaseConfig {
             url = file.toURI().toString();
             json = com.github.catvod.utils.Path.read(file);
         } else {
-            url = CatSource.isBundle(config.getUrl()) ? CatSource.serve(config.getUrl()) : UrlUtil.convert(config.getUrl());
+            url = UrlUtil.convert(config.getUrl());
             json = Decoder.getJson(url, TAG);
         }
         JsonObject object = CatSource.normalize(url, Json.parse(json));
@@ -283,7 +284,8 @@ public class VodConfig extends BaseConfig {
         initParse(config, object);
         config.setLogo(Json.safeString(object, "logo"));
         config.setNotice(Json.safeString(object, "notice"));
-        config.setDanmaku(Json.safeString(object, "danmaku"));
+        String danmaku = Json.safeString(object, "danmaku");
+        config.setDanmaku(DanmakuSetting.isStaleBundleApiUrl(danmaku) ? "" : danmaku);
     }
 
     void onConfigFailure(Config config, Callback callback, Throwable error) {

@@ -30,7 +30,7 @@ APP_SRC_SETS = (
     "androidTest", "full", "debug",
 )
 # Extra Gradle modules carrying Java (settings.gradle).
-EXTRA_MODULES = ("catvod", "quickjs", "chaquo", "nodejs")
+EXTRA_MODULES = ("catvod", "quickjs", "chaquo")
 
 # Directories never counted: generated output, VCS metadata, vendored binaries.
 SKIP_DIRS = {"build", ".git", ".gradle", "third_party", "node_modules", ".idea"}
@@ -43,7 +43,7 @@ PROD_SETS = ("main", "leanback", "mobile")
 # `<module>/src/main/java/`，不含 test / androidTest —— 加测试是好事，不该触发
 # 债务门禁（旧的全树口径逼出了两条 2027 年到期的 approved-drift 永久豁免）。
 # 用「模块前缀 + src/main/java」而不是只认 app，是因为已抽出 12 个模块
-# （core/device/impl/update/gitcloud/tts/cache/catvod/quickjs/chaquo/nodejs/exception），
+# （core/device/impl/update/gitcloud/tts/cache/catvod/quickjs/chaquo/exception），
 # 它们的 src/main 同样是生产代码；只认 app 会让拆模块凭空「减少」行数。
 # 变体源集（app/src/debug 267、app/src/full 493、chaquo/src/full 477，共 6 文件
 # 1,237 行）不在此口径内，是 ADR-0080 记录的有意收窄：它们确实会打进特定构建，但

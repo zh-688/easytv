@@ -60,48 +60,17 @@ public class DanmakuUrlPolicyTest {
     }
 
     @Test
-    public void loopbackFromConfiguredLocalApiIsNotStale() {
-        String api = "http://127.0.0.1:9978/proxy?do=danmaku";
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/proxy?do=danmaku&file=cache.xml", api, -1));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", api, -1));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmaku.xml", api, -1));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/danmaku.xml", "https://example.com/danmaku", -1));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://localhost:9978/danmaku.xml", "", -1));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("https://example.com/danmaku.xml", api, -1));
-        // file/proxy 转换出的当前本地服务端口与接口无关，必须放行。
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9979/file/cache.xml", "https://example.com/danmaku", 9979));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9979/proxy?do=danmaku", "", 9979));
-    }
-
-    @Test
-    public void hardcodedLocalServicePortIsRewrittenAndNotStale() {
+    public void hardcodedLocalServicePortIsRewritten() {
         // spider 写死 9978、本机服务实际在 9979（9978 被占用）时不能误杀。
         assertEquals("http://127.0.0.1:9979/proxy?do=danmaku&file=a%20b.xml",
                 DanmakuUrlPolicy.rewriteLocalPort("http://127.0.0.1:9978/proxy?do=danmaku&file=a%20b.xml", 9979));
         assertEquals("http://localhost:9979/file/cache.xml",
                 DanmakuUrlPolicy.rewriteLocalPort("http://localhost:9998/file/cache.xml", 9979));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/proxy?do=danmaku", "", 9979));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/file/cache.xml", "https://example.com/danmaku", -1));
-        // 段外端口、非本地服务路径仍按残留处理，改写也不动。
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/proxy?do=danmaku", "", 9979));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:9978/other.xml", "", 9979));
+        // 段外端口、非本地服务路径不改写。
         assertEquals("http://127.0.0.1:5266/proxy?do=danmaku",
                 DanmakuUrlPolicy.rewriteLocalPort("http://127.0.0.1:5266/proxy?do=danmaku", 9979));
         assertEquals("https://example.com:9978/proxy?do=danmaku",
                 DanmakuUrlPolicy.rewriteLocalPort("https://example.com:9978/proxy?do=danmaku", 9979));
-    }
-
-    @Test
-    public void localDanmakuService5266IsNotStale() {
-        // 2026-12-20 日志实锤：本地弹幕服务 5266 手动匹配返回的地址。
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmu/webhtv?x=1", "", 9978));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/fishdanmu/cache.xml", "https://example.com/danmaku", 9978));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("http://localhost:5266/danmaku/cache.xml", "", -1));
-        assertFalse(DanmakuUrlPolicy.isStaleLoopback("ws://127.0.0.1:5266/alllive/danmaku/ws", "", -1));
-        // 5266 非弹幕路径、其他端口弹幕路径仍按残留处理。
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/other.xml", "", 9978));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5267/danmu/webhtv", "", 9978));
-        assertTrue(DanmakuUrlPolicy.isStaleLoopback("http://127.0.0.1:5266/danmux/webhtv", "", 9978));
     }
 
     @Test

@@ -7,7 +7,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import com.fongmi.android.tv.api.CatSource;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.VodSiteCatalog;
 import com.fongmi.android.tv.api.loader.BaseLoader;
@@ -500,26 +499,6 @@ public class VodApiTest {
                 VodApi.remoteUrl("http://127.0.0.1:9978/proxy?siteKey=orig&configKey=cfg", origin, "s", "cfg", 9978));
         assertEquals("http://127.0.0.1:1234/proxy?do=x",
                 VodApi.remoteUrl("http://127.0.0.1:1234/proxy?do=x", origin, "site", "cfg", 9978));
-    }
-
-    /**
-     * B1：桥接解析遇到猫源 bundle 时必须直接失败（Node 运行时已删除）。
-     *
-     * <p>{@link CatSource#reuse} 是唯一的放行口子；它必须明确报错，而不是去起运行时。
-     */
-    @Test
-    public void bundleIsRejectedWithoutRuntime() {
-        try {
-            CatSource.reuse("http://127.0.0.1:9988/cat/index.js");
-            fail("非激活配置的 bundle 必须被拒绝");
-        } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("Node 猫源运行时已移除"));
-        }
-
-        String catalog = read("com/fongmi/android/tv/api/config/VodSiteCatalog.java");
-        assertTrue("桥接解析只允许走 reuse 的明确拒绝", catalog.contains("CatSource.reuse("));
-        assertFalse("桥接解析不得调用 CatSource.serve", catalog.contains("CatSource.serve("));
-
     }
 
     /** B2：缓存槽的命名空间前缀，空命名空间必须与改动前逐字节等价。 */

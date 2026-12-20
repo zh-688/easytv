@@ -111,7 +111,7 @@ def collect(results_name):
 # 源码树里最新的 .java mtime：任何比测试 XML 新的源码都说明结果不可信。
 def newest_source_mtime():
     newest = 0
-    for base in ("app/src", "catvod/src", "quickjs/src", "chaquo/src", "nodejs/src"):
+    for base in ("app/src", "catvod/src", "quickjs/src", "chaquo/src"):
         for dirpath, _dirnames, filenames in os.walk(base):
             for name in filenames:
                 if not name.endswith(".java"):

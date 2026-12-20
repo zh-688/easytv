@@ -4,7 +4,6 @@ import com.github.catvod.utils.Json;
 
 import org.junit.Test;
 
-import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -30,18 +29,6 @@ public class CatSourceConfigTest {
     public void rejectsWelcomeBannerAsConfig() {
         assertFalse("附带服务的欢迎页不是猫源配置",
                 CatSource.isConfig("{\"message\":\"Welcome to the LogVar Danmu API server\",\"version\":\"1.20.8\"}"));
-    }
-
-    @Test
-    public void bundleSuffixDetectionIsLocaleIndependent() {
-        Locale previous = Locale.getDefault();
-        try {
-            Locale.setDefault(new Locale("tr", "TR"));
-            assertTrue("bundle 地址判定不能受默认 Locale 影响",
-                    CatSource.isBundle("HTTPS://HOST/INDEX.JS"));
-        } finally {
-            Locale.setDefault(previous);
-        }
     }
 
     @Test

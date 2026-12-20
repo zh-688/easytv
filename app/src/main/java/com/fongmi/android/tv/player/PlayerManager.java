@@ -1392,7 +1392,11 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     private void configureDanmakuController(DanmakuController controller) {
         if (controller == null) return;
         // 回环/局域网弹幕地址直连：走系统代理选择器在 VPN 下可能被送进代理而连不上本机服务。
+        // 弹幕是锦上添花：连接 3 秒连不上就放弃（残留本机地址、服务没开），
+        // 失败只走 onLoadError，不拦地址、不影响播放。读取不设短超时，
+        // 大弹幕文件下载中途不能被掐。
         controller.setOkHttpClient(OkHttp.player().newBuilder()
+                .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
                 .proxySelector(new com.fongmi.android.tv.player.danmaku.LiveDanmakuProxySelector(OkHttp.selector()))
                 .build());
         controller.setConfig(DanmakuSetting.getConfig());
@@ -1412,33 +1416,13 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         });
     }
 
-    /**
-     * Node bundle 弹幕源已删除，其回环残留地址视为失效；但与当前配置的
-     * 弹幕接口同 authority 的回环地址是本地 spider 现役返回（如手动匹配
-     * 缓存 xml），一律拒绝会让弹幕下载成功却永不显示，必须放行。
-     */
-    private static boolean isStaleBundleDanmaku(String url) {
-        return DanmakuUrlPolicy.isStaleLoopback(url, DanmakuSetting.getValidApiUrl(), com.github.catvod.Proxy.getPort());
-    }
-
     private static String rewriteDanmakuLocalPort(String url) {
         return DanmakuUrlPolicy.rewriteLocalPort(url, com.github.catvod.Proxy.getPort());
-    }
-
-    private static void logStaleDanmakuReject(String url) {
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("danmaku", "reject stale %s localPort=%d api=%s",
-                DanmakuUrlPolicy.logSummary(url), com.github.catvod.Proxy.getPort(),
-                DanmakuUrlPolicy.logSummary(DanmakuSetting.getValidApiUrl()));
     }
 
     private void restoreDanmakuDataSource() {
         if (danmakuController == null || TextUtils.isEmpty(currentDanmakuUrl)) return;
         currentDanmakuUrl = rewriteDanmakuLocalPort(currentDanmakuUrl);
-        if (isStaleBundleDanmaku(currentDanmakuUrl)) {
-            logStaleDanmakuReject(currentDanmakuUrl);
-            clearDanmaku("stale_bundle_source");
-            return;
-        }
         if (!DanmakuUrlPolicy.classify(currentDanmakuUrl).isStatic()) return;
         loadingDanmakuKey = currentDanmakuKey;
         danmakuLoadStartedAtMs = SystemClock.elapsedRealtime();
@@ -5136,11 +5120,6 @@ public void resetTrack(int type) {
         }
         if (danmakuController == null) return;
         String url = rewriteDanmakuLocalPort(DanmakuUrlPolicy.normalize(DanmakuSetting.getValidApiUrl(), item.getRealUrl()));
-        if (isStaleBundleDanmaku(url)) {
-            logStaleDanmakuReject(url);
-            clearDanmaku("stale_bundle_source");
-            return;
-        }
         DanmakuUrlPolicy.SourceType sourceType = DanmakuUrlPolicy.classify(url);
         if (!sourceType.isSupported()) {
             if (spec != null) spec.setDanmaku(item);

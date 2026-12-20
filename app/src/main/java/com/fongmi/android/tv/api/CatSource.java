@@ -6,9 +6,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import java.io.File;
-import java.util.Locale;
-
 /**
  * 把「猫源」（CatPawOpen 一类的 CatVod T4 服务端）返回的配置整形成标准 TVBox 配置。
  *
@@ -16,44 +13,10 @@ import java.util.Locale;
  * 是服务端上的相对路径（如 {@code /video/douban}）而不是绝对地址。凭据不用管——
  * {@code AuthInterceptor} 已经会把 URL 里的 userinfo 转成认证头并按 host 记住。
  *
- * <p>远端 T4 服务照常可用；指向 Node bundle 本身的地址（{@code .../index.js.md5} 或
- * 本地包目录）需要本机 Node 运行时，该运行时已删除，这类配置明确报错而不是静默失败。
  */
 public class CatSource {
 
-    /**
-     * 猫源地址指向 Node bundle 本身（如 {@code .../index.js.md5}），不是可直接解析的配置。
-     *
-     * <p>本地包（用户自己解压的目录）也算：这时地址是路径而不是 URL，靠目录里有
-     * {@code index.js.md5} 认定，与 CatPawOpen 的发布约定一致。
-     */
-    public static boolean isBundle(String url) {
-        if (TextUtils.isEmpty(url)) return false;
-        String value = url.trim().toLowerCase(Locale.ROOT);
-        if (value.endsWith(".js.md5") || value.endsWith("/index.js")) return true;
-        return isLocalBundle(url.trim());
-    }
-
-    private static boolean isLocalBundle(String url) {
-        try {
-            File file = url.startsWith("file:") ? new File(java.net.URI.create(url)) : new File(url);
-            return file.isDirectory() && new File(file, "index.js.md5").isFile();
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    /** Node 运行时已删除：bundle 型配置无法在本机跑起来，给出可区分的明确错误。 */
-    public static String serve(String url) throws Exception {
-        throw new Exception("Node 猫源运行时已移除，该 bundle 配置不再支持，请改用远端 T4 服务或普通订阅");
-    }
-
-    /** 同 {@link #serve}：桥接解析同样不再为 bundle 起运行时。 */
-    public static String reuse(String url) {
-        throw new IllegalStateException("Node 猫源运行时已移除，该 bundle 配置不再支持，请改用远端 T4 服务或普通订阅");
-    }
-
-    /** 本机跑的 bundle 按媒体类型分组，点播站点在这个键下面。 */
+    /** 服务端按媒体类型分组时，点播站点在这个键下面。 */
     private static final String VIDEO = "video";
 
     /**
@@ -91,7 +54,7 @@ public class CatSource {
     }
 
     /**
-     * 猫源有两种 config 形态：远端服务给的是扁平站点数组；本机跑 bundle 时是
+     * 猫源有两种 config 形态：远端服务给的是扁平站点数组；分组形态是
      * {@code {video:{sites:[...]}, read:{...}, comic:{...}, ...}}。后者把 video.sites 提上来，
      * 其余分组（小说/漫画/网盘）当前不接入点播列表。
      */

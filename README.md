@@ -57,7 +57,6 @@ assembleArmeabi_v7aRelease   # 32 位
 | `catvod` | CatVod 抽象层：`Spider` 接口、`Site`/`Result` 数据类、网络与代理工具 |
 | `quickjs` | 基于 QuickJS 的 JavaScript Spider 运行时 |
 | `chaquo` | 基于 Chaquopy 的 Python Spider 运行时（固定 Python 3.10） |
-| `nodejs` | 插件用 Node.js 运行时（`libnode.so` 运行期 `dlopen`，编译期不链接） |
 | `core` | 反向依赖契约：`AppContext`/`AppHooks`/`ConfigHooks`/`CacheHooks`/`SettingSource` 等，外加 `mpvconf` |
 | `device` | `DeviceModePolicy` / `DeviceModeResolver`：全仓唯一判定 TV/手机/平板的地方 |
 | `impl` | 系统能力实现（监听器等） |
@@ -560,7 +559,6 @@ app/             Android 主应用（单包，只剩 abi 维度；TV/手机运�
 catvod/          CatVod 抽象层、Spider 接口、网络和代理工具
 quickjs/         JavaScript Spider 运行时
 chaquo/          Python Spider 运行时（lite 为空壳，-PfullEdition=true 启用）
-nodejs/          插件用 Node.js 运行时
 core/            反向依赖契约（AppContext/各类 Hook/SettingSource）+ mpvconf
 device/          DeviceModePolicy：全仓唯一的设备形态判定
 impl/            系统能力实现

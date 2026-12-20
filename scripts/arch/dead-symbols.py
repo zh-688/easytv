@@ -58,7 +58,6 @@ SRC_ROOTS = [
     "catvod/src/main/java",
     "quickjs/src/main/java",
     "chaquo/src/main/java",
-    "nodejs/src/main/java",
 ]
 
 # Member declarations we care about. Anchored to 4-space indentation so locals inside

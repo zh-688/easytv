@@ -246,6 +246,27 @@ public class DanmakuSetting {
      * <p>不含本地包兜底。设置界面的输入框回填必须用这个值，否则用户不改直接确定，
      * {@link #putApiUrl} 会把运行时算出来的本机回环地址固化进 prefs，换包后指向一个死地址。
      */
+    /**
+     * 配置加载时清一次残留弹幕地址：旧本地包把回环 {@code /danmaku} 接口固化进
+     * prefs/订阅字段，服务早已不在。只认这个确切形态，用户自建的本地弹幕服务
+     * （如 5266 的 /danmu、/fishdanmu）不受影响。
+     */
+    public static void clearStaleBundleApiUrl() {
+        if (isStaleBundleApiUrl(getApiUrl())) putApiUrl("");
+    }
+
+    public static boolean isStaleBundleApiUrl(String url) {
+        if (TextUtils.isEmpty(url)) return false;
+        try {
+            Uri uri = Uri.parse(url.trim());
+            String host = uri.getHost();
+            boolean loopback = "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || "::1".equals(host);
+            return loopback && "/danmaku".equals(uri.getPath());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static String getConfiguredApiUrl() {
         String userUrl = getApiUrl();
         if (!TextUtils.isEmpty(userUrl)) return userUrl.trim();

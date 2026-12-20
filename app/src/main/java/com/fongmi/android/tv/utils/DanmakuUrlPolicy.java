@@ -76,11 +76,6 @@ public final class DanmakuUrlPolicy {
     }
 
     /**
-     * 回环弹幕地址是否已失效：与当前配置的弹幕接口同 authority 的是本地
-     * spider/本地包现役接口返回的地址（如手动匹配缓存 xml），必须放行；
-     * 其余回环地址视为已删除 Node bundle 的残留。
-     */
-    /**
      * 本地服务端口段（Server 在 9978–9998 内选空闲端口）。弹幕 spider 常把
      * 9978 写死进返回地址，端口被其他应用占用时本机服务实际在 9979+，
      * 写死端口与当前端口对不上就会被误杀；这类 /proxy、/file 地址改写到
@@ -121,40 +116,6 @@ public final class DanmakuUrlPolicy {
 
     private static boolean isLocalServicePath(String path) {
         return path != null && (path.startsWith("/proxy") || path.startsWith("/file"));
-    }
-
-    private static boolean isLocalDanmakuService(URI uri) {
-        if (uri.getPort() != 5266) return false;
-        String path = lower(uri.getRawPath());
-        return path.equals("/danmu") || path.startsWith("/danmu/")
-                || path.equals("/fishdanmu") || path.startsWith("/fishdanmu/")
-                || path.equals("/danmaku") || path.startsWith("/danmaku/")
-                || path.startsWith("/alllive/danmaku/");
-    }
-
-    public static boolean isStaleLoopback(String url, String apiUrl, int localPort) {
-        if (!isLoopback(url)) return false;
-        try {
-            URI result = URI.create(url.trim());
-            // file://、proxy:// 经 UrlUtil.convert 变成当前本地服务端口的回环地址，
-            // 与弹幕接口 authority 无关；只比接口会把这类现役地址误杀。
-            if (localPort > 0 && result.getPort() == localPort) return false;
-            // spider 写死 9978 等本地服务段端口的 /proxy、/file 地址是现役地址，
-            // 已由 rewriteLocalPort 改到当前端口；改写不了时也放行让加载报错，
-            // 不要静默清掉。
-            if (isLocalServicePort(result.getPort()) && isLocalServicePath(result.getRawPath())) return false;
-            // 本地弹幕服务（fishdanmu 等）固定监听 5266，手动匹配返回
-            // /danmu/...、/fishdanmu/... 回环地址，与弹幕接口 authority、
-            // 本机服务端口都无关，是现役地址，必须放行（2026-12-20 日志实锤）。
-            if (isLocalDanmakuService(result)) return false;
-            if (apiUrl == null || apiUrl.isBlank()) return true;
-            URI api = URI.create(apiUrl.trim());
-            if (sameAuthority(api, result)) return false;
-            // 127.0.0.1 与 localhost 同端口是同一本机服务。
-            return !(isLoopbackHost(api.getHost()) && api.getPort() == result.getPort());
-        } catch (IllegalArgumentException e) {
-            return true;
-        }
     }
 
     public static boolean isDirectHost(String host) {
