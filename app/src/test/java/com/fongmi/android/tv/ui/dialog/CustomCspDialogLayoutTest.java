@@ -26,7 +26,7 @@ import org.robolectric.annotation.LooperMode;
 
 /**
  * 自定义站点脚本已改全屏界面（CustomCspActivity 承载）：布局契约固定为
- * root 铺满整页、只有 contentFrame 吃权重、底部取消/确定 52dp 胶囊贴底。
+ * root 铺满整页、只有 contentFrame 吃权重、底部取消/确定 42dp 胶囊贴底。
  * 回归点：旧版 footer 也带 weight=1 与滚动区平分高度，按钮被顶到半屏、
  * 下方大片空白、列表只剩一半高——footer 必须 wrap_content 且无权重。
  */
@@ -58,8 +58,8 @@ public class CustomCspDialogLayoutTest {
         LinearLayoutCompat.LayoutParams footer = (LinearLayoutCompat.LayoutParams) binding.footer.getLayoutParams();
         assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, footer.height);
         assertEquals(0f, footer.weight, 0f);
-        assertEquals(dp(20), binding.root.getPaddingLeft());
-        assertEquals(dp(20), binding.root.getPaddingRight());
+        assertEquals(dp(16), binding.root.getPaddingLeft());
+        assertEquals(dp(16), binding.root.getPaddingRight());
     }
 
     @Test
@@ -68,11 +68,11 @@ public class CustomCspDialogLayoutTest {
             measure(binding.root, dp(screen[0]), dp(screen[1]));
             String label = screen[0] + "x" + screen[1];
             assertEquals(label + " root 必须铺满", dp(screen[1]), binding.root.getMeasuredHeight());
-            assertEquals(label + " 取消按钮被压扁", dp(52), binding.negative.getMeasuredHeight());
-            assertEquals(label + " 确定按钮被压扁", dp(52), binding.positive.getMeasuredHeight());
+            assertEquals(label + " 取消按钮被压扁", dp(42), binding.negative.getMeasuredHeight());
+            assertEquals(label + " 确定按钮被压扁", dp(42), binding.positive.getMeasuredHeight());
             assertEquals(label + " 按钮区必须贴底",
                     dp(screen[1]) - binding.root.getPaddingBottom(), binding.footer.getBottom());
-            assertEquals(label + " 按钮区只能占按钮高", dp(52), binding.footer.getMeasuredHeight());
+            assertEquals(label + " 按钮区只能占按钮高", dp(42), binding.footer.getMeasuredHeight());
             assertTrue(label + " 内容区必须吃剩余空间", binding.contentFrame.getMeasuredHeight() > 0);
             assertTrue(label + " 内容区不能压按钮区", binding.contentFrame.getBottom() <= binding.footer.getTop());
             assertEquals(label + " 列表必须铺满内容区",

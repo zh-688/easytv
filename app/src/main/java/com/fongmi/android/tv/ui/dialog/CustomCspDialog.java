@@ -147,6 +147,13 @@ public class CustomCspDialog extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // fitsSystemWindows 会用系统 insets 覆盖 XML padding（标题/卡片贴边根因），
+        // 改显式监听：左右固定 16dp，上下 = insets + 8/10dp。
+        view.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(dp(16), insets.getSystemWindowInsetTop() + dp(8),
+                    dp(16), insets.getSystemWindowInsetBottom() + dp(10));
+            return insets;
+        });
         initView();
         initEvent();
         binding.enabled.requestFocus();
@@ -1477,15 +1484,15 @@ public class CustomCspDialog extends Fragment {
     private MaterialButton chipButton(int textRes, boolean selected) {
         MaterialButton button = new MaterialButton(requireContext());
         button.setText(textRes);
-        button.setTextSize(13);
+        button.setTextSize(12);
         button.setAllCaps(false);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setMinHeight(dp(36));
-        button.setMinimumHeight(dp(36));
+        button.setMinHeight(dp(32));
+        button.setMinimumHeight(dp(32));
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setPadding(dp(14), 0, dp(14), 0);
+        button.setPadding(dp(10), 0, dp(10), 0);
         button.setCornerRadius(dp(999));
         int selectedFill = LightDialog.rowSelected(requireContext());
         int normalFill = selected ? selectedFill : LightDialog.panel(requireContext());
@@ -1501,7 +1508,7 @@ public class CustomCspDialog extends Fragment {
     }
 
     private LinearLayoutCompat.LayoutParams chipLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1513,6 +1520,8 @@ public class CustomCspDialog extends Fragment {
         view.setEnabled(enabled);
         view.setAlpha(enabled ? 1.0f : 0.45f);
         view.setContentDescription(getString(item.isEnabled() ? R.string.setting_enable : R.string.setting_disable));
+        view.setScaleX(0.85f);
+        view.setScaleY(0.85f);
         view.setTrackTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{accentColor(), LightDialog.outline(requireContext())}));
@@ -1529,13 +1538,13 @@ public class CustomCspDialog extends Fragment {
         button.setColorFilter(tint);
         button.setContentDescription(getString(contentDescription));
         button.setFocusable(true);
-        button.setPadding(dp(7), dp(7), dp(7), dp(7));
+        button.setPadding(dp(6), dp(6), dp(6), dp(6));
         button.setOnClickListener(listener);
         return button;
     }
 
     private LinearLayoutCompat.LayoutParams iconLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(36), dp(36));
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(32), dp(32));
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1702,10 +1711,10 @@ public class CustomCspDialog extends Fragment {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             LinearLayoutCompat root = new LinearLayoutCompat(parent.getContext());
             root.setOrientation(LinearLayoutCompat.VERTICAL);
-            root.setPadding(dp(16), dp(14), dp(16), dp(14));
+            root.setPadding(dp(12), dp(10), dp(12), dp(10));
             root.setElevation(dp(2));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = dp(10);
+            params.bottomMargin = dp(8);
             root.setLayoutParams(params);
             return new ViewHolder(root);
         }
@@ -1750,7 +1759,7 @@ public class CustomCspDialog extends Fragment {
                 header.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 16,
+                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 15,
                         effective ? LightDialog.text(requireContext()) : LightDialog.textSecondary(requireContext()), true);
                 if (!effective) title.setTextColor(secondaryTextColors());
                 title.setDuplicateParentStateEnabled(true);
@@ -1802,65 +1811,42 @@ public class CustomCspDialog extends Fragment {
                     header.addView(toggle, switchParams);
                 }
 
-                // 第二行：状态点 + 状态/类型次级字，右侧详情折叠（点卡片任意处也可展开）。
+                // 第二行合并：状态点+状态/类型（带展开箭头，点卡片展开详情）
+                // + 修改/首页小胶囊 + 上移/下移/删除图标，一屏多看卡。
                 boolean expanded = !sortMode && expandedIds.contains(item.getId());
-                LinearLayoutCompat statusRow = new LinearLayoutCompat(requireContext());
-                statusRow.setGravity(Gravity.CENTER_VERTICAL);
-                statusRow.setOrientation(LinearLayoutCompat.HORIZONTAL);
-                LinearLayoutCompat.LayoutParams statusParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                statusParams.topMargin = dp(4);
-                root.addView(statusRow, statusParams);
-                MaterialTextView dot = text("\u25cf", 9, statusColor(item), false);
-                statusRow.addView(dot, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                MaterialTextView status = text(meta(item), 13, LightDialog.textSecondary(requireContext()), false);
+                LinearLayoutCompat actions = new LinearLayoutCompat(requireContext());
+                actions.setGravity(Gravity.CENTER_VERTICAL);
+                actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
+                LinearLayoutCompat.LayoutParams actionParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                actionParams.topMargin = dp(6);
+                root.addView(actions, actionParams);
+                MaterialTextView dot = text("\u25cf", 8, statusColor(item), false);
+                actions.addView(dot, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                MaterialTextView status = text(meta(item) + (sortMode ? "" : expanded ? " \u25b4" : " \u25be"), 12, LightDialog.textSecondary(requireContext()), false);
                 status.setTextColor(secondaryTextColors());
                 status.setDuplicateParentStateEnabled(true);
                 status.setSingleLine(true);
                 status.setEllipsize(TextUtils.TruncateAt.END);
                 LinearLayoutCompat.LayoutParams metaParams = new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
                 metaParams.leftMargin = dp(5);
-                statusRow.addView(status, metaParams);
-                if (!sortMode) {
-                    MaterialTextView detailsToggle = text(getString(R.string.setting_custom_csp_details) + (expanded ? " \u25b4" : " \u25be"), 12, accentColor(), false);
-                    detailsToggle.setTextColor(accentTextColors());
-                    detailsToggle.setDuplicateParentStateEnabled(true);
-                    detailsToggle.setSingleLine(true);
-                    detailsToggle.setPadding(dp(8), dp(2), dp(2), dp(2));
-                    detailsToggle.setClickable(true);
-                    detailsToggle.setFocusable(true);
-                    detailsToggle.setOnClickListener(view -> root.performClick());
-                    linkCardFocus(root, detailsToggle);
-                    statusRow.addView(detailsToggle, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                }
+                actions.addView(status, metaParams);
                 if (expanded) {
                     addDetail(root, primaryDetail(item));
                     if (!item.isLive() && !item.isOther()) addDetail(root, getString(R.string.setting_custom_csp_key) + ": " + item.getKey());
                 }
-
                 if (sortMode) return;
-
-                // 第三行（次级）：修改/首页小胶囊靠左，上移/下移/删除小图标靠右，删除红色弱化。
-                LinearLayoutCompat actions = new LinearLayoutCompat(requireContext());
-                actions.setGravity(Gravity.CENTER_VERTICAL);
-                actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
-                LinearLayoutCompat.LayoutParams actionParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                actionParams.topMargin = dp(8);
-                root.addView(actions, actionParams);
 
                 MaterialButton edit = chipButton(R.string.dialog_edit, false);
                 linkCardFocus(root, edit);
                 edit.setOnClickListener(view -> editCurrent());
-                actions.addView(edit, chipLayout(0));
+                actions.addView(edit, chipLayout(6));
 
                 if (!item.isLive() && !item.isOther()) {
                     MaterialButton homeButton = chipButton(R.string.setting_custom_csp_home, home);
                     linkCardFocus(root, homeButton);
                     homeButton.setOnClickListener(view -> setHome(item));
-                    actions.addView(homeButton, chipLayout(8));
+                    actions.addView(homeButton, chipLayout(6));
                 }
-
-                View spacer = new View(requireContext());
-                actions.addView(spacer, new LinearLayoutCompat.LayoutParams(0, 1, 1));
 
                 boolean canMove = !hasSearchQuery();
                 AppCompatImageButton up = iconButton(R.drawable.ic_subtitle_up, R.string.setting_custom_csp_up,
@@ -1873,13 +1859,13 @@ public class CustomCspDialog extends Fragment {
                 down.setAlpha(canMove ? 1.0f : 0.45f);
                 linkCardFocus(root, up);
                 linkCardFocus(root, down);
-                actions.addView(up, iconLayout(0));
-                actions.addView(down, iconLayout(6));
+                actions.addView(up, iconLayout(6));
+                actions.addView(down, iconLayout(4));
 
                 AppCompatImageButton delete = iconButton(R.drawable.ic_setting_delete, R.string.setting_delete,
                         errorColor(), view -> remove(getBindingAdapterPosition(), itemView));
                 linkCardFocus(root, delete);
-                actions.addView(delete, iconLayout(6));
+                actions.addView(delete, iconLayout(4));
             }
 
             private void editCurrent() {
