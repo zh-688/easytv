@@ -150,7 +150,6 @@ public class PreCache implements Player.Listener {
         this.helper = createHelper(mediaItem);
         if (BuildConfig.DEBUG) {
             Log.i(TAG, "session active automatic=" + automatic
-                    + " experimentAllowed=" + experimentAllowed
                     + " threads=" + PreloadSetting.getPreloadThreads(PlayerSetting.EXO)
                     + " chunkMs=" + PreloadSetting.getPreloadDurationMs(PlayerSetting.EXO)
                     + " aheadMs=" + PreloadSetting.getPreloadAheadDurationMs(PlayerSetting.EXO));
