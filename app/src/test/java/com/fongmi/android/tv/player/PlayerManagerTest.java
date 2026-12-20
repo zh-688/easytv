@@ -117,10 +117,10 @@ public class PlayerManagerTest {
 
     @Test
     public void fallbackDecode_obeysConfiguredMode() {
-        assertEquals(PlayerEngine.HARD, PlayerManager.fallbackDecode(PlayerSetting.FALLBACK_FULL, PlayerSetting.EXO, PlayerSetting.IJK, PlayerEngine.SOFT));
-        assertEquals(PlayerEngine.SOFT, PlayerManager.fallbackDecode(PlayerSetting.FALLBACK_PLAYER_ONLY, PlayerSetting.EXO, PlayerSetting.IJK, PlayerEngine.SOFT));
+        assertEquals(PlayerEngine.HARD, PlayerManager.fallbackDecode(PlayerSetting.FALLBACK_FULL, PlayerSetting.EXO, PlayerSetting.MPV, PlayerEngine.SOFT));
+        assertEquals(PlayerEngine.SOFT, PlayerManager.fallbackDecode(PlayerSetting.FALLBACK_PLAYER_ONLY, PlayerSetting.EXO, PlayerSetting.MPV, PlayerEngine.SOFT));
         assertEquals(PlayerEngine.SOFT, PlayerManager.fallbackDecode(PlayerSetting.FALLBACK_FULL, PlayerSetting.EXO, PlayerSetting.EXO, PlayerEngine.SOFT));
-        assertEquals(PlayerEngine.HARD, PlayerManager.fallbackDecode(PlayerSetting.FALLBACK_PLAYER_ONLY, PlayerSetting.EXO, PlayerSetting.IJK, 99));
+        assertEquals(PlayerEngine.HARD, PlayerManager.fallbackDecode(PlayerSetting.FALLBACK_PLAYER_ONLY, PlayerSetting.EXO, PlayerSetting.MPV, 99));
     }
 
     @Test
@@ -201,7 +201,7 @@ public class PlayerManagerTest {
         assertTrue(PlayerManager.isCurrentDirectSwitchRefresh(true, 7, 7, PlayerSetting.EXO, PlayerSetting.EXO, requested, requested));
         assertFalse(PlayerManager.isCurrentDirectSwitchRefresh(false, 7, 7, PlayerSetting.EXO, PlayerSetting.EXO, requested, requested));
         assertFalse(PlayerManager.isCurrentDirectSwitchRefresh(true, 7, 8, PlayerSetting.EXO, PlayerSetting.EXO, requested, requested));
-        assertFalse(PlayerManager.isCurrentDirectSwitchRefresh(true, 7, 7, PlayerSetting.EXO, PlayerSetting.IJK, requested, requested));
+        assertFalse(PlayerManager.isCurrentDirectSwitchRefresh(true, 7, 7, PlayerSetting.EXO, PlayerSetting.MPV, requested, requested));
         assertFalse(PlayerManager.isCurrentDirectSwitchRefresh(true, 7, 7, PlayerSetting.EXO, PlayerSetting.EXO, requested, replacement));
     }
 

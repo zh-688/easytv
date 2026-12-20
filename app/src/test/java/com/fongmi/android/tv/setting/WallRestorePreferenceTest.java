@@ -24,7 +24,7 @@ public class WallRestorePreferenceTest {
 
         // ADR-0055：三套配置的重载已从 AppBackup 移到 :core/ConfigHooks 的实现处
         // （App.java 的 ConfigHooks.Impl.reloadConfigsAfterRestore）——那里才看得到
-        // VodConfig/LiveConfig/WallConfig。**不变量没变**（恢复备份时按保留选择重载壁纸），
+        // VodConfig/WallConfig。**不变量没变**（恢复备份时按保留选择重载壁纸），
         // 断言跟着实现搬到它的宿主。
         String backup = read(root, "utils/AppBackup.java");
         assertTrue("AppBackup 必须经 ConfigHooks 触发配置重载",

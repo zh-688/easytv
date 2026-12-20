@@ -13,8 +13,8 @@ public class AudioPassthroughPresetPolicyTest {
                 PlayerSetting.EXO));
         assertTrue(KernelPerformanceSetting.audioPassthroughForPreset(
                 PlayerSetting.MPV));
-        assertFalse(KernelPerformanceSetting.audioPassthroughForPreset(
-                PlayerSetting.IJK));
+        assertTrue(KernelPerformanceSetting.audioPassthroughForPreset(
+                PlayerSetting.SYSTEM));
     }
 
     @Test

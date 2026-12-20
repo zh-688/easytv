@@ -159,7 +159,7 @@ public class PlaybackMediaFactsMapperTest {
 
     @Test
     public void engineReportedKindWinsOverTheName() {
-        // IJK reports via FFP_PROPV_DECODER_*, MPV via hwdec. That is authoritative and must
+        // MPV reports via hwdec. That is authoritative and must
         // not be second-guessed by name parsing.
         assertEquals(PlaybackAutoContext.DecodeMode.HARDWARE,
                 decodeMode(PlayerEngine.DecoderKind.HARDWARE, "ffmpegLavc63.3.100-hevc"));

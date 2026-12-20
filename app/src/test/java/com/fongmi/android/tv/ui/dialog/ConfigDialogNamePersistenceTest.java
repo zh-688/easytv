@@ -17,7 +17,7 @@ public class ConfigDialogNamePersistenceTest {
     }
 
     @Test
-    public void vodAndLiveDialogsPrefillCurrentConfigNameOnMobileAndTv() throws Exception {
+    public void vodDialogsPrefillCurrentConfigNameOnMobileAndTv() throws Exception {
         assertPrefillsCurrentConfigName("app/src/main/java/com/fongmi/android/tv/ui/dialog/phone/ConfigDialog.java");
         assertPrefillsCurrentConfigName("app/src/main/java/com/fongmi/android/tv/ui/dialog/tv/ConfigDialog.java");
     }
@@ -54,7 +54,6 @@ public class ConfigDialogNamePersistenceTest {
     private static void assertPrefillsCurrentConfigName(String file) throws Exception {
         String source = read(file);
         assertTrue(file, source.contains("case 0 -> VodConfig.get().getConfig();"));
-        assertTrue(file, source.contains("case 1 -> LiveConfig.get().getConfig();"));
         assertTrue(file, source.contains("binding.name.setText(config.getName());"));
     }
 

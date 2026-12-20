@@ -10,35 +10,39 @@ import static org.junit.Assert.assertTrue;
 public class PlayerSettingTest {
 
     @Test
+    public void legacyIjkValueNormalizesToExo() {
+        // 1 was IJK (removed): persisted player=1 / history kernel=1 must land on EXO.
+        assertFalse(PlayerSetting.isPlayer(1));
+        assertEquals(PlayerSetting.EXO, PlayerSetting.sanitizePlayer(1));
+        assertEquals(0, PlayerSetting.kernelRank(1));
+    }
+
+    @Test
     public void nativeVideoOutput_includesNativePlayers() {
         assertFalse(PlayerSetting.useNativeVideoOutput(PlayerSetting.EXO));
-        assertTrue(PlayerSetting.useNativeVideoOutput(PlayerSetting.IJK));
         assertTrue(PlayerSetting.useNativeVideoOutput(PlayerSetting.SYSTEM));
         assertTrue(PlayerSetting.useNativeVideoOutput(PlayerSetting.MPV));
     }
 
     @Test
     public void nativeVideoOutput_forcesSurfaceRender() {
-        assertEquals(0, PlayerSetting.getRender(PlayerSetting.IJK));
         assertEquals(0, PlayerSetting.getRender(PlayerSetting.SYSTEM));
         assertEquals(0, PlayerSetting.getRender(PlayerSetting.MPV));
     }
 
     @Test
     public void nextPlayer_cyclesInKernelPriorityOrder() {
-        assertEquals(PlayerSetting.IJK, PlayerSetting.nextPlayer(PlayerSetting.EXO));
-        assertEquals(PlayerSetting.MPV, PlayerSetting.nextPlayer(PlayerSetting.IJK));
+        assertEquals(PlayerSetting.MPV, PlayerSetting.nextPlayer(PlayerSetting.EXO));
         assertEquals(PlayerSetting.SYSTEM, PlayerSetting.nextPlayer(PlayerSetting.MPV));
         assertEquals(PlayerSetting.EXO, PlayerSetting.nextPlayer(PlayerSetting.SYSTEM));
     }
 
     @Test
     public void kernelOrder_rankAndPositionRoundTrip() {
-        assertArrayEquals(new int[]{PlayerSetting.EXO, PlayerSetting.IJK, PlayerSetting.MPV, PlayerSetting.SYSTEM}, PlayerSetting.KERNEL_ORDER);
+        assertArrayEquals(new int[]{PlayerSetting.EXO, PlayerSetting.MPV, PlayerSetting.SYSTEM}, PlayerSetting.KERNEL_ORDER);
         assertEquals(0, PlayerSetting.kernelRank(PlayerSetting.EXO));
-        assertEquals(1, PlayerSetting.kernelRank(PlayerSetting.IJK));
-        assertEquals(2, PlayerSetting.kernelRank(PlayerSetting.MPV));
-        assertEquals(3, PlayerSetting.kernelRank(PlayerSetting.SYSTEM));
+        assertEquals(1, PlayerSetting.kernelRank(PlayerSetting.MPV));
+        assertEquals(2, PlayerSetting.kernelRank(PlayerSetting.SYSTEM));
         for (int rank = 0; rank < PlayerSetting.kernelCount(); rank++) {
             assertEquals(rank, PlayerSetting.kernelRank(PlayerSetting.kernelAt(rank)));
         }
@@ -52,8 +56,8 @@ public class PlayerSettingTest {
 
     @Test
     public void orderKernels_reordersConstantIndexedLabels() {
-        String[] labels = {"EXO", "IJK", "系统", "MPV"};
-        assertArrayEquals(new String[]{"EXO", "IJK", "MPV", "系统"}, PlayerSetting.orderKernels(labels));
+        String[] labels = {"EXO", "MPV", "系统"};
+        assertArrayEquals(new String[]{"EXO", "MPV", "系统"}, PlayerSetting.orderKernels(labels));
     }
 
     @Test
@@ -62,8 +66,6 @@ public class PlayerSettingTest {
         tried[PlayerSetting.MPV] = true;
         assertEquals(PlayerSetting.EXO, PlayerSetting.firstUntriedPlayer(tried));
         tried[PlayerSetting.EXO] = true;
-        assertEquals(PlayerSetting.IJK, PlayerSetting.firstUntriedPlayer(tried));
-        tried[PlayerSetting.IJK] = true;
         assertEquals(PlayerSetting.SYSTEM, PlayerSetting.firstUntriedPlayer(tried));
         tried[PlayerSetting.SYSTEM] = true;
         assertEquals(PlayerSetting.NONE, PlayerSetting.firstUntriedPlayer(tried));
@@ -93,13 +95,9 @@ public class PlayerSettingTest {
         fromSystem[PlayerSetting.SYSTEM] = true;
         assertEquals(PlayerSetting.EXO, PlayerSetting.firstUntriedPlayer(fromSystem));
 
-        boolean[] fromIjk = new boolean[PlayerSetting.MPV + 1];
-        fromIjk[PlayerSetting.IJK] = true;
-        assertEquals(PlayerSetting.EXO, PlayerSetting.firstUntriedPlayer(fromIjk));
-
         boolean[] fromExo = new boolean[PlayerSetting.MPV + 1];
         fromExo[PlayerSetting.EXO] = true;
-        assertEquals(PlayerSetting.IJK, PlayerSetting.firstUntriedPlayer(fromExo));
+        assertEquals(PlayerSetting.MPV, PlayerSetting.firstUntriedPlayer(fromExo));
     }
 
 }

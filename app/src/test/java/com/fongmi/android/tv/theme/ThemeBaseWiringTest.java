@@ -58,7 +58,7 @@ public class ThemeBaseWiringTest {
      * {@code dialog_episode_list} and {@code dialog_receive}, so a single always-light
      * role is correct in both the page and the dialog host.
      *
-     * <p>The fill of each of these is {@code shape_live} (#47000000 / #5C000000),
+     * <p>The fill of each of these is a translucent dark glass,
      * {@code shape_vod_list} / {@code shape_vod_name} (#33000000),
      * {@code shape_video_episode_grid} (#99000000), {@code shape_quick_search_item} or a
      * {@code ?attr/colorSurfaceContainer*} panel - never a light one - so no state list
@@ -128,8 +128,7 @@ public class ThemeBaseWiringTest {
     }
 
     private static final String[] WALLPAPER_ITEMS = {
-            "adapter_channel.xml", "adapter_epg_data.xml", "adapter_file.xml",
-            "adapter_group.xml", "adapter_search.xml", "adapter_search_hot_word.xml",
+            "adapter_file.xml", "adapter_search.xml", "adapter_search_hot_word.xml",
             "adapter_search_record.xml", "adapter_search_word.xml", "adapter_vod.xml",
             "adapter_vod_list.xml", "adapter_vod_oval.xml", "view_empty.xml",
             "adapter_quick.xml", "view_progress.xml",
@@ -194,7 +193,7 @@ public class ThemeBaseWiringTest {
      */
     private static final String[] DARK_GLASS_SHEETS = {
             "dialog_danmaku.xml", "dialog_danmaku_setting.xml",
-            "dialog_episode_list.xml", "dialog_live.xml", "dialog_live_epg.xml",
+            "dialog_episode_list.xml",
             "dialog_offset.xml", "dialog_quick_search.xml", "dialog_timer.xml",
             "dialog_title.xml", "dialog_track.xml", "dialog_video_content.xml",
     };

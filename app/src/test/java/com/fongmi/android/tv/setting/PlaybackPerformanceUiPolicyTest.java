@@ -26,7 +26,7 @@ public class PlaybackPerformanceUiPolicyTest {
     @Test
     public void everyKernelSeparatesProfileCommonAndAdvancedWithoutLoss() {
         for (int kernel : new int[]{
-                PlayerSetting.EXO, PlayerSetting.MPV, PlayerSetting.IJK}) {
+                PlayerSetting.EXO, PlayerSetting.MPV}) {
             List<PlaybackPerformanceOption> all =
                     PlaybackPerformanceCatalog.forKernel(kernel, false);
             PlaybackPerformanceUiPolicy.Split split =
@@ -68,14 +68,10 @@ public class PlaybackPerformanceUiPolicyTest {
                         PlaybackPerformanceCatalog.MPV_MULTICHANNEL_AUDIO),
                 ids(PlaybackPerformanceUiPolicy
                         .splitForKernel(PlayerSetting.MPV, false).common()));
-        assertEquals(Set.of(
-                        PlaybackPerformanceCatalog.IJK_SCENE,
-                        PlaybackPerformanceCatalog.IJK_BUFFER,
-                        PlaybackPerformanceCatalog.IJK_FRAME_DROP,
-                        PlaybackPerformanceCatalog.IJK_RTSP_TRANSPORT,
-                        PlaybackPerformanceCatalog.IJK_RECONNECT),
+        // SYSTEM 只有通用 PROFILE 行，没有 common/advanced 专属项（不冒充 EXO）。
+        assertEquals(Set.of(),
                 ids(PlaybackPerformanceUiPolicy
-                        .splitForKernel(PlayerSetting.IJK, false).common()));
+                        .splitForKernel(PlayerSetting.SYSTEM, false).common()));
     }
 
     @Test
@@ -91,7 +87,7 @@ public class PlaybackPerformanceUiPolicyTest {
     @Test
     public void helpDescriptionsCoverEveryParameter() {
         for (int kernel : new int[]{
-                PlayerSetting.EXO, PlayerSetting.MPV, PlayerSetting.IJK}) {
+                PlayerSetting.EXO, PlayerSetting.MPV}) {
             for (PlaybackPerformanceOption option
                     : PlaybackPerformanceCatalog.forKernel(kernel, false)) {
                 assertFalse(option.title().isBlank());
@@ -110,7 +106,7 @@ public class PlaybackPerformanceUiPolicyTest {
                 PlayerSetting.MPV, false)).contains(
                 PlaybackPerformanceCatalog.DV7_HDR10_FALLBACK));
         assertFalse(ids(PlaybackPerformanceCatalog.forKernel(
-                PlayerSetting.IJK, false)).contains(
+                PlayerSetting.SYSTEM, false)).contains(
                 PlaybackPerformanceCatalog.DV7_HDR10_FALLBACK));
     }
 

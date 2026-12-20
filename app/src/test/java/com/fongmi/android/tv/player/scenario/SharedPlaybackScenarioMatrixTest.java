@@ -38,8 +38,7 @@ public class SharedPlaybackScenarioMatrixTest {
 
             for (PlaybackAutoContext.Kernel kernel : new PlaybackAutoContext.Kernel[]{
                     PlaybackAutoContext.Kernel.EXO,
-                    PlaybackAutoContext.Kernel.MPV,
-                    PlaybackAutoContext.Kernel.IJK}) {
+                    PlaybackAutoContext.Kernel.MPV}) {
                 PlaybackAutoContext context = scenario.context(kernel);
                 assertEquals(scenario.id().name(), exo.session(), context.session());
                 assertEquals(scenario.id().name(), kernel, context.kernel().value());

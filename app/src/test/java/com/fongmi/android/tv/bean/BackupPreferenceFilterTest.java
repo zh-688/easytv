@@ -49,8 +49,7 @@ public class BackupPreferenceFilterTest {
             // HLS 规则 id，不是 prefs
             "hls.legacy-fallback", "HlsRuleConfig LEGACY_FALLBACK_KEY",
             // 运行时身份键的命名空间前缀，不落盘
-            "webhtv-exo-decoder-key-v1:", "ExoDecoderRuntimeKey KEY_NAMESPACE",
-            "webhtv-ijk-runtime-key-v1:", "IjkRuntimeProfileKey KEY_NAMESPACE");
+            "webhtv-exo-decoder-key-v1:", "ExoDecoderRuntimeKey KEY_NAMESPACE");
 
     @Test
     public void everySourcePreferenceKeyIsClassified() throws Exception {

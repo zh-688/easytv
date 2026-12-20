@@ -8,7 +8,7 @@ import org.junit.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Protects the shared MPV/IJK HLS proxy from false positives and false statistics. */
+/** Protects the MPV HLS proxy from false positives and false statistics. */
 public class MpvHlsAdblockGateTest {
 
     @Test
@@ -22,15 +22,14 @@ public class MpvHlsAdblockGateTest {
     }
 
     @Test
-    public void mpvCandidateNotifiesBeforeReturningAndIjkUsesItsOwnPipelineName() throws Exception {
+    public void mpvCandidateNotifiesBeforeReturningWithMpvPipelineName() throws Exception {
         String method = methodBody(readSource(), "private String applyAdblock", "private void recordAndNotifyAdblock");
-        int mpv = method.indexOf("if (kernel == PlayerSetting.MPV)");
-        int notify = method.indexOf("recordAndNotifyAdblock(url, outcome);", mpv);
-        int mpvReturn = method.indexOf("return text;", mpv);
+        int notify = method.indexOf("recordAndNotifyAdblock(url, outcome);");
+        int mpvReturn = method.indexOf("return text;", notify);
 
         assertTrue("MPV must notify for a valid removal plan before preserving the source manifest",
-                mpv >= 0 && notify > mpv && mpvReturn > notify);
-        assertTrue(readSource().contains("kernel == PlayerSetting.IJK ? \"IJK\" : \"MPV\""));
+                notify >= 0 && mpvReturn > notify);
+        assertTrue(readSource().contains("String pipeline = \"MPV\";"));
     }
 
     private static String readSource() throws Exception {

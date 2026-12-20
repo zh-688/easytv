@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config;
  * {@link Util#stripResetTaskFlag}：转发壳只剥 {@code RESET_TASK_IF_NEEDED}，其余 flag 原样保留。
  *
  * <p><b>为什么必须剥。</b>桌面图标发出的 Intent 带 {@code 0x10200000}
- * （{@code NEW_TASK | RESET_TASK_IF_NEEDED}）。{@code HomeActivity} / {@code LiveActivity} /
+ * （{@code NEW_TASK | RESET_TASK_IF_NEEDED}）。{@code HomeActivity} /
  * {@code VideoActivity} 这三个转发壳用 {@code new Intent(getIntent())} 原样复制后，系统把这次
  * 转发当成「重置任务栈」处理：真身的启动请求被丢弃，壳自己 {@code finish()} 后 task 变空被移除。
  * 表现是点图标闪一下回桌面——进程还活着，所以既没有 {@code FATAL EXCEPTION} 也没有 crash 日志。
@@ -47,7 +47,7 @@ public class StripResetTaskFlagTest {
 
     /**
      * 应用内「回到首页」依赖这些 flag 的语义，不能被顺带清掉。
-     * 调用方：{@code HistoryActivity}、{@code KeepActivity}、{@code LiveActivityPhone}、
+     * 调用方：{@code HistoryActivity}、{@code KeepActivity}、
      * {@code TmdbDetailActivity} 都用 {@code CLEAR_TOP | SINGLE_TOP}（部分还带 {@code NEW_TASK}）。
      */
     @Test

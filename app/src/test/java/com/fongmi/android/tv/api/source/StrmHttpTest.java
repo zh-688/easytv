@@ -184,7 +184,7 @@ public class StrmHttpTest {
 
     @Test
     public void sourceConsumersKeepParseAndHeadersForEachPlayer() throws Exception {
-        for (int player : new int[]{PlayerSetting.EXO, PlayerSetting.IJK, PlayerSetting.MPV}) {
+        for (int player : new int[]{PlayerSetting.EXO, PlayerSetting.MPV, PlayerSetting.SYSTEM}) {
             try (MockWebServer server = new MockWebServer()) {
                 server.enqueue(new MockResponse().setBody("https://media.example/source.mp4\n"));
                 server.enqueue(new MockResponse().setResponseCode(500).setBody("https://media.example/error.mp4"));
