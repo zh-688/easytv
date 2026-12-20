@@ -65,12 +65,7 @@ public class ThemeBinderFocusRingBehaviorTest {
             "selector_item",
             "selector_item_round",
             "selector_vod",
-            "selector_vod_oval",
-            "selector_keyboard",
-            "selector_search_hot_word",
             "selector_video_item",
-            "selector_tv_search_field",
-            "selector_empty_action",
     };
 
     /**
@@ -79,11 +74,7 @@ public class ThemeBinderFocusRingBehaviorTest {
      * 存在的理由，也是本条必须覆盖 foreground 路径的原因。
      */
     private static final Set<String> FOREGROUND_HOSTED = new HashSet<>(Arrays.asList(
-            "selector_vod",
-            "selector_vod_oval",
-            "selector_tmdb_media_focus",
-            "selector_tmdb_cast_focus",
-            "shape_episode_photo_focused"));
+            "selector_vod"));
 
     /**
      * 双宿主资源：普通页面按应用表面语义用，{@code dialog_episode_list} /
@@ -99,27 +90,14 @@ public class ThemeBinderFocusRingBehaviorTest {
      */
     private static final String[] EXCLUDED = {
             // 固定深色玻璃上、刻意用 ?attr/tvPlayerRing 的族（浅色表夹取到 #447BF5）。
-            "selector_glass_icon_action",
             "selector_control_sheet_button",
-            "shape_subtitle_focused",
-            "shape_subtitle_pressed",
             // 固定深色播放器弹窗芯片：焦点环用 ?attr/tvPlayerRing，且把「焦点+选中」合并态
             // 特意换成黑色环（白环压琥珀底不可见），改写会破坏这个成对设计。
-            "selector_display_option",
             // 焦点态 3dp、圆角按 3dp 推导的未收敛卡片族。
-            "selector_episode_card",
-            "selector_tmdb_media_focus",
-            "selector_tmdb_cast_focus",
-            "shape_episode_photo_focused",
             // 焦点态本就没有描边的控件（改了就凭空多出一圈环）。
-            "about_primary_icon_button",
             "selector_ad_rule",
-            "selector_dialog_step_button",
             // 「colorPrimary 填充 + colorOnPrimary 环」的成对语义：环色必须跟随填充的 on-色，
             // 改写成 colorFocus() 会让环与填充同色（默认色板 focus == primary）而消失。
-            "selector_config_history_item",
-            "selector_site_item",
-            "selector_group_button",
     };
 
     @Test

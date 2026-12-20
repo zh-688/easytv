@@ -158,10 +158,6 @@ public class SearchActivity extends BaseActivity {
         SiteDialogPhone.create().search().show(this);
     }
 
-    public void onRemote() {
-        PushActivity.start(this, 1);
-    }
-
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (KeyUtil.isMenuKey(event)) showDialog();

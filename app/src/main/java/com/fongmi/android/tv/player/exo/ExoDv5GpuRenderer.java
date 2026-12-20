@@ -36,7 +36,7 @@ final class ExoDv5GpuRenderer extends MediaCodecVideoRenderer {
             boolean enableDecoderFallback,
             @Nullable Handler eventHandler,
             @Nullable VideoRendererEventListener eventListener,
-            ExoFrameSchedulingExperimentPolicy.Decision frameSchedulingDecision,
+            ExoFrameSchedulingDecision frameSchedulingDecision,
             ExoDv5VideoSink sink) {
         super(ExoFrameSchedulingRendererSettings.from(frameSchedulingDecision)
                 .apply(new Builder(context)

@@ -254,10 +254,8 @@ dependencies {
     implementation libs.simple.xml
     implementation libs.textdrawable
     implementation libs.zxing.core
-    // 单包化前置（2.5-pre / ADR-0002）：把 main 侧最终要直接引用的依赖并入主配置，
-    // 使 app/src/main 可以编译 androidx.leanback 控件；biometric 原仅 mobile 声明，
-    // 并入主配置后两侧一致且无行为影响。zxing-android-embedded 原先在 leanback 与
-    // mobile 各声明一次，此处去重为单条。
+    // biometric（直播指纹锁）与 zxing-android-embedded（扫码页）已随功能删除；
+    // zxing-core 保留（SpiderDialog 生成二维码）。
     //
     // androidautosize 已于 4.6-c2 并入 implementation：三步前置已完成——
     //   ① main 清单 tools:node="remove" 摘掉 me.jessyan.autosize.InitProvider；
@@ -265,8 +263,6 @@ dependencies {
     //   ③ App.onCreate 仅在 DeviceModePolicy.current().isTv() 为真时调 AutoSize.checkAndInit()。
     // 缺任一步都会在运行期出错而非构建期：①漏了手机会被全局缩放，②漏了 AutoSizeCompat
     // 抛 IllegalArgumentException。验收证据见 docs/tasks/T6-4.6-c2-autosize.md。
-    implementation libs.biometric
-    implementation libs.zxing.android.embedded
     testImplementation libs.junit
     annotationProcessor libs.room.compiler
     annotationProcessor libs.eventbus.annotation.processor

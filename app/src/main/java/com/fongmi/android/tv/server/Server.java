@@ -87,15 +87,6 @@ public class Server {
         return lan ? null : LOOPBACK;
     }
 
-    public String getAddress() {
-        return getAddress(false);
-    }
-
-    /** 推送/文件页地址（二维码与浏览器打开用）：页面与 /action 等端点需令牌，自动拼上。 */
-    public String getAddress(int tab) {
-        return ServerToken.append(getAddress(false) + "?tab=" + tab);
-    }
-
     public String getAddress(String path) {
         return getAddress(true) + path;
     }

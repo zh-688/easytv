@@ -1,7 +1,5 @@
 package com.fongmi.android.tv.player.exo;
 
-import com.fongmi.android.tv.player.PlaybackExperimentPolicy;
-
 import org.junit.Test;
 
 import java.nio.ByteBuffer;
@@ -19,8 +17,6 @@ public class ExoDv5GpuRendererTest {
         ExoDv5Native.Probe available = new ExoDv5Native.Probe(
                 true, ExoDv5Native.REQUIRED_CAPABILITIES, "available");
 
-        assertFalse(PlaybackExperimentPolicy.State.stable()
-                .domainEnabled(PlaybackExperimentPolicy.Domain.EXO));
         assertTrue(ExoDv5GpuRendererFactory.shouldCreate(available));
     }
 

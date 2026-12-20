@@ -115,7 +115,7 @@ public class ThemeBinderItemOverlayTest {
         assertNotEquals("测试前提：活动 tokens 必须与基线不同，否则 binder 整体 no-op",
                 baseline, active);
 
-        View host = inflateHost(context, R.layout.adapter_func);
+        View host = inflateHost(context, R.layout.adapter_type_tv);
         assertNotNull("首页功能按钮行必须挂着 selector_item", host.getBackground());
         assertEquals("测试前提：宿主背景必须是状态选择器，否则本条断言覆盖不到状态分支",
                 COMPILED_OVERLAY, fillOfState(host.getBackground(), android.R.attr.state_focused));
@@ -135,48 +135,6 @@ public class ThemeBinderItemOverlayTest {
         // 栅格化复核：用户色必须真的画出来，而不只是 getColor() 里的数字。
         assertTrue("改过的底色必须真的栅格化出用户色 " + Integer.toHexString(USER_OVERLAY),
                 containsColor(rasterize(stateDrawable(host.getBackground(), android.R.attr.state_focused)), USER_OVERLAY));
-    }
-
-    /** 圆角胶囊族（搜索热词）走同一套机制：{@code selector_search_hot_word} → {@code shape_search_hot_word_focused}。 */
-    @Test
-    public void itemOverlaySlotDrivesTheHotWordCapsule() {
-        Context context = themedContext();
-        ThemeTokens baseline = ThemeTokens.light();
-        ThemeTokens active = resolveWithOverlay(context);
-
-        View host = inflateHost(context, R.layout.adapter_search_hot_word_tv);
-        FrameLayout root = new FrameLayout(context);
-        root.addView(host);
-        ThemeBinder.bind(root, baseline, active);
-
-        assertEquals("搜索热词胶囊的聚焦态同样必须跟随条目遮罩槽",
-                USER_OVERLAY, fillOfState(host.getBackground(), android.R.attr.state_focused));
-        assertEquals("热词胶囊的常态同样跟随槽位，但写半强度（编译期它是 black_20）",
-                USER_OVERLAY_REST, fillOfState(host.getBackground(), 0));
-    }
-
-    /**
-     * 搜索输入框（{@code selector_tv_search_field}）的两个状态都是白名单成员：常态与聚焦态都跟随。
-     *
-     * <p>这一条单独钉住「normal 也接线」的那一半：{@code shape_tv_search_field} 的填充本就是
-     * {@code black_40}，所以接上槽位**不会**改变默认外观，两个状态都该跟着用户走。
-     */
-    @Test
-    public void itemOverlaySlotDrivesTheSearchFieldBothStates() {
-        Context context = themedContext();
-        ThemeTokens baseline = ThemeTokens.light();
-        ThemeTokens active = resolveWithOverlay(context);
-
-        FrameLayout root = new FrameLayout(context);
-        View host = new View(context);
-        host.setBackground(context.getDrawable(R.drawable.selector_tv_search_field));
-        root.addView(host);
-        ThemeBinder.bind(root, baseline, active);
-
-        assertEquals("搜索输入框常态必须跟随遮罩槽（它的编译期填充本就是 black_40，不会造成外观回归）",
-                USER_OVERLAY, fillOfState(host.getBackground(), 0));
-        assertEquals("搜索输入框聚焦态必须跟随遮罩槽",
-                USER_OVERLAY, fillOfState(host.getBackground(), android.R.attr.state_focused));
     }
 
     // --------------------------------------------------- 交付物 C：选中文字色也真的生效
@@ -204,7 +162,7 @@ public class ThemeBinderItemOverlayTest {
         assertNotEquals("测试前提：选中文字色槽必须真的解析出新颜色",
                 baseline.colorOnItemOverlay(), active.colorOnItemOverlay());
 
-        View host = inflateHost(context, R.layout.adapter_func);
+        View host = inflateHost(context, R.layout.adapter_type_tv);
         View text = host.findViewById(R.id.text);
         assertNotNull("条目宿主必须带文字子视图", text);
         assertEquals("测试前提：宿主文字在布局里是 ?attr/webhtvColorOnWallpaper（单色、无状态）",
@@ -243,7 +201,7 @@ public class ThemeBinderItemOverlayTest {
         assertEquals("测试前提：本档案没有改选中文字色槽，token 必须与基线相同",
                 baseline.colorOnItemOverlay(), active.colorOnItemOverlay());
 
-        View host = inflateHost(context, R.layout.adapter_func);
+        View host = inflateHost(context, R.layout.adapter_type_tv);
         View text = host.findViewById(R.id.text);
         assertNotNull("条目宿主必须带文字子视图", text);
         int compiled = ((android.widget.TextView) text).getTextColors().getDefaultColor();
@@ -274,7 +232,7 @@ public class ThemeBinderItemOverlayTest {
         FrameLayout root = new FrameLayout(context);
         android.widget.TextView text = new android.widget.TextView(context);
         text.setTextColor(context.getColor(R.color.webhtv_on_wallpaper));
-        text.setBackground(context.getDrawable(R.drawable.shape_keyboard_normal));
+        text.setBackground(context.getDrawable(R.drawable.shape_widget));
         root.addView(text);
         ThemeBinder.bind(root, baseline, active);
 
@@ -297,7 +255,7 @@ public class ThemeBinderItemOverlayTest {
         ThemeTokens active = resolveWithProfile(context, ThemeProfile.defaultProfile());
         assertEquals("空档案必须解析出冻结色板", baseline, active);
 
-        View host = inflateHost(context, R.layout.adapter_func);
+        View host = inflateHost(context, R.layout.adapter_type_tv);
         Bitmap before = rasterize(host.getBackground());
         FrameLayout root = new FrameLayout(context);
         root.addView(host);
@@ -349,7 +307,7 @@ public class ThemeBinderItemOverlayTest {
         ThemeTokens active = resolveWithOverlay(context);
         assertNotEquals("测试前提：活动 tokens 必须与基线不同，否则 binder 整体 no-op", baseline, active);
 
-        String[] excluded = {"shape_vod_name", "shape_widget", "shape_keyboard_normal"};
+        String[] excluded = {"shape_vod_name", "shape_widget"};
         for (String name : excluded) {
             int id = drawableId(context, name);
             assertNotEquals(name + " 必须能在 leanback 源集解析", 0, id);
@@ -378,56 +336,6 @@ public class ThemeBinderItemOverlayTest {
         }
     }
 
-    /**
-     * 被排除的**状态选择器**同样必须保持原样：{@code selector_keyboard} 的焦点态是
-     * {@code shape_keyboard_focused}（{@code black_30}）、常态是 {@code shape_keyboard_normal}。
-     *
-     * <p>两者都被排除的理由不同却结论相同：键底压在半透明壁纸/画布上，键色并非「条目遮罩」语义；
-     * 而 {@code black_30} 的 {@code shape_item_selected} 也刻意不在名单里——它跟随的是「当前选中
-     * 条目」而不是遮罩底色。本条同时钉住 {@code shape_item_selected}，防止名单被顺手放宽。
-     */
-    @Test
-    public void overlayExcludedSelectorsKeepTheirOwnFills() {
-        Context context = themedContext();
-        ThemeTokens baseline = ThemeTokens.light();
-        ThemeTokens active = resolveWithOverlay(context);
-
-        String[][] cases = {
-                {"selector_keyboard", Integer.toString(COMPILED_OVERLAY), Integer.toString(COMPILED_SELECTED)},
-        };
-        for (String[] item : cases) {
-            int id = drawableId(context, item[0]);
-            assertNotEquals(item[0] + " 必须能解析", 0, id);
-
-            FrameLayout root = new FrameLayout(context);
-            View host = new View(context);
-            host.setBackground(context.getDrawable(id));
-            root.addView(host);
-
-            Bitmap before = rasterize(host.getBackground());
-            ThemeBinder.bind(root, baseline, active);
-            Bitmap after = rasterize(host.getBackground());
-
-            assertEquals(item[0] + " 不在条目遮罩白名单内，必须逐像素不变",
-                    describe(before), describe(after));
-        }
-
-        // shape_item_selected 本身：black_30，白名单外。
-        int selectedId = drawableId(context, "shape_item_selected");
-        assertNotEquals("shape_item_selected 必须能解析", 0, selectedId);
-        FrameLayout root = new FrameLayout(context);
-        View host = new View(context);
-        host.setBackground(context.getDrawable(selectedId));
-        root.addView(host);
-        Bitmap before = rasterize(host.getBackground());
-        ThemeBinder.bind(root, baseline, active);
-        assertEquals("shape_item_selected 的填充是 black_30，与 black_40 只差一档 alpha："
-                        + "白名单判定必须把填充计进指纹，否则会误改它",
-                COMPILED_SELECTED, fillOf(host.getBackground()));
-        assertEquals("shape_item_selected 必须逐像素不变",
-                describe(before), describe(rasterize(host.getBackground())));
-    }
-
     /** 白名单本身必须是「活的」：leanback 源集上全部成员都必须可解析，否则功能静默失效。 */
     @Test
     public void itemOverlayWhitelistResolvesOnTheTvSourceSet() {
@@ -438,13 +346,9 @@ public class ThemeBinderItemOverlayTest {
                 "shape_item_activated",
                 "shape_item_round_focused",
                 "shape_item_round_activated",
-                "shape_search_hot_word_focused",
-                "shape_tv_search_field",
-                "shape_tv_search_field_focused",
                 // 半强度档：编译期填充 black_20，写半强度才能保持默认字节不变。
                 "shape_item_normal",
                 "shape_item_round_normal",
-                "shape_search_hot_word_normal",
         };
         for (String name : whitelisted) {
             assertNotEquals(name + " 必须能在 leanback 源集解析（否则 ThemeBinder 静默不改写它）",

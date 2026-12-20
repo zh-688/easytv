@@ -53,21 +53,6 @@ public class SiteDialogLayoutTest {
                 source.contains("params.height = ViewGroup.LayoutParams.MATCH_PARENT;\n        binding.recycler.setLayoutParams(params);"));
     }
 
-    @Test
-    public void siteCardsDeclareHorizontalPaddingOnTheViewNotOnlyOnTheBackground() throws Exception {
-        // SiteDialogTheme.applySiteItem() 用程序化 GradientDrawable 整体替换 background，
-        // 那个 drawable 没有 padding，selector_site_item 里 shape 声明的内边距会一起丢失。
-        // 内边距必须显式写在 View 上，否则健康点会直接压在卡片边框上。
-        // adapter_site 已按侧拆名为 _tv/_phone；adapter_site_switch 未拆名，仍在 main。
-        for (String layout : new String[]{"adapter_site_tv.xml", "adapter_site_switch.xml"}) {
-            String source = read(mainLayoutDir().resolve(layout));
-            assertTrue(layout + " must declare start padding on the card view itself",
-                    source.contains("android:paddingStart=\"14dp\""));
-            assertTrue(layout + " must declare end padding on the card view itself",
-                    source.contains("android:paddingEnd=\"14dp\""));
-        }
-    }
-
     /**
      * SiteDialog 已按侧拆名并迁入 main/.../dialog/tv，且类名带 Tv 后缀。
      * 这里保留「读 TV 侧那一份」的语义，只是换了位置。

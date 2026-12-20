@@ -113,7 +113,6 @@
         去掉后由父主题 Theme.Material3.DayNight.NoActionBar 按 values / values-night 解析，
         与 Theme.WebHTV 的 token 选择保持同一套限定符规则。
     -->
-    <style name="Theme.WebHTV.TV" parent="Theme.WebHTV" />
 
     <style name="Theme.WebHTV.Dialog" parent="Theme.Material3.DayNight.Dialog.Alert">
         <item name="android:windowNoTitle">true</item>
@@ -190,20 +189,8 @@
         <item name="tvPlayerCurrentRing">@color/tv_player_current_ring</item>
     </style>
 
-    <style name="Widget.WebHTV.Label">
-        <item name="android:textAppearance">@style/TextAppearance.WebHTV.BodyMedium</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-    </style>
 
-    <style name="Widget.WebHTV.Helper">
-        <item name="android:textAppearance">@style/TextAppearance.WebHTV.LabelSmall</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-    </style>
 
-    <style name="Widget.WebHTV.Button.Filled" parent="Widget.Material3.Button">
-        <item name="backgroundTint">?attr/colorPrimary</item>
-        <item name="android:textColor">?attr/colorOnPrimary</item>
-    </style>
 
     <style name="Widget.WebHTV.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
         <item name="backgroundTint">?attr/colorSecondaryContainer</item>
@@ -236,24 +223,8 @@
         fields - dialog_ad_block_stats puts @drawable/selector_dialog_input on a bare
         AppCompatEditText - and both drawables resolve their colours through theme attrs.
     -->
-    <style name="Widget.WebHTV.Input">
-        <item name="android:background">@drawable/selector_dialog_input</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:textColorHint">?attr/colorOnSurfaceVariant</item>
-        <item name="android:textCursorDrawable">@drawable/shape_cursor_dialog</item>
-        <item name="android:textSize">14sp</item>
-    </style>
 
-    <style name="Widget.WebHTV.ListItem">
-        <item name="android:background">?attr/selectableItemBackground</item>
-        <item name="android:minHeight">@dimen/webhtv_size_button</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-    </style>
 
-    <style name="Widget.WebHTV.Card" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.WebHTV.Medium</item>
-    </style>
 
     <style name="Widget.WebHTV.Dialog" parent="MaterialAlertDialog.Material3">
         <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
@@ -292,10 +263,6 @@
         <item name="alertDialogStyle">@style/MaterialAlertDialog.WebHTV.NoInset</item>
     </style>
 
-    <style name="Widget.WebHTV.PlayerControl" parent="Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/webhtv_color_player_control</item>
-        <item name="iconTint">@color/webhtv_color_player_control</item>
-    </style>
 
     <style name="Widget.WebHTV.SliderLabel" parent="Widget.MaterialComponents.Tooltip">
         <item name="android:textAppearance">@style/TextAppearance.WebHTV.BodyMedium</item>

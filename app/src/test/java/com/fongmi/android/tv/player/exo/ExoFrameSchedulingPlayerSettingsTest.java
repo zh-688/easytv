@@ -11,11 +11,8 @@ public class ExoFrameSchedulingPlayerSettingsTest {
 
     @Test
     public void dynamicSchedulingChangeRequiresPlayerRebuild() {
-        ExoFrameSchedulingExperimentPolicy.Decision decision = decision(
-                ExoFrameSchedulingExperimentPolicy.Unit
-                        .EARLY_50_DURATION_OFF,
-                true,
-                false);
+        ExoFrameSchedulingDecision decision =
+                ExoFrameSchedulingDecision.stable(false, true, false);
         ExoFrameSchedulingPlayerSettings enabled = settings(
                 decision, true, ExoPerformanceSetting.CODEC_QUEUE_AUTO);
         ExoFrameSchedulingPlayerSettings disabled = settings(
@@ -26,11 +23,8 @@ public class ExoFrameSchedulingPlayerSettingsTest {
 
     @Test
     public void codecQueueModeChangeRequiresPlayerRebuild() {
-        ExoFrameSchedulingExperimentPolicy.Decision decision = decision(
-                ExoFrameSchedulingExperimentPolicy.Unit
-                        .EARLY_50_DURATION_OFF,
-                true,
-                false);
+        ExoFrameSchedulingDecision decision =
+                ExoFrameSchedulingDecision.stable(false, true, false);
         ExoFrameSchedulingPlayerSettings automatic = settings(
                 decision, true, ExoPerformanceSetting.CODEC_QUEUE_AUTO);
         ExoFrameSchedulingPlayerSettings asynchronous = settings(
@@ -40,43 +34,22 @@ public class ExoFrameSchedulingPlayerSettingsTest {
     }
 
     @Test
-    public void metadataOnlyChangeCanReuseIdenticalPlayerConfiguration() {
-        ExoFrameSchedulingExperimentPolicy.Decision experiment = decision(
-                ExoFrameSchedulingExperimentPolicy.Unit
-                        .EARLY_50_DURATION_ON,
-                true,
-                false);
-        ExoFrameSchedulingExperimentPolicy.Decision stable =
-                ExoFrameSchedulingExperimentPolicy.stableDecision(
-                        true, true, false);
-        ExoFrameSchedulingPlayerSettings current = settings(
-                experiment, true, ExoPerformanceSetting.CODEC_QUEUE_AUTO);
-        ExoFrameSchedulingPlayerSettings next = settings(
-                stable, true, ExoPerformanceSetting.CODEC_QUEUE_AUTO);
+    public void identicalStableDecisionCanReusePlayerConfiguration() {
+        ExoFrameSchedulingDecision current =
+                ExoFrameSchedulingDecision.stable(true, true, false);
+        ExoFrameSchedulingDecision next =
+                ExoFrameSchedulingDecision.stable(true, true, false);
 
-        assertTrue(current.samePlayerConfiguration(next));
+        assertTrue(settings(current, true, ExoPerformanceSetting.CODEC_QUEUE_AUTO)
+                .samePlayerConfiguration(
+                        settings(next, true, ExoPerformanceSetting.CODEC_QUEUE_AUTO)));
     }
 
     private static ExoFrameSchedulingPlayerSettings settings(
-            ExoFrameSchedulingExperimentPolicy.Decision decision,
+            ExoFrameSchedulingDecision decision,
             boolean dynamic,
             int codecQueueMode) {
         return new ExoFrameSchedulingPlayerSettings(
                 decision, dynamic, codecQueueMode);
-    }
-
-    private static ExoFrameSchedulingExperimentPolicy.Decision decision(
-            ExoFrameSchedulingExperimentPolicy.Unit unit,
-            boolean dynamic,
-            boolean synchronous) {
-        String device = ExoFrameSchedulingExperimentIdentity.deviceDigest(
-                "f", "v", "m", 1, "1", "media3");
-        return ExoFrameSchedulingExperimentPolicy.decide(
-                new ExoFrameSchedulingExperimentPolicy.Input(
-                        true, true, true, dynamic, synchronous, true,
-                        ExoFrameSchedulingExperimentPolicy.resolveAssignment(
-                                new ExoFrameSchedulingExperimentPolicy
-                                        .RawAssignment(1, device, unit.id()),
-                                device)));
     }
 }

@@ -122,7 +122,7 @@ final class ExoPlaybackDiagnostics {
      * per player build closes that gap; it says what was applied, not how playback looked.
      */
     static void logFrameScheduling(
-            ExoFrameSchedulingExperimentPolicy.Decision decision,
+            ExoFrameSchedulingDecision decision,
             String codecQueueMode,
             boolean dynamicSchedulingEnabled,
             long lateDropThresholdUs) {

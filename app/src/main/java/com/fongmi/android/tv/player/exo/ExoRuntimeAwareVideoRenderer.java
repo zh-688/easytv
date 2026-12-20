@@ -32,7 +32,7 @@ final class ExoRuntimeAwareVideoRenderer extends MediaCodecVideoRenderer {
             VideoRendererEventListener eventListener,
             ExoDecoderRuntimeSession runtimeSession,
             ExoDecoderRuntimeSession.OutputConfig output,
-            ExoFrameSchedulingExperimentPolicy.Decision
+            ExoFrameSchedulingDecision
                     frameSchedulingDecision, ExoDiagnosticCollector diagnostics) {
         super(builder(
                 context,
@@ -91,7 +91,7 @@ final class ExoRuntimeAwareVideoRenderer extends MediaCodecVideoRenderer {
             boolean enableDecoderFallback,
             Handler eventHandler,
             VideoRendererEventListener eventListener,
-            ExoFrameSchedulingExperimentPolicy.Decision
+            ExoFrameSchedulingDecision
                     frameSchedulingDecision) {
         Builder builder = new Builder(context)
                 .setCodecAdapterFactory(codecAdapterFactory)

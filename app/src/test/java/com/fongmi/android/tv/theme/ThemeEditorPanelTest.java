@@ -77,8 +77,6 @@ public class ThemeEditorPanelTest {
         assertEquals(ThemeEditor.Slot.SUCCESS, clicked[0]);
         List<String> texts = texts(panel);
         assertTrue(texts.stream().anyMatch(text -> text.contains("#146C2E")));
-        assertFalse(texts.contains(context.getString(R.string.theme_editor_preview)));
-        assertFalse(texts.contains(context.getString(R.string.theme_editor_inherit)));
         editor.replace(ThemePresets.Preset.ROSE.profile());
         ThemeTokens dark = editor.preview(true, 0);
         panel.render(editor, true, dark);

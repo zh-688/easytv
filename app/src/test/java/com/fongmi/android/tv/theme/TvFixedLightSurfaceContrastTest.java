@@ -448,11 +448,6 @@ public class TvFixedLightSurfaceContrastTest {
     public void fixedLightPanelsKeepPaletteIndependentForegrounds() throws Exception {
         loadTables();
         String[][] expectations = {
-                {"src/main/res/layout/dialog_exit_confirm.xml", "@drawable/selector_exit_confirm_secondary",
-                        "@color/exit_confirm_secondary_text"},
-                {"src/main/res/layout/adapter_ad_block_log_tv.xml", "@drawable/selector_ad_stats_item", "@color/fixed_light_focus_text"},
-                {"src/main/res/layout/adapter_ad_stats_item_tv.xml", "@drawable/selector_ad_stats_item", "@color/fixed_light_focus_text"},
-                {"src/main/res/layout/dialog_ad_block_stats_tv.xml", "@drawable/shape_ad_stats_content", "@color/fixed_light_focus_text"},
                 // The same dialog's log page: a solid @color/ band, not a drawable, so it needs the
                 // colour branch of surfaceFills - and its headers plus its eight filter buttons.
                 {"src/main/res/layout/dialog_ad_block_stats_tv.xml", "@color/fixed_light_band", "@color/fixed_light_focus_text"},
@@ -467,10 +462,6 @@ public class TvFixedLightSurfaceContrastTest {
                 {"src/main/res/layout/dialog_mpv_config_create.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_mpv_config_manager.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
                 {"src/main/res/layout/dialog_mpv_config_rename.xml", "@drawable/selector_mpv_icon_button", "@color/fixed_light_focus_icon"},
-                {"src/main/res/layout/adapter_ad_rule_tv.xml", "@drawable/selector_dialog_switch", "@color/fixed_light_focus_icon"},
-                {"src/main/res/layout/adapter_custom_csp.xml", "@drawable/selector_dialog_switch", "@color/fixed_light_focus_icon"},
-                {"src/main/res/layout/dialog_update_settings.xml", "@drawable/selector_dialog_step_button", "@color/fixed_light_focus_icon"},
-                {"src/main/res/layout/dialog_update_tv.xml", "@drawable/selector_dialog_step_button", "@color/fixed_light_focus_icon"},
         };
         for (String[] expectation : expectations) {
             String source = readIfExists(expectation[0]);
@@ -504,10 +495,8 @@ public class TvFixedLightSurfaceContrastTest {
     public void theFixedLightSurfacesAreStillPaletteIndependentAndLight() throws Exception {
         loadTables();
         for (String drawable : new String[]{
-                "selector_exit_confirm_secondary", "selector_ad_stats_item", "shape_ad_stats_content",
                 "selector_mpv_profile_card", "shape_mpv_active_badge", "shape_recommendation_source_chip",
-                "shape_douban_rating_chip_light", "selector_dialog_step_button", "selector_mpv_icon_button",
-                "selector_custom_csp_item", "selector_dialog_switch"}) {
+                "selector_mpv_icon_button"}) {
             List<String> fills = fixedFills(drawable);
             assertTrue(drawable + " must have no palette-following fill, or the guard is moot", fills != null);
             assertTrue(drawable + " must be light in both tables",

@@ -3,15 +3,15 @@ package com.fongmi.android.tv.player.exo;
 import com.fongmi.android.tv.setting.ExoPerformanceSetting;
 import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 
-/** Immutable player-build settings that keep one frame scheduling unit truthful. */
+/** Immutable player-build frame scheduling settings. */
 public record ExoFrameSchedulingPlayerSettings(
-        ExoFrameSchedulingExperimentPolicy.Decision decision,
+        ExoFrameSchedulingDecision decision,
         boolean dynamicSchedulingEnabled,
         int codecQueueMode) {
 
     public ExoFrameSchedulingPlayerSettings {
         decision = decision == null
-                ? ExoFrameSchedulingExperimentPolicy.stableDecision(
+                ? ExoFrameSchedulingDecision.stable(
                 false, false, false)
                 : decision;
         codecQueueMode = normalizeCodecQueueMode(codecQueueMode);
@@ -31,7 +31,7 @@ public record ExoFrameSchedulingPlayerSettings(
     }
 
     public ExoFrameSchedulingPlayerSettings withDecision(
-            ExoFrameSchedulingExperimentPolicy.Decision decision) {
+            ExoFrameSchedulingDecision decision) {
         return new ExoFrameSchedulingPlayerSettings(
                 decision, dynamicSchedulingEnabled, codecQueueMode);
     }

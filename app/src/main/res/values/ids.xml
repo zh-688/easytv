@@ -1,19 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item name="update_fullscreen_inset" type="id" />
     <item name="loadHost" type="id" />
-    <item name="keywordField" type="id" />
-    <item name="stillCard" type="id" />
     <item name="tag_press_feedback" type="id" />
     <item name="live" type="id" />
     <item name="history" type="id" />
     <item name="keep" type="id" />
     <item name="toolbar_custom_csp" type="id" />
-    <item name="toolbar_danmaku" type="id" />
     <item name="playerBottom" type="id" />
     <item name="detailControlHost" type="id" />
     <item name="playerControls" type="id" />
-    <item name="cardContainer" type="id" />
-    <item name="array" type="id" />
-    <item name="part" type="id" />
 </resources>

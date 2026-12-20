@@ -1,8 +1,4 @@
 <resources>
-    <style name="ShapeAppearance.WebHTV.Medium" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">12dp</item>
-    </style>
     <style name="ShapeAppearance.WebHTV.ExtraLarge" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/webhtv_size_dialog_corner</item>
@@ -18,8 +14,4 @@
         内容与 values-television 那份逐项一致（这里是圆角封面遮罩）；
         television 那份保留并继续覆盖。
     -->
-    <style name="ShapeAppearance.WebHTV.AudioCover" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
-    </style>
 </resources>

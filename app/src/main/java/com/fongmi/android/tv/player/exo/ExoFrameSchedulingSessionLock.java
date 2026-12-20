@@ -1,50 +1,50 @@
 package com.fongmi.android.tv.player.exo;
 
-/** Keeps renderer parameters and per-playback experiment identity consistent. */
+/** Keeps renderer parameters consistent within one playback session. */
 public final class ExoFrameSchedulingSessionLock {
 
-    private ExoFrameSchedulingExperimentPolicy.Decision rendererDecision;
-    private ExoFrameSchedulingExperimentPolicy.Decision sessionDecision;
+    private ExoFrameSchedulingDecision rendererDecision;
+    private ExoFrameSchedulingDecision sessionDecision;
 
     public ExoFrameSchedulingSessionLock(
-            ExoFrameSchedulingExperimentPolicy.Decision initialDecision) {
+            ExoFrameSchedulingDecision initialDecision) {
         rendererDecision = safe(initialDecision);
         sessionDecision = rendererDecision;
     }
 
     public synchronized boolean requiresRendererRebuild(
-            ExoFrameSchedulingExperimentPolicy.Decision desired) {
+            ExoFrameSchedulingDecision desired) {
         return !rendererDecision.sameRendererSettings(safe(desired));
     }
 
     public synchronized boolean lockForNextPlayback(
-            ExoFrameSchedulingExperimentPolicy.Decision desired) {
-        ExoFrameSchedulingExperimentPolicy.Decision safeDesired = safe(desired);
+            ExoFrameSchedulingDecision desired) {
+        ExoFrameSchedulingDecision safeDesired = safe(desired);
         if (!rendererDecision.sameRendererSettings(safeDesired)) return false;
         sessionDecision = safeDesired;
         return true;
     }
 
     public synchronized void onRendererRebuilt(
-            ExoFrameSchedulingExperimentPolicy.Decision decision) {
+            ExoFrameSchedulingDecision decision) {
         rendererDecision = safe(decision);
         sessionDecision = rendererDecision;
     }
 
-    public synchronized ExoFrameSchedulingExperimentPolicy.Decision
+    public synchronized ExoFrameSchedulingDecision
     sessionDecision() {
         return sessionDecision;
     }
 
-    public synchronized ExoFrameSchedulingExperimentPolicy.Decision
+    public synchronized ExoFrameSchedulingDecision
     rendererDecision() {
         return rendererDecision;
     }
 
-    private static ExoFrameSchedulingExperimentPolicy.Decision safe(
-            ExoFrameSchedulingExperimentPolicy.Decision decision) {
+    private static ExoFrameSchedulingDecision safe(
+            ExoFrameSchedulingDecision decision) {
         return decision == null
-                ? ExoFrameSchedulingExperimentPolicy.stableDecision(
+                ? ExoFrameSchedulingDecision.stable(
                 false, false, false)
                 : decision;
     }

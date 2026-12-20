@@ -32,12 +32,16 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 已删除功能不再需要；tools:node="remove" 防依赖库合并带回 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 已删除功能不再需要；tools:node="remove" 防依赖库合并带回 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+    <!-- 已删除功能不再需要；tools:node="remove" 防依赖库合并带回 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <!-- 已删除功能不再需要；tools:node="remove" 防依赖库合并带回 -->
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
@@ -142,7 +146,6 @@
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 
@@ -163,10 +166,6 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-
 
         <!-- ===== 4.6-c6 c5：原 leanback / mobile 两个 flavour 清单的组件合并到这里 =====
              TV 与触屏的实现已经迁入 main 并在运行期按 DeviceModePolicy.isTv() 分派，
@@ -176,11 +175,6 @@
              在 onCreate 里按 isTv() 运行期锁定（清单属性无法用资源限定符，只能这么做）；
              banner / supportsPictureInPicture 有则保留。
              HomeActivityCurrent 同时挂 LAUNCHER 与 LEANBACK_LAUNCHER 并保留 TV banner。 -->
-
-        <receiver
-            android:exported="false"
-            android:name=".receiver.ShortcutReceiver"
-            />
 
         <!--
           4.6-c6 转发壳的真身。壳（HomeActivity / LiveActivity / VideoActivity）在
@@ -300,16 +294,6 @@
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.PushActivity"
-            android:screenOrientation="sensorLandscape"
-            />
-        <activity
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
-            android:name=".ui.activity.ScanActivity"
-            android:screenOrientation="fullUser"
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

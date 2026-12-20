@@ -62,9 +62,6 @@ public class TvAppSurfaceFocusRingDeviceTest {
             R.drawable.selector_item,
             R.drawable.selector_item_round,
             R.drawable.selector_vod,
-            R.drawable.selector_vod_oval,
-            R.drawable.selector_keyboard,
-            R.drawable.selector_search_hot_word,
     };
 
     /** 渲染尺寸：足够大，四条边都不会被裁掉。 */
@@ -335,44 +332,6 @@ public class TvAppSurfaceFocusRingDeviceTest {
                 assertTrue("卡片溢出 " + outside + "px 必须落在亚像素上限 " + SUBPIXEL_LEAK_TOLERANCE_PX
                                 + "px 内" + where, outside <= SUBPIXEL_LEAK_TOLERANCE_PX);
             }
-        }
-    }
-
-    // ------------------------------------------------------------ R4b 真实宿主（详情页/播放页）
-
-    /**
-     * 把「环外边界必须包住宿主真实轮廓」这条要求，直接跑在**真实布局**上。
-     *
-     * <p>与上面 R4 的区别：R4 用代码搭一个 8dp 圆角矩形当卡片表面；这里直接 inflate 生产布局
-     * （dialog_episode_detail 的 stillCard / activity_video 的画面框），取它们的真实 background
-     * 作为「宿主表面」，再把真实环
-     * 栅格化后逐像素判定。宿主圆角、内缩、自带描边全部是生产值，没有任何测试侧假设。
-     *
-     * <p>宿主与环的对应关系（详情页/播放页，2026-10-10 新增）：
-     * <ul>
-     *   <li>{@code dialog_episode_detail#stillCard} ↔ {@code selector_episode_photo}（8dp）</li>
-     *   <li>播放页画面框 {@code @id/video} 是直角 FrameLayout ↔ {@code selector_video}（0dp）</li>
-     * </ul>
-     *
-     * <p>容差与 R4 同口径：主档密度严格 0，其余档位允许每角 2px 的亚像素平局。
-     */
-    @Test
-    public void realDetailAndPlayerHostsContainTheirFocusRingCorner() {
-        for (String density : new String[]{"hdpi", "xhdpi", "xxhdpi", "xxxhdpi"}) {
-            // 必须带上 television：只设密度会把 @Config 的电视位清掉，
-            // 只在 values-television/ 定义的样式随之取不到，TV 布局 inflate 失败。
-            RuntimeEnvironment.setQualifiers("television-" + density);
-            Context context = themedContext();
-            float d = context.getResources().getDisplayMetrics().density;
-
-            // 4) 剧照详情卡：CardView 8dp + selector_episode_photo
-            checkHost(context, "dialog_episode_detail#stillCard/selector_episode_photo", density,
-                    R.layout.dialog_episode_detail_tv, R.id.stillCard, R.drawable.selector_episode_photo,
-                    (int) (400 * d), (int) (225 * d));
-            // 5) 播放页画面框：直角 FrameLayout + selector_video（声明 0dp）
-            checkHost(context, "activity_video#video/selector_video", density,
-                    R.layout.activity_video_tv, R.id.video, R.drawable.selector_video,
-                    (int) (400 * d), (int) (225 * d));
         }
     }
 

@@ -85,10 +85,6 @@
         <item name="cornerSize">50%</item>
     </style>
 
-    <style name="Vod.List">
-        <item name="cornerSizeTopLeft">12dp</item>
-        <item name="cornerSizeBottomLeft">8dp</item>
-    </style>
 
     <style name="Player">
         <item name="resize_mode">fit</item>
@@ -113,12 +109,6 @@
         <item name="android:shadowRadius">3</item>
     </style>
 
-    <style name="Shadow">
-        <item name="android:shadowColor">#B0000000</item>
-        <item name="android:shadowDx">1.5</item>
-        <item name="android:shadowDy">1.5</item>
-        <item name="android:shadowRadius">2</item>
-    </style>
 
     <!-- 设置弹窗统一进出动画：居中弹窗（LightDialog / ChoiceDialog / BaseAlertDialog /
          About / 更新设置 / 缓存管理 / 备份进度）共用，由 LightDialog.applyWindowAnimation
@@ -136,7 +126,6 @@
         <item name="android:activityCloseExitAnimation">@anim/activity_close_exit</item>
     </style>
 
-    <style name="Theme.WebHTV.LightDialog" parent="Theme.WebHTV.Dialog" />
 
     <style name="ThemeOverlay.WebHTV.LightDialog" parent="ThemeOverlay.WebHTV.Dialog" />
 
@@ -179,14 +168,7 @@
 
     <style name="Widget.WebHTV" parent="@android:style/Widget" />
 
-    <style name="Widget.WebHTV.LightDialog" />
 
-    <style name="DialogFullScreen" parent="Theme.Material3.Dark.Dialog">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:backgroundDimEnabled">true</item>
-    </style>
 
     <style name="Control">
         <!--
@@ -277,34 +259,7 @@
         <item name="android:focusable">true</item>
     </style>
 
-    <style name="Widget.WebHTV.TvGroupHeader">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">32dp</item>
-        <item name="android:layout_marginBottom">0dp</item>
-        <item name="android:textColor">?attr/webhtvColorOnWallpaper</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:letterSpacing">0.1</item>
-    </style>
 
-    <style name="DisplayControl" parent="Control">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginEnd">6dp</item>
-        <item name="android:layout_marginBottom">6dp</item>
-        <item name="android:background">@drawable/selector_display_option</item>
-        <item name="android:gravity">center</item>
-        <item name="android:minHeight">36dp</item>
-        <item name="android:minWidth">56dp</item>
-        <item name="android:paddingStart">12dp</item>
-        <item name="android:paddingEnd">12dp</item>
-        <item name="android:textColor">@color/display_option_text</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:shadowColor">@color/transparent</item>
-        <item name="android:shadowDx">0</item>
-        <item name="android:shadowDy">0</item>
-        <item name="android:shadowRadius">0</item>
-    </style>
 
     <style name="ToolbarTextAppearance" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">20sp</item>

@@ -10,14 +10,22 @@ public class ExoFrameSchedulingRendererSettingsTest {
 
     @Test
     public void oneSettingsObjectCarriesBothRendererFactors() {
-        ExoFrameSchedulingExperimentPolicy.Decision decision = decision(
-                ExoFrameSchedulingExperimentPolicy.Unit
-                        .EARLY_100_DURATION_ON);
         ExoFrameSchedulingRendererSettings settings =
-                ExoFrameSchedulingRendererSettings.from(decision);
+                ExoFrameSchedulingRendererSettings.from(
+                        ExoFrameSchedulingDecision.stable(true, true, false));
 
-        assertEquals(100_000L, settings.earlySchedulingThresholdUs());
+        assertEquals(50_000L, settings.earlySchedulingThresholdUs());
         assertTrue(settings.durationToProgressEnabled());
+    }
+
+    @Test
+    public void synchronousQueueDisablesDurationToProgress() {
+        ExoFrameSchedulingRendererSettings settings =
+                ExoFrameSchedulingRendererSettings.from(
+                        ExoFrameSchedulingDecision.stable(true, true, true));
+
+        assertEquals(50_000L, settings.earlySchedulingThresholdUs());
+        assertFalse(settings.durationToProgressEnabled());
     }
 
     @Test
@@ -27,18 +35,5 @@ public class ExoFrameSchedulingRendererSettingsTest {
 
         assertEquals(50_000L, settings.earlySchedulingThresholdUs());
         assertFalse(settings.durationToProgressEnabled());
-    }
-
-    private static ExoFrameSchedulingExperimentPolicy.Decision decision(
-            ExoFrameSchedulingExperimentPolicy.Unit unit) {
-        String device = ExoFrameSchedulingExperimentIdentity.deviceDigest(
-                "f", "v", "m", 1, "1", "media3");
-        return ExoFrameSchedulingExperimentPolicy.decide(
-                new ExoFrameSchedulingExperimentPolicy.Input(
-                        true, true, true, true, false, true,
-                        ExoFrameSchedulingExperimentPolicy.resolveAssignment(
-                                new ExoFrameSchedulingExperimentPolicy
-                                        .RawAssignment(1, device, unit.id()),
-                                device)));
     }
 }

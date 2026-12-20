@@ -16,11 +16,8 @@
     <color name="webhtv_color_on_error_container">#410E0B</color>
     <color name="webhtv_color_success">#146C2E</color>
     <color name="webhtv_color_on_success">#FFFFFF</color>
-    <color name="webhtv_color_success_container">#C4EED0</color>
     <color name="webhtv_color_warning">#7A5900</color>
     <color name="webhtv_color_on_warning">#FFFFFF</color>
-    <color name="webhtv_color_warning_container">#FFDF9A</color>
-    <color name="webhtv_color_on_warning_container">#261A00</color>
     <color name="webhtv_color_surface">#F1E9FA</color>
     <color name="webhtv_color_surface_dim">#E4DAF2</color>
     <color name="webhtv_color_surface_bright">#F1E9FA</color>
@@ -51,7 +48,6 @@
     -->
     <color name="webhtv_color_player_focus_ring">#B79CFF</color>
     <color name="webhtv_color_player_current_ring">#00A95A</color>
-    <color name="webhtv_color_shadow">#000000</color>
     <color name="webhtv_color_focus">#6D4FC2</color>
     <color name="webhtv_color_player_control">#FFFFFF</color>
     <color name="webhtv_color_player_control_muted">#CCFFFFFF</color>
@@ -134,9 +130,6 @@
         三者都刻意保持原有色相（绿/红/蓝各自承载一种语义），只把明度压到 4.5:1 门槛以下。
         取值与明暗模式无关：角标画在海报上，与页面调色板无关。
     -->
-    <color name="webhtv_color_badge_progress">#177535</color>
-    <color name="webhtv_color_badge_site">#C62828</color>
-    <color name="webhtv_color_badge_year">#1565C0</color>
     <!--
         壁纸页面上的「错误前景色」。
 

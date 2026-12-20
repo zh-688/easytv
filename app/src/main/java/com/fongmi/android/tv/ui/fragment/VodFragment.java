@@ -44,7 +44,6 @@ import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.ui.activity.PushActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.adapter.phone.TypeAdapterPhone;
 import com.fongmi.android.tv.ui.base.BaseFragment;
@@ -346,7 +345,7 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     private boolean onMenuItemClick(MenuItem item) {
         if (item.getItemId() == R.id.more_actions) {
             // 三点菜单由同一份功能池派生：池中未勾选为顶部图标的全部进菜单，
-            // 按功能池顺序；7 项不重复不遗漏（旧版写死刷新/收藏/增强，弹幕等会被丢掉）。
+            // 按功能池顺序；6 项不重复不遗漏（旧版写死刷新/收藏/增强，其余会被丢掉）。
             List<String> selected = Setting.getToolbarItems();
             List<ToolbarPillMenu.Item> menuItems = new ArrayList<>();
             for (String key : Setting.getToolbarOrder())
@@ -364,7 +363,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
         else if (id == R.id.history) HistoryActivity.start(requireActivity());
         else if (id == R.id.enhance && homeActivity() != null) homeActivity().openEnhanceFromVod();
         else if (id == R.id.toolbar_custom_csp) openCustomCsp();
-        else if (id == R.id.toolbar_danmaku) PushActivity.start(requireActivity(), 3);
         else return false;
         return true;
     }
@@ -402,7 +400,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
             case "history" -> R.id.history;
             case "keep" -> R.id.keep;
             case "custom_csp" -> R.id.toolbar_custom_csp;
-            case "danmaku" -> R.id.toolbar_danmaku;
             case "refresh" -> R.id.refresh;
             case "enhance" -> R.id.enhance;
             default -> R.id.search;
@@ -415,7 +412,6 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
             case "history" -> new ToolbarPillMenu.Item(R.id.history, R.drawable.ic_popup_history, R.string.app_history);
             case "keep" -> new ToolbarPillMenu.Item(R.id.keep, R.drawable.ic_popup_keep, R.string.app_keep);
             case "custom_csp" -> new ToolbarPillMenu.Item(R.id.toolbar_custom_csp, R.drawable.ic_action_terminal, R.string.setting_custom_csp);
-            case "danmaku" -> new ToolbarPillMenu.Item(R.id.toolbar_danmaku, R.drawable.ic_control_danmaku_on, R.string.home_cast);
             case "refresh" -> new ToolbarPillMenu.Item(R.id.refresh, R.drawable.ic_popup_refresh, R.string.live_refresh);
             case "enhance" -> new ToolbarPillMenu.Item(R.id.enhance, R.drawable.ic_popup_enhance, R.string.setting_enhance);
             default -> new ToolbarPillMenu.Item(R.id.search, R.drawable.ic_action_search, R.string.menu_search);

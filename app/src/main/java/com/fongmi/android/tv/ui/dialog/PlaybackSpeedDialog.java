@@ -21,7 +21,7 @@ public final class PlaybackSpeedDialog {
         if (activity.isFinishing() || activity.isDestroyed()
                 || activity.getSupportFragmentManager().isStateSaved()) return;
         Choices choices = choices(current);
-        ChoiceDialog.showSinglePlayerNoCancel(activity, R.string.setting_play_speed,
+        ChoiceDialog.showSinglePlayerNoCancel(activity, R.string.player_current_speed,
                 choices.labels(), choices.selected(), which -> listener.onSelected(choices.speeds()[which]));
     }
 

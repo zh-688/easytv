@@ -1,6 +1,5 @@
 package com.fongmi.android.tv.utils;
 
-import android.content.Intent;
 import android.net.Uri;
 import android.os.StatFs;
 import android.text.TextUtils;
@@ -18,7 +17,6 @@ import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.net.URLConnection;
 import java.text.DecimalFormat;
 import java.util.Enumeration;
 import java.util.zip.GZIPInputStream;
@@ -33,14 +31,6 @@ public class FileUtil {
 
     public static File getWallCache() {
         return Path.files("wallpaper_cache");
-    }
-
-    public static void openFile(File file) {
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        intent.setDataAndType(getShareUri(file), FileUtil.getMimeType(file.getName()));
-        AppContext.current().context().startActivity(intent);
     }
 
     public static void gzipDecompress(File target, File path) {
@@ -142,11 +132,6 @@ public class FileUtil {
 
     public static Uri getShareUri(File file) {
         return FileProvider.getUriForFile(AppContext.current().context(), AppContext.current().context().getPackageName() + ".provider", file);
-    }
-
-    private static String getMimeType(String fileName) {
-        String mimeType = URLConnection.guessContentTypeFromName(fileName);
-        return TextUtils.isEmpty(mimeType) ? "*/*" : mimeType;
     }
 
     /**

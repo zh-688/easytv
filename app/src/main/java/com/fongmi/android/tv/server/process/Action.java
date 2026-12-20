@@ -10,9 +10,7 @@ import com.fongmi.android.tv.server.Nano;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.server.impl.Process;
 import com.fongmi.android.tv.service.PlaybackService;
-import com.fongmi.android.tv.utils.FileUtil;
 import com.github.catvod.crawler.SpiderDebug;
-import com.github.catvod.utils.Path;
 
 import java.util.Map;
 
@@ -67,7 +65,7 @@ public class Action implements Process {
     private void onFile(Map<String, String> params) {
         String path = params.get("path");
         if (TextUtils.isEmpty(path)) return;
-        if (path.endsWith(".apk")) FileUtil.openFile(Path.local(path));
+        if (path.endsWith(".apk")) return; // 局域网 APK 推送已删：显式忽略，不落到设置导入
         else if (path.endsWith(".srt") || path.endsWith(".ssa") || path.endsWith(".ass")) RefreshEvent.subtitle(path);
         else ServerEvent.setting(path);
     }

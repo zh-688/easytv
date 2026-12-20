@@ -145,7 +145,6 @@ public final class ToolbarItemsDialog {
             case "history" -> R.string.app_history;
             case "keep" -> R.string.app_keep;
             case "custom_csp" -> R.string.setting_custom_csp;
-            case "danmaku" -> R.string.home_cast;
             case "refresh" -> R.string.live_refresh;
             case "enhance" -> R.string.setting_enhance;
             default -> R.string.menu_search;

@@ -304,7 +304,9 @@ public class PlaybackService extends MediaLibraryService implements MediaLibrary
     }
 
     private boolean isExternalBind(Intent intent) {
-        return "android.media.browse.MediaBrowserService".equals(intent != null ? intent.getAction() : null);
+        // Android Auto 入口已删（manifest 不再声明 MediaBrowserService action）；
+        // 外部绑定只剩 MediaLibraryService（系统媒体控件等）。
+        return "androidx.media3.session.MediaLibraryService".equals(intent != null ? intent.getAction() : null);
     }
 
     @Override

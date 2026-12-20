@@ -347,10 +347,8 @@ public class TvFixedDarkSurfaceContrastTest {
     @Test
     public void fixedDarkPanelsKeepPaletteIndependentForegrounds() throws Exception {
         String[][] expectations = {
-                {"src/main/res/layout/dialog_display.xml", "shape_display_dialog_panel"},
                 {"src/main/res/layout/dialog_disc_menu.xml", "shape_disc_menu_panel"},
                 {"src/main/res/layout/dialog_audio_comment.xml", "shape_audio_playlist_panel"},
-                {"src/main/res/layout/dialog_exit_confirm.xml", "selector_exit_confirm_primary"},
         };
         for (String[] expectation : expectations) {
             String source = readIfExists(expectation[0]);
@@ -373,8 +371,7 @@ public class TvFixedDarkSurfaceContrastTest {
     public void theFixedPanelsAreStillPaletteIndependentAndDark() throws Exception {
         loadLiterals();
         for (String drawable : new String[]{
-                "shape_display_dialog_panel", "shape_disc_menu_panel", "shape_audio_playlist_panel",
-                "selector_exit_confirm_primary"}) {
+                "shape_disc_menu_panel", "shape_audio_playlist_panel"}) {
             List<String> fills = fixedFills(drawable);
             assertTrue(drawable + " must have no palette-following fill, or the guard is moot", fills != null);
             assertTrue(drawable + " must be dark in both tables",

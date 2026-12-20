@@ -1,12 +1,8 @@
 <resources>
-    <attr name="webhtvColorOnSurface" format="color" />
-    <attr name="webhtvColorOnSurfaceVariant" format="color" />
-    <attr name="webhtvColorScrim" format="color" />
     <!-- 播放页（视频层）环色：由 ThemeResolver 在控制面板/快捷搜索/选集面板的**固定深靛玻璃**
          （#E62F315E→#D6282955→#CC303463）上夹取到 ≥3:1 后的派生值，不能直接用 colorFocus
          （浅色表在玻璃上仅 1.83:1）。纯白视频刻意不作为约束背景，取舍见
          ThemeResolver.PLAYER_RING_BACKDROPS。 -->
-    <attr name="webhtvColorOverlayLight" format="color" />
     <attr name="webhtvColorOverlayDark" format="color" />
     <!-- 条目遮罩底色与遮罩上的文字色。两者是「列表/按钮聚焦时压在同一块表面上的那层半透明
          深色」的底色与文字色，跟随用户档案变化；默认值就是既有外观（@color/black_40 与

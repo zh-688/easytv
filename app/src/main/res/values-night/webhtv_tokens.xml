@@ -16,11 +16,8 @@
     <color name="webhtv_color_on_error_container">#FFDAD6</color>
     <color name="webhtv_color_success">#8EDB9F</color>
     <color name="webhtv_color_on_success">#003918</color>
-    <color name="webhtv_color_success_container">#00522A</color>
     <color name="webhtv_color_warning">#F2C66D</color>
     <color name="webhtv_color_on_warning">#402D00</color>
-    <color name="webhtv_color_warning_container">#5C4200</color>
-    <color name="webhtv_color_on_warning_container">#FFDF9A</color>
     <color name="webhtv_color_surface">#211A30</color>
     <color name="webhtv_color_surface_dim">#191423</color>
     <color name="webhtv_color_surface_bright">#4A4066</color>
@@ -60,7 +57,6 @@
     -->
     <color name="webhtv_color_player_focus_ring">#F5F1FF</color>
     <color name="webhtv_color_player_current_ring">#00A95A</color>
-    <color name="webhtv_color_shadow">#000000</color>
     <!--
         深色表焦点环 = 近白（与上游的“白色焦点环”观感一致）。
 
@@ -116,9 +112,6 @@
         卡片角标底色，与日间表同值：角标画在海报上，与页面调色板无关，因此不需要随明暗切换。
         取值依据与对比度核算见 values/webhtv_tokens.xml 的同名条目。
     -->
-    <color name="webhtv_color_badge_progress">#177535</color>
-    <color name="webhtv_color_badge_site">#C62828</color>
-    <color name="webhtv_color_badge_year">#1565C0</color>
     <!-- 壁纸上的错误前景色，与日间表同值：壁纸在两种模式下都是深色，不随模式切换。
          取值依据与实测对比度见 values/webhtv_tokens.xml 的同名条目。 -->
     <color name="webhtv_color_on_wallpaper_error">#FFDAD6</color>

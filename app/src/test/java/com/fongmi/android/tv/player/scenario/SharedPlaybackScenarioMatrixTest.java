@@ -1,7 +1,6 @@
 package com.fongmi.android.tv.player.scenario;
 
 import com.fongmi.android.tv.player.PlaybackAutoContext;
-import com.fongmi.android.tv.player.PlaybackExperimentPolicy;
 import com.fongmi.android.tv.player.cache.DiskCacheCapacityPolicy;
 
 import org.junit.Test;
@@ -11,7 +10,6 @@ import java.util.HashSet;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class SharedPlaybackScenarioMatrixTest {
@@ -85,41 +83,6 @@ public class SharedPlaybackScenarioMatrixTest {
     }
 
     @Test
-    public void automaticOptimizationsStayOnWhileInternalExperimentsStayOff() {
-        PlaybackExperimentPolicy.State stable = PlaybackExperimentPolicy.State.stable();
-
-        for (PlaybackScenarioMatrix.Scenario scenario : PlaybackScenarioMatrix.all()) {
-            assertTrue(scenario.id().name(),
-                    scenario.context(PlaybackAutoContext.Kernel.EXO).active());
-            for (PlaybackExperimentPolicy.Action action
-                    : PlaybackExperimentPolicy.Action.values()) {
-                if (action.risk()
-                        == PlaybackExperimentPolicy.Risk.INTERNAL_EXPERIMENT) {
-                    assertFalse(scenario.id() + ":" + action.id(), stable.allows(action));
-                } else {
-                    assertTrue(scenario.id() + ":" + action.id(), stable.allows(action));
-                }
-            }
-        }
-    }
-
-    @Test
-    public void experimentalDomainsRemainIsolatedAcrossTheMatrix() {
-        assertOnlyDomainEnabled(PlaybackExperimentPolicy.Domain.EXO,
-                new PlaybackExperimentPolicy.State(
-                        PlaybackExperimentPolicy.CURRENT_SCHEMA_VERSION,
-                        true, true, false, false));
-        assertOnlyDomainEnabled(PlaybackExperimentPolicy.Domain.MPV,
-                new PlaybackExperimentPolicy.State(
-                        PlaybackExperimentPolicy.CURRENT_SCHEMA_VERSION,
-                        true, false, true, false));
-        assertOnlyDomainEnabled(PlaybackExperimentPolicy.Domain.IJK,
-                new PlaybackExperimentPolicy.State(
-                        PlaybackExperimentPolicy.CURRENT_SCHEMA_VERSION,
-                        true, false, false, true));
-    }
-
-    @Test
     public void nearFullDiskScenarioForbidsGrowthAndRequiresReclaim() {
         PlaybackScenarioMatrix.Scenario scenario = PlaybackScenarioMatrix.get(
                 PlaybackScenarioMatrix.Id.NEAR_FULL_DISK_HLS);
@@ -141,44 +104,9 @@ public class SharedPlaybackScenarioMatrixTest {
         PlaybackScenarioMatrix.Scenario scenario = PlaybackScenarioMatrix.get(
                 PlaybackScenarioMatrix.Id.CODEC_FALSE_POSITIVE_DASH);
         PlaybackAutoContext context = scenario.context(PlaybackAutoContext.Kernel.EXO);
-        PlaybackExperimentPolicy.Action action =
-                PlaybackExperimentPolicy.Action.EXO_DECODER_RUNTIME_REBUILD;
-
         assertEquals(PlaybackAutoContext.HdrType.DOLBY_VISION,
                 context.media().videoTrack().hdrType().value());
         assertTrue(scenario.codecFailure());
-        assertTrue(PlaybackExperimentPolicy.State.stable().allows(action));
-    }
-
-    private static void assertOnlyDomainEnabled(
-            PlaybackExperimentPolicy.Domain enabled,
-            PlaybackExperimentPolicy.State state) {
-        for (PlaybackScenarioMatrix.Scenario scenario : PlaybackScenarioMatrix.all()) {
-            assertTrue(scenario.id().name(), scenario.context(kernel(enabled)).active());
-            for (PlaybackExperimentPolicy.Action action
-                    : PlaybackExperimentPolicy.Action.values()) {
-                if (action.risk()
-                        != PlaybackExperimentPolicy.Risk.INTERNAL_EXPERIMENT) {
-                    assertTrue(action.id(), state.allows(action));
-                } else if (action.domain()
-                        == PlaybackExperimentPolicy.Domain.SHARED) {
-                    assertTrue(action.id(), state.allows(action));
-                } else {
-                    assertEquals(action.id(), action.domain() == enabled,
-                            state.allows(action));
-                }
-            }
-        }
-    }
-
-    private static PlaybackAutoContext.Kernel kernel(
-            PlaybackExperimentPolicy.Domain domain) {
-        return switch (domain) {
-            case EXO -> PlaybackAutoContext.Kernel.EXO;
-            case MPV -> PlaybackAutoContext.Kernel.MPV;
-            case IJK -> PlaybackAutoContext.Kernel.IJK;
-            case SHARED -> PlaybackAutoContext.Kernel.UNKNOWN;
-        };
     }
 
     private static void assertUsable(

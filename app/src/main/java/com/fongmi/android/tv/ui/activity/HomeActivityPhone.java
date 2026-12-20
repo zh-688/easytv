@@ -1,6 +1,5 @@
 package com.fongmi.android.tv.ui.activity;
 
-import android.app.PendingIntent;
 import android.app.SearchManager;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -11,9 +10,6 @@ import android.view.View;
 import android.widget.RelativeLayout;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.pm.ShortcutInfoCompat;
-import androidx.core.content.pm.ShortcutManagerCompat;
-import androidx.core.graphics.drawable.IconCompat;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
@@ -30,7 +26,6 @@ import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.event.StateEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.api.source.Source;
-import com.fongmi.android.tv.receiver.ShortcutReceiver;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
@@ -148,15 +143,6 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         outState.putBoolean(STATE_RETURN_VOD_FROM_ENHANCE, returnVodFromEnhance);
         outState.putInt(STATE_CURRENT_POSITION, currentPosition);
         super.onSaveInstanceState(outState);
-    }
-
-    @Override
-    protected void initEvent() {
-        View live = mBinding.navigation.findViewById(R.id.live);
-        if (live != null) {
-            live.setOnLongClickListener(this::addShortcut);
-            live.setContentDescription(getString(R.string.hint_long_press_live_shortcut));
-        }
     }
 
     private void checkAction(Intent intent) {
@@ -310,27 +296,12 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             mBinding.navigation.setOnItemSelectedListener(this);
         }
         FloatingNav.applyCapsuleMargins(mBinding.navigation);
-        View live = mBinding.navigation.findViewById(R.id.live);
-        if (live != null) {
-            live.setOnLongClickListener(this::addShortcut);
-            live.setContentDescription(getString(R.string.hint_long_press_live_shortcut));
-        }
         syncNavigationSelection();
     }
 
     private boolean openLive() {
         LiveActivityPhone.startTab(this);
         return false;
-    }
-
-    private boolean addShortcut(View view) {
-        // 桌面快捷方式由启动器（外部应用）拉起，目标必须是 exported=true 的组件：
-        // LiveActivityPhone 是 exported=false，指过去点了没反应/被系统拒绝。
-        // 改指转发壳 LiveActivity（exported=true），由它按设备形态转发到 Phone/Tv 实现。
-        ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(this, getString(R.string.nav_live)).setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher)).setIntent(new Intent(Intent.ACTION_VIEW, null, this, LiveActivity.class)).setShortLabel(getString(R.string.nav_live)).build();
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 0, new Intent(this, ShortcutReceiver.class).setAction(ShortcutReceiver.ACTION), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        ShortcutManagerCompat.requestPinShortcut(this, info, pendingIntent.getIntentSender());
-        return true;
     }
 
     /**

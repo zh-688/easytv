@@ -2,24 +2,18 @@
 
     <color name="transparent">#00000000</color>
     <color name="black">#000000</color>
-    <color name="black_05">#0D000000</color>
     <color name="black_10">#1A000000</color>
-    <color name="black_15">#26000000</color>
     <color name="black_20">#33000000</color>
     <color name="black_30">#4D000000</color>
     <color name="black_40">#66000000</color>
     <color name="black_50">#80000000</color>
     <color name="black_60">#99000000</color>
-    <color name="black_70">#B3000000</color>
     <color name="black_80">#CC000000</color>
     <color name="black_90">#E6000000</color>
     <color name="white">#FFFFFF</color>
-    <color name="white_15">#26FFFFFF</color>
-    <color name="white_10">#1AFFFFFF</color>
     <color name="white_20">#33FFFFFF</color>
     <color name="white_30">#4DFFFFFF</color>
     <color name="white_40">#66FFFFFF</color>
-    <color name="white_50">#80FFFFFF</color>
     <color name="white_60">#99FFFFFF</color>
     <color name="white_70">#B3FFFFFF</color>
     <color name="white_80">#CCFFFFFF</color>
@@ -75,7 +69,6 @@
     -->
     <color name="focus_ring_on_primary_container">@color/webhtv_color_on_primary_container</color>
     <color name="focus_ring_on_secondary_container">@color/webhtv_color_on_secondary_container</color>
-    <color name="focus_ring_on_error_container">@color/webhtv_color_on_error_container</color>
 
     <!--
         固定浅底上的前景：adapter_ad_block_log / adapter_ad_stats_item / dialog_ad_block_stats
@@ -97,8 +90,6 @@
     <color name="fixed_light_band">#E5E7EB</color>
     <color name="fixed_light_text_muted">#44474F</color>
     <color name="fixed_light_accent">#0B57D0</color>
-    <color name="fixed_light_success">#146C2E</color>
-    <color name="fixed_light_error">#B3261E</color>
     <!--
         全局弹窗色板（名字沿用 dialog_dark_*，实际随深浅模式变换）：
         浅色 = 薰衣草紫卡 + 半透明淡紫行 + 深梅字 + 紫选中（与紫色壁纸同族，不用纯白）；
@@ -152,9 +143,7 @@
     <!-- 原 materialdesigncolors 库提供的 Material 经典色板值（布局/主题在用）。
          库已移除，只内联实际引用的这 7 个，取值与原库一致。 -->
     <color name="amber_300">#FFD54F</color>
-    <color name="green_a_400">#00E676</color>
     <color name="grey_200">#EEEEEE</color>
     <color name="grey_500">#9E9E9E</color>
-    <color name="grey_800">#424242</color>
     <color name="yellow_500">#FFEB3B</color>
 </resources>

@@ -18,12 +18,11 @@ final class ExoFrameSchedulingRendererSettings {
     }
 
     static ExoFrameSchedulingRendererSettings from(
-            ExoFrameSchedulingExperimentPolicy.Decision decision) {
-        ExoFrameSchedulingExperimentPolicy.RendererSettings settings =
+            ExoFrameSchedulingDecision decision) {
+        ExoFrameSchedulingDecision.RendererSettings settings =
                 decision == null
-                        ? new ExoFrameSchedulingExperimentPolicy.RendererSettings(
-                        ExoFrameSchedulingExperimentPolicy
-                                .BASELINE_EARLY_SCHEDULING_THRESHOLD_US,
+                        ? new ExoFrameSchedulingDecision.RendererSettings(
+                        ExoFrameSchedulingDecision.EARLY_SCHEDULING_THRESHOLD_US,
                         false)
                         : decision.rendererSettings();
         return new ExoFrameSchedulingRendererSettings(
@@ -65,18 +64,18 @@ final class ExoFrameSchedulingRendererSettings {
      * <p>It proves only that the values were applied, never that playback looked smooth.
      */
     static String describe(
-            ExoFrameSchedulingExperimentPolicy.Decision decision,
+            ExoFrameSchedulingDecision decision,
             String codecQueueMode,
             boolean dynamicSchedulingEnabled,
             long lateDropThresholdUs) {
-        ExoFrameSchedulingExperimentPolicy.Decision safeDecision = decision == null
-                ? ExoFrameSchedulingExperimentPolicy.stableDecision(false, false, false)
+        ExoFrameSchedulingDecision safeDecision = decision == null
+                ? ExoFrameSchedulingDecision.stable(false, false, false)
                 : decision;
-        ExoFrameSchedulingExperimentPolicy.RendererSettings renderer =
+        ExoFrameSchedulingDecision.RendererSettings renderer =
                 safeDecision.rendererSettings();
         return "dynamicScheduling=" + dynamicSchedulingEnabled
                 + " codecQueue=" + codecQueueMode
-                + " decision=" + safeDecision.reason().label()
+                + " decision=stable"
                 + " decisionUnit=" + safeDecision.sessionUnitId()
                 + " durationToProgress=" + renderer.durationToProgressEnabled()
                 + " earlySchedulingUs=" + renderer.earlySchedulingThresholdUs()
