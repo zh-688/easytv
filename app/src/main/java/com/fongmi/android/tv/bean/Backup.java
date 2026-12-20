@@ -18,9 +18,6 @@ import com.fongmi.android.tv.bean.PlaybackConfigIdentity;
 import com.github.catvod.utils.Prefers;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.google.gson.ToNumberPolicy;
 import com.google.gson.annotations.SerializedName;
 
@@ -42,9 +39,6 @@ public class Backup {
      * 或登记进 DEVICE_LOCAL_PREFS / SECURITY_LOCAL_PREFS 并说明理由；
      * BackupPreferenceFilterTest 的源码扫描会让未分类的新键直接失败。
      *
-     * <p>其中 theme_profile_json 是已废弃的旧键，但必须继续随「设置」走：
-     * 从旧版备份恢复时它要落盘，ThemeProfileStore.migrateLegacy() 才会触发
-     * 并把用户当年的选择迁到新键。剔掉它等于把那个选择丢弃而非迁移。
      */
     private static final Set<String> APP_PREFS = Set.of(
             "doh", "ua", "wall", "wall_type", "reset",
@@ -54,7 +48,7 @@ public class Backup {
             "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
             "shell_proxy_hosts", "adblock",
-            "zhuyin", "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
+            "theme_mode", "theme_color", "theme_profile_v2_json", "theme_profile_v2_last_good", "theme_profile_v2_schema",
             "wall_color", "crash", "render", "size", "scale",
             "custom_aspect_width", "custom_aspect_height", "buffer", "buffer_bytes", "back_buffer", "play_cache",
             "preload", "preload_threads", "preload_size", "preload_time", "player_auto_change", "player_failure_fallback",
@@ -62,137 +56,49 @@ public class Backup {
             // playback_performance_*/perf_*/player_stats_*/danmaku_*/lut_* 由 isAppPref 前缀规则覆盖，不逐键列
             "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac",
             "subtitle_text_size", "subtitle_position", "display_time", "display_traffic", "display_size", "display_progress",
-            "display_mini", "display_title", "player_osd_title", "player_osd_resolution", "player_osd_time", "player_osd_progress",
-            "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics",
+            "display_mini", "display_title", "player_osd_diagnostics",
             "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist",
-            "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "page_transition_style", "detail_transition_style", "tab_transition_style", "setting_transition_style", "detail_backdrop",
+            "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_style", "detail_transition_style", "tab_transition_style", "setting_transition_style", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "audio_pass_through",
             "auto_backup", "csp_warmup", "csp_warmup_mode",
-            "csp_warmup_sites", "episode_column", "episode_grid_mode", "fullscreen_menu_key",
-            "home_button", "home_button_sorted", "home_history", "home_menu_key", "home_site_lock", "home_vod_auto_load",
+            "csp_warmup_sites", "episode_column", "episode_grid_mode",
+            "home_button", "home_button_sorted",
             "imported_ad_rule_candidates", "intro_skip_kinds", "intro_skip_mode",
             "language",
             "mpv_render",
             "night_mode_level", "player",
-            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "audio_eq_preset", "audio_voice_enhance", "player_remember_brightness",
+            "player_auto_play", "player_defer_flag_switch", "player_kernel_prewarm", "audio_eq_preset", "player_remember_brightness",
             "search_result_sort", "search_scope_mode", "search_similarity", "search_thread", "search_ui", "site_column",
             "subtitle_auto_match", "subtitle_manual_source", "subtitle_preferred_language",
-            "theme_profile_json",
             "ui_scale", "http_cache", "episode_file_size");
 
     /**
-     * 已删除功能的死键黑名单：备份、恢复、同步共用，逐键列明，永不写出、永不落盘。
-     * 每一键都已确认现仓无读取方（user_ad_rules 是活数据，不在此列；
-     * ai_group_rules/user_group_rules 随分组规则功能删除，已列入下表）。旧备份里若还带着这些键，恢复时会被剔掉，
-     * 不会再把已删功能（尤其可能含旧 API Key 的 ai_config）复活。
+     * 已删除功能中仍可能含凭据的死键黑名单：备份、恢复、同步共用，
+     * 永不写出、永不落盘，防止旧备份把已删功能的 Key/Token 复活进
+     * 备份文件或本机 prefs。只留凭据子集：ai_config/tmdb_config 含
+     * API Key，remote_trust_store 含中转令牌，playback_remote_sync_config /
+     * playback_webhook_config 含同步/Webhook Token，plugin_environment 是
+     * 用户可填的插件参数 JSON（可能夹带 Token）。
+     *
+     * <p>其余已删功能的普通死键（开关/模式/学习数据等）不再逐键拦截：
+     * 现仓无读取方，旧备份恢复落盘也只是 inert 残留，不复活功能；
+     * 起播学习类残留仍由运行时清理（HlsChunklessCodecs /
+     * PlaybackPerformanceSetting）。git_cloud_accounts 的 token 原本就在
+     * 独立加密存储、不走默认 prefs，故不在此列。
      */
     private static final Set<String> DEAD_PREFS = Set.of(
-            // 多线程代理/WebHome 已删除：multi_thread_proxy_* / web_home_* 前缀死键
-            // 由 isDeadPref 前缀规则覆盖（键名动态，逐键列不完），永不备份恢复。
-            // 追更已删除：开关/通知/探源/服务器导入/WorkManager 清理标记永不备份恢复
-            "following_enabled", "following_notifications", "following_source_probe", "following_server_import", "following_work_cleaned",
-            // 个性推荐已删除：开关与不感兴趣名单永不备份恢复
-            "personal_recommendation", "recommendation_not_interested",
-            // TMDB 已删除：配置（含 Key）/详情模式/匹配/聚合/剧照墙旧键永不备份恢复
-            "tmdb_enabled", "tmdb_config", "tmdb_model", "detail_open_mode", "detail_interaction_mode", "detail_theme_mode", "tmdb_detail_theme", "tmdb_detail_backdrop_slide", "history_aggregation_by_tmdb", "playback_artwork_wall", "search_detail_page", "tmdb_detail_style", "tmdb_episode_file_size", "tmdb_episode_grid_mode", "tmdb_episode_show_scraped_name", "tmdb_match_dialog", "tmdb_match_mode", "tmdb_match_cache", "tmdb_season_match_cache",
-            // AI 服务已删除（AiConfig/SettingAi/Ai*Service 等）
-            "ai_config", "ai_ad_detection", "ai_recommendation", "ai_title_extraction",
-            "ai_group_rule_privacy_ack_v1",
-            // 登录态学习/更新检查/分组规则/图标更换已删除
-            // GitHub 加速源已删除（含旧 update_github_proxy* 迁移键）
-            "github_proxy", "github_proxy_enabled", "github_proxy_mode",
-            "update_github_proxy", "update_github_proxy_url", "update_github_proxy_mode",
-            "user_group_rules", "disabled_group_rule_ids", "ai_group_rules", "app_branding_icon",
-            "update", "update_source", "update_oci_mirror", "update_oci_mirror_url",
-            // AI 字幕翻译/实时字幕（sherpa-onnx）已删除
-            "subtitle_ai_chunk_count", "subtitle_ai_max_concurrency", "subtitle_realtime_model",
-            // gitcloud 已删除（账号与收藏仓库；token 在独立 prefs 文件里，不走默认 prefs）
-            "git_cloud_accounts", "git_cloud_favorite_repos",
-            // site_mode 无任何读取方（getSiteMode 已删）
-            "site_mode",
-            // touch_optimized 的访问器与电视端 UI 已删除，无读取方
-            "touch_optimized",
-            // exo_4k_compat / night_mode_default 访问器已删，无读取方
-            "exo_4k_compat", "night_mode_default", "sync_mode",
-            // 弹幕同屏上限/滚动区域改设备形态常量，无 UI 写入方
-            "danmaku_max_on_screen", "danmaku_scroll_area_ratio",
-            // 远程托管已删除（含中转令牌，旧备份恢复不复活）
+            "ai_config", "tmdb_config",
             "remote_trust_store",
-            // 起播学习已删除：学习数据与旧自动值键永不备份/恢复，旧备份带不回来
-            // 起播编码学习已删除（不记、现解析）：学习/负记忆旧键同列，
-            // 旧备份恢复/同步不复活毒数据；本机残留由起播时运行时清除
-            "hls_chunkless_codecs_v1",
-            "hls_chunkless_generic_disabled_v1", "hls_chunkless_generic_disabled_v2",
-            "hls_chunkless_generic_disabled_v3", "hls_chunkless_generic_disabled_v4",
-            "hls_chunkless_generic_disabled_v5",
-            "perf_exo_rebuffer_learning_v1",
-            "perf_exo_rebuffer_learning_v2",
-            "perf_exo_auto_rebuffer_ms",
-            "perf_exo_auto_clean_streak",
-            // 同步/观影同步/NSD/站点健康/卡拉OK/音乐有声书/小说漫画听书/短剧已删除
-            "audio_config",
-            "short_drama_config",
-            "viewing_record_sync_enabled",
-            "viewing_record_sync_local_write",
-            "playback_remote_sync_config",
-            "playback_webhook_config",
-            "playback_webhook_privacy_accepted",
-            "audio_background",
-            "audio_background_decorated",
-            "audio_background_decoration_seed",
-            "audio_background_light_effect",
-            "audio_background_seed",
-            "audio_book_notification",
-            "audio_cover_background",
-            "audio_music_notification",
-            "audio_playlist_active",
-            "audio_playlist_metadata",
-            "audio_playlists",
-            "comic_source_config",
-            "desktop_lyrics",
-            "immersive_audio_mode",
-            "immersive_audio_playback",
-            "karaoke_difficulty",
-            "karaoke_github_sources",
-            "karaoke_mic_delay",
-            "karaoke_mode",
-            "lyrics_rows",
-            "lyrics_source_mode",
-            "lyrics_text_size",
-            "lyrics_time_offset",
-            "novel_source_config",
-            "site_health_dialog_sort",
-            "site_health_sort",
-            "nsd_discovery",
-            "audio_mini_player_positioned",
-            "audio_mini_player_x",
-            "audio_mini_player_y",
-            "desktop_lyrics_x",
-            "desktop_lyrics_y",
-            "viewing_record_sync_default_off_v1",
-            // theme_color_enabled 无写入方、无读取方（isThemeColorEnabled 已删）
-            "theme_color_enabled",
-            // 弹幕分类型开关无 UI、无写入方，恒为默认 true（DanmakuSetting 已删对应方法，
-            // getConfig 直接写 true；底部固定恒 false 与原行为一致）
-            "danmaku_show_scroll", "danmaku_show_top", "danmaku_show_bottom",
-            "danmaku_show_reverse", "danmaku_show_positioned", "danmaku_show_subtitle",
-            "danmaku_show_special",
-            // 以下三键全仓零引用：跳过片头片尾实际读 intro_skip_mode，
-            // karaoke_basic_pitch_tflite / play_back_to_detail 无任何读写方
-            "auto_skip_intro_outro", "karaoke_basic_pitch_tflite", "play_back_to_detail",
-            // 直播已删除：直播/EPG/底栏直播项的旧键永不备份恢复（nav_order 本身保留，值内 live 由 Setting.getNavOrder 丢弃）
-            "pad_live_mode", "boot_live", "across", "change", "invert", "scale_live",
-            "live_epg_url", "live_epg_history", "nav_live", "live_list_style", "live_source_fallback");
-    // 解析包（Thunder/Force/JianPian/TVBus）与 YouTube/NewPipe 已删除，
-    // 经核查它们不写默认 prefs，无死键可列。
+            "playback_remote_sync_config", "playback_webhook_config",
+            "plugin_environment");
 
     /**
      * 安全决定：默认不同步、也不进备份文件、恢复也不落盘的键。
      * 局域网管理/设备发现是本机暴露面开关，同步到另一台设备等于替它开门；
      * server_access_token 是本地 HTTP 服务敏感端点的访问令牌，只属于本机，
      * 带走等于把本机管理权交给拿到备份的人；subtitle_source_environment 是
-     * 字幕源参数 JSON，内含 ASSRT_TOKEN 等 token（subtitle_assrt_token 是其旧键），
+     * 字幕源参数 JSON，内含 ASSRT_TOKEN 等 token（subtitle_assrt_token 是其旧键，仍列入防旧备份落盘），
      * 整键排除，不做部分同步；换机后需在本机重新开启/填写，令牌在本机重新生成。
      */
     private static final Set<String> SECURITY_LOCAL_PREFS = Set.of(
@@ -207,20 +113,16 @@ public class Backup {
     private static final Set<String> DEVICE_LOCAL_PREFS = Set.of(
             "ad_block_stats",
             // 标题学习是本机实测结果：同步到另一台设备等于替它下结论，
-            // 故不同步；全量备份保留（HLS 编码学习已删除，旧键在 DEAD_PREFS）
+            // 故不同步；全量备份保留（HLS 编码学习已删除，旧键由起播时运行时清除）
             "media_title_learning",
             "player_brightness",
             "crash_restart_skip_config_once", "debug_last_process_exit_timestamp",
             // 调试日志开关与分类是本机诊断状态：同步过去等于替另一台设备开日志，
             // 故不同步；全量备份保留，同机恢复不丢（与 SECURITY_LOCAL 的区别见上）
             "debug_log", "debug_log_categories",
-            // home_menu_key 下标迁移标记（追更页删除）：本机一次性状态，不同步
-            "home_menu_key_v2",
             "mpv_vulkan_stable_environment_v1",
             "cache_mgmt_schema_version",
-            "perf_pause_preload_policy_v2_migrated", "player_brightness_migrated",
             "player_button_hidden_seeded",
-            "playback_performance_profile_auto_light_v1",
             "perf_exo_single_rate_rescue_enabled_v1");
 
     /**
@@ -238,16 +140,6 @@ public class Backup {
 
     /** 只剥 URL 凭据、不整键排除的偏好（见 stripUrlCredentials）。 */
     private static final Set<String> URL_PREFS = Set.of("shell_proxy_rules");
-
-    /**
-     * JSON 配置里只抹凭据子字段、保留其余普通设置（语言/站点规则/开关等），
-     * 避免为排除一个 Key 把整份配置丢掉。字段名含各配置的历史别名。
-     */
-    private static final Map<String, Set<String>> CREDENTIAL_JSON_FIELDS = Map.of();
-
-    /** JSON 配置里同样只剥 userinfo 与敏感查询参数的 URL 子字段。 */
-    private static final Set<String> CREDENTIAL_JSON_URL_FIELDS = Set.of(
-            "url", "proxyBase", "apiBase");
 
     @SerializedName("site")
     private List<Site> site;
@@ -270,7 +162,7 @@ public class Backup {
 
     public static Backup create(boolean includeCredentials) {
         Backup backup = new Backup();
-        // 全量备份也不带死键与安全本地键（见 DEAD_PREFS / SECURITY_LOCAL_PREFS）；
+        // 全量备份也不带凭据死键与安全本地键（见 DEAD_PREFS / SECURITY_LOCAL_PREFS）；
         // 凭据只在用户手动勾选时写入，自动备份/恢复前快照走默认 false。
         Map<String, Object> prefers = stripExcluded(Prefers.getPrefers().getAll());
         backup.setPrefers(includeCredentials ? prefers : stripCredentials(prefers));
@@ -403,7 +295,7 @@ public class Backup {
             if (entry.getValue() != null && include(entry.getKey(), options)) result.put(entry.getKey(), entry.getValue());
         }
         // 同步与备份共用凭据门控：登录态未勾选（默认）时，设置/爬虫数据里夹带的
-        // 同步/Webhook Token、代理密码、爬虫 Cookie 一并抹掉，
+        // 代理密码、爬虫 Cookie/Token 一并抹掉，
         // 不因勾了「设置」就经局域网明文带走；勾选登录态才完整同步。
         return options.isLoginState() ? result : stripCredentials(result);
     }
@@ -455,7 +347,7 @@ public class Backup {
     }
 
     /**
-     * 剔除死键与安全本地键。全量备份写出与任何恢复落盘都先过这里，
+     * 剔除凭据死键与安全本地键。全量备份写出与任何恢复落盘都先过这里，
      * 保证备份/恢复/同步共用同一份黑名单；设备本地状态不在此列（全量备份保留）。
      */
     static Map<String, Object> stripExcluded(Map<String, ?> source) {
@@ -496,8 +388,7 @@ public class Backup {
     }
 
     /**
-     * 写出前抹掉凭据：整键凭据删除，JSON 配置只删凭据子字段，URL 只剥
-     * userinfo/敏感查询参数。JSON 解析失败时整键删除（宁可丢配置不漏凭据）。
+     * 写出前抹掉凭据：整键凭据删除，URL 只剥 userinfo/敏感查询参数。
      */
     static Map<String, Object> stripCredentials(Map<String, ?> source) {
         Map<String, Object> result = new HashMap<>();
@@ -506,44 +397,13 @@ public class Backup {
             String key = entry.getKey();
             Object value = entry.getValue();
             if (value == null || isCredentialPref(key)) continue;
-            if (CREDENTIAL_JSON_FIELDS.containsKey(key) && value instanceof String) {
-                String redacted = redactCredentialJson(key, (String) value);
-                if (redacted != null) result.put(key, redacted);
-            } else if (URL_PREFS.contains(key) && value instanceof String) {
+            if (URL_PREFS.contains(key) && value instanceof String) {
                 result.put(key, stripUrlCredentials((String) value));
             } else {
                 result.put(key, value);
             }
         }
         return result;
-    }
-
-    private static String redactCredentialJson(String key, String json) {
-        if (json == null || json.isBlank()) return json;
-        try {
-            JsonElement element = JsonParser.parseString(json);
-            redactCredentialElement(key, element);
-            return element.toString();
-        } catch (Throwable e) {
-            return null;
-        }
-    }
-
-    private static void redactCredentialElement(String key, JsonElement element) {
-        if (element == null) return;
-        if (element.isJsonArray()) {
-            for (JsonElement item : element.getAsJsonArray()) redactCredentialElement(key, item);
-            return;
-        }
-        if (!element.isJsonObject()) return;
-        JsonObject object = element.getAsJsonObject();
-        for (String field : CREDENTIAL_JSON_FIELDS.getOrDefault(key, Set.of())) object.remove(field);
-        for (String field : CREDENTIAL_JSON_URL_FIELDS) {
-            JsonElement url = object.get(field);
-            if (url != null && url.isJsonPrimitive() && url.getAsJsonPrimitive().isString()) {
-                object.addProperty(field, stripUrlCredentials(url.getAsString()));
-            }
-        }
     }
 
     /**
@@ -564,7 +424,7 @@ public class Backup {
      * 恢复落盘前把本机现值补回备份里缺失的凭据：不含凭据的新备份恢复到同机时，
      * 不能把已填的 Token/登录态清掉；含凭据的旧备份里非空值照常覆盖。
      * 代价：发送方主动清空的凭据不会同步清空接收方（与登录态未勾选时保留本机
-     * 一致）。数组型配置（远程同步/Webhook）按 id 对应补回，不串到别的条目。
+     * 一致）。
      */
     static Map<String, Object> mergeCredentials(Map<String, Object> values, Map<String, ?> current) {
         if (current == null || current.isEmpty()) return values;
@@ -572,7 +432,7 @@ public class Backup {
             String key = entry.getKey();
             Object currentValue = entry.getValue();
             if (currentValue == null) continue;
-            if (isCredentialPref(key) || CREDENTIAL_JSON_FIELDS.containsKey(key)) {
+            if (isCredentialPref(key)) {
                 if (!values.containsKey(key)) values.put(key, currentValue);
             } else if (URL_PREFS.contains(key) && currentValue instanceof String
                     && values.get(key) instanceof String) {
@@ -582,95 +442,26 @@ public class Backup {
                 }
             }
         }
-        for (String key : CREDENTIAL_JSON_FIELDS.keySet()) {
-            if (values.get(key) instanceof String && current.get(key) instanceof String) {
-                String merged = mergeCredentialJson(key, (String) values.get(key), (String) current.get(key));
-                if (merged != null) values.put(key, merged);
-            }
-        }
         return values;
     }
 
-    private static String mergeCredentialJson(String key, String incomingJson, String currentJson) {
-        try {
-            JsonElement incoming = JsonParser.parseString(incomingJson);
-            JsonElement current = JsonParser.parseString(currentJson);
-            mergeCredentialElement(key, incoming, current);
-            return incoming.toString();
-        } catch (Throwable e) {
-            return null;
-        }
-    }
-
-    private static void mergeCredentialElement(String key, JsonElement incoming, JsonElement current) {
-        if (incoming == null || current == null) return;
-        if (incoming.isJsonArray() && current.isJsonArray()) {
-            Map<String, JsonObject> currentById = new HashMap<>();
-            for (JsonElement item : current.getAsJsonArray()) {
-                if (item.isJsonObject()) {
-                    JsonElement id = item.getAsJsonObject().get("id");
-                    if (id != null && id.isJsonPrimitive()) currentById.put(id.getAsString(), item.getAsJsonObject());
-                }
-            }
-            for (JsonElement item : incoming.getAsJsonArray()) {
-                if (!item.isJsonObject()) continue;
-                JsonElement id = item.getAsJsonObject().get("id");
-                JsonObject match = id != null && id.isJsonPrimitive() ? currentById.get(id.getAsString()) : null;
-                if (match != null) mergeCredentialObject(key, item.getAsJsonObject(), match);
-            }
-            return;
-        }
-        if (incoming.isJsonObject() && current.isJsonObject()) {
-            mergeCredentialObject(key, incoming.getAsJsonObject(), current.getAsJsonObject());
-        }
-    }
-
-    private static void mergeCredentialObject(String key, JsonObject incoming, JsonObject current) {
-        for (String field : CREDENTIAL_JSON_FIELDS.getOrDefault(key, Set.of())) {
-            JsonElement value = incoming.get(field);
-            boolean empty = value == null || (value.isJsonPrimitive() && value.getAsString().isEmpty());
-            JsonElement currentValue = current.get(field);
-            if (empty && currentValue != null && currentValue.isJsonPrimitive()
-                    && !currentValue.getAsString().isEmpty()) {
-                incoming.add(field, currentValue.deepCopy());
-            }
-        }
-        for (String field : CREDENTIAL_JSON_URL_FIELDS) {
-            JsonElement value = incoming.get(field);
-            JsonElement currentValue = current.get(field);
-            if (value != null && currentValue != null
-                    && value.isJsonPrimitive() && currentValue.isJsonPrimitive()
-                    && stripUrlCredentials(currentValue.getAsString()).equals(value.getAsString())
-                    && !currentValue.getAsString().equals(value.getAsString())) {
-                incoming.add(field, currentValue.deepCopy());
-            }
-        }
-    }
-
-    /** 死键判定：逐键名单 + 已删功能的前缀（多线程代理/WebHome 的动态键）。 */
+    /** 凭据死键判定：只查逐键名单（见 DEAD_PREFS），不再按已删功能前缀整片拦截。 */
     static boolean isDeadPref(String key) {
-        // 插件已删除：plugin_*（含 plugin_source_config / plugin_environment）与
-        // plugin_chip_pos:<id> 位置键永不备份恢复，旧备份不复活插件参数。
-        return DEAD_PREFS.contains(key)
-                // IJK 内核已删除：perf_ijk_* 性能键永不备份恢复
-                || key.startsWith("perf_ijk_")
-                || key.startsWith("multi_thread_proxy_")
-                || key.startsWith("web_home_")
-                || key.startsWith("plugin_")
-                || key.startsWith("plugin_chip_pos:");
+        return DEAD_PREFS.contains(key);
     }
 
     private static boolean isAppPref(String key) {
         return APP_PREFS.contains(key)
-                // 设置命名空间前缀：perf_*（含 perf_exo_/perf_mpv_/perf_kernel_，perf_ijk_ 已在 isDeadPref 先行排除，
-                // 其迁移/实验标记已在上方先行排除）、弹幕、播放性能、播放参数显示、LUT。
+                // 设置命名空间前缀：perf_*（含 perf_exo_/perf_mpv_/perf_kernel_；已删 IJK 的
+                // perf_ijk_* 落到这里也只是 inert 残留，其迁移/实验标记已在上方先行排除）、
+                // 弹幕、播放性能、播放参数显示、LUT。
                 || key.startsWith("danmaku_") || key.startsWith("playback_performance_")
                 || key.startsWith("perf_") || key.startsWith("player_stats_")
                 || key.startsWith("lut_");
     }
 
     private static void restorePrefers(Map<String, ?> rawValues, boolean clear) {
-        // 旧备份可能带着死键/安全本地键，落盘前统一剔除，不复活已删功能、不替本机开门
+        // 旧备份可能带着凭据死键/安全本地键，落盘前统一剔除，不复活旧凭据、不替本机开门
         Map<String, Object> values = stripExcluded(rawValues);
         // 不含凭据的备份不清空本机凭据；含凭据的旧备份非空值照常覆盖（见 mergeCredentials）
         mergeCredentials(values, Prefers.getPrefers().getAll());
@@ -686,9 +477,6 @@ public class Backup {
         }
         SharedPreferences.Editor editor = Prefers.getPrefers().edit();
         if (clear) editor.clear();
-        if (containsPlaybackPerformanceProfile(values)) {
-            editor.remove("playback_performance_profile_auto_light_v1");
-        }
         putPrefers(editor, preserved);
         putPrefers(editor, values);
         editor.commit();
@@ -706,13 +494,6 @@ public class Backup {
             }
         }
         if (changed) editor.commit();
-    }
-
-    private static boolean containsPlaybackPerformanceProfile(
-            Map<String, ?> values) {
-        return values.containsKey("playback_performance_profile")
-                || values.containsKey("perf_exo_profile")
-                || values.containsKey("perf_mpv_profile");
     }
 
     /**

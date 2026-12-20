@@ -377,21 +377,6 @@ public final class MpvPerformanceSetting {
         };
     }
 
-    public static void applyRecommended() {
-        PlayerSetting.putMpvRender(PlayerSetting.MPV_RENDER_OPENGL);
-        Prefers.put(KEY_OUTPUT_MODE, OUTPUT_AUTO);
-        Prefers.put(KEY_HWDEC, HWDEC_AUTO);
-        Prefers.put(KEY_SYNC, SYNC_AUDIO);
-        Prefers.put(KEY_FRAME_DROP, FRAME_DROP_OUTPUT);
-        Prefers.put(KEY_INTERPOLATION, false);
-        Prefers.put(KEY_SOFT_TUNE, SOFT_TUNE_MILD);
-        Prefers.put(KEY_FRAME_RATE, FRAME_RATE_SEAMLESS);
-        Prefers.put(KEY_HLS_BITRATE, HLS_HIGHEST);
-        Prefers.put(KEY_VULKAN_BACKEND, VULKAN_BACKEND_DIRECT);
-        Prefers.put(KEY_MULTICHANNEL_AUDIO, MULTICHANNEL_STEREO_COMPAT);
-        applyRebufferPreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED);
-    }
-
     public static void applyAuto() {
         PlayerSetting.putMpvRender(PlayerSetting.MPV_RENDER_OPENGL);
         Prefers.put(KEY_OUTPUT_MODE, OUTPUT_AUTO);
@@ -405,10 +390,6 @@ public final class MpvPerformanceSetting {
         Prefers.put(KEY_VULKAN_BACKEND, VULKAN_BACKEND_DIRECT);
         Prefers.put(KEY_MULTICHANNEL_AUDIO, MULTICHANNEL_STEREO_COMPAT);
         applyRebufferPreset(PlaybackPerformanceSetting.PROFILE_AUTO);
-    }
-
-    public static void applyCompatible() {
-        applyLightweight();
     }
 
     public static void applyLightweight() {

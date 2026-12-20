@@ -7,7 +7,6 @@ import com.github.catvod.utils.Prefers;
 
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 
 public class PlaybackPerformanceSetting {
@@ -23,30 +22,9 @@ public class PlaybackPerformanceSetting {
     public static final int DV7_HANDLING_FEL = 2;
 
     public static final String KEY_PROFILE = "playback_performance_profile";
-    private static final String KEY_PROFILE_MIGRATED = "playback_performance_profile_per_kernel";
     private static final String KEY_PROFILE_EXO = "perf_exo_profile";
     private static final String KEY_PROFILE_MPV = "perf_mpv_profile";
     private static final String KEY_INITIALIZED = "playback_performance_initialized";
-    private static final String KEY_BUFFER_WATERMARKS_MIGRATED = "playback_performance_buffer_watermarks_v2";
-    private static final String KEY_EXO_SIZE_PRIORITY_MIGRATED = "playback_performance_exo_size_priority_v1";
-    private static final String KEY_PRELOAD_DEFAULTS_MIGRATED = "playback_performance_preload_defaults_v1";
-    private static final String KEY_EXO_LOAD_CONTROL_MIGRATED = "playback_performance_exo_load_control_v2";
-    private static final String KEY_EXO_BACK_BUFFER_MIGRATED = "playback_performance_exo_back_buffer_v1";
-    private static final String KEY_EXO_REBUFFER_MIGRATED = "playback_performance_exo_rebuffer_v3";
-    private static final String KEY_EXO_FRAME_SCHEDULING_PARITY_MIGRATED =
-            "playback_performance_exo_frame_scheduling_parity_v1";
-    private static final String KEY_MPV_REBUFFER_MIGRATED = "playback_performance_mpv_rebuffer_v1";
-    private static final String KEY_MPV_AUTO_BASELINE_MIGRATED = "playback_performance_mpv_auto_baseline_v1";
-    private static final String KEY_PROFILE_MERGE_SCHEMA =
-            "playback_performance_profile_merge_schema";
-    private static final String KEY_PROFILE_MERGE_ROLLED_BACK =
-            "playback_performance_profile_merge_rolled_back";
-    private static final String KEY_PROFILE_MERGE_MIGRATED_MASK =
-            "playback_performance_profile_merge_migrated_mask";
-    private static final String KEY_PROFILE_AUTO_LIGHT_MIGRATED =
-            "playback_performance_profile_auto_light_v1";
-    private static final String KEY_AUDIO_PASSTHROUGH_DEFAULT_MIGRATED =
-            "playback_performance_audio_passthrough_default_v1";
     private static final String KEY_CODEC_ASYNC_QUEUEING = "perf_codec_async_queueing";
     private static final String KEY_DYNAMIC_SCHEDULING = "perf_dynamic_scheduling";
     private static final String KEY_VIDEO_DURATION_PROGRESS = "perf_video_duration_progress";
@@ -56,8 +34,6 @@ public class PlaybackPerformanceSetting {
     private static final String KEY_LOAD_ONLY_SELECTED_TRACKS = "perf_load_only_selected_tracks";
     private static final String KEY_SURFACE_FIXED_SIZE = "perf_surface_fixed_size";
     private static final String KEY_DECODER_FALLBACK = "perf_decoder_fallback";
-    private static final String KEY_DV7_HDR10_FALLBACK_LEGACY =
-            "perf_dv7_hdr10_fallback";
     private static final String KEY_MPV_DV7_HANDLING = "perf_mpv_dv7_handling";
     private static final String KEY_DV7_HANDLING = "perf_dv7_handling";
     private static final String KEY_DEFERRED_CUES = "perf_deferred_cues";
@@ -68,56 +44,20 @@ public class PlaybackPerformanceSetting {
     private static final String KEY_AUTO_OVERRIDES_MPV = "perf_mpv_auto_overrides_v1";
 
     private static volatile boolean initialized;
-    private static volatile PlaybackProfileMergePolicy.Resolution cachedMergeResolution;
 
     public static void ensureInitialized() {
-        // Process-local short circuit: every getter funnels through here, and
-        // the migration chain below is a dozen pref probes per call. The
-        // migrations are one-shot (marker-gated), so after the first full
-        // pass in this process there is nothing left for them to do. A backup
+        // Process-local short circuit: every getter funnels through here.
+        // First run applies the auto preset once; after that there is
+        // nothing left for initialization to do in this process. A backup
         // restore that rewrites these keys takes effect on next process start.
         if (initialized) return;
         synchronized (PlaybackPerformanceSetting.class) {
             if (initialized) return;
-            ensureInitializedLocked();
+            if (!Prefers.getPrefers().contains(KEY_INITIALIZED)) {
+                applyAutoValues();
+                Prefers.put(KEY_INITIALIZED, true);
+            }
             initialized = true;
-        }
-    }
-
-    private static void ensureInitializedLocked() {
-        if (!Prefers.getPrefers().contains(KEY_INITIALIZED)) {
-            applyAutoValues();
-            Prefers.put(KEY_INITIALIZED, true);
-        }
-        migrateProfiles();
-        migrateBufferWatermarks();
-        migrateExoSizePriority();
-        migratePreloadDefaults();
-        migrateExoLoadControl();
-        migrateExoBackBuffer();
-        migrateExoRebuffer();
-        migrateExoFrameSchedulingParity();
-        migrateMpvRebuffer();
-        migrateMpvAutoBaseline();
-        // The former recommended-profile rollback must not run after the
-        // profile list has been consolidated, otherwise an interrupted old
-        // rollback could restore a removed profile behind the new UI.
-        migrateAutoLightProfiles();
-        migrateAudioPassthroughDefault();
-        removeStartupLearningData();
-    }
-
-    /**
-     * 起播学习已删除：清掉本机残留的学习数据键，旧备份恢复带回来的
-     * 也会在下次初始化时被清掉，不会复活学习状态。
-     */
-    private static void removeStartupLearningData() {
-        for (String key : new String[]{
-                "perf_exo_rebuffer_learning_v1",
-                "perf_exo_rebuffer_learning_v2",
-                "perf_exo_auto_rebuffer_ms",
-                "perf_exo_auto_clean_streak"}) {
-            if (Prefers.getPrefers().contains(key)) Prefers.remove(key);
         }
     }
 
@@ -127,9 +67,29 @@ public class PlaybackPerformanceSetting {
 
     public static int getProfile(int kernel) {
         ensureInitialized();
-        return PlaybackProfileMergePolicy.effectiveProfile(
-                rawProfile(kernel),
-                profileMergeResolution().mergeEnabled());
+        return effectiveProfile(rawProfile(kernel));
+    }
+
+    /** Stored legacy tiers collapse onto the two selectable profiles. */
+    static int effectiveProfile(int rawProfile) {
+        return switch (rawProfile) {
+            case PROFILE_COMPATIBLE, PROFILE_LIGHTWEIGHT -> PROFILE_LIGHTWEIGHT;
+            case PROFILE_CUSTOM -> PROFILE_CUSTOM;
+            default -> PROFILE_AUTO;
+        };
+    }
+
+    public static int[] selectableProfiles() {
+        return new int[]{PROFILE_AUTO, PROFILE_LIGHTWEIGHT};
+    }
+
+    public static int positionOfProfile(int profile) {
+        int effective = effectiveProfile(profile);
+        int[] profiles = selectableProfiles();
+        for (int index = 0; index < profiles.length; index++) {
+            if (profiles[index] == effective) return index;
+        }
+        return -1;
     }
 
     public static void applyAuto() {
@@ -137,10 +97,6 @@ public class PlaybackPerformanceSetting {
         clearOverrides(kernel);
         applyAutoProfile(kernel);
         putCurrentProfile(PROFILE_AUTO);
-    }
-
-    public static void applyRecommended() {
-        applyAuto();
     }
 
     private static void applyAutoProfile(int kernel) {
@@ -163,10 +119,6 @@ public class PlaybackPerformanceSetting {
             Prefers.put(profileKey(kernel), PROFILE_AUTO);
         }
         Prefers.put(KEY_PROFILE, PROFILE_AUTO);
-    }
-
-    public static void applyCompatible() {
-        applyLightweight();
     }
 
     public static void applyLightweight() {
@@ -241,18 +193,6 @@ public class PlaybackPerformanceSetting {
         };
     }
 
-    public static boolean isRecommended() {
-        return getProfile() == PROFILE_RECOMMENDED;
-    }
-
-    public static boolean isRecommendedMerged() {
-        return true;
-    }
-
-    public static boolean canChangeRecommendedMerge() {
-        return false;
-    }
-
     public static boolean isAuto() {
         return isAuto(PlayerSetting.getPlayer());
     }
@@ -288,10 +228,6 @@ public class PlaybackPerformanceSetting {
 
     public static synchronized void clearOverrides(int kernel) {
         Prefers.remove(overrideKey(kernel));
-    }
-
-    public static boolean isCompatible() {
-        return isLightweight();
     }
 
     public static boolean isLightweight() {
@@ -433,13 +369,7 @@ public class PlaybackPerformanceSetting {
 
     public static int getMpvDv7HandlingMode() {
         ensureInitialized();
-        if (Prefers.getPrefers().contains(KEY_MPV_DV7_HANDLING))
-            return clampMpvDv7Handling(Prefers.getInt(KEY_MPV_DV7_HANDLING, DV7_HANDLING_P81));
-        if (Prefers.getPrefers().contains(KEY_DV7_HDR10_FALLBACK_LEGACY)) {
-            return Prefers.getBoolean(KEY_DV7_HDR10_FALLBACK_LEGACY, true)
-                    ? DV7_HANDLING_HDR10 : DV7_HANDLING_P81;
-        }
-        return DV7_HANDLING_P81;
+        return clampMpvDv7Handling(Prefers.getInt(KEY_MPV_DV7_HANDLING, DV7_HANDLING_P81));
     }
 
     public static void putMpvDv7HandlingMode(int mode) {
@@ -645,199 +575,6 @@ public class PlaybackPerformanceSetting {
         };
     }
 
-    private static void migrateProfiles() {
-        if (Prefers.getBoolean(KEY_PROFILE_MIGRATED)) return;
-        int oldProfile = clampProfile(Prefers.getInt(KEY_PROFILE, PROFILE_RECOMMENDED));
-        Prefers.put(KEY_PROFILE_EXO, oldProfile);
-        Prefers.put(KEY_PROFILE_MPV, oldProfile);
-        applyKernelSpecificPreset(PlayerSetting.EXO, oldProfile);
-        applyKernelSpecificPreset(PlayerSetting.MPV, oldProfile);
-        Prefers.put(KEY_PROFILE_MIGRATED, true);
-    }
-
-    private static void migrateBufferWatermarks() {
-        if (Prefers.getBoolean(KEY_BUFFER_WATERMARKS_MIGRATED)) return;
-        int exoProfile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.EXO), PROFILE_RECOMMENDED));
-        int mpvProfile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.MPV), PROFILE_RECOMMENDED));
-        if (exoProfile != PROFILE_CUSTOM) ExoPerformanceSetting.applyRebufferPreset(exoProfile);
-        if (mpvProfile != PROFILE_CUSTOM) MpvPerformanceSetting.applyRebufferPreset(mpvProfile);
-        Prefers.put(KEY_BUFFER_WATERMARKS_MIGRATED, true);
-    }
-
-    private static void migrateExoSizePriority() {
-        if (Prefers.getBoolean(KEY_EXO_SIZE_PRIORITY_MIGRATED)) return;
-        int exoProfile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.EXO), PROFILE_RECOMMENDED));
-        if (shouldMigrateExoSizePriority(exoProfile)) ExoPerformanceSetting.applyPrioritizeTimePreset(exoProfile);
-        Prefers.put(KEY_EXO_SIZE_PRIORITY_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateExoSizePriority(int profile) {
-        return clampProfile(profile) != PROFILE_CUSTOM;
-    }
-
-    private static void migratePreloadDefaults() {
-        if (Prefers.getBoolean(KEY_PRELOAD_DEFAULTS_MIGRATED)) return;
-        for (int kernel : new int[]{PlayerSetting.EXO, PlayerSetting.MPV}) {
-            int profile = clampProfile(Prefers.getInt(profileKey(kernel), PROFILE_RECOMMENDED));
-            if (shouldMigratePreloadDefaults(profile)) KernelPerformanceSetting.applyPreloadPreset(kernel, profile);
-        }
-        Prefers.put(KEY_PRELOAD_DEFAULTS_MIGRATED, true);
-    }
-
-    static boolean shouldMigratePreloadDefaults(int profile) {
-        return clampProfile(profile) != PROFILE_CUSTOM;
-    }
-
-    private static void migrateExoLoadControl() {
-        if (Prefers.getBoolean(KEY_EXO_LOAD_CONTROL_MIGRATED)) return;
-        int profile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.EXO), PROFILE_RECOMMENDED));
-        if (shouldMigrateExoLoadControl(profile)) {
-            KernelPerformanceSetting.applyExoLoadControlPreset(profile);
-            ExoPerformanceSetting.applyPrioritizeTimePreset(profile);
-        }
-        Prefers.put(KEY_EXO_LOAD_CONTROL_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateExoLoadControl(int profile) {
-        return clampProfile(profile) != PROFILE_CUSTOM;
-    }
-
-    private static void migrateExoBackBuffer() {
-        if (Prefers.getBoolean(KEY_EXO_BACK_BUFFER_MIGRATED)) return;
-        int profile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.EXO), PROFILE_RECOMMENDED));
-        if (shouldMigrateExoBackBuffer(profile)) KernelPerformanceSetting.applyExoBackBufferPreset(profile);
-        Prefers.put(KEY_EXO_BACK_BUFFER_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateExoBackBuffer(int profile) {
-        return clampProfile(profile) != PROFILE_CUSTOM;
-    }
-
-    private static void migrateExoRebuffer() {
-        if (Prefers.getBoolean(KEY_EXO_REBUFFER_MIGRATED)) return;
-        int profile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.EXO), PROFILE_RECOMMENDED));
-        if (shouldMigrateExoRebuffer(profile)) ExoPerformanceSetting.applyRebufferPreset(profile);
-        Prefers.put(KEY_EXO_REBUFFER_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateExoRebuffer(int profile) {
-        return clampProfile(profile) != PROFILE_CUSTOM;
-    }
-
-    private static void migrateExoFrameSchedulingParity() {
-        if (Prefers.getBoolean(KEY_EXO_FRAME_SCHEDULING_PARITY_MIGRATED)) return;
-        int profile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.EXO), PROFILE_RECOMMENDED));
-        if (shouldMigrateExoFrameSchedulingParity(profile)
-                && !isOverridden(PlayerSetting.EXO, PlaybackPerformanceCatalog.DURATION_PROGRESS)) {
-            put(KEY_VIDEO_DURATION_PROGRESS, false);
-        }
-        Prefers.put(KEY_EXO_FRAME_SCHEDULING_PARITY_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateExoFrameSchedulingParity(int profile) {
-        return clampProfile(profile) != PROFILE_CUSTOM;
-    }
-
-    private static void migrateMpvRebuffer() {
-        if (Prefers.getBoolean(KEY_MPV_REBUFFER_MIGRATED)) return;
-        int profile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.MPV), PROFILE_RECOMMENDED));
-        if (shouldMigrateMpvRebuffer(profile)) MpvPerformanceSetting.applyRebufferPreset(profile);
-        Prefers.put(KEY_MPV_REBUFFER_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateMpvRebuffer(int profile) {
-        return clampProfile(profile) != PROFILE_CUSTOM;
-    }
-
-    private static void migrateMpvAutoBaseline() {
-        if (Prefers.getBoolean(KEY_MPV_AUTO_BASELINE_MIGRATED)) return;
-        int profile = clampProfile(Prefers.getInt(profileKey(PlayerSetting.MPV), PROFILE_RECOMMENDED));
-        if (shouldMigrateMpvAutoBaseline(profile)) {
-            KernelPerformanceSetting.applyMpvAutoBaselinePreset();
-        }
-        Prefers.put(KEY_MPV_AUTO_BASELINE_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateMpvAutoBaseline(int profile) {
-        return clampProfile(profile) == PROFILE_AUTO;
-    }
-
-    private static synchronized void migrateAudioPassthroughDefault() {
-        if (Prefers.getBoolean(KEY_AUDIO_PASSTHROUGH_DEFAULT_MIGRATED)) return;
-        boolean legacyExplicitOff = Prefers.getPrefers().contains("audio_pass_through")
-                && !Prefers.getBoolean("audio_pass_through", true);
-        for (int kernel : new int[]{PlayerSetting.EXO, PlayerSetting.MPV}) {
-            int profile = rawProfile(kernel);
-            boolean overridden = isOverridden(
-                    kernel, PlaybackPerformanceCatalog.AUDIO_PASSTHROUGH);
-            if (shouldMigrateAudioPassthroughDefault(
-                    profile, overridden, legacyExplicitOff)) {
-                KernelPerformanceSetting.putAudioPassThrough(kernel, true);
-            }
-        }
-        Prefers.put(KEY_AUDIO_PASSTHROUGH_DEFAULT_MIGRATED, true);
-    }
-
-    static boolean shouldMigrateAudioPassthroughDefault(
-            int profile,
-            boolean overridden,
-            boolean legacyExplicitOff) {
-        int normalized = clampProfile(profile);
-        if (legacyExplicitOff || normalized == PROFILE_CUSTOM) return false;
-        return normalized != PROFILE_AUTO || !overridden;
-    }
-
-    private static synchronized void migrateAutoLightProfiles() {
-        if (Prefers.getBoolean(KEY_PROFILE_AUTO_LIGHT_MIGRATED)) return;
-        try {
-            for (int kernel : new int[]{
-                    PlayerSetting.EXO, PlayerSetting.MPV}) {
-                int rawProfile = rawProfile(kernel);
-                int targetProfile = PlaybackProfileMergePolicy.effectiveProfile(
-                        rawProfile, true);
-                switch (PlaybackProfileMergePolicy.consolidationAction(
-                        rawProfile)) {
-                    case APPLY_AUTO -> applyAutoProfile(kernel);
-                    case APPLY_LIGHTWEIGHT -> applyLightweightProfile(kernel);
-                    case KEEP -> {
-                    }
-                }
-                Prefers.put(profileKey(kernel), targetProfile);
-            }
-            Prefers.put(KEY_PROFILE, rawProfile(PlayerSetting.getPlayer()));
-            Prefers.put(KEY_PROFILE_AUTO_LIGHT_MIGRATED, true);
-        } catch (Throwable ignored) {
-            // Partial writes are safe: without the completion marker the
-            // idempotent migration is retried on the next initialization.
-        }
-    }
-
-    private static PlaybackProfileMergePolicy.Resolution
-    profileMergeResolution() {
-        // getProfile() is on the playback start path and this used to copy the
-        // whole preferences map to read three keys. The merge keys have no
-        // in-process writer, so resolve once and cache; the unavailable
-        // fallback is not cached so a later call can still read for real.
-        PlaybackProfileMergePolicy.Resolution cached = cachedMergeResolution;
-        if (cached != null) return cached;
-        Map<String, ?> values;
-        try {
-            values = Prefers.getPrefers().getAll();
-        } catch (Throwable ignored) {
-            return PlaybackProfileMergePolicy.resolve(
-                    new PlaybackProfileMergePolicy.RawState(
-                            "unavailable", null, null));
-        }
-        PlaybackProfileMergePolicy.Resolution resolved =
-                PlaybackProfileMergePolicy.resolve(
-                        new PlaybackProfileMergePolicy.RawState(
-                                values.get(KEY_PROFILE_MERGE_SCHEMA),
-                                values.get(KEY_PROFILE_MERGE_ROLLED_BACK),
-                                values.get(KEY_PROFILE_MERGE_MIGRATED_MASK)));
-        cachedMergeResolution = resolved;
-        return resolved;
-    }
-
     private static int rawProfile(int kernel) {
         return rawProfileValue(
                 profileKey(PlayerSetting.sanitizePlayer(kernel)),
@@ -871,24 +608,8 @@ public class PlaybackPerformanceSetting {
         }
     }
 
-    private static void applyKernelSpecificPreset(int kernel, int profile) {
-        if (kernel == PlayerSetting.EXO) {
-            if (profile == PROFILE_COMPATIBLE) ExoPerformanceSetting.applyCompatible();
-            else if (profile == PROFILE_LIGHTWEIGHT) ExoPerformanceSetting.applyLightweight();
-            else if (profile == PROFILE_AUTO) ExoPerformanceSetting.applyAuto();
-            else ExoPerformanceSetting.applyRecommended();
-        } else if (kernel == PlayerSetting.MPV) {
-            if (profile == PROFILE_COMPATIBLE) MpvPerformanceSetting.applyCompatible();
-            else if (profile == PROFILE_LIGHTWEIGHT) MpvPerformanceSetting.applyLightweight();
-            else if (profile == PROFILE_AUTO) MpvPerformanceSetting.applyAuto();
-            else MpvPerformanceSetting.applyRecommended();
-        }
-        // SYSTEM：无专属预设。
-    }
-
     private static void putCurrentProfile(int profile) {
-        int value = PlaybackProfileMergePolicy.effectiveProfile(
-                profile, profileMergeResolution().mergeEnabled());
+        int value = effectiveProfile(profile);
         Prefers.put(profileKey(PlayerSetting.getPlayer()), value);
         Prefers.put(KEY_PROFILE, value);
     }

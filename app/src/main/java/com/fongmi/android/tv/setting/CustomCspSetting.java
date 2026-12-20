@@ -38,7 +38,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -103,14 +102,14 @@ public class CustomCspSetting {
             try {
                 Registry registry = parse(text);
                 seedBackup(text);
-                return migrateLegacyCopies(registry, true);
+                return registry;
             } catch (Exception e) {
                 SpiderDebug.log("custom-csp", "registry corrupt, trying backup error=%s", e.toString());
                 Registry backup = readBackup();
                 if (backup != null) {
                     preserveCorrupt(text);
                     healRegistry();
-                    return migrateLegacyCopies(backup, true);
+                    return backup;
                 }
                 return new Registry();
             }
@@ -119,7 +118,7 @@ public class CustomCspSetting {
         if (backup != null) {
             SpiderDebug.log("custom-csp", "registry missing/empty, restored from backup");
             healRegistry();
-            return migrateLegacyCopies(backup, true);
+            return backup;
         }
         return new Registry();
     }
@@ -380,11 +379,6 @@ public class CustomCspSetting {
         synchronized (LOCK) {
             ensureFileAccess();
             Registry before = loadLocked();
-            // 传入的 registry 可能来自 parse()（局域网导入旧格式）：同样整理成平铺再写，
-            // 否则 cleanupRemovedFiles 会拿平铺的 before 比旧目录式的 after，误删在用文件。
-            // 这里不单独落盘，紧接着的 save 写入就是落盘；文件已移动而 save 失败时，
-            // 下次 load 的源文件缺失恢复路径会把 api 指回已平铺的文件。
-            migrateLegacyCopies(registry, false);
             cleanupStaleStaged();
             File file = registryFile();
             String text = App.gson().toJson(registry.normalize());
@@ -1028,149 +1022,6 @@ public class CustomCspSetting {
                 names.add(segments.get(i + 2).toLowerCase(Locale.ROOT));
             }
         }
-    }
-
-    /** 旧目录式引用的一处出现：条目 + 字段（0=api、1=ext、2=jar），整理后回写该字段。 */
-    private record LegacyRef(Item item, int field, String dirId, String name) {
-    }
-
-    /**
-     * 一次性整理旧数据：registry 引用的旧目录式副本 {@code CustomCsp/<dirId>/<文件名>}
-     * 移动到平铺 {@code CustomCsp/<文件名>}，api/ext/jar 改指平铺地址，空了的旧目录删掉。
-     * 只整理被引用的文件，孤儿目录/文件不动；同一旧文件被多处引用时只移动一次、全部回写。
-     *
-     * <p>冲突加后缀（扩展名前 -2/-3…）：候选名已有不同内容文件（无论是否被引用，
-     * 迁移不覆盖任何现有文件）、被平铺引用占名但文件缺失、被旧目录/符号链接占着、
-     * 或是 registry 保留名时都换下一个；现有文件内容完全相同时共用它并删旧副本。
-     * 源文件已不在旧目录时（上次移动成功但 registry 没落盘、或手动恢复了旧 registry），
-     * 若平铺候选文件存在且无人引用，直接把引用改指过去恢复；都没有则原样保留引用。
-     *
-     * <p>无文件访问权限时整体跳过不报错，旧引用原样返回。无旧引用时只做字符串扫描、
-     * 零文件 IO，load 高频调用无额外开销。persist 时直接原子写 registry 主文件+bak
-     * （bak 也写整理后的内容，否则日后回退 bak 会指回已移动走的旧路径），
-     * 不调用 save()，避免与 load 互相递归。调用时须持有 LOCK。
-     */
-    private static Registry migrateLegacyCopies(Registry registry, boolean persist) {
-        if (registry == null || !Setting.hasFileAccess()) return registry;
-        Map<String, List<LegacyRef>> groups = new LinkedHashMap<>();
-        for (Item item : registry.getItems()) {
-            if (item == null) continue;
-            String[] values = {item.getApi(), item.getExt(), item.getJar()};
-            for (int field = 0; field < values.length; field++) {
-                String value = values[field];
-                if (value == null || !value.contains("CustomCsp")) continue;
-                LocalCopyRef ref = parseLocalCopyRef(value);
-                if (ref == null || ref.flat()) continue;
-                String key = (ref.dirId() + "/" + ref.name()).toLowerCase(Locale.ROOT);
-                groups.computeIfAbsent(key, k -> new ArrayList<>()).add(new LegacyRef(item, field, ref.dirId(), ref.name()));
-            }
-        }
-        if (groups.isEmpty()) return registry;
-        File root = dir();
-        if (!root.isDirectory()) return registry;
-        Set<String> occupied = referencedFlatNames(registry, null);
-        // 本进程已拷贝但未 save 的平铺名也算占名，迁移不劫持待保存的引用。
-        occupied.addAll(copiedNamesOfOther(null));
-        Set<File> oldDirs = new HashSet<>();
-        boolean changed = false;
-        for (List<LegacyRef> refs : groups.values()) {
-            try {
-                String adopted = migrateLegacyGroup(root, refs.get(0), occupied, oldDirs);
-                if (adopted == null) continue;
-                for (LegacyRef ref : refs) {
-                    String url = localUrl(ref.item().id, adopted);
-                    if (ref.field() == 0) ref.item().setApi(url);
-                    else if (ref.field() == 1) ref.item().setExt(url);
-                    else ref.item().setJar(url);
-                }
-                occupied.add(adopted.toLowerCase(Locale.ROOT));
-                changed = true;
-            } catch (Throwable e) {
-                SpiderDebug.log("custom-csp", "legacy copy migrate failed dir=%s name=%s error=%s", refs.get(0).dirId(), refs.get(0).name(), e.toString());
-            }
-        }
-        if (!changed) return registry;
-        if (persist) {
-            String text = App.gson().toJson(registry.normalize());
-            try {
-                atomicWrite(registryFile(), text.getBytes(StandardCharsets.UTF_8));
-                try {
-                    atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
-                    validatedBackupStamp = stampOf(backupFile());
-                } catch (Throwable e) {
-                    SpiderDebug.log("custom-csp", "legacy migrate backup write failed error=%s", e.toString());
-                }
-            } catch (Throwable e) {
-                // 文件已移动、内存引用已改平铺，本次仍可用；落盘失败下次 load 走源缺失恢复。
-                SpiderDebug.log("custom-csp", "legacy migrate registry write failed error=%s", e.toString());
-            }
-        }
-        for (File oldDir : oldDirs) {
-            String[] children = oldDir.list();
-            if (children != null && children.length == 0) deleteQuietly(oldDir);
-        }
-        return registry;
-    }
-
-    /**
-     * 移动一个旧目录式文件到平铺，返回采用的平铺文件名；无法整理返回 null（引用原样保留）。
-     * 旧目录/源文件是符号链接、或 canonical 路径逃出根目录时拒绝，不顺链移动外部文件。
-     */
-    private static String migrateLegacyGroup(File root, LegacyRef first, Set<String> occupied, Set<File> oldDirs) throws IOException {
-        String base = safeCopyName(first.name());
-        if (base.isEmpty()) return null;
-        File oldDir = new File(root, first.dirId());
-        File source = new File(oldDir, first.name());
-        if (Files.isSymbolicLink(oldDir.toPath()) || Files.isSymbolicLink(source.toPath())) {
-            SpiderDebug.log("custom-csp", "legacy copy migrate skipped symlink dir=%s name=%s", first.dirId(), first.name());
-            return null;
-        }
-        if (!source.isFile()) {
-            // 源已不在：找无人引用的现存平铺候选（原名或冲突后缀）恢复引用。
-            for (int attempt = 1; attempt <= 10; attempt++) {
-                String candidate = attempt == 1 ? base : suffixedName(base, attempt);
-                if (isReservedName(candidate) || occupied.contains(candidate.toLowerCase(Locale.ROOT))) continue;
-                File dest = new File(root, candidate);
-                if (dest.isFile() && !Files.isSymbolicLink(dest.toPath())) {
-                    oldDirs.add(oldDir);
-                    return candidate;
-                }
-            }
-            SpiderDebug.log("custom-csp", "legacy copy migrate source missing dir=%s name=%s", first.dirId(), first.name());
-            return null;
-        }
-        File canonicalRoot = root.getCanonicalFile();
-        File canonicalOldDir = oldDir.getCanonicalFile();
-        if (!canonicalRoot.equals(canonicalOldDir.getParentFile())
-                || !canonicalOldDir.equals(source.getCanonicalFile().getParentFile())) {
-            SpiderDebug.log("custom-csp", "legacy copy migrate skipped escaping dir=%s name=%s", first.dirId(), first.name());
-            return null;
-        }
-        long sourceSize = source.length();
-        String sourceHash = null;
-        for (int attempt = 1; attempt <= 1000; attempt++) {
-            String candidate = attempt == 1 ? base : suffixedName(base, attempt);
-            if (isReservedName(candidate)) continue;
-            File dest = new File(root, candidate);
-            if (dest.isDirectory() || Files.isSymbolicLink(dest.toPath())) continue;
-            if (dest.isFile()) {
-                if (dest.length() != sourceSize) continue;
-                if (sourceHash == null) sourceHash = sha256(source, sourceSize);
-                if (!sourceHash.equals(sha256(dest, sourceSize))) continue;
-                // 平铺已有完全相同内容：共用它，旧副本删掉即可。
-                deleteQuietly(source);
-                oldDirs.add(oldDir);
-                return candidate;
-            }
-            // 文件缺失但名字已被平铺引用占着：不劫持别人的引用，换后缀。
-            if (occupied.contains(candidate.toLowerCase(Locale.ROOT))) continue;
-            atomicMove(source, dest);
-            dest.setReadable(true);
-            dest.setWritable(true);
-            oldDirs.add(oldDir);
-            return candidate;
-        }
-        return null;
     }
 
     private static boolean spiderRelevantChanged(Registry before, Registry after) {

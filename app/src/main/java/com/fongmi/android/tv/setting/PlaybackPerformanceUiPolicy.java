@@ -30,28 +30,19 @@ public final class PlaybackPerformanceUiPolicy {
     public static Split splitForKernel(int kernel) {
         return splitForKernel(
                 kernel,
-                PlaybackPerformanceSetting.isRecommendedMerged(),
                 PlayerSetting.getMpvRender()
                         == PlayerSetting.MPV_RENDER_VULKAN);
     }
 
     static Split splitForKernel(
             int kernel,
-            boolean recommendedMerged) {
-        return splitForKernel(kernel, recommendedMerged, true);
-    }
-
-    static Split splitForKernel(
-            int kernel,
-            boolean recommendedMerged,
             boolean mpvVulkanSelected) {
         Set<String> commonIds = commonIds(kernel);
         List<PlaybackPerformanceOption> common = new ArrayList<>();
         List<PlaybackPerformanceOption> advanced = new ArrayList<>();
         PlaybackPerformanceOption profile = null;
         for (PlaybackPerformanceOption option
-                : PlaybackPerformanceCatalog.forKernel(
-                        kernel, recommendedMerged)) {
+                : PlaybackPerformanceCatalog.forKernel(kernel)) {
             if (kernel == PlayerSetting.MPV
                     && PlaybackPerformanceCatalog.MPV_VULKAN_BACKEND
                     .equals(option.id())

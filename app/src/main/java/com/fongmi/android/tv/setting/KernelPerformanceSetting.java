@@ -5,7 +5,6 @@ import com.github.catvod.utils.Prefers;
 public final class KernelPerformanceSetting {
 
     private static final String KEY_MIGRATED = "perf_kernel_shared_migrated";
-    private static final String KEY_PAUSE_PRELOAD_MIGRATED = "perf_pause_preload_policy_v2_migrated";
 
     private KernelPerformanceSetting() {
     }
@@ -145,14 +144,12 @@ public final class KernelPerformanceSetting {
 
     public static int getPausePreloadPolicy(int kernel) {
         ensureMigrated();
-        ensurePausePreloadMigrated();
         return PreloadSetting.normalizePausePreloadPolicy(
                 Prefers.getInt(key(kernel, "preload_pause"), PreloadSetting.DEFAULT_PAUSE_PRELOAD));
     }
 
     public static void putPausePreloadPolicy(int kernel, int value) {
         ensureMigrated();
-        ensurePausePreloadMigrated();
         Prefers.put(key(kernel, "preload_pause"), PreloadSetting.normalizePausePreloadPolicy(value));
     }
 
@@ -196,21 +193,6 @@ public final class KernelPerformanceSetting {
         Prefers.put(key(kernel, "video_prefer"), value);
     }
 
-    static void applyOriginal(int kernel) {
-        putBuffer(kernel, 1);
-        putBufferBytesOption(kernel, 0);
-        putBackBufferOption(kernel, 0);
-        putPlayCacheOption(kernel, 0);
-        putPreload(kernel, false);
-        putPreloadThreads(kernel, 1);
-        putPreloadSizeMb(kernel, PreloadSetting.MIN_SIZE_MB);
-        putPreloadTimeSeconds(kernel, PreloadSetting.MAX_TIME_SECONDS);
-        putAudioPassThrough(kernel, true);
-        putPreferAac(kernel, false);
-        putAudioPrefer(kernel, false);
-        putVideoPrefer(kernel, false);
-    }
-
     public static void applyPreset(int kernel, int profile) {
         if (profile == PlaybackPerformanceSetting.PROFILE_LIGHTWEIGHT
                 || profile == PlaybackPerformanceSetting.PROFILE_COMPATIBLE) {
@@ -252,43 +234,12 @@ public final class KernelPerformanceSetting {
         }
     }
 
-    static void applyPreloadPreset(int kernel, int profile) {
-        if (profile == PlaybackPerformanceSetting.PROFILE_RECOMMENDED || profile == PlaybackPerformanceSetting.PROFILE_AUTO) {
-            putPreload(kernel, true);
-            putPreloadSizeMb(kernel, 512);
-        } else {
-            putPreload(kernel, false);
-            putPreloadSizeMb(kernel, PreloadSetting.MIN_SIZE_MB);
-        }
-        putPreloadThreads(kernel, preloadThreadsForPreset(profile));
-        putPreloadTimeSeconds(kernel, preloadTimeForPreset(profile));
-        putPreloadAheadSeconds(kernel, PreloadSetting.DEFAULT_AHEAD_SECONDS);
-        putPausePreloadPolicy(kernel, PreloadSetting.DEFAULT_PAUSE_PRELOAD);
-    }
-
     static int preloadThreadsForPreset(int profile) {
         return PreloadSetting.DEFAULT_THREADS;
     }
 
     static int preloadTimeForPreset(int profile) {
         return PreloadSetting.DEFAULT_TIME_SECONDS;
-    }
-
-    static void applyExoLoadControlPreset(int profile) {
-        putBuffer(PlayerSetting.EXO, exoBufferForPreset(profile));
-        putBufferBytesOption(PlayerSetting.EXO, exoBufferBytesOptionForPreset(profile));
-    }
-
-    static void applyExoBackBufferPreset(int profile) {
-        putBackBufferOption(PlayerSetting.EXO, exoBackBufferOptionForPreset(profile));
-    }
-
-    static void applyMpvAutoBaselinePreset() {
-        putBuffer(PlayerSetting.MPV, mpvBufferForPreset(PlaybackPerformanceSetting.PROFILE_AUTO));
-        putBufferBytesOption(PlayerSetting.MPV,
-                mpvBufferBytesOptionForPreset(PlaybackPerformanceSetting.PROFILE_AUTO));
-        putBackBufferOption(PlayerSetting.MPV,
-                mpvBackBufferOptionForPreset(PlaybackPerformanceSetting.PROFILE_AUTO));
     }
 
     static int exoBufferForPreset(int profile) {
@@ -368,23 +319,6 @@ public final class KernelPerformanceSetting {
             Prefers.put(key(kernel, "video_prefer"), videoPrefer);
         }
         Prefers.put(KEY_MIGRATED, true);
-    }
-
-    private static synchronized void ensurePausePreloadMigrated() {
-        if (Prefers.getBoolean(KEY_PAUSE_PRELOAD_MIGRATED)) return;
-        for (int kernel : new int[]{PlayerSetting.EXO, PlayerSetting.MPV}) {
-            String preferenceKey = key(kernel, "preload_pause");
-            int legacy = Prefers.getPrefers().contains(preferenceKey)
-                    ? Prefers.getInt(preferenceKey, PreloadSetting.DEFAULT_PAUSE_PRELOAD)
-                    : PreloadSetting.DEFAULT_PAUSE_PRELOAD;
-            // The previous default was value 1. Existing default installs move to
-            // the new "always" default; the removed "off" value falls back to WiFi.
-            int migrated = legacy == PreloadSetting.PAUSE_PRELOAD_LEGACY_OFF
-                    ? PreloadSetting.PAUSE_PRELOAD_WIFI
-                    : PreloadSetting.PAUSE_PRELOAD_ALWAYS;
-            Prefers.put(preferenceKey, migrated);
-        }
-        Prefers.put(KEY_PAUSE_PRELOAD_MIGRATED, true);
     }
 
     private static String key(int kernel, String suffix) {

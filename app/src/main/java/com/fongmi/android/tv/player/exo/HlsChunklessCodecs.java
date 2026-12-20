@@ -2,13 +2,10 @@ package com.fongmi.android.tv.player.exo;
 
 import androidx.annotation.Nullable;
 
-import com.github.catvod.utils.Prefers;
-
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * HLS 清单分类（起播 OSD 注记）与旧编码学习记录清理。
+ * HLS 清单分类（起播 OSD 注记）。
  *
  * <p>起播编码不记了（2026-12-20 用户决定）：旧实现按清单 host 学习真实
  * codecs 并在下次注入/包装，注入的默认 CODECS 又会被当真实值学习回写
@@ -32,32 +29,7 @@ public final class HlsChunklessCodecs {
     private static final String[] VIDEO_CODEC_PREFIXES =
             {"avc1", "avc3", "hev1", "hvc1", "vp08", "vp09", "av01", "dvh1", "dvhe", "mp4v"};
 
-    // 旧编码学习/负记忆 prefs 键（负记忆历经 v1..v5 整表丢弃重来，设备上
-    // 可能残留任一版）。升级后首次起播即删除；Backup 的 DEAD_PREFS 同步
-    // 列入，旧备份恢复/同步也不会把毒数据带回来。
-    private static final String[] LEGACY_PREF_KEYS = {
-            "hls_chunkless_codecs_v1",
-            "hls_chunkless_generic_disabled_v1",
-            "hls_chunkless_generic_disabled_v2",
-            "hls_chunkless_generic_disabled_v3",
-            "hls_chunkless_generic_disabled_v4",
-            "hls_chunkless_generic_disabled_v5"};
-    private static final AtomicBoolean LEGACY_CLEARED = new AtomicBoolean(false);
-
     private HlsChunklessCodecs() {
-    }
-
-    /** 删除旧学习记录（每进程一次；prefs 未就绪时下次起播重试）。 */
-    public static void clearLegacyLearning() {
-        if (LEGACY_CLEARED.get()) return;
-        try {
-            for (String key : LEGACY_PREF_KEYS) {
-                if (Prefers.contains(key)) Prefers.remove(key);
-            }
-            LEGACY_CLEARED.set(true);
-        } catch (RuntimeException ignored) {
-            // Init context 未就绪等：不置位，下一次清单/门控创建时再清。
-        }
     }
 
     /**
@@ -65,7 +37,6 @@ public final class HlsChunklessCodecs {
      * 只读不改：缺 CODECS 时现解析首分片真实 format，不注入猜测值。
      */
     static String classify(@Nullable String manifest) {
-        clearLegacyLearning();
         if (manifest == null || !manifest.contains("#EXTM3U")) return "清单:未知";
         if (manifest.contains("#EXT-X-STREAM-INF")) {
             boolean anyVariant = false;

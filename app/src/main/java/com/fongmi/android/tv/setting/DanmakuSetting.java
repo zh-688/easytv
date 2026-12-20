@@ -237,7 +237,7 @@ public class DanmakuSetting {
     }
 
     // 弹幕分类型开关（滚动/顶部/反向/定位/字幕型/特效型）无 UI、无写入方，
-    // 原先读 danmaku_show_* 键恒为默认 true；死键已进 Backup.DEAD_PREFS，
+    // 原先读 danmaku_show_* 键恒为默认 true；旧键现无读取方（旧备份恢复落盘也 inert），
     // getConfig 直接写 true，行为不变。底部固定原先就恒 false。
 
     /**

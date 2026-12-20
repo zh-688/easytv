@@ -55,10 +55,6 @@ final class HlsGatingExtractorFactory implements HlsExtractorFactory {
     private final DefaultHlsExtractorFactory delegate = new DefaultHlsExtractorFactory();
     private final GatingState state = new GatingState();
 
-    HlsGatingExtractorFactory() {
-        // 编码不记：不读任何按站学习值。顺带清掉旧学习记录（每进程一次）。
-        HlsChunklessCodecs.clearLegacyLearning();
-    }
 
     @Override
     public HlsMediaChunkExtractor createExtractor(

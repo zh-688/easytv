@@ -148,7 +148,7 @@ public class Manage implements Process {
 
     private Response configs(Map<String, String> params) {
         if (params.containsKey("url")) {
-            int type = intValue(params.get("type"), 0);
+            int type = configType(params);
             String url = params.getOrDefault("url", "").trim();
             String name = params.getOrDefault("name", "").trim();
             String interfaceKey = params.getOrDefault("interfaceKey", "").trim();
@@ -172,7 +172,7 @@ public class Manage implements Process {
     }
 
     private Response configUse(Map<String, String> params) {
-        int type = intValue(params.get("type"), 0);
+        int type = configType(params);
         Config config = findConfig(params, type);
         if (config == null || config.isEmpty()) return Nano.error(Status.NOT_FOUND, "Config not found");
         switch (type) {
@@ -183,11 +183,19 @@ public class Manage implements Process {
     }
 
     private Response configDelete(Map<String, String> params) {
-        int type = intValue(params.get("type"), 0);
+        int type = configType(params);
         Config config = findConfig(params, type);
         if (config == null || config.isEmpty()) return Nano.error(Status.NOT_FOUND, "Config not found");
         config.delete();
         return configs(java.util.Collections.emptyMap());
+    }
+
+    /**
+     * 配置 type 只剩影视(0)/壁纸(2)：直播(1)已删除，其余任意值一律钳制到 0，
+     * 写配置/启用/删除都不再落到孤儿 type 行（旧前端传 type=1 同样落影视分支）。
+     */
+    private int configType(Map<String, String> params) {
+        return intValue(params.get("type"), 0) == 2 ? 2 : 0;
     }
 
     private Config findConfig(Map<String, String> params, int type) {

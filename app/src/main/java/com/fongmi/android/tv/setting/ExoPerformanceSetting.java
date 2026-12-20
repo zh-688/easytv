@@ -170,15 +170,6 @@ public final class ExoPerformanceSetting {
         return isNetworkProtectionEnabled() ? "开启" : "关闭";
     }
 
-    public static void applyRecommended() {
-        Prefers.put(KEY_CODEC_QUEUE_MODE, CODEC_QUEUE_AUTO);
-        Prefers.put(KEY_FRAME_RATE_MODE, FRAME_RATE_SEAMLESS);
-        Prefers.put(KEY_NETWORK_PROTECTION_MODE, ExoNetworkProtectionPolicy.MODE_OFF);
-        applyStartBufferPreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED);
-        applyRebufferPreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED);
-        applyPrioritizeTimePreset(PlaybackPerformanceSetting.PROFILE_RECOMMENDED);
-    }
-
     public static void applyAuto() {
         Prefers.put(KEY_CODEC_QUEUE_MODE, CODEC_QUEUE_AUTO);
         Prefers.put(KEY_FRAME_RATE_MODE, FRAME_RATE_SEAMLESS);
@@ -194,10 +185,6 @@ public final class ExoPerformanceSetting {
 
     public static int getEffectiveRebufferMs() {
         return getRebufferMs();
-    }
-
-    public static void applyCompatible() {
-        applyLightweight();
     }
 
     public static void applyLightweight() {

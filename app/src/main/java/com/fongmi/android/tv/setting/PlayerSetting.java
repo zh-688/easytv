@@ -6,7 +6,6 @@ import android.provider.Settings;
 
 import com.fongmi.android.tv.bean.VideoAspectMode;
 import com.fongmi.android.tv.utils.BrightnessPolicy;
-import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.core.AppContext;
 import com.github.catvod.utils.Prefers;
 
@@ -39,7 +38,6 @@ public class PlayerSetting {
     private static final String KEY_FAILURE_FALLBACK = "player_failure_fallback";
     private static final String KEY_CUSTOM_ASPECT_WIDTH = "custom_aspect_width";
     private static final String KEY_CUSTOM_ASPECT_HEIGHT = "custom_aspect_height";
-    private static final String KEY_BRIGHTNESS_MIGRATED = "player_brightness_migrated";
     private static final String KEY_REMEMBER_BRIGHTNESS = "player_remember_brightness";
     private static final String KEY_DISPLAY_TIME = "display_time";
     private static final String KEY_DISPLAY_TRAFFIC = "display_traffic";
@@ -51,14 +49,6 @@ public class PlayerSetting {
     /** 控制栏隐藏时是否继续常驻显示媒体信息；总开关是「媒体信息位置」那一行。 */
     private static final String KEY_DISPLAY_MEDIA_BADGES_PERSIST = "player_osd_media_badges_persist";
     private static final String KEY_MEDIA_BADGE_POSITION = "player_osd_media_badge_position";
-    private static final String KEY_OSD_TITLE = "player_osd_title";
-    private static final String KEY_OSD_RESOLUTION = "player_osd_resolution";
-    private static final String KEY_OSD_TIME = "player_osd_time";
-    private static final String KEY_OSD_PROGRESS = "player_osd_progress";
-    private static final String KEY_OSD_TRAFFIC = "player_osd_traffic";
-    private static final String KEY_OSD_MINI = "player_osd_mini";
-    private static boolean legacyOsdMigrated;
-    private static boolean legacyBrightnessMigrated;
     /**
      * 当前播放会话正在使用的内核（NONE 表示没有会话，按全局默认）。
      * 只存在于内存：进程内所有「现在用的是哪个内核」的判断都读它，退出播放后清空。
@@ -411,7 +401,6 @@ public class PlayerSetting {
     }
 
     public static boolean isDisplayTime() {
-        migrateLegacyOsd();
         return Prefers.getBoolean(KEY_DISPLAY_TIME);
     }
 
@@ -420,7 +409,6 @@ public class PlayerSetting {
     }
 
     public static boolean isDisplayTraffic() {
-        migrateLegacyOsd();
         return Prefers.getBoolean(KEY_DISPLAY_TRAFFIC);
     }
 
@@ -429,7 +417,6 @@ public class PlayerSetting {
     }
 
     public static boolean isDisplaySize() {
-        migrateLegacyOsd();
         return Prefers.getBoolean(KEY_DISPLAY_SIZE, true);
     }
 
@@ -438,7 +425,6 @@ public class PlayerSetting {
     }
 
     public static boolean isDisplayProgress() {
-        migrateLegacyOsd();
         return Prefers.getBoolean(KEY_DISPLAY_PROGRESS, true);
     }
 
@@ -447,7 +433,6 @@ public class PlayerSetting {
     }
 
     public static boolean isDisplayMini() {
-        migrateLegacyOsd();
         return Prefers.getBoolean(KEY_DISPLAY_MINI);
     }
 
@@ -456,7 +441,6 @@ public class PlayerSetting {
     }
 
     public static boolean isDisplayTitle() {
-        migrateLegacyOsd();
         return Prefers.getBoolean(KEY_DISPLAY_TITLE, true);
     }
 
@@ -481,7 +465,6 @@ public class PlayerSetting {
      * 总开关打开时，控制栏唤醒本来就显示，这个常驻开关只是额外让它在隐藏时也留在画面上。
      */
     public static boolean isDisplayMediaBadgesPersistent() {
-        migrateMediaBadgePersist();
         return Prefers.getBoolean(KEY_DISPLAY_MEDIA_BADGES_PERSIST);
     }
 
@@ -575,35 +558,12 @@ public class PlayerSetting {
 
     public static float getBrightness() {
         if (!isRememberBrightness()) return BrightnessPolicy.FOLLOW_SYSTEM;
-        migrateLegacyBrightness();
         return Math.min(Math.max(Prefers.getFloat("player_brightness", -1), -1), 1);
     }
 
     public static void putBrightness(float brightness) {
         if (!isRememberBrightness()) return;
-        legacyBrightnessMigrated = true;
-        Prefers.put(KEY_BRIGHTNESS_MIGRATED, true);
         Prefers.put("player_brightness", Math.min(Math.max(brightness, 0), 1));
-    }
-
-    /**
-     * 旧版 Util.getBrightness() 把 Settings.System.SCREEN_BRIGHTNESS 写死除以 255，
-     * 在 1023/2047/4095 量程机型上算出的基准值远大于 1，手势结果被永久夹到 1.0 并持久化，
-     * 表现为「一进播放页屏幕自动变到最亮且调不下来」。这里一次性丢弃这个污染值，
-     * 让亮度回到跟随系统，用户重新调节即可。
-     * <p>
-     * 自「记住播放亮度」开关引入后，putRememberBrightness 在开关的两个方向都会清空
-     * player_brightness，历史污染值已在开关开启时被无条件清掉，这段迁移退化为兜底：
-     * 只有当将来出现「不经开关就启用记忆」的新路径时才会再次生效。
-     */
-    private static void migrateLegacyBrightness() {
-        if (legacyBrightnessMigrated) return;
-        legacyBrightnessMigrated = true;
-        if (Prefers.getBoolean(KEY_BRIGHTNESS_MIGRATED)) return;
-        Prefers.put(KEY_BRIGHTNESS_MIGRATED, true);
-        float saved = Prefers.getFloat("player_brightness", -1);
-        // 只丢弃大量程机型上的 1.0：255 量程机型不会产生这个 bug，那里的 1.0 是用户主动设的最亮
-        if (BrightnessPolicy.isLegacyPollutedValue(saved, Util.getBrightnessScale())) Prefers.remove("player_brightness");
     }
 
     public static boolean isCaption() {
@@ -747,34 +707,6 @@ public class PlayerSetting {
 
     private static boolean valueAt(boolean[] checked, int index, boolean fallback) {
         return checked != null && checked.length > index ? checked[index] : fallback;
-    }
-
-    private static void migrateLegacyOsd() {
-        if (legacyOsdMigrated) return;
-        legacyOsdMigrated = true;
-        if (hasAny(KEY_DISPLAY_TIME, KEY_DISPLAY_TRAFFIC, KEY_DISPLAY_SIZE, KEY_DISPLAY_PROGRESS, KEY_DISPLAY_MINI, KEY_DISPLAY_TITLE)) return;
-        if (!hasAny(KEY_OSD_TITLE, KEY_OSD_RESOLUTION, KEY_OSD_TIME, KEY_OSD_PROGRESS, KEY_OSD_TRAFFIC, KEY_OSD_MINI)) return;
-        putDisplayTime(Prefers.getBoolean(KEY_OSD_TIME));
-        putDisplayTraffic(Prefers.getBoolean(KEY_OSD_TRAFFIC));
-        putDisplaySize(Prefers.getPrefers().contains(KEY_OSD_RESOLUTION) ? Prefers.getBoolean(KEY_OSD_RESOLUTION) : Prefers.getBoolean(KEY_OSD_TITLE));
-        putDisplayProgress(Prefers.getBoolean(KEY_OSD_PROGRESS));
-        putDisplayMini(Prefers.getBoolean(KEY_OSD_MINI));
-        putDisplayTitle(Prefers.getBoolean(KEY_OSD_TITLE));
-    }
-
-    /**
-     * 拆分前 {@code player_osd_media_badges} 的语义就是「常驻显示」；新键缺失时把旧键值抄一次，
-     * 避免老用户升级后静默降级成「只在控制栏唤醒时出现」。新装用户旧键为 false，
-     * 抄过来仍是默认关闭；用户手动勾选 / 取消后新键存在，迁移不再生效。
-     */
-    private static void migrateMediaBadgePersist() {
-        if (Prefers.contains(KEY_DISPLAY_MEDIA_BADGES_PERSIST)) return;
-        Prefers.put(KEY_DISPLAY_MEDIA_BADGES_PERSIST, Prefers.getBoolean(KEY_DISPLAY_MEDIA_BADGES));
-    }
-
-    private static boolean hasAny(String... keys) {
-        for (String key : keys) if (Prefers.getPrefers().contains(key)) return true;
-        return false;
     }
 
     public static int getNightModeLevel() {

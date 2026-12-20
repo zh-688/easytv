@@ -64,20 +64,12 @@ public final class PlaybackPerformanceCatalog {
     }
 
     public static List<PlaybackPerformanceOption> forKernel(int kernel) {
-        return forKernel(
-                kernel,
-                PlaybackPerformanceSetting.isRecommendedMerged());
-    }
-
-    static List<PlaybackPerformanceOption> forKernel(
-            int kernel,
-            boolean recommendedMerged) {
         List<PlaybackPerformanceOption> options = new ArrayList<>();
         options.add(option(
                 PROFILE,
                 BASIC,
                 "性能配置",
-                profileDescription(kernel, recommendedMerged)));
+                profileDescription(kernel)));
         if (kernel == PlayerSetting.EXO) addExo(options);
         else if (kernel == PlayerSetting.MPV) addMpv(options);
         // SYSTEM 内核只有上面的通用 PROFILE 项，不冒充 EXO/MPV 的专属选项。
@@ -158,9 +150,7 @@ public final class PlaybackPerformanceCatalog {
         options.add(option(PRELOAD_PAUSE, PRELOAD_SECTION, "暂停时继续预载", "作用：决定暂停后是否继续向前准备数据。默认“始终”；担心移动流量可选“仅 WiFi”。HLS会继续填充磁盘预载，MPV普通直链会临时扩大内存预读时长；存储、内存、过热或资源压力仍会限制实际长度。"));
     }
 
-    private static String profileDescription(
-            int kernel,
-            boolean recommendedMerged) {
+    private static String profileDescription(int kernel) {
         return switch (kernel) {
             case PlayerSetting.SYSTEM -> "系统内核由系统播放器自行管理缓冲与解码，这里只有通用性能配置，不提供 EXO/MPV 的专属选项。自动与轻量档对系统内核不做额外参数写入。";
             case PlayerSetting.MPV -> "首选“自动”：电视4K硬解且不需要MPV字幕/LUT/shader/滤镜时自动使用低开销电视直出，并按可信吞吐和运行状态控制缓存、预载与HLS码率。“轻量”面向低端或问题设备，保留自动输出和硬解回退，关闭帧率切换、预载和回退缓存，限制HLS至8Mbps并使用64MB前向缓存；优先保证连续播放，最高画质和回看速度可能下降。自动档内手动修改的项目会单独固定，其他项目继续自动；重新选择“自动”可清除全部覆盖。";
