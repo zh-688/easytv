@@ -29,7 +29,6 @@ import com.fongmi.android.tv.ui.custom.FloatingNav;
 import com.fongmi.android.tv.ui.custom.FocusRestorer;
 import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.ui.dialog.ViewingReportRangeDialog;
 import com.fongmi.android.tv.utils.MobileWindow;
 import com.fongmi.android.tv.utils.Task;
 
@@ -45,9 +44,9 @@ import org.greenrobot.eventbus.ThreadMode;
  * 观影历史页。两侧差异集中在交互范式上：
  *
  * <ul>
- *   <li><b>TV</b>：内联的删除/报告按钮、{@link FocusRestorer} 在列表刷新后按条目身份恢复焦点、
+ *   <li><b>TV</b>：内联的删除按钮、{@link FocusRestorer} 在列表刷新后按条目身份恢复焦点、
  *       删除时携带 holder 下标。</li>
- *   <li><b>触屏</b>：Toolbar 菜单（删除/同步/报告）、跑马灯控制、列数按
+ *   <li><b>触屏</b>：Toolbar 菜单（删除）、跑马灯控制、列数按
  *       {@link MobileWindow#isWide} 在 3 与 {@code Product.getColumn(this)} 之间切换。</li>
  * </ul>
  *
@@ -63,7 +62,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone
     /** initView 已建过底栏：紧接着的首次 onResume 不必重建（之后返回仍要同步显隐/排序）。 */
     private boolean navReady;
     private View deleteButton;
-    private View reportButton;
     private final FocusRestorer mFocusRestorer = new FocusRestorer();
 
     /** 两侧适配器的公共父类型。 */
@@ -154,12 +152,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone
     private void goHome() {
         startActivity(new Intent(this, HomeActivity.class).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-    }
-
-    private void onReport() {
-        ViewingReportRangeDialog.create(this)
-                .callback(range -> ViewingReportActivity.start(this, range))
-                .show();
     }
 
     private void setRecyclerView() {
@@ -279,7 +271,6 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterPhone
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) onBackInvoked();
         else if (item.getItemId() == R.id.delete) onDelete();
-        else if (item.getItemId() == R.id.report) onReport();
         return super.onOptionsItemSelected(item);
     }
 
