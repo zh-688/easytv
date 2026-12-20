@@ -1,0 +1,33 @@
+name: Apply old-config compromise removal (2026-12-20)
+# 删除旧配置妥协清理的 4 个整文件：档位合并状态机、孤儿墓碑 bean 及两份迁移测试。
+# 保留文件改动已 snapshot 先行推送。顺序：上传到 .github/workflows/ 手动运行一次，
+# 再 pull 编译。跑本文件前不要编译：待删测试仍引用已移除的符号，中间态不可编译。
+# 重复运行无副作用（幂等）。
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete 4 old-config compromise files
+        run: |
+          files=(
+            "app/src/main/java/com/fongmi/android/tv/bean/PlaybackDeleteTombstone.java"
+            "app/src/main/java/com/fongmi/android/tv/setting/PlaybackProfileMergePolicy.java"
+            "app/src/test/java/com/fongmi/android/tv/setting/PlaybackProfileMergePolicyTest.java"
+            "app/src/test/java/com/fongmi/android/tv/theme/ThemeProfileMigrationTest.java"
+          )
+          for f in "${files[@]}"; do
+            if [ -f "$f" ]; then echo "delete: $f"; else echo "already gone: $f"; fi
+            git rm -q --ignore-unmatch -- "$f"
+          done
+          if [ -f app/src/main/baseline-prof.txt ]; then
+            sed -i '/PlaybackDeleteTombstone\|PlaybackProfileMergePolicy/d' app/src/main/baseline-prof.txt
+            git add app/src/main/baseline-prof.txt
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then echo "no changes, nothing to commit"; else git diff --cached --stat; git commit -m "Remove old-config compromise files: delete 4 files"; git push; echo done; fi
