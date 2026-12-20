@@ -680,7 +680,6 @@
     <!-- Search -->
     <string name="search_keyword">關鍵字…</string>
     <string name="site_search_hint">搜尋站點…</string>
-    <string name="site_all">全選</string>
     <string name="site_search_all">搜尋全選</string>
     <string name="site_change_all">換源全選</string>
     <string name="site_group_sort_desc">%1$s，長按拖動排序</string>

@@ -721,7 +721,6 @@
     <string name="search_keyword">Keywords…</string>
     <string name="search_column">Search layout</string>
     <string name="site_search_hint">Search sites…</string>
-    <string name="site_all">All</string>
     <string name="site_search_all">Search: all</string>
     <string name="site_change_all">Switch: all</string>
     <string name="site_group_sort_desc">%1$s, long press to reorder</string>

@@ -717,7 +717,6 @@
     <!-- Search -->
     <string name="search_keyword">关键字…</string>
     <string name="site_search_hint">搜索站点…</string>
-    <string name="site_all">全选</string>
     <string name="site_search_all">搜索全选</string>
     <string name="site_change_all">换源全选</string>
     <string name="site_group_sort_desc">%1$s，长按拖动排序</string>

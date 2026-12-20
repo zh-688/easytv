@@ -101,6 +101,8 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
         theme.tint(binding.search);
         theme.apply(binding.searchToggle);
         theme.apply(binding.changeToggle);
+        binding.searchToggle.setIconTint(theme.buttonText());
+        binding.changeToggle.setIconTint(theme.buttonText());
         updateBatchRow();
         adapter = new SiteAdapterPhone(this, theme);
         groupAdapter = new SiteGroupAdapter(this::onGroupClick, theme);
@@ -207,9 +209,9 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
     }
 
     private void updateBatchRow() {
-        binding.batchRow.setVisibility(!block && columnCount == 1 && (search || change) ? View.VISIBLE : View.GONE);
-        binding.searchToggle.setVisibility(search ? View.VISIBLE : View.GONE);
-        binding.changeToggle.setVisibility(change ? View.VISIBLE : View.GONE);
+        boolean show = !block && columnCount == 1;
+        binding.searchToggle.setVisibility(show && search ? View.VISIBLE : View.GONE);
+        binding.changeToggle.setVisibility(show && change ? View.VISIBLE : View.GONE);
     }
 
     private boolean allSearchable() {
@@ -234,7 +236,8 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
 
     private void updateBatchLabels() {
         if (adapter == null) return;
-        // Pill stays labeled select-all; selected state lights it when the column is fully on.
+        // Check pill in the search row (left = searchable, right = changeable, mirroring the columns below);
+        // selected state lights it when the column is fully on.
         binding.searchToggle.setSelected(allSearchable());
         binding.changeToggle.setSelected(allChangeable());
         binding.searchToggle.setContentDescription(getString(R.string.site_search_all));
