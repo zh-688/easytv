@@ -1,0 +1,18 @@
+name: Apply workflow final cleanup
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete apply workflows except packaging
+        run: |
+          rm -f .github/workflows/apply-*.yml
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add -A .github/workflows
+          git commit -m "chore: remove apply workflows, keep packaging only" || echo "nothing to commit"
+          git push
