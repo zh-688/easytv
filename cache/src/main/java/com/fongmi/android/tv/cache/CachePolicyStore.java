@@ -51,7 +51,7 @@ public final class CachePolicyStore {
      */
     private static boolean supportsPersistedLimit(CacheModuleId id) {
         return switch (id) {
-            case EXO, GLIDE, EPG, PLUGIN_SCRIPTS, TEMP_FILES, LEGACY_FILES -> true;
+            case EXO, GLIDE, PLUGIN_SCRIPTS, TEMP_FILES, LEGACY_FILES -> true;
             // Diagnostic logs are bounded by the owner's own rolling segment budget, and
             // unclassified cache is report-only: neither may gain a second, conflicting limit.
             case DIAGNOSTIC_LOGS, UNCLASSIFIED -> false;
@@ -119,7 +119,7 @@ public final class CachePolicyStore {
     public static long defaultLimit(CacheModuleId id) {
         return switch (id) {
             case GLIDE, PLUGIN_SCRIPTS -> 256L * 1024L * 1024L;
-            case EPG, TEMP_FILES, LEGACY_FILES -> 128L * 1024L * 1024L;
+            case TEMP_FILES, LEGACY_FILES -> 128L * 1024L * 1024L;
             // Owner-bounded or report-only: no user-tunable limit applies.
             case DIAGNOSTIC_LOGS, UNCLASSIFIED -> UNLIMITED;
             default -> UNLIMITED;

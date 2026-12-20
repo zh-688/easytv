@@ -2,7 +2,6 @@
 <resources>
     <item name="loadHost" type="id" />
     <item name="tag_press_feedback" type="id" />
-    <item name="live" type="id" />
     <item name="history" type="id" />
     <item name="keep" type="id" />
     <item name="toolbar_custom_csp" type="id" />

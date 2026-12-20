@@ -60,7 +60,7 @@ public final class PlaybackErrorClassifier {
 
     private static Stage exactStage(int errorCode) {
         return switch (errorCode) {
-            // IJK also maps its native timed-out errors to this legacy code. Keep
+            // Some engines also map native timed-out errors to this legacy code. Keep
             // that contract; typed Media3 playback stalls are handled above.
             case PlaybackException.ERROR_CODE_TIMEOUT,
                     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
@@ -140,7 +140,7 @@ public final class PlaybackErrorClassifier {
      *
      * <p>判定必须区分「临时」与「持续」：网络 I/O、本机端点，以及 HLS manifest 解析失败
      * （实测合并直播源会返回 200 空体 / 非 m3u8 文本）都属于前者；而媒体容器「不支持」是
-     * 内容能力边界，换 IJK/MPV 往往还能播，不能一起挡在内核回退之外（否则 AVS3/RMVB 等
+     * 内容能力边界，换 MPV 往往还能播，不能一起挡在内核回退之外（否则 AVS3/RMVB 等
      * EXO 不支持的源会从「换核可播」退化成「直接报错」）。容器损坏同样保留换核机会，
      * 只把 manifest 格式错误视为临时失败。
      */

@@ -292,7 +292,7 @@ public class ExoUtil {
      * <p>
      * 两层能力不对等：{@link ExoHlsAdblockDataSource} 走 HlsAdblockPipeline，先按结构化规则
      * （内置 + 配置 hlsRules + api.json rules 的 hosts/exclude）清洗，直播（无 ENDLIST）也能
-     * 处理，且记录去广告统计与提示，MPV/IJK 经 MpvHlsProxy 共用同一管线；fork 层只有
+     * 处理，且记录去广告统计与提示，MPV 经 MpvHlsProxy 走同一管线；fork 层只有
      * HlsAdsParser 启发式（与管线 legacy 兜底是同一份代码）、仅完整点播清单、无规则无统计。
      * 清单地址带 .m3u8 后缀时 DataSource 层必定接住（content-type 权威判定除外），再开 fork
      * 层只是把整表多扫一遍、还可能多删且不计统计，故关掉；地址无后缀（DataSource 可能按

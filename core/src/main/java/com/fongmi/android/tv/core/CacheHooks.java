@@ -26,8 +26,6 @@ public final class CacheHooks {
         /** 当前已加载的站源脚本 key（jar/py/js），它们的缓存必须保住。 */
         Set<String> activePluginKeys();
 
-        /** 清掉 EPG 缓存，返回是否真的清了东西。 */
-        boolean clearEpgCache();
 
         /** 清掉 MPV HLS 代理缓存，返回是否真的清了东西（idle 时才清）。 */
         boolean clearMpvHlsCache();
@@ -57,11 +55,6 @@ public final class CacheHooks {
     public static Set<String> activePluginKeys() {
         Impl value = impl;
         return value == null ? Collections.emptySet() : value.activePluginKeys();
-    }
-
-    public static boolean clearEpgCache() {
-        Impl value = impl;
-        return value != null && value.clearEpgCache();
     }
 
     public static boolean clearMpvHlsCache() {

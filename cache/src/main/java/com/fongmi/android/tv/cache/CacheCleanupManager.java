@@ -107,12 +107,7 @@ public final class CacheCleanupManager {
     }
 
     public static void applyConfiguredLimits() {
-        File cache = AppContext.current().context().getCacheDir();
-        long retention = CachePolicyStore.getRetentionDays() * 24L * 60L * 60L * 1000L;
-        long now = System.currentTimeMillis();
-        CacheRetentionManager.applyLimit(new File(cache, "epg"),
-                CachePolicyStore.getLimit(CacheModuleId.EPG), Math.min(retention, 6L * 60L * 60L * 1000L),
-                () -> now, Set.of());
+        // EPG 模块已随直播删除；其余模块的限额在清理执行时按需读取，这里只广播变化。
         CacheCenter.get().notifyChanged();
     }
 
@@ -361,9 +356,6 @@ public final class CacheCleanupManager {
             case MPV_HLS -> outcome(CacheHooks.clearMpvHlsCache());
             case MPV_DEMUXER -> clearTree(new File(cache, "mpv-demuxer-cache"));
             case MPV_RUNTIME -> clearTrees(new File(cache, "mpv_lut_shaders"), new File(cache, "fontconfig"));
-            case EPG -> now ? outcome(CacheHooks.clearEpgCache())
-                    : outcome(CacheRetentionManager.applyLimit(new File(cache, "epg"), limit,
-                    Math.min(retention, 6L * 60L * 60L * 1000L), System::currentTimeMillis, Set.of()));
             case GLIDE -> {
                 CacheHooks.clearGlideDiskCache();
                 yield new Outcome(true, List.of());

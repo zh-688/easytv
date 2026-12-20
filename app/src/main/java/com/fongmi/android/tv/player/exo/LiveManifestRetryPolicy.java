@@ -17,7 +17,7 @@ import java.io.IOException;
  * 背景（2026-10 实测）：本地包（如 pg）的合并直播源经 jar 代理返回 {@code HTTP 200} 但 body 为空，
  * 或返回 {@code smart race exhausted} 这类非 m3u8 文本。media3 把它归为 manifest 解析失败，
  * 而 {@link DefaultLoadErrorHandlingPolicy} 只对 5xx/IO 重试、不重试解析类错误，于是 EXO 立刻
- * 进入失败态：画面全黑、0 KB/s。同期 IJK 仍在放缓冲段，所以用户看到「IJK 能播、EXO 不能」。
+ * 进入失败态：画面全黑、0 KB/s。同期其它内核仍在放缓冲段，所以用户看到「别的能播、EXO 不能」。
  * <p>
  * 这里给这类错误一个有限的退避重试窗口：端点抖动时 EXO 表现为「加载中」并自动恢复，而不是直接报错
  * 掉核。超过窗口仍失败才交给默认策略，让上层换线/换核。

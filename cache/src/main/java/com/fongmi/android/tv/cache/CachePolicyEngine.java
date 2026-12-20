@@ -8,12 +8,10 @@ import java.util.Set;
 public final class CachePolicyEngine {
 
     private static final Set<CacheModuleId> LIGHT = EnumSet.of(
-            CacheModuleId.EPG,
             CacheModuleId.TEMP_FILES,
             CacheModuleId.LEGACY_FILES
     );
     private static final Set<CacheModuleId> STANDARD = EnumSet.of(
-            CacheModuleId.EPG,
             CacheModuleId.TEMP_FILES,
             CacheModuleId.LEGACY_FILES,
             CacheModuleId.GLIDE
@@ -85,7 +83,7 @@ public final class CachePolicyEngine {
 
     public static boolean allowsAutomatic(CacheModuleId id) {
         return id != null && switch (id) {
-            case EPG, TEMP_FILES, LEGACY_FILES -> true;
+            case TEMP_FILES, LEGACY_FILES -> true;
             default -> false;
         };
     }

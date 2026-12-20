@@ -4,12 +4,7 @@
    <string name="app_name">紫映</string>
 
     <!-- Live -->
-    <string name="live_pass">Pass</string>
     <string name="live_refresh">Refresh</string>
-    <string name="live_line">Line <xliff:g name="name">%s</xliff:g></string>
-    <string name="live_control_source">Live source</string>
-    <string name="live_control_source_named">Live source: <xliff:g name="name">%s</xliff:g></string>
-    <string name="live_no_epg">00:00 - 23:59 No program info</string>
 
     <!-- Detail -->
     <string name="detail_title"><xliff:g name="name">%s</xliff:g> : <xliff:g name="name">%s</xliff:g></string>
@@ -77,8 +72,6 @@
     <string name="play_search">Search</string>
     <string name="play_fullscreen">Fullscreen</string>
     <string name="play_exit_fullscreen">Exit full</string>
-    <string name="play_invert">Invert</string>
-    <string name="play_across">Across</string>
     <string name="play_reverse">Reverse</string>
     <string name="play_track_text">Text</string>
     <string name="play_track_audio">Audio</string>
@@ -156,7 +149,6 @@
     <string name="setting_group_personal">Personalization &amp; intelligence</string>
     <string name="setting_group_data">Data &amp; network</string>
     <string name="setting_vod">Vod</string>
-    <string name="setting_live">Live</string>
     <string name="setting_wall">Wallpaper</string>
     <string name="setting_config_dialog_title">%1$s %2$s</string>
     <string name="setting_player">Player setting</string>
@@ -280,10 +272,8 @@
     <string name="setting_custom_csp_permission_required">Site injection needs file access permission.</string>
     <string name="setting_custom_csp_save_failed">Site injection save failed: %1$s</string>
     <string name="setting_custom_csp_common">General site script</string>
-    <string name="setting_custom_csp_live">Live</string>
     <string name="setting_custom_csp_other">Other</string>
     <string name="setting_custom_csp_common_name">General site script %1$d</string>
-    <string name="setting_custom_csp_live_name">Live %1$d</string>
     <string name="setting_custom_csp_other_name">Other %1$d</string>
     <string name="setting_custom_csp_other_fields">field</string>
     <string name="setting_custom_csp_key">key</string>
@@ -291,11 +281,8 @@
     <string name="setting_custom_csp_player_type">playerType</string>
     <string name="setting_custom_csp_unset">Unset</string>
     <string name="setting_custom_csp_player_system">0 System</string>
-    <string name="setting_custom_csp_player_ijk">1 IJK</string>
     <string name="setting_custom_csp_player_exo">2 EXO</string>
-    <string name="setting_custom_csp_live_url">url</string>
     <string name="setting_custom_csp_logo">logo</string>
-    <string name="setting_custom_csp_epg">epg</string>
     <string name="setting_custom_csp_ua">ua</string>
     <string name="setting_custom_csp_origin">Origin</string>
     <string name="setting_custom_csp_referer">Referer</string>
@@ -395,7 +382,6 @@
     <string name="theme_editor_slot_dialog_opacity">Dialog opacity</string>
     <string name="theme_editor_slot_overlay_opacity">Overlay opacity (web theme only)</string>
     <string name="theme_editor_slot_player_scrim_opacity">Playback menu overlay opacity</string>
-    <string name="theme_editor_slot_live_list_scrim_opacity">Live list overlay opacity</string>
     <string name="theme_editor_import">Import palette</string>
     <string name="theme_editor_palette_style">Palette style · keeps manual edits</string>
     <string name="theme_editor_palette_tonal">Tonal</string>
@@ -514,7 +500,6 @@
     <string name="cache_module_mpv_hls">MPV HLS/ISO segments</string>
     <string name="cache_module_mpv_demuxer">MPV demuxer preload</string>
     <string name="cache_module_mpv_runtime">MPV shader/font cache</string>
-    <string name="cache_module_epg">EPG programs</string>
     <string name="cache_module_glide">Images and covers</string>
     <string name="cache_module_plugin_scripts">JS/Python/Jar resources</string>
     <string name="cache_module_temp_files">Temporary files</string>
@@ -554,7 +539,6 @@
     <!-- Player -->
     <string name="player_button_config">Player buttons</string>
     <string name="player_button_config_summary">Globally enabled %1$d/%2$d; availability varies by player mode</string>
-    <string name="player_pad_live">Tablet live</string>
     <string name="player_button_up">Up</string>
     <string name="player_button_down">Down</string>
     <string name="play_episodes">Episodes</string>
@@ -647,7 +631,6 @@
         <item>Bass</item>
         <item>Night</item>
     </string-array>
-    <string name="player_live_source_fallback">Switch live source on failure</string>
     <string name="player_auto_change">Auto source change</string>
     <string name="player_defer_flag_switch">Don\'t auto-play on line switch</string>
     <string name="player_remember_brightness">Remember playback brightness</string>
@@ -848,7 +831,6 @@
     <string name="error_play_stage_drm">DRM authorization or protected-media handling failed. Choose another line or player.</string>
     <string name="error_play_stage_unknown">Playback failed. Retry or switch player.</string>
     <string name="error_play_timeout">Timed out</string>
-    <string name="error_play_ijk_unavailable">IJK is unavailable on this device</string>
     <string name="error_detail">No play data</string>
     <string name="error_empty">Nothing here 👀</string>
 
@@ -929,9 +911,8 @@
 
     <string-array name="select_player">
         <item>EXO</item>
-        <item>IJK</item>
-        <item>System</item>
         <item>MPV</item>
+        <item>System</item>
     </string-array>
 
     <string-array name="select_decode">
@@ -949,9 +930,8 @@
 
     <string-array name="select_player_kernel">
         <item>EXO</item>
-        <item>IJK</item>
-        <item>System</item>
         <item>MPV</item>
+        <item>System</item>
     </string-array>
 
     <string-array name="select_size">
@@ -1365,45 +1345,19 @@
     <string name="menu_reset">Reset</string>
     <string name="nav_vod">Vod</string>
     <string name="nav_setting">Settings</string>
-    <string name="nav_live">Live</string>
     <string name="menu_search">Search</string>
     <string name="menu_site">Site</string>
 
     <string name="vod_home">Home</string>
 
-    <string name="live_source_select">Select live source</string>
     <string name="detail_search">Searching <xliff:g name="name">%s</xliff:g></string>
     <string name="live_control_pip">PiP</string>
     <string name="dialog_delete_keep">All keep records will be removed.</string>
-    <string name="live_epg_default">Follow live source</string>
-    <string name="live_program_current">Live</string>
-    <string name="live_epg_empty">Enter an EPG URL or select a source below</string>
-    <string name="live_epg_apply">Use</string>
-    <string name="live_epg_save">Save</string>
-    <string name="live_control_action">Actions</string>
-    <string name="live_control_config">Subscription</string>
-    <string name="live_control_display_style">Display Style</string>
-    <string name="live_control_epg">EPG source</string>
-    <string name="live_control_list_readable">Readable</string>
-    <string name="live_control_list_transparent">Transparent</string>
-    <string name="live_control_play">Sources</string>
-    <string name="live_control_player">Player</string>
-    <string name="live_control_preference">Preference</string>
-    <string name="live_epg_delete">Delete</string>
-    <string name="live_epg_edit">Edit</string>
-    <string name="live_epg_follow">Source</string>
-    <string name="live_epg_hint">XML/GZ or {name}/{date} template URL</string>
-    <string name="live_epg_select">Select EPG source</string>
     <string name="home_keep">Keep</string>
     <string-array name="select_background">
         <item>Off</item>
         <item>On</item>
     </string-array>
-    <string-array name="select_pad_live_mode">
-        <item>Fullscreen</item>
-        <item>Standard</item>
-    </string-array>
-    <string name="live_program_empty">No program guide</string>
 
     <!--
         ADR-0081：以下 19 个键此前**只**定义在 values-television*，但引用它们的是

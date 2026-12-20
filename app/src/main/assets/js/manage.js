@@ -416,38 +416,37 @@ function loadCspManage(force = false) {
     if (cspLoaded && !force) return;
     getJson('/manage/csp', data => { cspRegistry = normalizeCspRegistry(data); cspLoaded = true; renderCspManage(); });
 }
-const CSP_KINDS = ['csp', 'live', 'other'];
+const CSP_KINDS = ['csp', 'other'];
 const CSP_ROOT_SKIP_FIELDS = ['enabled', 'insertIndex', 'homeKey', 'items', 'sites', 'lives', 'proxy'];
 const CSP_ROOT_OTHER_FIELDS = ['spider', 'parses', 'doh', 'hosts', 'headers', 'rules', 'ads', 'flags', 'wallpaper', 'logo', 'notice', 'home', 'parse', 'urls', 'msg'];
 const CSP_OTHER_STRING_FIELDS = ['spider', 'wallpaper', 'logo', 'notice', 'home', 'parse', 'msg'];
 function cspKind(item = {}) {
     if (CSP_KINDS.includes(item.kind)) return item.kind;
     if (item.other && typeof item.other === 'object') return 'other';
-    if (item.live && typeof item.live === 'object') return 'live';
-    if (!item.site && !item.key && (item.url || item.groups || item.epg)) return 'live';
     if (!item.site && !item.key && CSP_ROOT_OTHER_FIELDS.some(key => item[key] !== undefined)) return 'other';
     return 'csp';
 }
-function cspKindName(kind) { return kind === 'other' ? '其他' : kind === 'live' ? '直播' : '通用 CSP'; }
+function cspKindName(kind) { return kind === 'other' ? '其他' : '通用 CSP'; }
+// 直播已删除：存量直播条目整条丢弃（与 App 侧 normalize 一致），不降级成 CSP。
+function isLegacyLiveItem(item = {}) {
+    if (item.kind === 'live') return true;
+    if (item.live && typeof item.live === 'object') return true;
+    return !item.site && !item.key && !!(item.url || item.groups || item.epg);
+}
 // WebHome 已删除：存量 WebHome 条目整条丢弃（与 App 侧 normalize 一致），保存后从配置消失。
 function isLegacyWebHomeItem(item = {}) {
     if (item.kind === 'webHome' || item.webHome === true) return true;
     const api = String(siteValue(item, 'api', ''));
     const home = String(siteValue(item, 'homePage', ''));
-    return !api && !!home && !item.live && !item.other;
+    return !api && !!home && !item.other;
 }
-function liveDefaultObject(name = '') { return { name, type: 0, playerType: 2, ua: 'okhttp' }; }
 function siteValue(item, key, fallback = '') {
     if (item[key] !== undefined && item[key] !== null && item[key] !== '') return item[key];
     return item.site && item.site[key] !== undefined && item.site[key] !== null ? item.site[key] : fallback;
 }
-function liveValue(item, key, fallback = '') {
-    if (item[key] !== undefined && item[key] !== null && item[key] !== '') return item[key];
-    return item.live && item.live[key] !== undefined && item.live[key] !== null ? item.live[key] : fallback;
-}
 function rawObjectFromItem(item, drop = []) {
     const object = { ...(item || {}) };
-    ['id', 'enabled', 'kind', 'site', 'live', 'other', 'items', 'sites', 'lives', 'headerText', 'styleText', 'siteText', 'liveText', 'otherField', 'otherValue', 'otherText', 'catchupText', 'coreText', 'groupsText', ...drop].forEach(key => delete object[key]);
+    ['id', 'enabled', 'kind', 'site', 'live', 'other', 'items', 'sites', 'lives', 'headerText', 'styleText', 'siteText', 'otherField', 'otherValue', 'otherText', ...drop].forEach(key => delete object[key]);
     return object;
 }
 function jsonText(value, fallback) {
@@ -464,17 +463,6 @@ function assignOptionalJson(object, key, value) {
     if (!hasJsonValue(value)) delete object[key];
     else object[key] = value;
 }
-function buildFieldLabel(text, required = false, note = '') {
-    const tag = required ? '必填' : '可选';
-    const cls = required ? 'required-label' : 'optional-label';
-    return `<label class="form-label live-field-label ${cls}">${escHtml(text)}<span>${escHtml(note || tag)}</span></label>`;
-}
-function buildLiveTextField(key, label, value, placeholder = '', required = false, note = '', type = 'text', extraClass = '') {
-    return `<div class="md-field ${extraClass}">${buildFieldLabel(label, required, note)}<input class="md-input csp-field" data-key="${key}" type="${type}" value="${escHtml(value)}" placeholder="${escHtml(placeholder)}"></div>`;
-}
-function buildJsonTextarea(key, value, placeholder = '') {
-    return `<textarea class="code-area csp-field compact-code" data-key="${key}" spellcheck="false" placeholder="${escHtml(placeholder)}">${escHtml(value)}</textarea>`;
-}
 function normalizeCspRegistry(data) {
     const source = { ...(data || {}) };
     const r = data || {};
@@ -484,9 +472,8 @@ function normalizeCspRegistry(data) {
     if (!Array.isArray(r.items)) {
         r.items = [];
         if (Array.isArray(r.sites)) r.sites.forEach(site => r.items.push({ kind: 'csp', site, ...site }));
-        if (Array.isArray(r.lives)) r.lives.forEach(live => r.items.push({ kind: 'live', live, ...live }));
         r.items.push(...rootOtherFromSource(source, r.items.length > 0));
-        if (!r.items.length && (source.kind || source.site || source.live || source.key || source.url || source.groups || source.epg)) r.items.push(source);
+        if (!r.items.length && (source.kind || source.site || source.key) && !isLegacyLiveItem(source)) r.items.push(source);
     }
     delete r.sites;
     delete r.lives;
@@ -496,7 +483,7 @@ function normalizeCspRegistry(data) {
 function rootOtherFromSource(source, rootConfig) {
     if (!source || typeof source !== 'object') return [];
     if (!rootConfig && !CSP_ROOT_OTHER_FIELDS.some(key => source[key] !== undefined)) return [];
-    if (!rootConfig && (source.key || source.site || source.live)) return [];
+    if (!rootConfig && (source.key || source.site)) return [];
     return Object.keys(source)
         .filter(key => !CSP_ROOT_SKIP_FIELDS.includes(key))
         .map(key => ({ kind: 'other', name: key, other: { [key]: source[key] } }));
@@ -504,7 +491,7 @@ function rootOtherFromSource(source, rootConfig) {
 function normalizeCspItems(items = []) {
     const normalized = [];
     (items || []).forEach((source, i) => {
-        if (isLegacyWebHomeItem(source)) return;
+        if (isLegacyWebHomeItem(source) || isLegacyLiveItem(source)) return;
         const item = normalizeCspItem(source, i);
         if (item.kind === 'other' && item.other && typeof item.other === 'object' && Object.keys(item.other).length > 1) {
             Object.keys(item.other).forEach(key => normalized.push(normalizeCspItem({ kind: 'other', enabled: item.enabled, name: key, other: { [key]: item.other[key] } }, normalized.length)));
@@ -519,9 +506,8 @@ function normalizeCspItem(item, index = 0) {
     item.enabled = item.enabled !== false;
     item.id = item.id || (item.kind + '_' + Date.now() + '_' + index);
     if (item.kind === 'other') return normalizeOtherItem(item, index);
-    if (item.kind === 'live') return normalizeLiveItem(item, index);
     item.other = null;
-    item.live = null;
+    delete item.live;
     item.site = item.site && typeof item.site === 'object' ? item.site : rawObjectFromItem(item, ['webHome', 'homePage', 'extensions']);
     item.webHome = false;
     item.key = item.key || siteValue(item, 'key', '__custom_csp_' + item.id);
@@ -551,7 +537,7 @@ function normalizeOtherItem(item, index = 0) {
     item.kind = 'other';
     item.webHome = false;
     item.site = {};
-    item.live = null;
+    delete item.live;
     item.other = item.other && typeof item.other === 'object' ? item.other : rawObjectFromItem(item, ['webHome', 'key', 'homePage', 'playUrl', 'hide', 'searchable', 'changeable', 'quickSearch', 'indexs', 'categories', 'style']);
     const keys = Object.keys(item.other || {});
     item.otherField = item.otherField || (keys.length ? keys[0] : '') || (CSP_ROOT_OTHER_FIELDS.includes(item.name) ? item.name : 'parses');
@@ -561,41 +547,7 @@ function normalizeOtherItem(item, index = 0) {
     syncCspOther(item);
     return item;
 }
-function normalizeLiveItem(item, index = 0) {
-    item.kind = 'live';
-    item.webHome = false;
-    item.site = {};
-    item.live = item.live && typeof item.live === 'object' ? item.live : rawObjectFromItem(item, ['webHome', 'key', 'homePage', 'playUrl', 'hide', 'searchable', 'changeable', 'quickSearch', 'indexs', 'categories', 'style']);
-    item.name = item.name || liveValue(item, 'name', '直播 ' + (index + 1));
-    item.type = liveValue(item, 'type', 0);
-    item.playerType = liveValue(item, 'playerType', 2);
-    item.url = String(liveValue(item, 'url', ''));
-    item.api = String(liveValue(item, 'api', ''));
-    item.ext = liveValue(item, 'ext', '');
-    item.jar = String(liveValue(item, 'jar', ''));
-    item.click = String(liveValue(item, 'click', ''));
-    item.logo = String(liveValue(item, 'logo', ''));
-    item.epg = String(liveValue(item, 'epg', ''));
-    item.ua = String(liveValue(item, 'ua', 'okhttp'));
-    item.origin = String(liveValue(item, 'origin', ''));
-    item.referer = String(liveValue(item, 'referer', ''));
-    item.timeZone = String(liveValue(item, 'timeZone', ''));
-    item.keep = String(liveValue(item, 'keep', ''));
-    item.timeout = liveValue(item, 'timeout', '');
-    item.header = liveValue(item, 'header', {});
-    item.catchup = liveValue(item, 'catchup', {});
-    item.core = liveValue(item, 'core', {});
-    item.groups = liveValue(item, 'groups', []);
-    item.boot = liveValue(item, 'boot', '');
-    item.pass = liveValue(item, 'pass', '');
-    item.headerText = jsonText(item.header, {});
-    item.catchupText = jsonText(item.catchup, {});
-    item.coreText = jsonText(item.core, {});
-    item.groupsText = jsonText(Array.isArray(item.groups) ? item.groups : [], []);
-    syncCspLive(item);
-    return item;
-}
-function syncCspItem(item) { return item.kind === 'other' ? syncCspOther(item) : item.kind === 'live' ? syncCspLive(item) : syncCspSite(item); }
+function syncCspItem(item) { return item.kind === 'other' ? syncCspOther(item) : syncCspSite(item); }
 function assignOptional(object, key, value) {
     if (value === undefined || value === null || value === '') delete object[key];
     else object[key] = value;
@@ -623,51 +575,16 @@ function syncCspSite(item) {
     site.categories = Array.isArray(item.categories) ? item.categories : [];
     site.header = item.header || {};
     site.style = item.style || {};
-    item.live = null;
-    ['url', 'logo', 'epg', 'ua', 'origin', 'referer', 'timeZone', 'keep', 'playerType', 'boot', 'pass', 'catchup', 'core', 'groups', 'liveText', 'catchupText', 'coreText', 'groupsText'].forEach(key => delete item[key]);
+    delete item.live;
+    ['url', 'logo', 'epg', 'ua', 'origin', 'referer', 'timeZone', 'keep', 'playerType', 'boot', 'pass', 'catchup', 'core', 'groups'].forEach(key => delete item[key]);
     item.site = site;
     item.siteText = JSON.stringify(site || {}, null, 2);
-}
-function syncCspLive(item) {
-    const live = { ...(item.live || {}) };
-    item.kind = 'live';
-    item.webHome = false;
-    live.name = item.name || '';
-    assignOptional(live, 'type', item.type === '' || item.type === null || item.type === undefined ? '' : Number(item.type || 0));
-    assignOptional(live, 'playerType', item.playerType === '' || item.playerType === null || item.playerType === undefined ? '' : Number(item.playerType || 0));
-    assignOptional(live, 'url', item.url || '');
-    assignOptional(live, 'api', item.api || '');
-    assignOptional(live, 'ext', item.ext || '');
-    assignOptional(live, 'jar', item.jar || '');
-    assignOptional(live, 'click', item.click || '');
-    assignOptional(live, 'logo', item.logo || '');
-    assignOptional(live, 'epg', item.epg || '');
-    assignOptional(live, 'ua', item.ua || '');
-    assignOptional(live, 'origin', item.origin || '');
-    assignOptional(live, 'referer', item.referer || '');
-    assignOptional(live, 'timeZone', item.timeZone || '');
-    assignOptional(live, 'keep', item.keep || '');
-    if (item.timeout !== '' && item.timeout !== null) live.timeout = Number(item.timeout || 0); else delete live.timeout;
-    if (item.boot === true || item.boot === false) live.boot = !!item.boot; else delete live.boot;
-    if (item.pass === true || item.pass === false) live.pass = !!item.pass; else delete live.pass;
-    assignOptionalJson(live, 'header', item.header);
-    assignOptionalJson(live, 'catchup', item.catchup);
-    assignOptionalJson(live, 'core', item.core);
-    assignOptionalJson(live, 'groups', Array.isArray(item.groups) ? item.groups : []);
-    item.site = {};
-    item.other = null;
-    item.live = live;
-    item.headerText = jsonText(live.header, {});
-    item.catchupText = jsonText(live.catchup, {});
-    item.coreText = jsonText(live.core, {});
-    item.groupsText = jsonText(live.groups, []);
-    item.liveText = JSON.stringify(live || {}, null, 2);
 }
 function syncCspOther(item) {
     item.kind = 'other';
     item.webHome = false;
     item.site = {};
-    item.live = null;
+    delete item.live;
     item.otherField = item.otherField || firstOtherKey(item.other) || 'parses';
     item.otherValue = normalizeOtherValue(item.otherField, item.otherValue !== undefined ? item.otherValue : (item.other && item.other[item.otherField] !== undefined ? item.other[item.otherField] : defaultOtherValue(item.otherField)));
     item.name = item.otherField;
@@ -692,7 +609,7 @@ function stripCspMeta(registry) {
     delete copy.active;
     delete copy.enabledCount;
     delete copy.itemsCount;
-    (copy.items || []).forEach(item => { delete item.headerText; delete item.styleText; delete item.siteText; delete item.liveText; delete item.otherField; delete item.otherValue; delete item.otherText; delete item.catchupText; delete item.coreText; delete item.groupsText; delete item.webHome; delete item.homePage; delete item.extensions; });
+    (copy.items || []).forEach(item => { delete item.headerText; delete item.styleText; delete item.siteText; delete item.otherField; delete item.otherValue; delete item.otherText; delete item.webHome; delete item.homePage; delete item.extensions; });
     return copy;
 }
 function renderCspManage() {
@@ -706,20 +623,17 @@ function renderCspManage() {
 }
 function cspItemValid(item) {
     if (item.kind === 'other') return !!(item.other && typeof item.other === 'object' && Object.keys(item.other).length);
-    if (item.kind === 'live') return !!item.name && (!!item.url || !!(Array.isArray(item.groups) && item.groups.length) || !!(item.live && Array.isArray(item.live.groups) && item.live.groups.length));
     return !!item.api;
 }
 function buildCspCard(item, index) {
     const invalid = item.enabled && !cspItemValid(item) ? ' invalid' : '';
     const title = item.name || cspKindName(item.kind);
-    const typeButtons = `<div class="segmented csp-type-toggle"><button class="segment ${item.kind === 'csp' ? 'active' : ''}" onclick="setCspKind(${index},'csp')" type="button">通用 CSP</button><button class="segment ${item.kind === 'live' ? 'active' : ''}" onclick="setCspKind(${index},'live')" type="button">直播</button><button class="segment ${item.kind === 'other' ? 'active' : ''}" onclick="setCspKind(${index},'other')" type="button">其他</button></div>`;
-    const nameRow = item.kind === 'live'
-        ? `<div class="field-row compact">${buildLiveTextField('name', 'name', item.name, 'name', true)}</div>`
-        : item.kind === 'other'
-            ? ''
-            : `<div class="field-row compact"><input class="md-input csp-field" data-key="name" value="${escHtml(item.name)}" placeholder="name"><input class="md-input csp-field" data-key="key" value="${escHtml(item.key)}" placeholder="key"></div>`;
-    const homeLine = (item.kind === 'live' || item.kind === 'other') ? '' : `<div class="csp-home-line">${buildHomeCheck(item, index)}</div>`;
-    const fields = item.kind === 'other' ? buildOtherFields(item, index) : item.kind === 'live' ? buildLiveFields(item) : buildCommonCspFields(item);
+    const typeButtons = `<div class="segmented csp-type-toggle"><button class="segment ${item.kind === 'csp' ? 'active' : ''}" onclick="setCspKind(${index},'csp')" type="button">通用 CSP</button><button class="segment ${item.kind === 'other' ? 'active' : ''}" onclick="setCspKind(${index},'other')" type="button">其他</button></div>`;
+    const nameRow = item.kind === 'other'
+        ? ''
+        : `<div class="field-row compact"><input class="md-input csp-field" data-key="name" value="${escHtml(item.name)}" placeholder="name"><input class="md-input csp-field" data-key="key" value="${escHtml(item.key)}" placeholder="key"></div>`;
+    const homeLine = item.kind === 'other' ? '' : `<div class="csp-home-line">${buildHomeCheck(item, index)}</div>`;
+    const fields = item.kind === 'other' ? buildOtherFields(item, index) : buildCommonCspFields(item);
     return `<div class="manage-card csp-card${invalid}" data-index="${index}"><div class="csp-head"><div class="csp-title-block"><label class="check-row"><input class="csp-field" data-key="enabled" type="checkbox" ${item.enabled ? 'checked' : ''}><span>${escHtml(title)}</span></label>${typeButtons}</div><div class="card-actions"><button class="file-action" type="button" onclick="moveCspItem(${index},-1)">上移</button><button class="file-action" type="button" onclick="moveCspItem(${index},1)">下移</button><button class="file-action danger" type="button" onclick="removeCspItem(${index})">删除</button></div></div>${nameRow}${homeLine}${fields}</div>`;
 }
 function buildOtherFields(item, index) {
@@ -734,15 +648,9 @@ function buildHomeCheck(item, index) { return `<label class="check-row"><input c
 function buildCommonCspFields(item) {
     return `<div class="field-row compact"><input class="md-input mini-input csp-field" data-key="type" type="number" value="${escHtml(item.type)}" placeholder="type"><input class="md-input csp-field" data-key="api" value="${escHtml(item.api)}" placeholder="api"></div><div class="field-row compact"><input class="md-input csp-field" data-key="jar" value="${escHtml(item.jar)}" placeholder="jar"><input class="md-input csp-field" data-key="ext" value="${escHtml(typeof item.ext === 'string' ? item.ext : JSON.stringify(item.ext))}" placeholder="ext"></div><div class="field-row compact"><input class="md-input csp-field" data-key="click" value="${escHtml(item.click)}" placeholder="click"><input class="md-input csp-field" data-key="playUrl" value="${escHtml(item.playUrl)}" placeholder="playUrl"></div><div class="field-row compact"><input class="md-input mini-input csp-field" data-key="indexs" type="number" value="${escHtml(item.indexs)}" placeholder="indexs"><input class="md-input mini-input csp-field" data-key="timeout" type="number" value="${escHtml(item.timeout)}" placeholder="timeout"><input class="md-input csp-field" data-key="categories" value="${escHtml((item.categories || []).join(','))}" placeholder="categories"></div><div class="flag-grid"><label class="check-row"><input class="csp-field" data-key="hide" type="checkbox" ${item.hide ? 'checked' : ''}><span>hide</span></label><label class="check-row"><input class="csp-field" data-key="searchable" type="checkbox" ${item.searchable ? 'checked' : ''}><span>searchable</span></label><label class="check-row"><input class="csp-field" data-key="changeable" type="checkbox" ${item.changeable ? 'checked' : ''}><span>changeable</span></label><label class="check-row"><input class="csp-field" data-key="quickSearch" type="checkbox" ${item.quickSearch ? 'checked' : ''}><span>quickSearch</span></label></div><details class="advanced-panel"><summary>advanced</summary><label class="form-label">header JSON</label><textarea class="code-area csp-field compact-code" data-key="headerText" spellcheck="false" placeholder="header JSON">${escHtml(item.headerText)}</textarea><label class="form-label">style JSON</label><textarea class="code-area csp-field compact-code" data-key="styleText" spellcheck="false" placeholder="style JSON">${escHtml(item.styleText)}</textarea>${buildAdvancedSiteFields(item, false)}</details>`;
 }
-function buildLiveFields(item) {
-    return `<div class="field-row compact live-common-row">${buildLiveTextField('url', 'url', item.url, 'url', true, 'url/groups')}</div><div class="field-row compact">${buildLiveTextField('ua', 'ua', item.ua, 'okhttp')}${buildLiveTextField('epg', 'epg', item.epg, 'http://...{name}...')}${buildLiveTextField('logo', 'logo', item.logo, 'https://.../{name}.png')}</div>${buildAdvancedLiveFields(item)}`;
-}
 function buildAdvancedSiteFields(item, wrap = true) {
     const field = `<label class="form-label">site JSON</label><textarea class="code-area csp-field compact-code" data-key="siteText" spellcheck="false" placeholder="site JSON">${escHtml(item.siteText)}</textarea>`;
     return wrap ? `<details class="advanced-panel"><summary>site JSON</summary>${field}</details>` : field;
-}
-function buildAdvancedLiveFields(item) {
-    return `<details class="advanced-panel"><summary>advanced</summary><div class="field-row compact advanced-field-row">${buildLiveTextField('api', 'api', item.api, 'api')}${buildLiveTextField('ext', 'ext', typeof item.ext === 'string' ? item.ext : JSON.stringify(item.ext), 'ext')}${buildLiveTextField('timeout', 'timeout', item.timeout, '', false, 'optional', 'number', 'short')}</div><div class="field-row compact advanced-field-row">${buildLiveTextField('jar', 'jar', item.jar, 'jar')}${buildLiveTextField('click', 'click', item.click, 'click')}${buildLiveTextField('keep', 'keep', item.keep, 'group@@name@@line')}</div><div class="field-row compact advanced-field-row">${buildLiveTextField('origin', 'origin', item.origin, 'origin')}${buildLiveTextField('referer', 'referer', item.referer, 'referer')}${buildLiveTextField('timeZone', 'timeZone', item.timeZone, 'Asia/Shanghai')}</div><div class="flag-grid live-flag-grid"><label class="check-row"><input class="csp-field" data-key="boot" type="checkbox" ${item.boot ? 'checked' : ''}><span>boot</span></label><label class="check-row"><input class="csp-field" data-key="pass" type="checkbox" ${item.pass ? 'checked' : ''}><span>pass</span></label></div>${buildFieldLabel('header JSON')}${buildJsonTextarea('headerText', item.headerText, 'header JSON')}${buildFieldLabel('catchup JSON')}${buildJsonTextarea('catchupText', item.catchupText, 'catchup JSON')}${buildFieldLabel('core JSON')}${buildJsonTextarea('coreText', item.coreText, 'core JSON')}${buildFieldLabel('groups JSON')}${buildJsonTextarea('groupsText', item.groupsText, 'groups JSON')}${buildFieldLabel('live JSON')}${buildJsonTextarea('liveText', item.liveText, 'live JSON')}</details>`;
 }
 function updateCspGlobal() {
     if (!cspRegistry) return;
@@ -806,8 +714,8 @@ function syncCspFromCards(updateRaw = true, validate = false) {
         const item = cspRegistry.items[Number($(this).data('index'))];
         $(this).find('.csp-field').each(function () {
             const key = $(this).data('key');
-            if (this.type === 'checkbox') item[key] = ['enabled', 'boot', 'pass'].includes(key) ? this.checked : (this.checked ? 1 : 0);
-            else if (['type', 'playerType', 'hide', 'searchable', 'changeable', 'quickSearch', 'indexs'].includes(key)) item[key] = this.value === '' ? '' : Number(this.value || 0);
+            if (this.type === 'checkbox') item[key] = key === 'enabled' ? this.checked : (this.checked ? 1 : 0);
+            else if (['type', 'hide', 'searchable', 'changeable', 'quickSearch', 'indexs'].includes(key)) item[key] = this.value === '' ? '' : Number(this.value || 0);
             else if (key === 'timeout') item[key] = this.value === '' ? '' : Number(this.value || 0);
             else if (key === 'categories') item[key] = this.value.split(',').map(x => x.trim()).filter(Boolean);
             else if (key === 'headerText') item.header = parseJsonField(this.value, {});
@@ -815,10 +723,6 @@ function syncCspFromCards(updateRaw = true, validate = false) {
             else if (key === 'siteText') item.site = parseJsonField(this.value, item.site || {});
             else if (key === 'otherValue') item.otherValue = this.value.trim();
             else if (key === 'otherText') item.otherValue = parseOptionalJsonField(this.value, item.otherValue, defaultOtherValue(item.otherField || 'parses'));
-            else if (key === 'catchupText') item.catchup = parseOptionalJsonField(this.value, item.catchup || {}, {});
-            else if (key === 'coreText') item.core = parseOptionalJsonField(this.value, item.core || {}, {});
-            else if (key === 'groupsText') item.groups = parseOptionalJsonField(this.value, item.groups || [], []);
-            else if (key === 'liveText') item.live = parseJsonField(this.value, item.live || {});
             else item[key] = this.value.trim();
         });
         syncCspItem(item);
@@ -845,14 +749,13 @@ function addCspItem(kind) {
     const n = cspRegistry.items.filter(x => x.kind === kind).length + 1;
     const name = cspKindName(kind) + ' ' + n;
     const seed = { kind, name };
-    if (kind === 'live') seed.live = liveDefaultObject(name);
     if (kind === 'other') seed.other = {};
     cspRegistry.items.push(normalizeCspItem(seed, cspRegistry.items.length));
     renderCspManage();
 }
-function removeCspItem(index) { syncCspFromCards(false); const item = cspRegistry.items[index]; if (item && item.kind !== 'live' && item.kind !== 'other' && cspRegistry.homeKey === item.key) cspRegistry.homeKey = ''; cspRegistry.items.splice(index, 1); renderCspManage(); }
+function removeCspItem(index) { syncCspFromCards(false); const item = cspRegistry.items[index]; if (item && item.kind !== 'other' && cspRegistry.homeKey === item.key) cspRegistry.homeKey = ''; cspRegistry.items.splice(index, 1); renderCspManage(); }
 function moveCspItem(index, delta) { syncCspFromCards(false); const targetIndex = index + delta; if (targetIndex < 0 || targetIndex >= cspRegistry.items.length) return; const item = cspRegistry.items.splice(index, 1)[0]; cspRegistry.items.splice(targetIndex, 0, item); renderCspManage(); }
-function setCspHome(index, checked) { syncCspFromCards(false); const item = cspRegistry.items[index]; if (!item || item.kind === 'live' || item.kind === 'other') return; cspRegistry.homeKey = checked ? item.key : ''; renderCspManage(); }
+function setCspHome(index, checked) { syncCspFromCards(false); const item = cspRegistry.items[index]; if (!item || item.kind === 'other') return; cspRegistry.homeKey = checked ? item.key : ''; renderCspManage(); }
 function setCspOtherField(index, field) {
     syncCspFromCards(false);
     const item = cspRegistry.items[index];
@@ -867,22 +770,15 @@ function setCspKind(index, kind) {
     const item = cspRegistry.items[index];
     if (!item || item.kind === kind || !CSP_KINDS.includes(kind)) return;
     const oldKind = item.kind;
-    const oldAuto = /^(通用 CSP|直播) \d+$/.test(item.name || '');
-    if (item.kind !== 'live' && kind === 'live' && cspRegistry.homeKey === item.key) cspRegistry.homeKey = '';
+    const oldAuto = /^通用 CSP \d+$/.test(item.name || '');
     if (kind === 'other' && cspRegistry.homeKey === item.key) cspRegistry.homeKey = '';
     item.kind = kind;
     item.webHome = false;
     if (kind === 'other') {
         item.other = item.other && typeof item.other === 'object' ? item.other : {};
     } else if (kind === 'csp') {
-        if (oldKind === 'live') item.type = 3;
         item.searchable = 1;
         item.quickSearch = 1;
-    } else if (kind === 'live') {
-        item.live = { ...liveDefaultObject(item.name), ...(item.live || {}) };
-        item.type = liveValue(item, 'type', 0);
-        item.playerType = liveValue(item, 'playerType', 2);
-        item.ua = String(liveValue(item, 'ua', 'okhttp'));
     }
     if (oldAuto) {
         const n = cspRegistry.items.filter((x, i) => i !== index && x.kind === kind).length + 1;
@@ -1279,7 +1175,6 @@ function renderConfigsManage() {
     const active = configsData.filter(item => item.active).length;
     $('#configsSummary').text(`${configsData.length} 个接口 · 当前启用 ${active}`);
     $('#configFilterVod').toggleClass('active', configFilter === 0);
-    $('#configFilterLive').toggleClass('active', configFilter === 1);
     $('#configFilterWall').toggleClass('active', configFilter === 2);
     $('#configList').html(filtered.map(buildConfigCard).join('') || '<div class="empty-state">暂无接口配置</div>');
 }
@@ -1306,7 +1201,6 @@ function buildConfigCard(item) {
     </div>`;
 }
 function configTypeName(type) {
-    if (Number(type) === 1) return '直播';
     if (Number(type) === 2) return '壁纸';
     return '影视';
 }

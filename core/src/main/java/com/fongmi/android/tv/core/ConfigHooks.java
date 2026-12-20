@@ -8,7 +8,7 @@ package com.fongmi.android.tv.core;
  * 断掉 27 条显然不划算，断 4 条才是对的——那 4 处都是**单点调用**：
  *
  * <pre>
- * AppBackup:  VodConfig.get().clear().init().load(...) / LiveConfig... / WallConfig...
+ * AppBackup:  VodConfig.get().clear().init().load(...) / WallConfig...
  * AudioUtil:  SiteApi.PUSH 常量 + VodConfig.get().getSite(key)
  * ImgUtil:    VodConfig.get().getConfig().getLogo()
  * Sniffer:    RuleConfig.get().getRules()
@@ -35,7 +35,7 @@ public final class ConfigHooks {
         /** 所有规则（用于按 host 匹配嗅探规则）。 */
         java.util.List<Object> sniffRules();
 
-        /** 备份恢复后重载三套配置（vod / live / wall）。 */
+        /** 备份恢复后重载两套配置（vod / wall）。 */
         void reloadConfigsAfterRestore();
 
         /** 后台播放策略（PlayerSetting.getBackground()，含归一化写回）。 */

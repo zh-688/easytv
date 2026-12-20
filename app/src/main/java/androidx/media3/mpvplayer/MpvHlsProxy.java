@@ -98,7 +98,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
     private static final Pattern CONTENT_RANGE = Pattern.compile("bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)", Pattern.CASE_INSENSITIVE);
 
     private final OkHttpClient client;
-    private final int kernel;
     private final MpvHlsCacheCoordinator cacheCoordinator;
     private final Map<Integer, Session> sessions;
     private final Map<Integer, SessionStats> sessionStats;
@@ -124,12 +123,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
     private volatile long lastManualPreloadAtMs;
 
     public MpvHlsProxy() {
-        this(PlayerSetting.MPV);
-    }
-
-    public MpvHlsProxy(int kernel) {
         super("127.0.0.1", 0);
-        this.kernel = PlayerSetting.sanitizePlayer(kernel);
         cacheCoordinator = MpvHlsCacheCoordinator.shared(Path.cache("mpv_hls"));
         client = OkHttp.player().newBuilder()
                 .connectTimeout(15, TimeUnit.SECONDS)
@@ -153,7 +147,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
     }
 
     HlsAdTimeline adTimeline(long selectedBitsPerSecond) {
-        if (kernel != PlayerSetting.MPV || !SettingSource.current().getBoolean("adblock", true)) return HlsAdTimeline.NONE;
+        if (!SettingSource.current().getBoolean("adblock", true)) return HlsAdTimeline.NONE;
         SessionStats stats = sessionStats.get(sessionId);
         if (stats == null || !stats.vod) return HlsAdTimeline.NONE;
         return resolveAdTimeline(stats.directAdTimeline, stats.adTimelines,
@@ -312,7 +306,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
     public void setPlaybackPaused(boolean paused) {
         boolean changed = playbackPaused != paused;
         playbackPaused = paused;
-        if (automaticPreloadMode && kernel == PlayerSetting.MPV) {
+        if (automaticPreloadMode) {
             preloadGate.setForegroundBlocking(!paused);
             if (changed && !paused) releasePreloadWork(false);
         }
@@ -322,7 +316,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         if (transition.changed()) {
             SpiderDebug.log(TAG, "preload-pause paused=%s policy=%d state=%s action=%s",
                     paused,
-                    PreloadSetting.getPausePreloadPolicy(kernel),
+                    PreloadSetting.getPausePreloadPolicy(PlayerSetting.MPV),
                     allowed ? "allowed" : "blocked",
                     transition.label());
         }
@@ -364,28 +358,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
         Session session = sessions.get(sessionId);
         if (session == null) return null;
         return PlaybackResourceClassifier.classifyRequest(session.url, null, null);
-    }
-
-    public LiveLagSnapshot liveLagSnapshot(long nativeBufferedDurationMs) {
-        if (kernel != PlayerSetting.IJK) return LiveLagSnapshot.unknown();
-        SessionStats stats = sessionStats.get(sessionId);
-        if (stats == null) return LiveLagSnapshot.unknown();
-        long now = SystemClock.elapsedRealtime();
-        PlaybackResourceClassifier.Classification classification =
-                stats.resourceClassification(now);
-        PlaybackAutoContext.StreamKind stream = classification == null
-                ? PlaybackAutoContext.StreamKind.UNKNOWN
-                : classification.streamKind();
-        if (stream != PlaybackAutoContext.StreamKind.LIVE
-                && stream != PlaybackAutoContext.StreamKind.LOW_LATENCY_LIVE) {
-            return LiveLagSnapshot.unknown();
-        }
-        HlsProxyLiveLagTracker.Snapshot snapshot =
-                stats.liveLagSnapshot(now, nativeBufferedDurationMs);
-        return snapshot.known()
-                ? new LiveLagSnapshot(true, snapshot.lowerBoundMs(),
-                snapshot.nativeBufferedDurationMs(), snapshot.outsideWindow())
-                : LiveLagSnapshot.unknown();
     }
 
     HlsVariantSnapshot variantSnapshot() {
@@ -446,7 +418,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
     }
 
     void cancelAutomaticPreloadForDiscontinuity() {
-        if (!automaticPreloadMode || kernel != PlayerSetting.MPV) return;
+        if (!automaticPreloadMode) return;
         automaticTrafficAllowed = false;
         preloadGate.update(false);
         releasePreloadWork(true);
@@ -459,7 +431,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         SessionStats stats = sessionStats.get(sessionId);
         if (stats == null || !stats.vod) {
             return new PreloadRuntimeSnapshot(
-                    PreloadSetting.isPreload(kernel),
+                    PreloadSetting.isPreload(PlayerSetting.MPV),
                     false,
                     0,
                     false,
@@ -494,7 +466,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         boolean budgetAvailable = preloadCapacity.allowed()
                 || !preloading.isEmpty() || activePreloadTransfers.get() > 0;
         return new PreloadRuntimeSnapshot(
-                PreloadSetting.isPreload(kernel),
+                PreloadSetting.isPreload(PlayerSetting.MPV),
                 stats != null && stats.vod,
                 throughput.bitsPerSecond(),
                 throughput.known(),
@@ -551,7 +523,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
     }
 
     private ForegroundLease beginForegroundRequest() {
-        boolean managed = automaticPreloadMode && kernel == PlayerSetting.MPV;
+        boolean managed = automaticPreloadMode;
         if (managed && preloadGate.foregroundStarted()) {
             releasePreloadWork(false);
             SpiderDebug.log(TAG,
@@ -739,12 +711,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
             boolean targetPlaylist = MpvHlsSegmentContentPolicy.isPlaylist(
                     target.role(), target.url, null);
             if (targetPlaylist) recordSelectedVariant(target);
-            if (kernel == PlayerSetting.IJK
-                    && !targetPlaylist
-                    && target.role() == HlsPlaylistRewriter.UriRole.MEDIA_SEGMENT) {
-                stats(target.sessionId()).observeLiveMediaRequest(
-                        target.url(), SystemClock.elapsedRealtime());
-            }
             String forwardedRange = targetPlaylist ? null : range;
             if (!targetPlaylist && target.cacheable) {
                 Response cached = serveCached(owner, target.url, range, foreground);
@@ -802,7 +768,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
             long contentLength = body.contentLength();
             String mime = mayStripPngPrefix ? MIME_TS : mediaMimeFor(target.url, finalUrl, type);
             InputStream source = body.byteStream();
-            if (automaticPreloadMode && kernel == PlayerSetting.MPV
+            if (automaticPreloadMode
                     && response.isSuccessful() && !mayStripPngPrefix
                     && target.cacheable && stats(target.sessionId).vod) {
                 source = new UpstreamTelemetryInputStream(
@@ -840,7 +806,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
 
     /**
      * Fetches the whole segment, decrypts it, and answers with the plaintext. The player therefore
-     * never needs its own AES support, which the packaged IJK runtime lacks.
+     * never needs its own AES support.
      */
     private Response serveDecryptedSegment(
             Session session,
@@ -922,12 +888,12 @@ public final class MpvHlsProxy extends NanoHTTPD {
             @Nullable HlsPlaylistRewriter.Variant variant, boolean videoPlaylist) {
         if (!SettingSource.current().getBoolean("adblock", true) || !isVodPlaylist(text)) return text;
         if (HlsAdblockPipeline.isCoreM3u8Proxy(url)) return text;
-        if (kernel == PlayerSetting.MPV && !videoPlaylist) return text;
+        if (!videoPlaylist) return text;
         try {
             List<HlsManifestCleaner.Rule> rules = HlsRuleConfig.getRules();
             boolean legacyFallback = HlsRuleConfig.isLegacyFallbackEnabled();
             HlsAdblockPipeline.Outcome outcome = HlsAdblockPipeline.apply(url, text, rules, legacyFallback);
-            if (kernel == PlayerSetting.MPV) {
+            {
                 HlsAdTimeline timeline = HlsAdTimeline.from(text, outcome.manifest());
                 SessionStats stats = sessionStats.get(session);
                 if (stats != null) {
@@ -950,12 +916,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
                 }
                 return text;
             }
-            if (!TextUtils.equals(outcome.manifest(), text)) {
-                SpiderDebug.log(TAG, "adblock filtered session=%d bytes=%d->%d structured=%s legacy=%s url=%s",
-                        session, text.length(), outcome.manifest().length(), outcome.structured(), outcome.legacy(), shortUrl(url));
-            }
-            recordAndNotifyAdblock(url, outcome);
-            return outcome.manifest();
         } catch (Throwable e) {
             SpiderDebug.log(TAG, "adblock ignored session=%d errorType=%s", session, e.getClass().getSimpleName());
             return text;
@@ -967,7 +927,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         okhttp3.HttpUrl parsed = okhttp3.HttpUrl.parse(url);
         if (parsed == null) return;
         long fallbackCount = outcome.legacy() ? Math.max(1, outcome.removedSegments()) : 0;
-        String pipeline = kernel == PlayerSetting.IJK ? "IJK" : "MPV";
+        String pipeline = "MPV";
         AdBlockStatsStore.recordBlocks(parsed.host(), pipeline, outcome.ruleCounts(), fallbackCount,
                 parsed.host(), outcome.removedDurationSec(), outcome.removedSegmentDetails());
         if (!HlsAdblockNotice.shouldNotify(url, System.currentTimeMillis())) return;
@@ -977,15 +937,15 @@ public final class MpvHlsProxy extends NanoHTTPD {
     }
 
     private String rewritePlaylist(String playlistUrl, String text, int session, @Nullable HlsPlaylistRewriter.Variant inheritedVariant) {
-        // The packaged IJK runtime fails to open AES-128 playlists (AVERROR_INVALIDDATA before the
-        // first segment request), so the proxy decrypts those segments itself and hides the key.
+        // The proxy decrypts AES-128 segments itself and hides the key from the player
+        // (retained for MPV; applied unconditionally).
         // The key is resolved before the rewrite because that pass registers the segment targets
         // which must carry it, and it stays scoped to this playlist: one session can serve several
         // playlists, so a session-wide key would decrypt the segments of a playlist that declares
         // no encryption. Byte-range segments are excluded: their ciphertext arrives in fragments
         // that cannot be decrypted without reassembly, so they keep previous behaviour.
-        HlsPlaylistRewriter.EncryptionKey declared = kernel == PlayerSetting.IJK
-                ? HlsPlaylistRewriter.findAes128Key(text) : null;
+        HlsPlaylistRewriter.EncryptionKey declared =
+                HlsPlaylistRewriter.findAes128Key(text);
         HlsPlaylistRewriter.EncryptionKey segmentKey = declared == null
                 || text.toUpperCase(Locale.US).contains("#EXT-X-BYTERANGE")
                 ? null
@@ -1007,7 +967,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
             return new HlsPlaylistRewriter.MappedUri(targetUrl, rewrittenUrl);
         }, decryptSegments);
         recordPlaylistDetails(session, playlistUrl, text, result, inheritedVariant);
-        if (kernel == PlayerSetting.IJK) logPlaylistDump(session, result.text());
         SpiderDebug.log(TAG,
                 "playlist shape session=%d master=%s key=%s map=%s byterange=%s segments=%d variants=%d units=%d url=%s",
                 session, text.contains("#EXT-X-STREAM-INF"), text.contains("#EXT-X-KEY"),
@@ -1142,7 +1101,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         long preloadGeneration = preloadGate.acquire();
         if (preloadGeneration < 0
                 || automaticPreloadMode && activePreloadTransfers.get() > 0
-                || !PreloadSetting.isPreload(kernel)
+                || !PreloadSetting.isPreload(PlayerSetting.MPV)
                 || !isPausePreloadAllowed()
                 || configuredPreloadLimitBytes() <= 0
                 || !cacheCoordinator.canStartPreload(configuredPreloadLimitBytes())
@@ -1151,7 +1110,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
         int remainingSubmissions = resolvePreloadSubmissionBudget(preloading.size());
         if (remainingSubmissions <= 0) return;
         double submittedSeconds = 0;
-        double batchSeconds = Math.max(0, PreloadSetting.getPreloadTimeSeconds(kernel));
+        double batchSeconds = Math.max(0, PreloadSetting.getPreloadTimeSeconds(PlayerSetting.MPV));
         double aheadSeconds = preloadAheadWindowSeconds();
         double windowEndSeconds = Double.isInfinite(aheadSeconds)
                 ? Double.POSITIVE_INFINITY : startSeconds + aheadSeconds;
@@ -1208,9 +1167,9 @@ public final class MpvHlsProxy extends NanoHTTPD {
     private synchronized ExecutorService getPreloadExecutor() {
         int threads = MpvPreloadPolicy.resolveExecutorThreads(
                 PlaybackPerformanceSetting.isAuto(
-                        kernel,
+                        PlayerSetting.MPV,
                         PlaybackPerformanceCatalog.PRELOAD_THREADS),
-                PreloadSetting.getPreloadThreads(kernel));
+                PreloadSetting.getPreloadThreads(PlayerSetting.MPV));
         if (preloadExecutor != null && preloadThreads == threads) return preloadExecutor;
         releasePreloadExecutor();
         preloading.clear();
@@ -1376,17 +1335,17 @@ public final class MpvHlsProxy extends NanoHTTPD {
     }
 
     private long configuredCacheLimitBytes() {
-        long playCache = Math.max(0, PlayerSetting.getPlayCacheSize(kernel));
+        long playCache = Math.max(0, PlayerSetting.getPlayCacheSize(PlayerSetting.MPV));
         return Math.max(playCache, configuredPreloadLimitBytes());
     }
 
     private long configuredPreloadLimitBytes() {
-        return PreloadSetting.isPreload(kernel)
-                ? Math.max(0, PreloadSetting.getPreloadSizeBytes(kernel)) : 0;
+        return PreloadSetting.isPreload(PlayerSetting.MPV)
+                ? Math.max(0, PreloadSetting.getPreloadSizeBytes(PlayerSetting.MPV)) : 0;
     }
 
     private double preloadAheadWindowSeconds() {
-        int seconds = PreloadSetting.getPreloadAheadSeconds(kernel);
+        int seconds = PreloadSetting.getPreloadAheadSeconds(PlayerSetting.MPV);
         return seconds == PreloadSetting.WHOLE_MEDIA_AHEAD_SECONDS
                 ? Double.POSITIVE_INFINITY : Math.max(0, seconds);
     }
@@ -1400,7 +1359,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
     private boolean isPausePreloadAllowed() {
         return PreloadPausePolicy.evaluate(
                 !playbackPaused,
-                PreloadSetting.getPausePreloadPolicy(kernel),
+                PreloadSetting.getPausePreloadPolicy(PlayerSetting.MPV),
                 PlaybackSystemConditionMonitor.process().currentNetworkSnapshot()).allowed();
     }
 
@@ -1490,19 +1449,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
                 stats.resourceClassification(now);
         stats.vod = effective.streamKind()
                 == PlaybackAutoContext.StreamKind.VOD;
-        String playlistKey = playlistUrl == null
-                ? "direct" : Util.md5(playlistUrl);
-        if (kernel == PlayerSetting.IJK
-                && !result.mediaUnits().isEmpty()
-                && (effective.streamKind() == PlaybackAutoContext.StreamKind.LIVE
-                || effective.streamKind()
-                == PlaybackAutoContext.StreamKind.LOW_LATENCY_LIVE)) {
-            stats.observeLivePlaylist(
-                    playlistKey, result.mediaUnits(), now);
-        } else if (kernel == PlayerSetting.IJK
-                && !result.mediaUnits().isEmpty()) {
-            stats.clearLivePlaylist(playlistKey);
-        }
         String upper = text.toUpperCase(Locale.US);
         if (upper.contains("#EXT-X-BYTERANGE:") || upper.contains("BYTERANGE=")) stats.hasByteRange = true;
         if (!result.variants().isEmpty()) stats.recordVariants(result.variants());
@@ -1782,53 +1728,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
 
     private static double finiteNonNegative(double value) {
         return Double.isFinite(value) ? Math.max(0, value) : 0;
-    }
-
-    /**
-     * Shape-only view of the playlist handed to IJK: enough to tell whether a tag the demuxer needs
-     * is missing, without exporting any URL or key material.
-     */
-    private void logPlaylistDump(int session, String rewritten) {
-        Map<String, Integer> tags = new LinkedHashMap<>();
-        List<String> keys = new ArrayList<>();
-        int segmentUris = 0;
-        int localUris = 0;
-        int extinf = 0;
-        for (String line : rewritten.split("\n", -1)) {
-            String value = line.trim();
-            if (value.isEmpty()) continue;
-            if (!value.startsWith("#")) {
-                segmentUris++;
-                if (value.startsWith("http://127.0.0.1")) localUris++;
-                continue;
-            }
-            if (value.startsWith("#EXTINF")) {
-                extinf++;
-                continue;
-            }
-            String name = value.split(":", 2)[0];
-            tags.merge(name, 1, Integer::sum);
-            if ("#EXT-X-KEY".equals(name)) keys.add(describeKey(value));
-        }
-        SpiderDebug.log(TAG,
-                "playlist dump session=%d extinf=%d segmentUris=%d localUris=%d tags=%s keys=%s",
-                session, extinf, segmentUris, localUris, tags, keys);
-    }
-
-    /** Keeps METHOD/IV presence and whether the key URI stays remote; drops the URL itself. */
-    private static String describeKey(String line) {
-        StringBuilder out = new StringBuilder();
-        for (String part : line.substring("#EXT-X-KEY:".length()).split(",")) {
-            String attribute = part.trim();
-            if (attribute.startsWith("URI=")) {
-                out.append("URI=")
-                        .append(attribute.contains("127.0.0.1") ? "local" : "remote")
-                        .append(' ');
-            } else if (!attribute.isEmpty()) {
-                out.append(attribute).append(' ');
-            }
-        }
-        return out.toString().trim();
     }
 
     private void logCacheFailure(String action, Throwable error) {
@@ -2311,8 +2210,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
         private volatile String lastUrl;
         private volatile PlaybackResourceClassifier.Classification classification;
         private final HlsManifestTimelineTracker hlsTimeline = new HlsManifestTimelineTracker();
-        private final HlsProxyLiveLagTracker liveLag =
-                new HlsProxyLiveLagTracker();
         private volatile HlsPlaylistRewriter.Variant selectedVariant;
         private volatile HlsAdTimeline directAdTimeline;
         private final Map<HlsPlaylistRewriter.Variant, HlsAdTimeline> adTimelines =
@@ -2386,46 +2283,6 @@ public final class MpvHlsProxy extends NanoHTTPD {
             return hlsTimeline.snapshot(fallback, nowElapsedMs).classification();
         }
 
-        private void observeLivePlaylist(
-                String playlistKey,
-                List<HlsPlaylistRewriter.MediaUnit> mediaUnits,
-                long observedAtElapsedMs) {
-            liveLag.observePlaylist(
-                    playlistKey, mediaUnits, observedAtElapsedMs);
-        }
-
-        private void clearLivePlaylist(String playlistKey) {
-            liveLag.clearPlaylist(playlistKey);
-        }
-
-        private void observeLiveMediaRequest(
-                String uri,
-                long requestedAtElapsedMs) {
-            liveLag.observeMediaRequest(uri, requestedAtElapsedMs);
-        }
-
-        private HlsProxyLiveLagTracker.Snapshot liveLagSnapshot(
-                long nowElapsedMs,
-                long nativeBufferedDurationMs) {
-            return liveLag.snapshot(nowElapsedMs, nativeBufferedDurationMs);
-        }
-    }
-
-    public record LiveLagSnapshot(
-            boolean known,
-            long lowerBoundMs,
-            long nativeBufferedDurationMs,
-            boolean outsideWindow) {
-
-        public LiveLagSnapshot {
-            lowerBoundMs = Math.max(0, lowerBoundMs);
-            nativeBufferedDurationMs = Math.max(0,
-                    nativeBufferedDurationMs);
-        }
-
-        public static LiveLagSnapshot unknown() {
-            return new LiveLagSnapshot(false, 0, 0, false);
-        }
     }
 
     record HlsVariant(

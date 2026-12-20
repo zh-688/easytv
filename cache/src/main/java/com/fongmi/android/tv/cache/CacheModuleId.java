@@ -5,7 +5,6 @@ public enum CacheModuleId {
     MPV_HLS("playback.mpv_hls"),
     MPV_DEMUXER("playback.mpv_demuxer"),
     MPV_RUNTIME("playback.mpv_runtime"),
-    EPG("network.epg"),
     GLIDE("image.glide"),
     PLUGIN_SCRIPTS("plugin.scripts"),
     HTTP_RESPONSE("network.http_response"),

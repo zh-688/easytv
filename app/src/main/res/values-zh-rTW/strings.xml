@@ -4,11 +4,7 @@
     <string name="app_name">紫映</string>
 
     <!-- Live -->
-    <string name="live_pass">密碼</string>
     <string name="live_refresh">刷新</string>
-    <string name="live_line">來源 <xliff:g name="name">%s</xliff:g></string>
-    <string name="live_control_source">直播源</string>
-    <string name="live_control_source_named">直播源：<xliff:g name="name">%s</xliff:g></string>
 
     <!-- Detail -->
     <string name="detail_title"><xliff:g name="name">%s</xliff:g>：<xliff:g name="name">%s</xliff:g></string>
@@ -75,8 +71,6 @@
     <string name="play_search">搜尋</string>
     <string name="play_fullscreen">全螢幕</string>
     <string name="play_exit_fullscreen">退出全螢幕</string>
-    <string name="play_invert">反轉</string>
-    <string name="play_across">跨類</string>
     <string name="play_reverse">倒序</string>
     <string name="play_track_text">字幕</string>
     <string name="play_track_audio">音軌</string>
@@ -152,7 +146,6 @@
     <string name="setting_group_personal">個人化與智慧</string>
     <string name="setting_group_data">資料與網路</string>
     <string name="setting_vod">點播</string>
-    <string name="setting_live">直播</string>
     <string name="setting_wall">壁紙</string>
     <string name="setting_config_dialog_title">%1$s%2$s</string>
     <string name="setting_player">播放設定</string>
@@ -244,10 +237,8 @@
     <string name="setting_custom_csp_permission_required">站點注入需要檔案存取權限。</string>
     <string name="setting_custom_csp_save_failed">站點注入保存失敗：%1$s</string>
     <string name="setting_custom_csp_common">通用站點腳本</string>
-    <string name="setting_custom_csp_live">直播</string>
     <string name="setting_custom_csp_other">其他</string>
     <string name="setting_custom_csp_common_name">通用站點腳本 %1$d</string>
-    <string name="setting_custom_csp_live_name">直播 %1$d</string>
     <string name="setting_custom_csp_other_name">其他 %1$d</string>
     <string name="setting_custom_csp_other_fields">field</string>
     <string name="setting_custom_csp_key">key</string>
@@ -255,11 +246,8 @@
     <string name="setting_custom_csp_player_type">playerType</string>
     <string name="setting_custom_csp_unset">不寫</string>
     <string name="setting_custom_csp_player_system">0 系統</string>
-    <string name="setting_custom_csp_player_ijk">1 IJK</string>
     <string name="setting_custom_csp_player_exo">2 EXO</string>
-    <string name="setting_custom_csp_live_url">url</string>
     <string name="setting_custom_csp_logo">logo</string>
-    <string name="setting_custom_csp_epg">epg</string>
     <string name="setting_custom_csp_ua">ua</string>
     <string name="setting_custom_csp_origin">Origin</string>
     <string name="setting_custom_csp_referer">Referer</string>
@@ -354,7 +342,6 @@
     <string name="theme_editor_slot_dialog_opacity">對話框透明度</string>
     <string name="theme_editor_slot_overlay_opacity">浮層透明度（僅 Web 主題生效）</string>
     <string name="theme_editor_slot_player_scrim_opacity">播放選單遮罩不透明度</string>
-    <string name="theme_editor_slot_live_list_scrim_opacity">直播列表遮罩不透明度</string>
     <string name="theme_editor_import">匯入配色</string>
     <string name="theme_editor_palette_style">配色風格 · 保留手動修改</string>
     <string name="theme_editor_palette_tonal">柔和</string>
@@ -473,7 +460,6 @@
     <string name="cache_module_mpv_hls">MPV HLS/ISO 分片</string>
     <string name="cache_module_mpv_demuxer">MPV demuxer 預載</string>
     <string name="cache_module_mpv_runtime">MPV shader/字型暫存</string>
-    <string name="cache_module_epg">EPG 節目表</string>
     <string name="cache_module_glide">圖片與封面</string>
     <string name="cache_module_plugin_scripts">JS/Python/Jar 資源</string>
     <string name="cache_module_temp_files">暫存檔</string>
@@ -513,7 +499,6 @@
     <!-- Player -->
     <string name="player_button_config">播放器按鈕</string>
     <string name="player_button_config_summary">全域啟用 %1$d/%2$d，各模式依支援與可用狀態顯示</string>
-    <string name="player_pad_live">平板直播</string>
     <string name="player_button_up">上移</string>
     <string name="player_button_down">下移</string>
     <string name="play_episodes">選集</string>
@@ -606,7 +591,6 @@
         <item>低音</item>
         <item>夜間</item>
     </string-array>
-    <string name="player_live_source_fallback">直播源失效自動切換</string>
     <string name="player_auto_change">自動換源</string>
     <string name="player_defer_flag_switch">切換線路不自動播放</string>
     <string name="player_remember_brightness">記住播放亮度</string>
@@ -798,7 +782,6 @@
     <string name="error_play_stage_drm">DRM 驗證或受保護媒體處理失敗，請更換線路或播放器</string>
     <string name="error_play_stage_unknown">播放失敗，請重試或切換播放器</string>
     <string name="error_play_timeout">連線逾時</string>
-    <string name="error_play_ijk_unavailable">目前裝置不可用 IJK 內核</string>
     <string name="error_detail">暫無播放資料</string>
     <string name="error_empty">這裡什麼都沒有 👀</string>
 
@@ -860,9 +843,8 @@
 
     <string-array name="select_player">
         <item>EXO</item>
-        <item>IJK</item>
-        <item>系統</item>
         <item>MPV</item>
+        <item>系統</item>
     </string-array>
 
     <string-array name="select_decode">
@@ -879,9 +861,8 @@
 
     <string-array name="select_player_kernel">
         <item>EXO</item>
-        <item>IJK</item>
-        <item>系統</item>
         <item>MPV</item>
+        <item>系統</item>
     </string-array>
 
     <string-array name="select_size">
@@ -1196,7 +1177,6 @@
 
 
     <!-- Auto-generated missing translations -->
-    <string name="live_no_epg">00:00 - 23:59 暫無節目信息</string>
     <string name="setting_auto_backup">自動備份</string>
     <string name="setting_auto_backup_last_time">上次備份 %1$s</string>
     <string name="setting_auto_backup_never">從未備份</string>
@@ -1323,44 +1303,18 @@
     <string name="detail_search">快搜「<xliff:g name="name">%s</xliff:g>」</string>
     <string name="live_control_pip">懸窗</string>
     <string name="dialog_delete_keep">收藏紀錄將會全部刪除。</string>
-    <string name="live_epg_default">隨直播源</string>
-    <string name="live_program_current">直播中</string>
-    <string name="live_epg_empty">請輸入EPG地址，或直接選擇下方來源</string>
-    <string name="live_epg_apply">使用</string>
-    <string name="live_epg_save">儲存</string>
-    <string name="live_control_action">操作</string>
-    <string name="live_control_config">訂閱接口</string>
-    <string name="live_control_display_style">顯示風格</string>
-    <string name="live_control_epg">EPG源</string>
-    <string name="live_control_list_readable">易讀</string>
-    <string name="live_control_list_transparent">通透</string>
-    <string name="live_control_play">來源</string>
-    <string name="live_control_player">播放</string>
-    <string name="live_control_preference">偏好</string>
-    <string name="live_epg_delete">刪除</string>
-    <string name="live_epg_edit">編輯</string>
-    <string name="live_epg_follow">隨源</string>
-    <string name="live_epg_hint">輸入 XML/GZ 或 {name}/{date} 模板地址</string>
-    <string name="live_epg_select">選擇EPG源</string>
     <string name="home_keep">收藏</string>
     <string-array name="select_background">
         <item>關閉</item>
         <item>開啟</item>
     </string-array>
-    <string-array name="select_pad_live_mode">
-        <item>全屏</item>
-        <item>標準</item>
-    </string-array>
-    <string name="live_program_empty">暫無節目預告</string>
     <string name="vod_home">推薦</string>
     <string name="nav_vod">點播</string>
     <string name="nav_setting">設定</string>
-    <string name="nav_live">直播</string>
     <string name="menu_site">站點</string>
     <string name="menu_search">搜尋</string>
     <string name="menu_reset">重設</string>
     <string name="menu_delete">刪除</string>
-    <string name="live_source_select">選擇直播源</string>
     <string name="dialog_delete_record">刪除全部紀錄？</string>
     <string name="dialog_delete_history">觀看紀錄將會全部刪除。</string>
     <string name="control_other">其它</string>

@@ -6,7 +6,7 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/** AES-128-CBC decryption for HLS segments the packaged IJK runtime cannot decrypt itself. */
+/** AES-128-CBC decryption for HLS segments, applied by the MPV HLS proxy. */
 final class HlsSegmentDecryptor {
 
     private static final String TRANSFORMATION = "AES/CBC/NoPadding";
