@@ -123,6 +123,36 @@ public class HlsChunklessCodecsTest {
     }
 
     @Test
+    public void crlfMasterInjectsCodecsBeforeLineEnding() {
+        String master = "#EXTM3U\r\n#EXT-X-STREAM-INF:BANDWIDTH=2000000\r\nindex.m3u8\r\n";
+        HlsChunklessCodecs.Result result = HlsChunklessCodecs.transform(
+                "https://crlf.example.test/master.m3u8", master, CODECS);
+        assertTrue(result.injected());
+        assertTrue(result.manifest().contains(
+                "#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"" + CODECS + "\"\n"));
+        assertFalse(result.manifest().contains("\r,CODECS"));
+    }
+
+    @Test
+    public void variantKeyIncludesHostAndIframeUriRecorded() {
+        String master = "#EXTM3U\n"
+                + "#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=100000,CODECS=\"avc1.640029\",URI=\"iframe/index.m3u8\"\n"
+                + "#EXT-X-STREAM-INF:BANDWIDTH=2000000,CODECS=\"avc1.640029,mp4a.40.2\"\n"
+                + "hd/index.m3u8\n";
+        HlsChunklessCodecs.transform(
+                "https://variant.example.test/root/master.m3u8", master, CODECS);
+        assertTrue(HlsChunklessCodecs.isVariantPlaylist(
+                "https://variant.example.test/root/hd/index.m3u8?token=x"));
+        assertTrue(HlsChunklessCodecs.isVariantPlaylist(
+                "https://variant.example.test/root/iframe/index.m3u8"));
+        // 同路径、不同 host 的直达 media 不能被误判为 master 下层。
+        assertFalse(HlsChunklessCodecs.isVariantPlaylist(
+                "https://other.example.test/root/hd/index.m3u8"));
+        assertFalse(HlsChunklessCodecs.isVariantPlaylist(
+                "https://other.example.test/root/iframe/index.m3u8"));
+    }
+
+    @Test
     public void codecsValidationRequiresVideoCodec() {
         assertTrue(HlsChunklessCodecs.isValidCodecs(CODECS));
         assertTrue(HlsChunklessCodecs.isValidCodecs("hev1.1.6.L120.B0"));

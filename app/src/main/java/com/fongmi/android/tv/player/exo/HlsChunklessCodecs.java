@@ -59,9 +59,15 @@ public final class HlsChunklessCodecs {
     // 单值 lastManifestHost 会被后到清单覆盖，学习写错键导致查找恒 miss。
     private static final Map<String, Long> attemptManifestHosts = new LinkedHashMap<>();
     // 本次 attempt 真正注入/包装过的 host：遗忘只对注入过的生效，网络类
-    // 轨道前错误不再毒化负记忆。
-    private static final java.util.Set<String> injectedHosts = new java.util.HashSet<>();
-    // master 声明过的 variant/rendition 清单路径（去 query）。这些 media 清单是
+    // 轨道前错误不再毒化负记忆。带时间戳过期：旧 attempt 的注入标记若永不过期，
+    // 之后无关播放的声明类错误会误毒化该 host（与 attempt host 的 180 秒窗口对齐）。
+    private static final Map<String, Long> injectedHosts = new LinkedHashMap<>();
+    private static final long INJECTED_TTL_MS = 180_000;
+    // prefs 读-改-写锁：学习/遗忘/负记忆在不同线程（轨道回调、取流、错误回调）
+    // 并发时整表覆盖会互相丢更新，串行化所有 RMW 序列（锁可重入，嵌套调用安全）。
+    private static final Object PREFS_LOCK = new Object();
+    // master 声明过的 variant/rendition 清单键（host+路径，去 query；只记路径会让
+    // 另一 host 的同路径直达 media 被误判下层而免包装）。这些 media 清单是
     // master 的下层，播放器按 media playlist 解析；再合成包装成 master 会让
     // 解析器报 MALFORMED（实测 AV01/Beeg：master有CODECS 后 media 被包装
     // 280KB->482B，随后解析失败/分片卡死）。包装只适用于直达的 media 清单。
@@ -88,8 +94,14 @@ public final class HlsChunklessCodecs {
 
     public static void markInjected(@Nullable String host) {
         if (host == null || host.isEmpty()) return;
+        long now = System.currentTimeMillis();
         synchronized (injectedHosts) {
-            injectedHosts.add(host);
+            injectedHosts.entrySet().removeIf(e -> now - e.getValue() > INJECTED_TTL_MS);
+            injectedHosts.remove(host);
+            injectedHosts.put(host, now);
+            while (injectedHosts.size() > MAX_ENTRIES) {
+                injectedHosts.remove(injectedHosts.keySet().iterator().next());
+            }
         }
     }
 
@@ -169,7 +181,9 @@ public final class HlsChunklessCodecs {
             String trimmed = line.trim();
             if (trimmed.startsWith("#EXT-X-STREAM-INF")
                     && !trimmed.toUpperCase(Locale.ROOT).contains("CODECS=")) {
-                line = line + ",CODECS=\"" + codecs + "\"";
+                // CRLF 清单的行尾带 \r，直接拼接会把 CODECS 拼到 \r 之后，
+                // 解析器读不到该属性；剥掉行尾空白/\r 再拼（其余行保持原样）。
+                line = stripLineEnding(line) + ",CODECS=\"" + codecs + "\"";
             }
             output.append(line);
             if (i < lines.length - 1) output.append('\n');
@@ -204,7 +218,17 @@ public final class HlsChunklessCodecs {
         return new Result(master, generic ? "清单:media已包装(默认)" : "清单:media已包装", true);
     }
 
-    /** 记录 master 声明的 variant 与 rendition 清单路径，供下层 media 免包装判定。 */
+    private static String stripLineEnding(String line) {
+        int end = line.length();
+        while (end > 0) {
+            char c = line.charAt(end - 1);
+            if (c != '\r' && c != ' ' && c != '\t') break;
+            end--;
+        }
+        return line.substring(0, end);
+    }
+
+    /** 记录 master 声明的 variant 与 rendition 清单键，供下层 media 免包装判定。 */
     private static void recordVariantPaths(String masterUrl, String manifest) {
         long now = System.currentTimeMillis();
         synchronized (variantPlaylistPaths) {
@@ -217,17 +241,20 @@ public final class HlsChunklessCodecs {
                     expectVariantUri = true;
                     continue;
                 }
-                if (trimmed.startsWith("#EXT-X-MEDIA:")) {
+                if (trimmed.startsWith("#EXT-X-MEDIA:")
+                        || trimmed.startsWith("#EXT-X-I-FRAME-STREAM-INF")) {
+                    // rendition 与 I-frame 清单的 URI 在属性里；I-frame media
+                    // 同样是 master 下层，漏记会被合成包装成 master 而解析失败。
                     String uri = attributeValue(trimmed, "URI");
                     if (uri != null) {
-                        String path = resolvePath(masterUrl, uri);
-                        if (path != null) variantPlaylistPaths.put(path, now);
+                        String key = resolveVariantKey(masterUrl, uri);
+                        if (key != null) variantPlaylistPaths.put(key, now);
                     }
                     continue;
                 }
                 if (expectVariantUri && !trimmed.isEmpty() && !trimmed.startsWith("#")) {
-                    String path = resolvePath(masterUrl, trimmed);
-                    if (path != null) variantPlaylistPaths.put(path, now);
+                    String key = resolveVariantKey(masterUrl, trimmed);
+                    if (key != null) variantPlaylistPaths.put(key, now);
                     expectVariantUri = false;
                 }
             }
@@ -238,39 +265,65 @@ public final class HlsChunklessCodecs {
         }
     }
 
-    private static boolean isVariantPlaylist(String url) {
-        String path = pathOf(url);
-        if (path == null) return false;
+    static boolean isVariantPlaylist(String url) {
+        String key = variantKey(hostOf(url), pathOf(url));
+        if (key == null) return false;
         long now = System.currentTimeMillis();
         synchronized (variantPlaylistPaths) {
-            Long at = variantPlaylistPaths.get(path);
-            return at != null && now - at <= VARIANT_PATH_TTL_MS;
+            Long at = variantPlaylistPaths.get(key);
+            if (at != null && now - at > VARIANT_PATH_TTL_MS) {
+                variantPlaylistPaths.remove(key);
+                return false;
+            }
+            return at != null;
         }
+    }
+
+    @Nullable
+    private static String variantKey(@Nullable String host, @Nullable String path) {
+        if (path == null) return null;
+        return (host == null ? "" : host) + "\n" + path;
     }
 
     @Nullable
     private static String attributeValue(String line, String name) {
         String needle = name + "=\"";
-        int start = line.indexOf(needle);
-        if (start < 0) return null;
-        start += needle.length();
-        int end = line.indexOf('"', start);
-        return end < 0 ? null : line.substring(start, end);
+        int from = 0;
+        while (true) {
+            int start = line.indexOf(needle, from);
+            if (start < 0) return null;
+            // 属性名须以 ':' 或 ',' 分隔，避免命中其他以 URI 结尾的属性名。
+            if (start > 0 && (line.charAt(start - 1) == ':' || line.charAt(start - 1) == ',')) {
+                start += needle.length();
+                int end = line.indexOf('"', start);
+                return end < 0 ? null : line.substring(start, end);
+            }
+            from = start + 1;
+        }
     }
 
-    /** 把 variant URI（绝对/相对）解析成去 query/fragment 的路径键。 */
+    /** 把 variant URI（绝对/相对）解析成 host+路径键（去 query/fragment）。 */
     @Nullable
-    private static String resolvePath(String baseUrl, String uri) {
+    private static String resolveVariantKey(String baseUrl, String uri) {
         if (uri == null || uri.isEmpty()) return null;
-        String clean = stripQueryAndFragment(uri);
-        if (clean.contains("://")) return pathOf(clean);
-        if (clean.startsWith("//")) return pathOf("https:" + clean);
+        String clean = stripQueryAndFragment(uri.trim());
+        if (clean.contains("://")) return variantKey(hostOf(clean), pathOf(clean));
+        if (clean.startsWith("//")) {
+            String absolute = "https:" + clean;
+            return variantKey(hostOf(absolute), pathOf(absolute));
+        }
         String basePath = pathOf(baseUrl);
         if (basePath == null) return null;
-        if (clean.startsWith("/")) return clean;
-        int slash = basePath.lastIndexOf('/');
-        String dir = slash >= 0 ? basePath.substring(0, slash + 1) : "/";
-        return normalizePath(dir + clean);
+        String path;
+        if (clean.startsWith("/")) {
+            path = normalizePath(clean);
+        } else {
+            int slash = basePath.lastIndexOf('/');
+            String dir = slash >= 0 ? basePath.substring(0, slash + 1) : "/";
+            path = normalizePath(dir + clean);
+        }
+        // 相对/根相对 URI 继承 master 的 host。
+        return variantKey(hostOf(baseUrl), path);
     }
 
     @Nullable
@@ -334,22 +387,53 @@ public final class HlsChunklessCodecs {
         if (url == null || url.isEmpty()) return null;
         try {
             String host = Uri.parse(url).getHost();
-            return host == null || host.isEmpty() ? null : host.toLowerCase(Locale.ROOT);
-        } catch (RuntimeException e) {
-            return null;
+            if (host != null && !host.isEmpty()) return host.toLowerCase(Locale.ROOT);
+        } catch (RuntimeException ignored) {
         }
+        return hostOfManually(url);
+    }
+
+    /** Uri 解析不到 host 时的手工兜底（去 userinfo/端口，IPv6 保留括号内地址）。 */
+    @Nullable
+    private static String hostOfManually(String url) {
+        int scheme = url.indexOf("://");
+        int start = scheme >= 0 ? scheme + 3 : (url.startsWith("//") ? 2 : -1);
+        if (start < 0) return null;
+        int end = url.length();
+        for (int i = start; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c == '/' || c == '?' || c == '#') {
+                end = i;
+                break;
+            }
+        }
+        String authority = url.substring(start, end);
+        int at = authority.lastIndexOf('@');
+        if (at >= 0) authority = authority.substring(at + 1);
+        String host;
+        if (authority.startsWith("[")) {
+            int close = authority.indexOf(']');
+            if (close < 0) return null;
+            host = authority.substring(1, close);
+        } else {
+            int colon = authority.indexOf(':');
+            host = colon >= 0 ? authority.substring(0, colon) : authority;
+        }
+        return host.isEmpty() ? null : host.toLowerCase(Locale.ROOT);
     }
 
     @Nullable
     static String rememberedCodecs(@Nullable String host) {
         if (host == null) return null;
-        Entry entry = load().get(host);
-        if (entry == null) return null;
-        if (System.currentTimeMillis() - entry.learnedAtMs > TTL_MS) {
-            forget(host);
-            return null;
+        synchronized (PREFS_LOCK) {
+            Entry entry = load().get(host);
+            if (entry == null) return null;
+            if (System.currentTimeMillis() - entry.learnedAtMs > TTL_MS) {
+                forget(host);
+                return null;
+            }
+            return entry.codecs;
         }
-        return entry.codecs;
     }
 
     static boolean rememberedMultiAudio(@Nullable String host) {
@@ -390,17 +474,19 @@ public final class HlsChunklessCodecs {
                 ? videoCodecs : videoCodecs + "," + audioCodecs;
         if (!isValidCodecs(combined)) return "学习:编码无效未记";
         boolean multiAudio = audioGroupCount > 1;
-        Map<String, Entry> entries = load();
         long now = System.currentTimeMillis();
-        for (String host : attemptHosts(specHost)) {
-            entries.put(host, new Entry(combined, now, multiAudio));
-            clearGenericDisabled(host);
-            // 学习成功说明本次注入无误，清注入标记，避免之后无关出错误毒化。
-            synchronized (injectedHosts) {
-                injectedHosts.remove(host);
+        synchronized (PREFS_LOCK) {
+            Map<String, Entry> entries = load();
+            for (String host : attemptHosts(specHost)) {
+                entries.put(host, new Entry(combined, now, multiAudio));
+                clearGenericDisabled(host);
+                // 学习成功说明本次注入无误，清注入标记，避免之后无关出错误毒化。
+                synchronized (injectedHosts) {
+                    injectedHosts.remove(host);
+                }
             }
+            save(entries);
         }
-        save(entries);
         return multiAudio ? "学习:多音轨已记" : "学习:已记";
     }
 
@@ -417,14 +503,18 @@ public final class HlsChunklessCodecs {
         String specHost = hostOf(url);
         java.util.Set<String> hosts = attemptHosts(specHost);
         java.util.Set<String> injected = new java.util.HashSet<>();
+        long now = System.currentTimeMillis();
         synchronized (injectedHosts) {
-            for (String host : hosts) if (injectedHosts.contains(host)) injected.add(host);
-            injectedHosts.removeAll(hosts);
+            injectedHosts.entrySet().removeIf(e -> now - e.getValue() > INJECTED_TTL_MS);
+            for (String host : hosts) if (injectedHosts.containsKey(host)) injected.add(host);
+            injectedHosts.keySet().removeAll(hosts);
         }
         // 只毒化本次实际注入的 host，不波及 180 秒内其他源的 host。
-        for (String host : injected) {
-            forget(host);
-            markGenericDisabled(host);
+        synchronized (PREFS_LOCK) {
+            for (String host : injected) {
+                forget(host);
+                markGenericDisabled(host);
+            }
         }
     }
 
@@ -458,6 +548,12 @@ public final class HlsChunklessCodecs {
     }
 
     private static void markGenericDisabled(@Nullable String host) {
+        synchronized (PREFS_LOCK) {
+            markGenericDisabledLocked(host);
+        }
+    }
+
+    private static void markGenericDisabledLocked(@Nullable String host) {
         if (host == null) return;
         long now = System.currentTimeMillis();
         StringBuilder output = new StringBuilder();
@@ -481,6 +577,12 @@ public final class HlsChunklessCodecs {
     }
 
     private static void clearGenericDisabled(@Nullable String host) {
+        synchronized (PREFS_LOCK) {
+            clearGenericDisabledLocked(host);
+        }
+    }
+
+    private static void clearGenericDisabledLocked(@Nullable String host) {
         if (host == null || !isGenericDisabled(host)) return;
         String raw = Prefers.getString(DISABLED_PREF_KEY, "");
         StringBuilder output = new StringBuilder();
@@ -497,8 +599,10 @@ public final class HlsChunklessCodecs {
 
     public static void forget(@Nullable String host) {
         if (host == null) return;
-        Map<String, Entry> entries = load();
-        if (entries.remove(host) != null) save(entries);
+        synchronized (PREFS_LOCK) {
+            Map<String, Entry> entries = load();
+            if (entries.remove(host) != null) save(entries);
+        }
     }
 
     static boolean hasVideoCodec(@Nullable String codecs) {

@@ -37,7 +37,11 @@ public final class StartupTiming {
     }
 
     private static final EnumMap<Stage, Long> TIMES = new EnumMap<>(Stage.class);
-    private static long startedAtMs = -1;
+    private static volatile long startedAtMs = -1;
+    // 分片 read 热路径短路标记（volatile 无锁读）：轨道发布后字节统计冻结、
+    // 首数据已标记后不再每读一次就进同步块调 mark。begin 时复位。
+    private static volatile boolean segmentBytesFrozen;
+    private static volatile boolean segmentDataMarked;
     // 首分片窗口内前景读到的分片字节（清单不计）：轨道时刻已下多少，
     // 区分「数据被单连接限速 pacing」与「数据早到、某个 format 队列迟到」。
     private static long segmentBytes;
@@ -55,6 +59,8 @@ public final class StartupTiming {
         TIMES.clear();
         segmentBytes = 0;
         segmentBytesAtTracks = -1;
+        segmentBytesFrozen = false;
+        segmentDataMarked = false;
         manifestNote = null;
         gatingNote = null;
         segmentOpens = 0;
@@ -67,7 +73,11 @@ public final class StartupTiming {
         if (startedAtMs < 0 || stage == null || TIMES.containsKey(stage)) return;
         long now = SystemClock.elapsedRealtime();
         TIMES.put(stage, now);
-        if (stage == Stage.TRACKS) segmentBytesAtTracks = segmentBytes;
+        if (stage == Stage.SEGMENT_DATA) segmentDataMarked = true;
+        if (stage == Stage.TRACKS) {
+            segmentBytesAtTracks = segmentBytes;
+            segmentBytesFrozen = true;
+        }
         if (SpiderDebug.isEnabled()) {
             SpiderDebug.log("startup-timing", "stage=%s elapsed=%dms", stage.label, now - startedAtMs);
         }
@@ -77,10 +87,15 @@ public final class StartupTiming {
     }
 
     /** 前景分片读字节累计（清单/key 不计），轨道后不再需要精确值。 */
-    public static synchronized void addSegmentBytes(int count) {
-        if (startedAtMs < 0 || count <= 0 || segmentBytesAtTracks >= 0) return;
-        segmentBytes += count;
-        mark(Stage.SEGMENT_DATA);
+    public static void addSegmentBytes(int count) {
+        // 热路径先无锁短路：未开始/已冻结（轨道后整个播放期）直接返回，
+        // 不进同步块；窗口内才同步累计，首数据只标记一次。
+        if (count <= 0 || startedAtMs < 0 || segmentBytesFrozen) return;
+        synchronized (StartupTiming.class) {
+            if (startedAtMs < 0 || segmentBytesAtTracks >= 0) return;
+            segmentBytes += count;
+            if (!segmentDataMarked) mark(Stage.SEGMENT_DATA);
+        }
     }
 
     public static synchronized void setManifestNote(String note) {

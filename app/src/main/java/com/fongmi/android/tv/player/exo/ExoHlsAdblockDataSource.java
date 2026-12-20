@@ -45,12 +45,64 @@ final class ExoHlsAdblockDataSource implements DataSource {
     // 本次请求是 chunkless 合成 master 的内层 variant（标记已剥给源站）。
     private boolean hasChunklessMarker;
     // 合成包装时已整表下载的 media 清单内存缓存：内层 variant 请求直接命中，
-    // 不再二次整表下载（大表 pacing 时二次下载等于起播时间翻倍）。
+    // 不再二次整表下载（大表 pacing 时二次下载等于起播时间翻倍）。访问序 LRU
+    // 加条数/总字节双上限并过期清理：无上限时每播一个新源就常驻一份整表。
+    private static final int WRAPPED_CACHE_MAX_ENTRIES = 16;
+    private static final long WRAPPED_CACHE_MAX_BYTES = 8L * 1024 * 1024;
+    private static final long WRAPPED_CACHE_TTL_MS = 120_000;
     private static final Map<String, CachedManifest> WRAPPED_MANIFEST_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new java.util.LinkedHashMap<>(16, 0.75f, true);
     private boolean servedFromCache;
+    // 缓存命中时上游未 open，getUri 须返回包装时保存的最终（重定向后）URI，
+    // 内层清单的相对分片地址才能按真实清单位置解析。
+    private Uri servedFinalUri;
 
-    private record CachedManifest(byte[] bytes, long atMs) {
+    record CachedManifest(byte[] bytes, long atMs, @Nullable String finalUri) {
+    }
+
+    /** 只有从头整表读（position=0 且未限长）才能用整表缓存应答。 */
+    static boolean canServeWrappedCache(long position, long length) {
+        return position == 0 && length == C.LENGTH_UNSET;
+    }
+
+    @Nullable
+    static CachedManifest getWrappedManifest(String key, long nowMs) {
+        synchronized (WRAPPED_MANIFEST_CACHE) {
+            purgeWrappedCacheLocked(nowMs);
+            return WRAPPED_MANIFEST_CACHE.get(key);
+        }
+    }
+
+    static void putWrappedManifest(String key, byte[] bytes,
+                                   @Nullable String finalUri, long nowMs) {
+        if (key == null || bytes == null || bytes.length > WRAPPED_CACHE_MAX_BYTES) return;
+        synchronized (WRAPPED_MANIFEST_CACHE) {
+            purgeWrappedCacheLocked(nowMs);
+            WRAPPED_MANIFEST_CACHE.put(key, new CachedManifest(bytes, nowMs, finalUri));
+            long totalBytes = 0;
+            for (CachedManifest entry : WRAPPED_MANIFEST_CACHE.values()) {
+                totalBytes += entry.bytes().length;
+            }
+            java.util.Iterator<Map.Entry<String, CachedManifest>> iterator =
+                    WRAPPED_MANIFEST_CACHE.entrySet().iterator();
+            while (iterator.hasNext()
+                    && (WRAPPED_MANIFEST_CACHE.size() > WRAPPED_CACHE_MAX_ENTRIES
+                    || totalBytes > WRAPPED_CACHE_MAX_BYTES)) {
+                totalBytes -= iterator.next().getValue().bytes().length;
+                iterator.remove();
+            }
+        }
+    }
+
+    private static void purgeWrappedCacheLocked(long nowMs) {
+        WRAPPED_MANIFEST_CACHE.entrySet().removeIf(
+                e -> nowMs - e.getValue().atMs() > WRAPPED_CACHE_TTL_MS);
+    }
+
+    static void clearWrappedManifestCache() {
+        synchronized (WRAPPED_MANIFEST_CACHE) {
+            WRAPPED_MANIFEST_CACHE.clear();
+        }
     }
 
     ExoHlsAdblockDataSource(DataSource upstream) {
@@ -77,16 +129,19 @@ final class ExoHlsAdblockDataSource implements DataSource {
             StartupTiming.mark(StartupTiming.Stage.SEGMENT_REQ);
             StartupTiming.countSegmentOpen();
         }
-        if (hasChunklessMarker) {
+        if (hasChunklessMarker && canServeWrappedCache(dataSpec.position, dataSpec.length)) {
             String cacheKey = HlsChunklessCodecs.stripMarker(requestUrl);
-            CachedManifest cached = WRAPPED_MANIFEST_CACHE.get(cacheKey);
-            if (cached != null && System.currentTimeMillis() - cached.atMs() <= 120_000) {
+            CachedManifest cached = getWrappedManifest(cacheKey, System.currentTimeMillis());
+            if (cached != null) {
                 manifestRequest = true;
                 servedFromCache = true;
+                servedFinalUri = cached.finalUri() == null
+                        ? null : Uri.parse(cached.finalUri());
                 manifest = cached.bytes();
                 position = 0;
                 StartupTiming.mark(StartupTiming.Stage.MANIFEST);
-                HlsChunklessCodecs.recordManifestHost(HlsChunklessCodecs.hostOf(cacheKey));
+                HlsChunklessCodecs.recordManifestHost(HlsChunklessCodecs.hostOf(
+                        cached.finalUri() != null ? cached.finalUri() : cacheKey));
                 return manifest.length;
             }
         }
@@ -165,7 +220,13 @@ final class ExoHlsAdblockDataSource implements DataSource {
                 prefixPosition = 0;
                 return upstreamLength;
             }
-            byte[] original = readRest(head);
+            byte[] original = readRestCapped(head);
+            if (original == null) {
+                // chunked/未知长度清单整表读超上限：已读部分走 prefix、其余
+                // 流式透传（readRestCapped 已设好 prefix），不整表入内存。
+                if (!hasChunklessMarker) StartupTiming.setManifestNote("清单:过大未处理");
+                return upstreamLength;
+            }
             StartupTiming.mark(StartupTiming.Stage.MANIFEST_BODY);
             String text = new String(original, StandardCharsets.UTF_8);
             if (jsonEncoded) text = decodeJsonEncodedPlaylist(text);
@@ -185,9 +246,11 @@ final class ExoHlsAdblockDataSource implements DataSource {
                 HlsChunklessCodecs.markInjected(host);
                 // media 合成包装：内层清单已在手，缓存供内层请求命中免二次下载。
                 if (chunkless.note().contains("media已包装")) {
-                    WRAPPED_MANIFEST_CACHE.put(requestUrl, new CachedManifest(
+                    Uri finalUri = upstream.getUri();
+                    putWrappedManifest(requestUrl,
                             outcome.manifest().getBytes(StandardCharsets.UTF_8),
-                            System.currentTimeMillis()));
+                            finalUri == null ? null : finalUri.toString(),
+                            System.currentTimeMillis());
                 }
             }
             // 内层 media 请求不覆盖外层合成 master 的注记，OSD 保留「已包装」。
@@ -217,12 +280,12 @@ final class ExoHlsAdblockDataSource implements DataSource {
             System.arraycopy(prefix, prefixPosition, buffer, offset, count);
             prefixPosition += count;
             if (prefixPosition >= prefixLength) prefix = null;
-            if (!manifestRequest) StartupTiming.addSegmentBytes(count);
+            if (!manifestRequest && count > 0) StartupTiming.addSegmentBytes(count);
             return count;
         }
         if (manifest == null) {
             int count = upstream.read(buffer, offset, length);
-            if (!manifestRequest) StartupTiming.addSegmentBytes(count);
+            if (!manifestRequest && count > 0) StartupTiming.addSegmentBytes(count);
             return count;
         }
         if (position >= manifest.length) return C.RESULT_END_OF_INPUT;
@@ -235,6 +298,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
     @Nullable
     @Override
     public Uri getUri() {
+        if (servedFromCache && servedFinalUri != null) return servedFinalUri;
         return upstream.getUri();
     }
 
@@ -254,6 +318,7 @@ final class ExoHlsAdblockDataSource implements DataSource {
         hasChunklessMarker = false;
         if (!servedFromCache) upstream.close();
         servedFromCache = false;
+        servedFinalUri = null;
     }
 
     private static final String[] SEGMENT_SUFFIXES = {
@@ -428,13 +493,25 @@ final class ExoHlsAdblockDataSource implements DataSource {
         return output.toByteArray();
     }
 
-    private byte[] readRest(byte[] head) throws IOException {
+    /**
+     * 整表读清单并设上限：已知长度超限在 open 前段已透传，这里兜住 chunked/
+     * 未知长度——读超上限即把已读字节转 prefix 流式透传并返回 null，内存
+     * 占用封顶在上限加一个读块，不随源站清单体积无限增长。
+     */
+    @Nullable
+    private byte[] readRestCapped(byte[] head) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         output.write(head, 0, head.length);
         byte[] buffer = new byte[65536];
         int count;
         while ((count = upstream.read(buffer, 0, buffer.length)) != C.RESULT_END_OF_INPUT) {
-            output.write(buffer, 0, count);
+            if (count > 0) output.write(buffer, 0, count);
+            if (output.size() > MAX_BUFFERED_MANIFEST_BYTES) {
+                prefix = output.toByteArray();
+                prefixLength = prefix.length;
+                prefixPosition = 0;
+                return null;
+            }
         }
         return output.toByteArray();
     }

@@ -328,14 +328,98 @@ public class ExoUtil {
         return builder.build();
     }
 
-    /** 源声明的 format 常是 "hls" 这类短名，不是 MIME；不归一化时 Media3
-     *  认不出类型、无 .m3u8 后缀的代理地址会先走 Progressive 再重试。 */
+    /**
+     * 源声明的 format 常是 "hls" 这类短名或非标准 MIME 别名，不是 Media3 认的
+     * 标准 MIME；不归一化时无后缀的代理地址会先走 Progressive 再重试。
+     * 未知短名返回 null 交给 Media3 按地址嗅探，硬塞一个假 MIME 只会误导选源；
+     * 未知但形如 MIME 的值保留（小写、去参数），不丢源站的真实声明。
+     */
     static String normalizeMimeType(String format) {
         if (format == null) return null;
         String value = format.trim().toLowerCase(java.util.Locale.ROOT);
-        if (value.equals("hls") || value.equals("m3u8")) return MimeTypes.APPLICATION_M3U8;
-        if (value.equals("dash") || value.equals("mpd")) return MimeTypes.APPLICATION_MPD;
-        return format;
+        int parameter = value.indexOf(';');
+        if (parameter >= 0) value = value.substring(0, parameter).trim();
+        if (value.startsWith(".")) value = value.substring(1);
+        if (value.isEmpty()) return null;
+        switch (value) {
+            // HLS / DASH / SmoothStreaming / RTSP
+            case "hls", "m3u8", "m3u", "apple-hls",
+                    "application/vnd.apple.mpegurl", "application/x-mpegurl",
+                    "application/mpegurl", "audio/mpegurl", "audio/x-mpegurl",
+                    "video/x-mpegurl", "application/vnd.apple.mpegurl+xml" -> {
+                return MimeTypes.APPLICATION_M3U8;
+            }
+            case "dash", "mpd", "mpeg-dash",
+                    "application/dash+xml", "application/x-dash+xml",
+                    "video/vnd.mpeg.dash.mpd" -> {
+                return MimeTypes.APPLICATION_MPD;
+            }
+            case "smoothstreaming", "smooth-streaming", "ism",
+                    "application/vnd.ms-sstr+xml" -> {
+                return MimeTypes.APPLICATION_SS;
+            }
+            case "rtsp", "application/rtsp" -> {
+                return MimeTypes.APPLICATION_RTSP;
+            }
+            // 常见容器短名与 MIME 别名
+            case "mp4", "m4v", "application/mp4" -> {
+                return MimeTypes.VIDEO_MP4;
+            }
+            case "mov", "quicktime" -> {
+                return MimeTypes.VIDEO_QUICK_TIME;
+            }
+            case "mkv", "matroska", "video/matroska", "application/x-matroska" -> {
+                return MimeTypes.VIDEO_MATROSKA;
+            }
+            case "webm" -> {
+                return MimeTypes.VIDEO_WEBM;
+            }
+            case "ts", "m2ts", "mts", "mpegts", "mpeg-ts",
+                    "video/mpegts", "application/x-mpegts" -> {
+                return MimeTypes.VIDEO_MP2T;
+            }
+            case "flv", "video/flv" -> {
+                return MimeTypes.VIDEO_FLV;
+            }
+            case "avi", "video/avi" -> {
+                return MimeTypes.VIDEO_AVI;
+            }
+            case "wmv" -> {
+                return MimeTypes.VIDEO_WMV;
+            }
+            case "mpg", "mpeg" -> {
+                return MimeTypes.VIDEO_MPEG;
+            }
+            case "ogv" -> {
+                return MimeTypes.VIDEO_OGG;
+            }
+            case "mp3", "audio/mp3", "audio/x-mpeg" -> {
+                return MimeTypes.AUDIO_MPEG;
+            }
+            case "aac", "audio/aac", "audio/x-aac" -> {
+                return MimeTypes.AUDIO_AAC;
+            }
+            case "m4a", "audio/x-m4a" -> {
+                return MimeTypes.AUDIO_MP4;
+            }
+            case "flac", "audio/x-flac" -> {
+                return MimeTypes.AUDIO_FLAC;
+            }
+            case "oga", "audio/x-ogg" -> {
+                return MimeTypes.AUDIO_OGG;
+            }
+            case "opus" -> {
+                return MimeTypes.AUDIO_OPUS;
+            }
+            case "wav", "wave", "audio/x-wav", "audio/wave" -> {
+                return MimeTypes.AUDIO_WAV;
+            }
+            default -> {
+                // 形如 type/subtype 的未知 MIME 保留；未知短名交回嗅探。
+                return value.matches("[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*")
+                        ? value : null;
+            }
+        }
     }
 
     public static String getMimeType(int errorCode) {

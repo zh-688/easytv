@@ -84,6 +84,44 @@ public class ExoHlsAdblockDataSourceTest {
     }
 
     @Test
+    public void wrappedCacheOnlyServesFullReadFromStart() {
+        assertTrue(ExoHlsAdblockDataSource.canServeWrappedCache(0, -1));
+        assertFalse(ExoHlsAdblockDataSource.canServeWrappedCache(1024, -1));
+        assertFalse(ExoHlsAdblockDataSource.canServeWrappedCache(0, 4096));
+    }
+
+    @Test
+    public void wrappedCacheExpiresAndEvictsLeastRecentlyUsed() {
+        ExoHlsAdblockDataSource.clearWrappedManifestCache();
+        try {
+            long now = 1_000_000L;
+            ExoHlsAdblockDataSource.putWrappedManifest(
+                    "https://a.test/index.m3u8", new byte[8],
+                    "https://cdn.test/final/index.m3u8", now);
+            ExoHlsAdblockDataSource.CachedManifest hit =
+                    ExoHlsAdblockDataSource.getWrappedManifest("https://a.test/index.m3u8", now);
+            assertEquals("https://cdn.test/final/index.m3u8", hit.finalUri());
+            // 超过 TTL 后不再命中。
+            assertEquals(null, ExoHlsAdblockDataSource.getWrappedManifest(
+                    "https://a.test/index.m3u8", now + 120_001L));
+            // 条数上限 16：塞满后最久未用的一条被淘汰，最近访问的保留。
+            for (int i = 0; i < 16; i++) {
+                ExoHlsAdblockDataSource.putWrappedManifest(
+                        "https://a.test/" + i + ".m3u8", new byte[8], null, now);
+            }
+            ExoHlsAdblockDataSource.getWrappedManifest("https://a.test/0.m3u8", now);
+            ExoHlsAdblockDataSource.putWrappedManifest(
+                    "https://a.test/new.m3u8", new byte[8], null, now);
+            assertEquals(null, ExoHlsAdblockDataSource.getWrappedManifest(
+                    "https://a.test/1.m3u8", now));
+            assertTrue(ExoHlsAdblockDataSource.getWrappedManifest(
+                    "https://a.test/0.m3u8", now) != null);
+        } finally {
+            ExoHlsAdblockDataSource.clearWrappedManifestCache();
+        }
+    }
+
+    @Test
     public void changedOutcomeProducesPlaybackNoticeText() {
         String manifest = "#EXTM3U\n#EXTINF:5.0,\nad/001.ts\n#EXTINF:8.0,\nvideo/002.ts\n#EXTINF:8.0,\nvideo/003.ts\n#EXTINF:8.0,\nvideo/004.ts\n#EXT-X-ENDLIST\n";
         ExoHlsAdblockDataSource.Result result = ExoHlsAdblockDataSource.cleanForTest(
