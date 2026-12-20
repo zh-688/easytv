@@ -3,8 +3,6 @@ package com.fongmi.android.tv.setting;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 public class MpvAutoPresetPolicyTest {
 
@@ -18,20 +16,6 @@ public class MpvAutoPresetPolicyTest {
                 PlaybackPerformanceSetting.PROFILE_RECOMMENDED));
         assertEquals(2, KernelPerformanceSetting.mpvBackBufferOptionForPreset(
                 PlaybackPerformanceSetting.PROFILE_RECOMMENDED));
-    }
-
-    @Test
-    public void migrationTouchesOnlyAutomaticMpvProfile() {
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateMpvAutoBaseline(
-                PlaybackPerformanceSetting.PROFILE_AUTO));
-        assertFalse(PlaybackPerformanceSetting.shouldMigrateMpvAutoBaseline(
-                PlaybackPerformanceSetting.PROFILE_RECOMMENDED));
-        assertFalse(PlaybackPerformanceSetting.shouldMigrateMpvAutoBaseline(
-                PlaybackPerformanceSetting.PROFILE_COMPATIBLE));
-        assertFalse(PlaybackPerformanceSetting.shouldMigrateMpvAutoBaseline(
-                PlaybackPerformanceSetting.PROFILE_LIGHTWEIGHT));
-        assertFalse(PlaybackPerformanceSetting.shouldMigrateMpvAutoBaseline(
-                PlaybackPerformanceSetting.PROFILE_CUSTOM));
     }
 
     @Test

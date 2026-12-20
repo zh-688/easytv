@@ -26,7 +26,7 @@ public final class DiagnosticEvent {
             "audio.route", "audio.focus", "audio.volume", "audio.output.lifecycle", "audio.error", "audio.sync",
             "mpv.init", "mpv.option", "mpv.event", "mpv.tracks", "mpv.video.path", "mpv.audio.path", "mpv.runtime",
             "mpv.decoder.attempt", "mpv.output.failure", "mpv.command.result", "mpv.collector.health", "mpv.native.output",
-            "ijk.event", "ijk.runtime", "process.recovery", "env.native", "config.change", "input.route", "media.container",
+            "process.recovery", "env.native", "config.change", "input.route", "media.container",
             "play.resources", "diag.user-mark", "diag.comparison", "diag.capture", "diag.export", "diag.observation",
             "video.pixel-probe", "audio.pcm-probe");
     private static final Set<String> FIELDS = Set.of("mode", "captureStartedLate", "reason", "controllerStage", "elapsedMs",

@@ -38,26 +38,12 @@ public class AppCacheStorageTest {
     }
 
     @Test
-    public void clearCacheRemovesLegacyPreferenceCacheKeys() throws Exception {
-        String fileUtil = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "utils", "FileUtil.java")));
-        String appCache = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "utils", "AppCache.java")));
-
-        assertTrue(fileUtil.contains("Path.clear(Path.cache())"));
-        assertTrue(fileUtil.contains("AppCache.clearLegacyPreferences()"));
-        assertTrue(appCache.contains("\"tmdb_match_cache\""));
-        assertTrue(appCache.contains("\"tmdb_season_match_cache\""));
-        assertTrue(appCache.contains(".remove(KEY_MEDIA_TITLE_LEARNING)"));
-        assertTrue(appCache.contains("entry.getKey().startsWith(WEB_CACHE_PREFIX)"));
-    }
-
-    @Test
     public void backupDoesNotTreatCacheAsSettings() throws Exception {
         String backup = read(mainJava().resolve(Path.of("com", "fongmi", "android", "tv", "bean", "Backup.java")));
 
         assertTrue(backup.contains("\"tmdb_match_cache\""));
         assertTrue(backup.contains("\"tmdb_season_match_cache\""));
-        assertFalse(backup.contains("\"media_title_learning\""));
-        assertTrue(backup.contains("if (key.startsWith(\"cache_\")) return false;"));
+        assertTrue(backup.contains("if (key.startsWith(\"cache_\")) return Category.NEVER;"));
     }
 
     /** 读文件；路径不存在时交给 SourcePaths 补 Tv/Phone 后缀（见 sourcePath 的注释）。 */

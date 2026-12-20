@@ -120,21 +120,6 @@ public class BrightnessPolicyTest {
     }
 
     @Test
-    public void legacyPollutedValueOnlyDiscardedOnLargeScaleDevices() {
-        // 2047/1023/4095 量程：1.0 是旧算法夹取出来的污染值，应丢弃
-        assertTrue(BrightnessPolicy.isLegacyPollutedValue(1.0f, 2047));
-        assertTrue(BrightnessPolicy.isLegacyPollutedValue(1.0f, 1023));
-        assertTrue(BrightnessPolicy.isLegacyPollutedValue(1.0f, 4095));
-        // 255 量程：旧算法在这里不会溢出，1.0 是用户主动设的最亮，必须保留
-        assertFalse(BrightnessPolicy.isLegacyPollutedValue(1.0f, 255));
-        // 非最亮值一律保留
-        assertFalse(BrightnessPolicy.isLegacyPollutedValue(0.99f, 2047));
-        assertFalse(BrightnessPolicy.isLegacyPollutedValue(0.3f, 2047));
-        // 未设定过
-        assertFalse(BrightnessPolicy.isLegacyPollutedValue(-1f, 2047));
-    }
-
-    @Test
     public void brightnessRecoversAfterNightModeTurnedOff() {
         // 夜间模式期间亮度被上限钉住（符合「上限」语义），但这不是永久的：
         // 关掉夜间模式后一次向上手势就能恢复到最亮，不存在永久棘轮。

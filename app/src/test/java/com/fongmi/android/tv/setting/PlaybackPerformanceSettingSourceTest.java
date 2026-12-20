@@ -15,7 +15,7 @@ public class PlaybackPerformanceSettingSourceTest {
     @Test
     public void consolidatedProfileIdsKeepCustomValueStable() throws Exception {
         String source = read(sourcePath("main", "java", "com", "fongmi", "android", "tv", "setting", "PlaybackPerformanceSetting.java"));
-        String method = methodBody(source, "public static void applyAuto()", "public static void applyRecommended()");
+        String method = methodBody(source, "public static void applyAuto()", "private static void applyAutoProfile");
 
         assertTrue(source.contains("PROFILE_CUSTOM = 2"));
         assertTrue(source.contains("PROFILE_LIGHTWEIGHT = 3"));
@@ -27,10 +27,10 @@ public class PlaybackPerformanceSettingSourceTest {
     @Test
     public void consolidatedPresetsApplyAutoAndLightweightDefaults() throws Exception {
         String source = read(sourcePath("main", "java", "com", "fongmi", "android", "tv", "setting", "PlaybackPerformanceSetting.java"));
-        String auto = methodBody(source, "public static void applyAuto()", "public static void applyRecommended()");
+        String auto = methodBody(source, "public static void applyAuto()", "private static void applyAutoProfile");
         String lightweight = methodBody(source, "public static void applyLightweight()", "private static void applyLightweightProfile");
         String kernelSource = read(sourcePath("main", "java", "com", "fongmi", "android", "tv", "setting", "KernelPerformanceSetting.java"));
-        String kernelPreset = methodBody(kernelSource, "public static void applyPreset(int kernel, int profile)", "static void applyPreloadPreset");
+        String kernelPreset = methodBody(kernelSource, "public static void applyPreset(int kernel, int profile)", "static int preloadThreadsForPreset");
 
         assertContainsAll(auto,
                 "clearOverrides(kernel)",
@@ -52,11 +52,11 @@ public class PlaybackPerformanceSettingSourceTest {
 
         assertTrue(source.contains("PlaybackPerformanceSetting.applyAuto()"));
         assertTrue(source.contains("PlaybackPerformanceSetting.applyLightweight()"));
-        assertTrue(source.contains("PlaybackProfileMergePolicy.selectableProfiles"));
+        assertTrue(source.contains("PlaybackPerformanceSetting.selectableProfiles()"));
         assertFalse(source.contains("PlaybackPerformanceSetting.applyOriginal()"));
 
         String catalog = read(sourcePath("main", "java", "com", "fongmi", "android", "tv", "setting", "PlaybackPerformanceCatalog.java"));
-        assertTrue(catalog.contains("profileDescription(kernel, recommendedMerged)"));
+        assertTrue(catalog.contains("profileDescription(kernel)"));
         assertTrue(catalog.contains("自动档"));
     }
 
@@ -82,7 +82,7 @@ public class PlaybackPerformanceSettingSourceTest {
         assertContainsAll(source,
                 "private TabLayout createProfileTabs()",
                 "tabs.selectTab(position < 0 ? null : tabs.getTabAt(position))",
-                "PlaybackProfileMergePolicy.selectableProfiles");
+                "PlaybackPerformanceSetting.selectableProfiles()");
         assertTrue(createView.contains("profileTabs = createProfileTabs();"));
         assertTrue(refresh.contains("syncProfileTabs();"));
         assertTrue(sync.contains("profilePosition(PlaybackPerformanceSetting.getProfile())"));
@@ -191,16 +191,14 @@ public class PlaybackPerformanceSettingSourceTest {
     }
 
     @Test
-    public void durationProgressKeepsUpstreamDefaultUntilMigrated() throws Exception {
+    public void durationProgressKeepsUpstreamDefault() throws Exception {
         String source = read(sourcePath("main", "java", "com", "fongmi", "android", "tv", "setting", "PlaybackPerformanceSetting.java"));
         String getter = methodBody(source, "public static boolean isVideoDurationProgressEnabled()", "public static void putVideoDurationProgressEnabled");
         String recommended = methodBody(source, "private static void putRecommendedFlags()", "private static int clampProfile(int profile)");
-        String init = methodBody(source, "public static void ensureInitialized()", "public static int getProfile()");
 
         assertTrue(getter.contains("Prefers.getBoolean(KEY_VIDEO_DURATION_PROGRESS, false)"));
         assertFalse(recommended.contains("put(KEY_VIDEO_DURATION_PROGRESS, true)"));
         assertTrue(recommended.contains("put(KEY_VIDEO_DURATION_PROGRESS, false)"));
-        assertTrue(init.contains("migrateExoFrameSchedulingParity();"));
     }
 
     private static void assertContainsAll(String source, String... values) {

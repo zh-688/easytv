@@ -3,8 +3,6 @@ package com.fongmi.android.tv.setting;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 public class MpvRebufferPolicyTest {
 
@@ -27,12 +25,4 @@ public class MpvRebufferPolicyTest {
         assertEquals(15_000, MpvPerformanceSetting.normalizeRebuffer(12_000));
     }
 
-    @Test
-    public void migrationUpdatesOnlyNonCustomProfiles() {
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateMpvRebuffer(PlaybackPerformanceSetting.PROFILE_AUTO));
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateMpvRebuffer(PlaybackPerformanceSetting.PROFILE_RECOMMENDED));
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateMpvRebuffer(PlaybackPerformanceSetting.PROFILE_COMPATIBLE));
-        assertTrue(PlaybackPerformanceSetting.shouldMigrateMpvRebuffer(PlaybackPerformanceSetting.PROFILE_LIGHTWEIGHT));
-        assertFalse(PlaybackPerformanceSetting.shouldMigrateMpvRebuffer(PlaybackPerformanceSetting.PROFILE_CUSTOM));
-    }
 }

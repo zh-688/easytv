@@ -37,7 +37,6 @@ public final class MpvConfigStore {
     private static final String KEY_HISTORY = "mpv_config_history";
     private static final String KEY_PROFILES = "mpv_config_profiles";
     private static final String KEY_SELECTED = "mpv_config_selected";
-    private static final String KEY_MIGRATED = "mpv_config_profiles_migrated";
     public static final String TARGET_MPV_CONF = "mpv.conf";
     public static final String TARGET_INPUT_CONF = "input.conf";
     public static final String TARGET_SCRIPTS = "scripts";
@@ -524,27 +523,6 @@ public final class MpvConfigStore {
     private static void ensureProfiles(String target) {
         List<ConfigProfile> profiles = readProfiles(target);
         boolean changed = normalizeProfiles(target, profiles);
-        if (!Prefers.getBoolean(migratedKey(target))) {
-            String currentType = Prefers.getString(key(KEY_TYPE, target), TYPE_DEFAULT);
-            String currentSource = getSource(target);
-            String selected = "default";
-            if (!TYPE_DEFAULT.equals(currentType) && !TextUtils.isEmpty(currentSource)) {
-                String id = legacyId(currentType, currentSource);
-                ConfigProfile profile = upsertLegacy(profiles, id, currentType, currentSource, getName(target), System.currentTimeMillis());
-                copyCurrentToSnapshot(target, profile.id);
-                selected = profile.id;
-                changed = true;
-            }
-            for (History history : getHistory(target)) {
-                if (history == null || TextUtils.isEmpty(history.source)) continue;
-                String id = legacyId(history.type, history.source);
-                if (findProfile(profiles, id) != null) continue;
-                upsertLegacy(profiles, id, history.type, history.source, history.name, history.time);
-                changed = true;
-            }
-            Prefers.put(selectedKey(target), selected);
-            Prefers.put(migratedKey(target), true);
-        }
         if (TextUtils.isEmpty(selectedId(target)) || (!"default".equals(selectedId(target)) && findProfile(profiles, selectedId(target)) == null)) {
             Prefers.put(selectedKey(target), "default");
         }
@@ -597,14 +575,6 @@ public final class MpvConfigStore {
         writeTextChecked(profileSnapshot(target, id), content);
         saveProfiles(target, profiles);
         Prefers.put(selectedKey(target), profile.id);
-    }
-
-    private static void copyCurrentToSnapshot(String target, String id) {
-        try {
-            File current = targetFile(target);
-            if (current.isFile()) writeTextChecked(profileSnapshot(target, id), readText(current));
-        } catch (IOException ignored) {
-        }
     }
 
     private static String saveScript(String id, String name, String content) throws IOException {
@@ -891,10 +861,6 @@ public final class MpvConfigStore {
 
     private static String selectedKey(String target) {
         return key(KEY_SELECTED, target);
-    }
-
-    private static String migratedKey(String target) {
-        return key(KEY_MIGRATED, target);
     }
 
     private static String selectedId(String target) {

@@ -37,9 +37,8 @@ final class CacheLegacyRules {
     /**
      * The rules themselves, ordered oldest first.
      *
-     * <p>{@code restore-legacy} is the staging directory written by the legacy (non-zip) backup
-     * restore path. It is transient: {@code AppBackup.restoreLegacy} clears it in a {@code finally}
-     * block, so anything left behind is a real leftover from an interrupted restore.</p>
+     * <p>{@code restore-legacy} was the staging directory of the removed legacy (non-zip)
+     * backup restore path; anything left behind is a leftover from an old build.</p>
      *
      * <p>{@code subtitle_asset} was the subtitle asset cache directory removed when the subtitle
      * store was replaced. Older builds leave it behind, and no current code reads it.</p>

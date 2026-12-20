@@ -17,7 +17,7 @@ import java.util.Set;
 public final class JournaledDiagnosticFile implements DiagnosticLogBuffer.Persistence {
     private static final int MAX_BYTES = 64 * 1024;
     private static final Set<String> EVENTS = Set.of("diag.session.begin", "play.attempt.end", "diag.error", "mpv.output.failure",
-            "video.first-output", "video.output.summary", "audio.output.playhead", "play.clock", "process.recovery", "ijk.event");
+            "video.first-output", "video.output.summary", "audio.output.playhead", "play.clock", "process.recovery");
     private static final Set<String> FACTS = Set.of("videoEvidenceLevel", "audioEvidenceLevel", "headFrames", "headDeltaFrames",
             "submittedBuffers", "outputBuffers", "positionMs", "state", "videoPartialFailure", "firstError", "lastError",
             "errorId", "domain", "stage", "javaClass", "errorCode", "reason", "missingEvidence");

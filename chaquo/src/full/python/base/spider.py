@@ -3,7 +3,7 @@ import os
 import json
 import time
 import requests
-from urllib.parse import urlencode, quote
+from urllib.parse import urlencode
 from lxml import etree
 from com.github.catvod import Proxy
 from com.chaquo.python import Python
@@ -257,8 +257,6 @@ class Spider(metaclass=ABCMeta):
     # Cache values keep the old wire shape (a string; dict/list values
     # JSON-encoded, expiresAt honoured on read) but live in self.local,
     # which the host isolates per siteKey and persists across restarts.
-    # A miss falls through to the legacy /cache endpoint once and
-    # migrates the value, so pre-existing entries survive the switch.
 
     def _cache_key(self, key):
         return f'legacy-cache:{key}'
@@ -280,30 +278,18 @@ class Spider(metaclass=ABCMeta):
 
     def getCache(self, key):
         local = self._host_local()
-        if local is not None:
-            try:
-                stored = local.get(self._cache_key(key))
-            except Exception:
-                stored = None
-            if stored is not None:
-                value = self._cache_value(stored if isinstance(stored, str) else json.dumps(stored, ensure_ascii=False))
-                if value is _EXPIRED:
-                    self.delCache(key)
-                    return None
-                return value
+        if local is None:
+            return None
         try:
-            raw = self.fetch(f'http://127.0.0.1:{Proxy.getPort()}/cache?do=get&key={quote(str(key), safe="")}', timeout=5).text
+            stored = local.get(self._cache_key(key))
         except Exception:
             return None
-        value = self._cache_value(raw)
+        if stored is None:
+            return None
+        value = self._cache_value(stored if isinstance(stored, str) else json.dumps(stored, ensure_ascii=False))
         if value is _EXPIRED:
             self.delCache(key)
             return None
-        if value is not None and local is not None:
-            try:
-                local.set(self._cache_key(key), raw)
-            except Exception:
-                pass
         return value
 
     def setCache(self, key, value):
@@ -312,29 +298,23 @@ class Spider(metaclass=ABCMeta):
         if type(value) == dict or type(value) == list:
             value = json.dumps(value, ensure_ascii=False)
         local = self._host_local()
-        if local is not None:
-            try:
-                local.set(self._cache_key(key), value)
-                return 'succeed'
-            except Exception:
-                return 'failed'
-        r = self.post(f'http://127.0.0.1:{Proxy.getPort()}/cache?do=set&key={quote(str(key), safe="")}', data={"value": value}, timeout=5)
-        return 'succeed' if r.status_code == 200 else 'failed'
+        if local is None:
+            return 'failed'
+        try:
+            local.set(self._cache_key(key), value)
+            return 'succeed'
+        except Exception:
+            return 'failed'
 
     def delCache(self, key):
         local = self._host_local()
-        if local is not None:
-            try:
-                local.delete(self._cache_key(key))
-            except Exception:
-                return 'failed'
-            try:
-                self.fetch(f'http://127.0.0.1:{Proxy.getPort()}/cache?do=del&key={quote(str(key), safe="")}', timeout=5)
-            except Exception:
-                pass
+        if local is None:
+            return 'failed'
+        try:
+            local.delete(self._cache_key(key))
             return 'succeed'
-        r = self.fetch(f'http://127.0.0.1:{Proxy.getPort()}/cache?do=del&key={quote(str(key), safe="")}', timeout=5)
-        return 'succeed' if r.status_code == 200 else 'failed'
+        except Exception:
+            return 'failed'
 
 
 _EXPIRED = object()

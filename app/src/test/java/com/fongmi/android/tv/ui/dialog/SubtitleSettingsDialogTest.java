@@ -183,16 +183,6 @@ public class SubtitleSettingsDialogTest {
     }
 
     @Test
-    public void legacyAssrtPreferenceIsPrefilledAndCanBeEdited() {
-        Prefers.put("subtitle_assrt_token", "legacy-secret");
-        openSource("assrt");
-        assertEquals("legacy-secret", input().getText().toString());
-        input().setText("replacement");
-        confirm();
-        assertEquals("replacement", environment("assrt").get("ASSRT_TOKEN").getAsString());
-    }
-
-    @Test
     public void genericJsonRejectsNonObjectsWithoutChangingTheSavedSource() {
         Setting.putSubtitleSourceEnvironment("custom", "{\"TOKEN\":\"old-secret\"}");
         openSource("custom");
