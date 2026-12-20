@@ -162,10 +162,10 @@ public class CustomCspDialog extends Fragment {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         // fitsSystemWindows 会用系统 insets 覆盖 XML padding（标题/卡片贴边根因），
-        // 改显式监听：左右固定 16dp，上下 = insets + 8/10dp。
+        // 改显式监听：左右固定 14dp，上下 = insets + 6/8dp（紧凑化，与 XML 一致）。
         view.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(dp(16), insets.getSystemWindowInsetTop() + dp(8),
-                    dp(16), insets.getSystemWindowInsetBottom() + dp(10));
+            v.setPadding(dp(14), insets.getSystemWindowInsetTop() + dp(6),
+                    dp(14), insets.getSystemWindowInsetBottom() + dp(8));
             return insets;
         });
         initView();
@@ -1676,11 +1676,11 @@ public class CustomCspDialog extends Fragment {
         button.setAllCaps(false);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setMinHeight(dp(32));
-        button.setMinimumHeight(dp(32));
+        button.setMinHeight(dp(28));
+        button.setMinimumHeight(dp(28));
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setPadding(dp(10), 0, dp(10), 0);
+        button.setPadding(dp(8), 0, dp(8), 0);
         button.setCornerRadius(dp(999));
         int selectedFill = GLASS_SELECTED;
         int normalFill = selected ? selectedFill : GLASS_PILL;
@@ -1696,7 +1696,7 @@ public class CustomCspDialog extends Fragment {
     }
 
     private LinearLayoutCompat.LayoutParams chipLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(28));
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1708,8 +1708,10 @@ public class CustomCspDialog extends Fragment {
         view.setEnabled(enabled);
         view.setAlpha(enabled ? 1.0f : 0.45f);
         view.setContentDescription(getString(item.isEnabled() ? R.string.setting_enable : R.string.setting_disable));
-        view.setScaleX(0.85f);
-        view.setScaleY(0.85f);
+        view.setScaleX(0.8f);
+        view.setScaleY(0.8f);
+        view.setMinHeight(dp(28));
+        view.setMinimumHeight(dp(28));
         view.setTrackTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{accentColor(), GLASS_OUTLINE}));
@@ -1726,13 +1728,13 @@ public class CustomCspDialog extends Fragment {
         button.setColorFilter(tint);
         button.setContentDescription(getString(contentDescription));
         button.setFocusable(true);
-        button.setPadding(dp(6), dp(6), dp(6), dp(6));
+        button.setPadding(dp(5), dp(5), dp(5), dp(5));
         button.setOnClickListener(listener);
         return button;
     }
 
     private LinearLayoutCompat.LayoutParams iconLayout(int marginStart) {
-        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(32), dp(32));
+        LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(dp(28), dp(28));
         params.leftMargin = dp(marginStart);
         return params;
     }
@@ -1900,10 +1902,10 @@ public class CustomCspDialog extends Fragment {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             LinearLayoutCompat root = new LinearLayoutCompat(parent.getContext());
             root.setOrientation(LinearLayoutCompat.VERTICAL);
-            root.setPadding(dp(12), dp(10), dp(12), dp(10));
+            root.setPadding(dp(12), dp(8), dp(12), dp(8));
             root.setElevation(dp(2));
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = dp(8);
+            params.bottomMargin = dp(6);
             root.setLayoutParams(params);
             return new ViewHolder(root);
         }
@@ -1948,7 +1950,7 @@ public class CustomCspDialog extends Fragment {
                 header.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 15,
+                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 14,
                         effective ? GLASS_TEXT : GLASS_SECONDARY, true);
                 if (!effective) title.setTextColor(secondaryTextColors());
                 title.setDuplicateParentStateEnabled(true);
@@ -1995,7 +1997,7 @@ public class CustomCspDialog extends Fragment {
                         markJsonDirty();
                         notifyItemChanged(adapterPosition);
                     });
-                    LinearLayoutCompat.LayoutParams switchParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    LinearLayoutCompat.LayoutParams switchParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
                     switchParams.leftMargin = dp(8);
                     header.addView(toggle, switchParams);
                 }
@@ -2007,7 +2009,7 @@ public class CustomCspDialog extends Fragment {
                 actions.setGravity(Gravity.CENTER_VERTICAL);
                 actions.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 LinearLayoutCompat.LayoutParams actionParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                actionParams.topMargin = dp(6);
+                actionParams.topMargin = dp(4);
                 root.addView(actions, actionParams);
                 MaterialTextView dot = text("\u25cf", 8, statusColor(item), false);
                 actions.addView(dot, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
