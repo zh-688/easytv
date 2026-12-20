@@ -39,7 +39,7 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
             // setBehavior 必须在 OnShow（dialog 已 show）时做：曾提前到
             // onViewCreated 上屏前 setState(EXPANDED)，面板不可见却占屏
             // 吃点击，播放页视轨/字幕等按钮全无反应（ffb7760 回滚）。
-            // 代价是平板上首帧改宽可能闪一下，功能优先于防闪。
+            // 防闪靠 onViewCreated 的 prepareSheet 提前定几何，不提前置状态。
             applyBehavior(dialog);
             systemBars.applyPosted(dialog.getWindow());
         });
@@ -70,6 +70,10 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // 安全防闪：上屏前只定几何与透明底板，不碰 behavior 状态。
+        // setState/STATE_EXPANDED 仍在 OnShow（ffb7760 提前置状态导致
+        // 面板不可见却占屏吃点击，已回滚 d0e83ef）。
+        if (getDialog() instanceof BottomSheetDialog sheetDialog) prepareSheet(sheetDialog);
         initView();
         // 底部抽屉多为播放器/直播覆盖层，固定深色玻璃不随模式变，内容恒按深色配对。
         LightDialog.applyPlayerContent(view);
@@ -129,18 +133,27 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
         systemBars.apply(window);
     }
 
+    /**
+     * 上屏前准备：只定宽度/边距/透明底板，绝不碰 behavior 状态。
+     * 子类覆写时先 super 再定自己的几何；OnShow 的 setBehavior 会
+     * 幂等地再定一次并展开，sheet 上屏前不存在时也不影响功能。
+     */
+    protected void prepareSheet(BottomSheetDialog dialog) {
+        FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet == null || !transparent()) return;
+        int color = ResUtil.getColor(R.color.transparent);
+        sheet.setBackgroundColor(color);
+        if (sheet.getParent() instanceof View) ((View) sheet.getParent()).setBackgroundColor(color);
+        Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawableResource(android.R.color.transparent);
+    }
+
     protected void setBehavior(BottomSheetDialog dialog) {
         FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
         if (sheet == null) return;
         sheet.setClickable(true);
         sheet.setFocusable(true);
-        if (transparent()) {
-            int color = ResUtil.getColor(R.color.transparent);
-            sheet.setBackgroundColor(color);
-            if (sheet.getParent() instanceof View) ((View) sheet.getParent()).setBackgroundColor(color);
-            Window window = dialog.getWindow();
-            if (window != null) window.setBackgroundDrawableResource(android.R.color.transparent);
-        }
+        prepareSheet(dialog);
         BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(sheet);
         behavior.setSkipCollapsed(true);
         behavior.setState(BottomSheetBehavior.STATE_EXPANDED);

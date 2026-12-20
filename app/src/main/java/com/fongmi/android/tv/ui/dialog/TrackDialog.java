@@ -129,6 +129,27 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
     }
 
     @Override
+    protected void prepareSheet(BottomSheetDialog dialog) {
+        super.prepareSheet(dialog);
+        // 上屏前定宽/边距（不动 behavior 状态）：直接写 sheet 布局宽，
+        // 首帧即目标宽，不再全宽上屏再缩。OnShow 再幂等定一次并展开。
+        FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (getContext() == null || sheet == null) return;
+        if (sheet.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
+            int sideMargin = BottomPanelWidth.sideMarginPx(getContext());
+            int maxWidth = BottomPanelWidth.maxWidthPx(getContext());
+            int available = ResUtil.getScreenWidth(getContext()) - sideMargin * 2;
+            lp.width = Math.max(0, Math.min(maxWidth, available));
+            lp.leftMargin = sideMargin;
+            lp.rightMargin = sideMargin;
+            if (lp instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams coordinator) {
+                coordinator.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            }
+            sheet.setLayoutParams(lp);
+        }
+    }
+
+    @Override
     protected void setBehavior(BottomSheetDialog dialog) {
         // 简单形态：不隐藏、不淡入、不预配置。之前为治偶发上跳加的
         // “先透明、落定再显示”让面板可能一直不可见却占屏吃点击，

@@ -83,6 +83,14 @@ public final class SubtitleDialog extends BaseBottomSheetDialog {
     }
 
     @Override
+    protected void prepareSheet(BottomSheetDialog dialog) {
+        super.prepareSheet(dialog);
+        // 上屏前定窗口宽（不动 behavior 状态），首帧即浮条宽。
+        Window window = dialog.getWindow();
+        if (window != null) window.setLayout(ResUtil.dp2px(isFull() ? 232 : 216), ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    @Override
     protected void setBehavior(BottomSheetDialog dialog) {
         // 窗口尺寸在 OnShow（首帧绘制前）定好。之前在 onResume 里
         // setLayout，窗口已按默认全宽上屏再缩到浮条宽，必然闪一帧；
