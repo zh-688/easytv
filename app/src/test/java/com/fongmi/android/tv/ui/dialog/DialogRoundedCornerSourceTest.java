@@ -37,7 +37,6 @@ public class DialogRoundedCornerSourceTest {
                 "src/main/res/drawable/shape_episode_dialog_panel.xml",
                 "src/main/res/drawable/shape_dialog_glass_toolbar.xml",
                 "src/main/res/drawable/shape_audio_playlist_panel.xml",
-                "src/main/res/drawable/shape_disc_menu_panel.xml",
                 "src/main/res/drawable/shape_quick_search_dialog.xml",
                 "src/main/res/drawable/shape_danmaku_sheet_panel.xml"
         };

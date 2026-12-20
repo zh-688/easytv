@@ -476,13 +476,6 @@ public class Setting {
         return Math.max(1, Math.round(px * (float) DisplayMetrics.DENSITY_DEFAULT / densityDpi));
     }
 
-    public static boolean isDriveCheck() {
-        return Prefers.getBoolean("drive_check", false);
-    }
-
-    public static void putDriveCheck(boolean driveCheck) {
-        Prefers.put("drive_check", driveCheck);
-    }
 
     public static int getSiteColumn() {
         return clampSiteColumn(Prefers.getInt("site_column", 1));

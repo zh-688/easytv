@@ -49,7 +49,6 @@ public final class SettingKeys {
 
     /** 接口响应磁盘缓存开关。默认 true。 */
     public static final String HTTP_CACHE = "http_cache";
-    public static final String DRIVE_CHECK = "drive_check";
     public static final String SHELL_PROXY = "shell_proxy";
     public static final String UPDATE = "update";
     public static final String ADBLOCK_ENABLED = "adblock";

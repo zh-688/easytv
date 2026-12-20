@@ -1,7 +1,6 @@
 package com.fongmi.android.tv.ui.dialog.phone;
 
 import com.fongmi.android.tv.ui.dialog.CodecCapabilityDialog;
-import com.fongmi.android.tv.ui.dialog.PanNetworkDiagnosticDialog;
 import com.fongmi.android.tv.ui.dialog.TimerDialog;
 import com.fongmi.android.tv.ui.dialog.VideoAspectModeDialog;
 import com.fongmi.android.tv.ui.dialog.BaseBottomSheetDialog;
@@ -20,7 +19,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
-import androidx.fragment.app.FragmentManager;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
@@ -195,7 +193,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
         binding.repeat.setOnClickListener(v -> active(binding.repeat, controls.repeat));
         binding.decode.setOnClickListener(v -> click(binding.decode, controls.decode));
         binding.codecCapability.setOnClickListener(v -> listener().onCodecCapabilityPanel());
-        binding.panDiagnostic.setOnClickListener(v -> onPanDiagnostic());
         binding.lut.setOnClickListener(v -> onLut());
         binding.ending.setOnClickListener(v -> click(binding.ending, controls.ending));
         binding.opening.setOnClickListener(v -> click(binding.opening, controls.opening));
@@ -208,18 +205,6 @@ public class ControlDialogPhone extends BaseBottomSheetDialog implements ParseAd
         TimerDialog.create().show(getActivity());
     }
 
-    private void onPanDiagnostic() {
-        FragmentActivity activity = getActivity();
-        PlayerManager current = player;
-        if (activity == null || current == null) return;
-        FragmentManager fragmentManager = activity.getSupportFragmentManager();
-        if (activity.isFinishing() || activity.isDestroyed() || fragmentManager.isStateSaved() || current.isReleased()) return;
-        dismissAllowingStateLoss();
-        App.post(() -> {
-            if (activity.isFinishing() || activity.isDestroyed() || fragmentManager.isStateSaved() || current.isReleased()) return;
-            PanNetworkDiagnosticDialog.show(activity, current);
-        }, 140);
-    }
 
     private void onTrack(View view) {
         listener().onTrackPanel(Integer.parseInt(view.getTag().toString()));
@@ -393,7 +378,7 @@ if (binding == null || controls == null || player == null) return;
 
     /**
      * 弹层里的目录内按钮整行跟随隐藏开关：宿主控件栏已收敛到「功能可用 && 未被隐藏」的行直接镜像宿主，
-     * 移动端控件栏没有对应宿主 view 的行（计时、网络诊断、解码能力）用目录判据兜底。
+     * 移动端控件栏没有对应宿主 view 的行（计时、解码能力）用目录判据兜底。
      */
     private void setActionRowVisible() {
         if (binding == null) return;
@@ -407,7 +392,6 @@ if (binding == null || controls == null || player == null) return;
             binding.scale.setVisibility(controls.scale.getVisibility());
         }
         binding.timer.setVisibility(PlayerButtonSetting.isVisible(PlayerButtonSetting.TIMER) ? View.VISIBLE : View.GONE);
-        binding.panDiagnostic.setVisibility(PlayerButtonSetting.isVisible(PlayerButtonSetting.PAN_DIAGNOSTIC) ? View.VISIBLE : View.GONE);
         binding.codecCapability.setVisibility(PlayerButtonSetting.isVisible(PlayerButtonSetting.CODEC_CAPABILITY) ? View.VISIBLE : View.GONE);
     }
 

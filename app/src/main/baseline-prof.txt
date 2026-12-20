@@ -6826,7 +6826,6 @@ HSPLcom/fongmi/android/tv/bean/Config;->vod()Lcom/fongmi/android/tv/bean/Config;
 HSPLcom/fongmi/android/tv/bean/Config;->wall()Lcom/fongmi/android/tv/bean/Config;
 HSPLcom/fongmi/android/tv/content/CatActionContentHandler;-><init>()V
 HSPLcom/fongmi/android/tv/content/ContentDispatcher;->registerHandler(Lcom/fongmi/android/tv/content/ContentHandler;)V
-HSPLcom/fongmi/android/tv/content/GameContentHandler;-><init>()V
 HSPLcom/fongmi/android/tv/databinding/ActivityHomeBinding;-><init>(Landroid/widget/RelativeLayout;Landroidx/fragment/app/FragmentContainerView;Lcom/google/android/material/bottomnavigation/BottomNavigationView;)V
 HSPLcom/fongmi/android/tv/databinding/ActivityHomeBinding;->bind(Landroid/view/View;)Lcom/fongmi/android/tv/databinding/ActivityHomeBinding;
 HSPLcom/fongmi/android/tv/databinding/ActivityHomeBinding;->getRoot()Landroid/view/View;
@@ -11889,7 +11888,6 @@ Lcom/fongmi/android/tv/cache/CacheScheduler;
 Lcom/fongmi/android/tv/content/CatActionContentHandler;
 Lcom/fongmi/android/tv/content/ContentDispatcher;
 Lcom/fongmi/android/tv/content/ContentHandler;
-Lcom/fongmi/android/tv/content/GameContentHandler;
 Lcom/fongmi/android/tv/databinding/ActivityHomeBinding;
 Lcom/fongmi/android/tv/databinding/FragmentVodBinding;
 Lcom/fongmi/android/tv/databinding/ViewProgressBinding;
@@ -12502,7 +12500,6 @@ Lcom/fongmi/android/tv/ui/novel/NovelRouter$FallbackException;
 Lcom/fongmi/android/tv/ui/novel/NovelRouter$FallbackLauncher;
 Lcom/fongmi/android/tv/ui/novel/NovelRouter$MainHandler;
 Lcom/fongmi/android/tv/ui/novel/NovelRouter$ReaderData;
-Lcom/fongmi/android/tv/ui/web/GameWebActivity;
 Lcom/fongmi/android/tv/update/OciMirror$Preset;
 Lcom/fongmi/android/tv/update/OciMirror;
 Lcom/fongmi/android/tv/update/UpdateSource;
@@ -22409,12 +22406,6 @@ PLcom/fongmi/android/tv/content/CatActionContentHandler;->canHandleSite(Ljava/la
 PLcom/fongmi/android/tv/content/CatActionContentHandler;->handleResult(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILcom/fongmi/android/tv/bean/Result;J)Z
 PLcom/fongmi/android/tv/content/ContentDispatcher;->dispatchResult(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILcom/fongmi/android/tv/bean/Result;J)Z
 PLcom/fongmi/android/tv/content/ContentDispatcher;->dispatchSite(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
-PLcom/fongmi/android/tv/content/GameContentHandler;->browserAction(Ljava/lang/String;)Lcom/google/gson/JsonObject;
-PLcom/fongmi/android/tv/content/GameContentHandler;->canHandleSite(Ljava/lang/String;Ljava/lang/String;)Z
-PLcom/fongmi/android/tv/content/GameContentHandler;->handleResult(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILcom/fongmi/android/tv/bean/Result;J)Z
-PLcom/fongmi/android/tv/content/GameContentHandler;->handleSite(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
-PLcom/fongmi/android/tv/content/GameContentHandler;->parseJson(Ljava/lang/String;)Lcom/google/gson/JsonObject;
-PLcom/fongmi/android/tv/databinding/ActivityVideoBinding;-><init>(Landroid/view/View;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Landroidx/appcompat/widget/AppCompatImageView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/imageview/ShapeableImageView;Landroid/widget/FrameLayout;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/google/android/material/textview/MaterialTextView;Lcom/fongmi/android/tv/ui/custom/KaraokeStatusView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Lcom/fongmi/android/tv/ui/custom/LyricsOverlayView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/LinearLayoutCompat;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Lcom/fongmi/android/tv/ui/custom/CustomSeekView;Lcom/google/android/material/textview/MaterialTextView;Landroid/widget/FrameLayout;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/fongmi/android/tv/ui/custom/ContextWallImageView;Lcom/fongmi/android/tv/databinding/ViewControlVodBinding;Lcom/google/android/material/textview/MaterialTextView;Lcom/fongmi/android/tv/databinding/ViewDiscMenuToolsBinding;Lcom/fongmi/android/tv/ui/custom/CustomRecyclerView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/recyclerview/widget/RecyclerView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/media3/ui/PlayerView;Landroidx/recyclerview/widget/RecyclerView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/google/android/material/textview/MaterialTextView;Lcom/fongmi/android/tv/ui/custom/KaraokeStatusView;Lcom/fongmi/android/tv/ui/custom/LutQuickPanel;Lcom/fongmi/android/tv/ui/custom/LyricsOverlayView;Landroidx/appcompat/widget/AppCompatImageView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/fongmi/android/tv/databinding/ViewPlayerOsdBinding;Lcom/google/android/material/textview/MaterialTextView;Lcom/fongmi/android/tv/databinding/ViewProgressBinding;Lcom/fongmi/android/tv/ui/custom/ProgressLayout;Landroidx/recyclerview/widget/RecyclerView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/recyclerview/widget/RecyclerView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/AppCompatImageView;Lcom/fongmi/android/tv/ui/custom/FixedNestedScrollView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Landroid/view/View;Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;Landroidx/appcompat/widget/LinearLayoutCompat;Landroidx/recyclerview/widget/RecyclerView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/recyclerview/widget/RecyclerView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/recyclerview/widget/RecyclerView;Lcom/google/android/material/textview/MaterialTextView;Landroid/widget/FrameLayout;Landroid/view/View;Landroid/view/View;Lcom/fongmi/android/tv/databinding/ViewWidgetVodBinding;)V
 PLcom/fongmi/android/tv/databinding/ActivityVideoBinding;->bind(Landroid/view/View;)Lcom/fongmi/android/tv/databinding/ActivityVideoBinding;
 PLcom/fongmi/android/tv/databinding/ActivityVideoBinding;->inflate(Landroid/view/LayoutInflater;)Lcom/fongmi/android/tv/databinding/ActivityVideoBinding;
 PLcom/fongmi/android/tv/databinding/ActivityVideoBinding;->inflate(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Z)Lcom/fongmi/android/tv/databinding/ActivityVideoBinding;
@@ -22450,9 +22441,6 @@ PLcom/fongmi/android/tv/databinding/ViewControlVodActionBinding;->bind(Landroid/
 PLcom/fongmi/android/tv/databinding/ViewControlVodActionBinding;->getRoot()Landroid/widget/HorizontalScrollView;
 PLcom/fongmi/android/tv/databinding/ViewControlVodBinding;-><init>(Landroid/widget/RelativeLayout;Lcom/fongmi/android/tv/databinding/ViewControlVodActionBinding;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/LinearLayoutCompat;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/LinearLayoutCompat;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/recyclerview/widget/RecyclerView;Landroidx/appcompat/widget/AppCompatImageView;Landroid/widget/RelativeLayout;Landroidx/appcompat/widget/AppCompatImageView;Lcom/fongmi/android/tv/databinding/ViewControlRightBinding;Lcom/fongmi/android/tv/ui/custom/CustomSeekView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Landroidx/appcompat/widget/AppCompatImageView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Landroidx/appcompat/widget/LinearLayoutCompat;)V
 PLcom/fongmi/android/tv/databinding/ViewControlVodBinding;->bind(Landroid/view/View;)Lcom/fongmi/android/tv/databinding/ViewControlVodBinding;
-PLcom/fongmi/android/tv/databinding/ViewDiscMenuToolsBinding;-><init>(Landroid/widget/LinearLayout;Landroidx/appcompat/widget/AppCompatImageView;)V
-PLcom/fongmi/android/tv/databinding/ViewDiscMenuToolsBinding;->bind(Landroid/view/View;)Lcom/fongmi/android/tv/databinding/ViewDiscMenuToolsBinding;
-PLcom/fongmi/android/tv/databinding/ViewDiscMenuToolsBinding;->getRoot()Landroid/widget/LinearLayout;
 PLcom/fongmi/android/tv/databinding/ViewPlayerOsdBinding;-><init>(Landroid/widget/FrameLayout;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;Landroid/widget/LinearLayout;Lcom/fongmi/android/tv/ui/custom/MiniProgressView;Lcom/google/android/material/textview/MaterialTextView;Lcom/google/android/material/textview/MaterialTextView;)V
 PLcom/fongmi/android/tv/databinding/ViewPlayerOsdBinding;->bind(Landroid/view/View;)Lcom/fongmi/android/tv/databinding/ViewPlayerOsdBinding;
 PLcom/fongmi/android/tv/databinding/ViewPlayerOsdBinding;->getRoot()Landroid/widget/FrameLayout;
@@ -22740,7 +22728,6 @@ PLcom/fongmi/android/tv/player/danmaku/LiveDanmakuWebSocketSession$State;->$valu
 PLcom/fongmi/android/tv/player/danmaku/LiveDanmakuWebSocketSession$State;-><init>(Ljava/lang/String;I)V
 PLcom/fongmi/android/tv/player/DecodeLabelPolicy;->decodeLabel(Ljava/lang/String;Ljava/lang/String;ZLcom/fongmi/android/tv/player/PlaybackAutoContext$DecodeMode;)Ljava/lang/String;
 PLcom/fongmi/android/tv/player/DecodeLabelPolicy;->isHardwareProfileRunningSoftware(ZLcom/fongmi/android/tv/player/PlaybackAutoContext$DecodeMode;)Z
-PLcom/fongmi/android/tv/player/diagnostic/PanNetworkDiagnosticRunner$$ExternalSyntheticBackport0;->m(Ljava/lang/String;)Z
 PLcom/fongmi/android/tv/player/DiagnosticControls;->forTrace(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Consumer;)V
 PLcom/fongmi/android/tv/player/DiagnosticControls;->playback(Lcom/fongmi/android/tv/player/PlaybackDiagnosticCollector;)V
 PLcom/fongmi/android/tv/player/engine/ExoPlayerEngine$$ExternalSyntheticLambda2;-><init>()V
@@ -25006,7 +24993,6 @@ PLcom/fongmi/android/tv/server/process/Cache;-><init>()V
 PLcom/fongmi/android/tv/server/process/CatMessage;-><init>()V
 PLcom/fongmi/android/tv/server/process/DebugLogs$$ExternalSyntheticLambda2;-><init>()V
 PLcom/fongmi/android/tv/server/process/DebugLogs;-><init>()V
-PLcom/fongmi/android/tv/server/process/DriveCheck;-><init>()V
 PLcom/fongmi/android/tv/server/process/Local;-><init>()V
 PLcom/fongmi/android/tv/server/process/M3u8;-><init>()V
 PLcom/fongmi/android/tv/server/process/Manage;-><init>()V
@@ -25728,7 +25714,6 @@ PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->buildControllerAsync(Land
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->buildSessionIntent()Landroid/app/PendingIntent;
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->detach()V
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->detachAssSurface()V
-PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->dispatchDiscMenuKey(Landroid/view/KeyEvent;)Z
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->displayModeInput(Ljava/lang/String;Ljava/lang/Integer;Lcom/fongmi/android/tv/player/PlaybackAutoContext$ValueSource;)Lcom/fongmi/android/tv/player/PlaybackTelemetry$DecisionInput;
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->displayModeLabel(Lcom/fongmi/android/tv/player/exo/ExoOutputModePolicy$Mode;)Ljava/lang/String;
@@ -25739,7 +25724,6 @@ PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->getRender()I
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->guarded(Ljava/lang/Runnable;)Landroid/view/View$OnClickListener;
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->guardedView(Ljava/util/function/Consumer;)Landroid/view/View$OnClickListener;
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->handleControllerConnected()V
-PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->hasDiscMenu()Z
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->initView(Landroid/os/Bundle;)V
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->invalidateAppliedResizeMode()V
 PLcom/fongmi/android/tv/ui/activity/PlaybackActivity;->isAudioOnly()Z
@@ -26254,7 +26238,6 @@ PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateAudioStageControls()V
 PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateAudioStageText()V
 PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateCustomButtonStates()V
 PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateCustomButtonVisibility()V
-PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateDiscMenuTools()V
 PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateEpisodeDecoration(Lcom/fongmi/android/tv/ui/custom/SpaceItemDecoration;)V
 PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateEpisodeFallbackStillUrl()V
 PLcom/fongmi/android/tv/ui/activity/VideoActivity;->updateEpisodeFileNameButton()V
@@ -26436,7 +26419,6 @@ PLcom/fongmi/android/tv/ui/custom/ProgressLayout;->switchState(Lcom/fongmi/andro
 PLcom/fongmi/android/tv/ui/custom/SpaceItemDecoration;-><init>(I)V
 PLcom/fongmi/android/tv/ui/custom/SpaceItemDecoration;-><init>(II)V
 PLcom/fongmi/android/tv/ui/custom/SpaceItemDecoration;->getItemOffsets(Landroid/graphics/Rect;Landroid/view/View;Landroidx/recyclerview/widget/RecyclerView;Landroidx/recyclerview/widget/RecyclerView$State;)V
-PLcom/fongmi/android/tv/ui/dialog/PanNetworkDiagnosticDialog$$ExternalSyntheticBackport0;->m(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;
 PLcom/fongmi/android/tv/ui/dialog/ShellProxyDialog$$ExternalSyntheticBackport0;->m(Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;
 PLcom/fongmi/android/tv/ui/fragment/TypeFragment$$ExternalSyntheticLambda1;-><init>()V
 PLcom/fongmi/android/tv/ui/fragment/TypeFragment$$ExternalSyntheticLambda2;->run()V

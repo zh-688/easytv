@@ -39,7 +39,7 @@ public class ServerTokenTest {
                 "/proxy", "/proxy?do=py", "/file/WebHTV/api.json", "/file",
                 "/spider", "/spider/config", "/vod/api", "/vod/api/site1",
                 "/m3u8", "/webResource", "/parse", "/cache", "/msg",
-                "/media", "/device", "/pan/check",
+                "/media", "/device",
                 "/api/playback/current", "/api/playback/history",
                 "/api/playback/progress", "/api/playback/progress/delete",
                 "/js/manage.js", "/js/script.js", "/css/ui.css",

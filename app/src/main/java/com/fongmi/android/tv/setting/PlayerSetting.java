@@ -386,14 +386,6 @@ public class PlayerSetting {
         Prefers.put("player_kernel_prewarm", prewarm);
     }
 
-    /** Whether MPV should enter the HDMV Blu-ray menu instead of the main title. */
-    public static boolean isBlurayMenu() {
-        return Prefers.getBoolean("playback_bluray_menu", false);
-    }
-
-    public static void putBlurayMenu(boolean enabled) {
-        Prefers.put("playback_bluray_menu", enabled);
-    }
 
     /** Whether switching to another line must wait for an explicit play action. */
     public static boolean isDeferFlagSwitchPlayback() {

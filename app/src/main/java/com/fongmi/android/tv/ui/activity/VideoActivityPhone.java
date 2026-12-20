@@ -459,10 +459,8 @@ private int mNavigationRightInset;
     private boolean mSeekProgressPending;
     private long mSeekProgressStartedAtMs;
     private Clock mClock;
-    private MpvPlayer mDiscMenuPlayer;
     private MpvPlayer mCustomButtonPlayer;
     private final Runnable mCustomButtonStateListener = this::updateCustomButtonStates;
-    private final Runnable mDiscMenuStateListener = this::updateDiscMenuTools;
     private PiP mPiP;
     private String mContextWallUrl;
     private String mContextWallLockedUrl;
@@ -572,6 +570,8 @@ private int mNavigationRightInset;
     }
 
     private static void startPush(Activity activity, PushParser.Parsed push) {
+        // 小游戏 game:// 入口已移除：忽略，不落入推送详情。
+        if (push.getUrl() != null && push.getUrl().trim().startsWith("game://")) return;
         if (dispatchToContentHandler(activity, push.getUrl(), push.getTitle())) return;
         start(activity, SiteApi.PUSH, push.getId(), push.getName());
     }
@@ -617,6 +617,8 @@ private int mNavigationRightInset;
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, String wallPic, String content, String searchKeyword) {
+        // type:browser 网页/小游戏卡已移除：忽略，不落入详情页。
+        if (com.fongmi.android.tv.content.ActionCardHelper.isBrowserCard(id)) return;
         ImgUtil.preloadArtwork(activity, pic);
         if (dispatchToContentHandler(activity, key, id, name, pic, mark)) return;
         startSkippingDispatch(activity, key, id, name, pic, mark, collect, wallPic, content, searchKeyword);
@@ -1315,16 +1317,6 @@ private int mNavigationRightInset;
         mBinding.widget.errorRetry.setOnClickListener(guarded(this::onReset));
         mBinding.control.action.change2.setOnClickListener(view -> onChange());
         mBinding.control.action.title.setOnClickListener(guarded(this::onTitle));
-        mBinding.control.action.discMenu.setOnClickListener(view -> {
-            hideControl();
-            openDiscMenu();
-        });
-        mBinding.control.action.discMenu.setOnLongClickListener(view -> {
-            hideControl();
-            showDiscMenuControls();
-            return true;
-        });
-        mBinding.discTools.fullscreen.setOnClickListener(view -> onFullscreen());
         mBinding.control.action.player.setOnClickListener(guarded(this::onPlayerKernel));
         mBinding.control.action.player.setOnLongClickListener(view -> onChooseLong());
         mBinding.control.action.prev.setOnClickListener(view -> checkPrev());
@@ -1346,9 +1338,7 @@ private int mNavigationRightInset;
         mBinding.control.action.opening.setOnLongClickListener(view -> onOpeningReset());
         // 控制层显示时会先于 video 容器接收事件，空白区域必须直接转发给手势检测器。
         mBinding.control.getRoot().setOnTouchListener(this::onPlayerControlTouch);
-        mBinding.video.setOnTouchListener((view, event) ->
-                (!isVisible(mBinding.control.getRoot()) && dispatchDiscMenuTouch(event))
-                        || mKeyDown.onTouchEvent(event));
+        mBinding.video.setOnTouchListener((view, event) -> mKeyDown.onTouchEvent(event));
         mBinding.control.action.getRoot().setOnTouchListener(this::onActionTouch);
         mBinding.swipeLayout.setOnRefreshListener(this::onSwipeRefresh);
     }
@@ -1697,7 +1687,7 @@ private int mNavigationRightInset;
 
     private void applyActionButtonVisibility() {
         if (mActionButtons != null) PlayerButtonSetting.applyVisibility(mActionButtons);
-        updateDiscMenuTools();
+        updateCustomButtonStates();
         updateCustomButtonVisibility();
     }
 
@@ -3504,7 +3494,7 @@ private int mNavigationRightInset;
         } else {
             controlRoot.setAlpha(1f);
         }
-        updateDiscMenuTools();
+        updateCustomButtonStates();
         updateCustomButtonVisibility();
         if (mOsd != null) mOsd.setControlsVisible(true);
         checkFullscreenImg();
@@ -3530,7 +3520,7 @@ private int mNavigationRightInset;
                         controlRoot.setAlpha(1f);
                     }).start();
         }
-        updateDiscMenuTools();
+        updateCustomButtonStates();
         updateCustomButtonVisibility();
         if (mOsd != null) mOsd.setControlsVisible(false);
         App.removeCallbacks(mR1);
@@ -3539,7 +3529,6 @@ private int mNavigationRightInset;
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (dispatchDiscMenuKey(event)) return true;
         if (isVisible(mBinding.control.getRoot()) && PlayerControlFocusHelper.handleKey(mBinding.control.getRoot(), mBinding.control.play, event)) return true;
         return super.dispatchKeyEvent(event);
     }
@@ -4535,10 +4524,6 @@ private int mNavigationRightInset;
         if (!isOwner() || mHistory == null) return;
         long position, duration;
         mHistory.setCreateTime(time);
-        if (hasDiscNavigationTimeline()) {
-            if (canSavePlaybackHistory(mHistory) && mHistory.canSync()) syncHistoryProgress();
-            return;
-        }
         updatePlaybackHistoryPosition();
         position = mHistory.getPosition();
         duration = mHistory.getDuration();
@@ -4551,7 +4536,6 @@ private int mNavigationRightInset;
     }
 
     private void updatePlaybackHistoryPosition() {
-        if (hasDiscNavigationTimeline()) return;
         long position = player().getPosition();
         long duration = player().getDuration();
         if (position > 0) mHistory.setPosition(position);
@@ -4682,10 +4666,6 @@ private int mNavigationRightInset;
             mInitialPlaybackPosition = C.TIME_UNSET;
             return;
         }
-        if (hasDiscMenu()) {
-            mInitialPlaybackPosition = C.TIME_UNSET;
-            return;
-        }
         long position = resolveInitialPlaybackPosition();
         if (position == C.TIME_UNSET || position <= 0) {
             mInitialPlaybackPosition = C.TIME_UNSET;
@@ -4768,31 +4748,13 @@ private void checkOrientation() {
     }
 
     private void setTrackVisible() {
-        mBinding.control.action.discMenu.setVisibility(hasDiscMenu() ? View.VISIBLE : View.GONE);
-        updateDiscMenuTools();
+        updateCustomButtonStates();
         PlayerButtonSetting.apply(mBinding.control.action.text, PlayerButtonSetting.TEXT, player().haveTrack(C.TRACK_TYPE_TEXT) || player().isVod());
         PlayerButtonSetting.apply(mBinding.control.action.audio, PlayerButtonSetting.AUDIO, player().haveTrack(C.TRACK_TYPE_AUDIO));
         PlayerButtonSetting.apply(mBinding.control.action.video, PlayerButtonSetting.VIDEO, player().haveTrack(C.TRACK_TYPE_VIDEO));
         applyActionButtonVisibility();
     }
 
-    private void updateDiscMenuTools() {
-        updateCustomButtonStates();
-        MpvPlayer mpv = service() != null && isOwner()
-                && player().getPlayer() instanceof MpvPlayer active ? active : null;
-        if (mDiscMenuPlayer != mpv) {
-            if (mDiscMenuPlayer != null) mDiscMenuPlayer.removeDiscMenuStateListener(mDiscMenuStateListener);
-            mDiscMenuPlayer = mpv;
-            if (mpv != null) mpv.addDiscMenuStateListener(mDiscMenuStateListener);
-        }
-        boolean visible = mpv != null && mpv.isDiscMenuActive() && !isLock() && !isInPictureInPictureMode()
-                && !isVisible(mBinding.control.getRoot());
-        mBinding.discTools.getRoot().setVisibility(visible ? View.VISIBLE : View.GONE);
-        mBinding.discTools.fullscreen.setImageResource(isFullscreen()
-                ? R.drawable.ic_control_fullscreen_exit : R.drawable.ic_control_fullscreen);
-        mBinding.discTools.fullscreen.setContentDescription(getString(isFullscreen()
-                ? R.string.play_exit_fullscreen : R.string.play_fullscreen));
-    }
 
     private void setTitleVisible() {
         PlayerButtonSetting.apply(mBinding.control.action.title, PlayerButtonSetting.TITLE, player().haveTitle());
@@ -5211,7 +5173,7 @@ private void checkOrientation() {
             restoreContextWall();
             if (isStop()) finish();
         }
-        updateDiscMenuTools();
+        updateCustomButtonStates();
     }
 
     @Override
@@ -5232,7 +5194,7 @@ private void checkOrientation() {
             Util.hideSystemUI(this);
             if (isVisible(mBinding.control.getRoot())) showControl();
         }
-        updateDiscMenuTools();
+        updateCustomButtonStates();
     }
 
     private void syncFullscreenForOrientation(int orientation) {
@@ -5261,7 +5223,7 @@ private void checkOrientation() {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (isFullscreen() && hasFocus) Util.hideSystemUI(this);
-        updateDiscMenuTools();
+        updateCustomButtonStates();
     }
 
     @Override
@@ -5272,7 +5234,7 @@ private void checkOrientation() {
         mPlayerUi.onStart();
         setAudioOnly(false);
         setStop(false);
-        updateDiscMenuTools();
+        updateCustomButtonStates();
     }
 
     @Override
@@ -5281,7 +5243,7 @@ private void checkOrientation() {
         mPlayerUi.onStop();
         if (PlayerSetting.isBackgroundOff()) mClock.stop();
         if (!isAudioOnly()) setStop(true);
-        updateDiscMenuTools();
+        updateCustomButtonStates();
         if (mOriginFallbackPending && !isChangingConfigurations()) finish();
     }
 
@@ -5322,10 +5284,6 @@ private void checkOrientation() {
         if (mCustomButtonPlayer != null) {
             mCustomButtonPlayer.removeCustomButtonStateListener(mCustomButtonStateListener);
             mCustomButtonPlayer = null;
-        }
-        if (mDiscMenuPlayer != null) {
-            mDiscMenuPlayer.removeDiscMenuStateListener(mDiscMenuStateListener);
-            mDiscMenuPlayer = null;
         }
         mIntroSkipPlayback.reset();
         subtitlePlaybackSession.stop(this);

@@ -26,7 +26,6 @@ public class PlayerButtonSetting {
     public static final String SCALE = "scale";
     public static final String QUALITY = "quality";
     public static final String LUT = "lut";
-    public static final String PAN_DIAGNOSTIC = "pan_diagnostic";
     public static final String RESET = "reset";
     public static final String SEARCH = "search";
     public static final String REPEAT = "repeat";
@@ -58,7 +57,6 @@ public class PlayerButtonSetting {
             new Item(SCALE, R.string.play_scale),
             new Item(QUALITY, R.string.detail_quality),
             new Item(LUT, R.string.play_lut),
-            new Item(PAN_DIAGNOSTIC, R.string.pan_diagnostic_entry),
             new Item(RESET, R.string.play_reset),
             new Item(SEARCH, R.string.play_search),
             new Item(REPEAT, R.string.play_repeat),

@@ -108,10 +108,6 @@
             android:process=":error_activity"
             android:theme="@style/Theme.Crash" />
 
-        <activity
-            android:name=".ui.web.GameWebActivity"
-            android:exported="false"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" />
 
         <activity
             android:name=".ui.web.CatWebActivity"

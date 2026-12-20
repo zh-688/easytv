@@ -814,8 +814,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     }
 
     public int getRebufferCount() {
-        long discCount = player instanceof MpvPlayer mpv ? mpv.getDiscRebufferCount() : 0;
-        return (int) Math.min(Integer.MAX_VALUE, playbackBufferingTracker.getRebufferCount() + discCount);
+        return playbackBufferingTracker.getRebufferCount();
     }
 
     public long getRebufferTotalMs() {
@@ -823,8 +822,7 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
     }
 
     private long getRebufferTotalMs(long nowMs) {
-        long discMs = player instanceof MpvPlayer mpv ? mpv.getDiscRebufferTotalMs(nowMs) : 0;
-        return playbackBufferingTracker.getRebufferTotalMs(nowMs) + discMs;
+        return playbackBufferingTracker.getRebufferTotalMs(nowMs);
     }
 
     public boolean supportsSubtitleStyle() {

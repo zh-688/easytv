@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
  * resolves the same day/night tables as mobile and the same markup becomes near-black
  * text on a dark panel. Measured on {@code 192.168.50.3:5559} (1920x1080, day mode) the
  * exit-confirm primary button went from 4.95:1 to <b>2.18:1</b>; {@code dialog_display}
- * 15.53:1 to <b>1.16:1</b>, {@code dialog_disc_menu} 12.81:1 to <b>1.04:1</b>,
+ * 15.53:1 to <b>1.16:1</b>,
  * {@code dialog_audio_comment} 13.48:1 to <b>1.02:1</b>.
  *
  * <p>The check is structural rather than a file list: for every leanback-reachable layout
@@ -341,13 +341,12 @@ public class TvFixedDarkSurfaceContrastTest {
     }
 
     /**
-     * Pins the four surfaces this defect was fixed on, so a later "migrate the TV
+     * Pins the surfaces this defect was fixed on, so a later "migrate the TV
      * foregrounds" sweep cannot put a palette-following role back on them.
      */
     @Test
     public void fixedDarkPanelsKeepPaletteIndependentForegrounds() throws Exception {
         String[][] expectations = {
-                {"src/main/res/layout/dialog_disc_menu.xml", "shape_disc_menu_panel"},
                 {"src/main/res/layout/dialog_audio_comment.xml", "shape_audio_playlist_panel"},
         };
         for (String[] expectation : expectations) {
@@ -364,14 +363,14 @@ public class TvFixedDarkSurfaceContrastTest {
     }
 
     /**
-     * The four panels must really be palette-independent and dark, otherwise the fix above
+     * The panels must really be palette-independent and dark, otherwise the fix above
      * would be protecting the wrong thing.
      */
     @Test
     public void theFixedPanelsAreStillPaletteIndependentAndDark() throws Exception {
         loadLiterals();
         for (String drawable : new String[]{
-                "shape_disc_menu_panel", "shape_audio_playlist_panel"}) {
+                "shape_audio_playlist_panel"}) {
             List<String> fills = fixedFills(drawable);
             assertTrue(drawable + " must have no palette-following fill, or the guard is moot", fills != null);
             assertTrue(drawable + " must be dark in both tables",

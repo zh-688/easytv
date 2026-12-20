@@ -14,7 +14,6 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
-import com.fongmi.android.tv.ui.web.GameWebActivity;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.net.OkHttp;
@@ -31,9 +30,9 @@ import java.util.concurrent.Executors;
  * 兼容上游 Vod.action 原生字段与 vod_tag:'action' + vod_id JSON 两种协议，
  * 由 TypeFragment.onItemClick 的 isAction 分支调用，替代上游只 Toast msg 的简陋处理。
  *
- * 流程：点击动作卡 → 自包含卡片本地直接执行（browser 开内置 WebView / input 弹输入框）；
+ * 流程：点击动作卡 → 自包含卡片本地直接执行（input 弹输入框；browser 网页/小游戏卡已移除，忽略）；
  * 其余卡片异步调 spider.action(卡片JSON) → 按响应类型分发：
- *  - type:"browser"（含嵌套在 action 字段里的变体）→ GameWebActivity 内置 WebView 打开
+ *  - type:"browser"（含嵌套在 action 字段里的变体）→ 忽略（不再开内置 WebView）
  *  - type:"input" → 弹输入框（title/tip/value）→ 确认后把输入填回 value 字段再次调用，
  *    形成影视+ 的链式输入（如「访问网址」→输入→开网页、「磁力链接设置」→输入→保存）
  *  - list 非空 → 对话框显示结果卡片（vod_name + vod_remarks）
@@ -47,19 +46,9 @@ public final class ActionCardHelper {
     public static void handleAction(Activity activity, String siteKey, String actionJson) {
         if (activity == null || TextUtils.isEmpty(actionJson)) return;
         // 自包含 browser 动作卡（vod_id 直接携带 type:browser + url，如 小游戏.js、
-        // 资源管理.py 的游戏大厅/书签卡）本地直接执行，不经 spider.action() 回传——
-        // JS 爬虫未实现 action()，回传只会得到 null（表现为「动作无响应」）。
-        JsonObject self = GameContentHandler.browserAction(actionJson);
-        if (self != null) {
-            String url = normalizeUrl(GameContentHandler.urlOf(self));
-            if (!GameContentHandler.isWebUrl(url)) {
-                Notify.showShort(R.string.toast_invalid_web_url);
-                return;
-            }
-            GameWebActivity.start(activity, url, GameContentHandler.titleOf(self, ""),
-                    null, GameContentHandler.headersOf(self));
-            return;
-        }
+        // 资源管理.py 的游戏大厅/书签卡）：内置 WebView 已移除，直接忽略不崩，
+        // 也不回传 spider.action()（JS 爬虫未实现 action()，回传只会得到 null）。
+        if (isBrowserCard(actionJson)) return;
         // 自包含 input 动作卡（vod_id 携带 type:input + title/tip/value，如 资源管理.py 的
         // 访问网址/添加书签/重命名卡）本地直接弹输入框，确认后带用户输入回传 spider——
         // 卡片自带 value 仅是预填值，若先回传会被 py 端误当作用户输入处理（重命名卡直接报同名错误）。
@@ -79,11 +68,10 @@ public final class ActionCardHelper {
         });
     }
 
-    /** 补全协议头：裸域名（如 baidu.com）按 https:// 处理，对齐 py 端 _open_url_action。 */
-    private static String normalizeUrl(String url) {
-        String u = url == null ? "" : url.trim();
-        if (!u.isEmpty() && !u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u;
-        return u;
+    /** 自包含 browser 卡判定：顶层或嵌套 action 里 type:browser（或 actionId 兜底）且带 url。 */
+    public static boolean isBrowserCard(String actionJson) {
+        JsonObject card = parse(actionJson);
+        return card != null && browserAction(card) != null;
     }
 
     /* ---------------- spider 调用（对齐 SiteApi.action） ---------------- */
@@ -122,17 +110,8 @@ public final class ActionCardHelper {
         // 使内层的 type / list / msg 均可命中（原先嵌套 toast 只会显示「操作完成」）。
         JsonElement nested = obj.get("action");
         if (nested != null && nested.isJsonObject()) obj = nested.getAsJsonObject();
-        // 1. browser 动作：开内置 WebView（兼容顶层与嵌套 action 变体）
-        JsonObject browser = browserAction(obj);
-        if (browser != null) {
-            String url = normalizeUrl(stringOf(browser, "url"));
-            if (!GameContentHandler.isWebUrl(url)) {
-                Notify.showShort(R.string.toast_invalid_web_url);
-                return;
-            }
-            GameWebActivity.start(activity, url, stringOf(browser, "title"), null, null);
-            return;
-        }
+        // 1. browser 动作：内置 WebView 已移除，忽略（兼容顶层与嵌套 action 变体）
+        if (browserAction(obj) != null) return;
         // 2. input 动作：弹输入框，输入后带 value 回传（链式输入）
         if ("input".equals(stringOf(obj, "type"))) {
             showInput(activity, siteKey, obj);
@@ -154,15 +133,21 @@ public final class ActionCardHelper {
         return "null".equals(value) ? "" : value;
     }
 
-    /** 解析响应中的 browser 动作对象：顶层 type:browser，或嵌套在 action 字段里。 */
+    /** 解析 browser 动作对象：顶层 type:browser，或嵌套在 action 字段里；type 缺失时按 actionId 兜底。 */
     private static JsonObject browserAction(JsonObject obj) {
-        if ("browser".equals(stringOf(obj, "type"))) return hasUrl(obj) ? obj : null;
+        if (isBrowser(obj)) return hasUrl(obj) ? obj : null;
         JsonElement nested = obj.get("action");
         if (nested != null && nested.isJsonObject()) {
             JsonObject inner = nested.getAsJsonObject();
-            if ("browser".equals(stringOf(inner, "type")) && hasUrl(inner)) return inner;
+            if (isBrowser(inner) && hasUrl(inner)) return inner;
         }
         return null;
+    }
+
+    private static boolean isBrowser(JsonObject obj) {
+        if ("browser".equals(stringOf(obj, "type"))) return true;
+        String actionId = stringOf(obj, "actionId");
+        return "OPEN_URL".equals(actionId) || "browser".equals(actionId);
     }
 
     private static boolean hasUrl(JsonObject obj) {

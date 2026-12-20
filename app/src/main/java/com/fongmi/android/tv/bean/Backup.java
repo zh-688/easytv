@@ -50,7 +50,7 @@ public class Backup {
     private static final Set<String> APP_PREFS = Set.of(
             "doh", "ua", "wall", "wall_type", "reset",
             "site_block_keys", "site_names", "search_column", "sync_paths", "incognito",
-            "playback_overlay_enabled", "drive_check", "drive_check_cache", "compact_episode_title",
+            "playback_overlay_enabled", "compact_episode_title",
             "user_ad_rules", "disabled_default_rule_ids", "builtin_hls_rule_overrides",
             "episode_history", "global_history_mode",
             "shell_proxy", "shell_proxy_rules", "shell_proxy_url",
@@ -66,7 +66,7 @@ public class Backup {
             "display_mini", "display_title", "player_osd_title", "player_osd_resolution", "player_osd_time", "player_osd_progress",
             "player_osd_traffic", "player_osd_mini", "player_osd_diagnostics",
             "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist", "boot_live", "across",
-            "change", "invert", "scale_live", "live_epg_url", "live_epg_history", "playback_bluray_menu",
+            "change", "invert", "scale_live", "live_epg_url", "live_epg_history",
             "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_live", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_animation", "page_transition_style", "detail_transition_style", "tab_transition_style", "setting_transition_style", "detail_backdrop",
             // 以下为审计补齐：此前不在名单里，被错分到爬虫数据
             "audio_pass_through",

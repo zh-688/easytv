@@ -29,7 +29,7 @@ import fi.iki.elonen.NanoHTTPD.IHTTPSession;
  *
  * <p><b>哪些端点不加。</b>播放与爬虫兼容路径保持原样（/proxy、/file、/spider、
  * /vod/api、/m3u8、/webResource、/parse、/cache、/msg、/media、/device、
- * /pan/check、观影记录 API 与静态资源）：它们被播放器、Spider、外部 T4 客户端
+ * 观影记录 API 与静态资源）：它们被播放器、Spider、外部 T4 客户端
  * 直接依赖，没有带令牌的通道，加了会断播放。分类见
  * {@link #requiresToken(String)}，改动前先想清楚调用方是谁。
  */

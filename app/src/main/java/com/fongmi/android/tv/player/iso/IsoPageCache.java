@@ -22,7 +22,6 @@ public final class IsoPageCache implements RemoteIsoSource {
     private final LinkedHashMap<Long, byte[]> pages;
     private final ExecutorService prefetch;
     private final RemoteIsoSource source;
-    private final IsoDiskPageStore disk;
     private final int maxPages;
     private final int pageSize;
     private final int prefetchParallelism;
@@ -35,7 +34,6 @@ public final class IsoPageCache implements RemoteIsoSource {
     private int prefetchWorkers;
     private long hits;
     private long misses;
-    private long diskHits;
     private long networkPages;
     private long prefetchedPages;
 
@@ -43,24 +41,13 @@ public final class IsoPageCache implements RemoteIsoSource {
         this(source, DEFAULT_PAGE_SIZE, DEFAULT_MAX_PAGES);
     }
 
-    IsoPageCache(RemoteIsoSource source, IsoDiskPageStore disk) {
-        this(source, DEFAULT_PAGE_SIZE, DEFAULT_MAX_PAGES, disk);
-    }
-
     public IsoPageCache(RemoteIsoSource source, int pageSize, int maxPages) {
-        this(source, pageSize, maxPages, null);
-    }
-
-    IsoPageCache(RemoteIsoSource source, int pageSize, int maxPages, IsoDiskPageStore disk) {
         if (pageSize <= 0 || maxPages <= 0) throw new IllegalArgumentException("Invalid ISO cache size");
         this.source = source;
-        this.disk = disk;
         this.pageSize = pageSize;
         this.maxPages = maxPages;
-        // Interactive ISO playback cannot use demuxer read-ahead. Keep a small
-        // raw-byte horizon instead, without advancing libbluray's VM.
-        this.prefetchParallelism = disk == null ? 1 : 2;
-        this.prefetchDistance = disk == null ? 1 : Math.min(4, Math.max(1, maxPages - 1));
+        this.prefetchParallelism = 1;
+        this.prefetchDistance = 1;
         this.prefetch = Executors.newFixedThreadPool(prefetchParallelism,
                 r -> new Thread(r, "iso-prefetch"));
         this.pages = new LinkedHashMap<>(maxPages, 0.75f, true) {
@@ -89,7 +76,7 @@ public final class IsoPageCache implements RemoteIsoSource {
         synchronized (this) {
             sequential = offset == lastReadEnd;
             // A seek replaces the queued hint. An already running raw-page read may finish,
-            // but never queues more work or advances the disc VM.
+            // but never queues more work.
             if (!sequential) nextPrefetch = lastPrefetch = -1;
         }
         int remaining = (int) Math.min(length, total - offset);
@@ -179,15 +166,6 @@ public final class IsoPageCache implements RemoteIsoSource {
         long total = source.length();
         if (offset >= total) return new byte[0];
         int expected = (int) Math.min(pageSize, total - offset);
-        if (disk != null) {
-            byte[] cached = disk.read(index, expected);
-            if (cached != null) {
-                synchronized (this) {
-                    diskHits++;
-                }
-                return cached;
-            }
-        }
         byte[] data = new byte[expected];
         int read = 0;
         while (read < expected) {
@@ -197,7 +175,6 @@ public final class IsoPageCache implements RemoteIsoSource {
             read += count;
         }
         ensureOpen();
-        if (disk != null) disk.write(index, data, speculative);
         synchronized (this) {
             networkPages++;
             if (speculative) prefetchedPages++;
@@ -247,8 +224,8 @@ public final class IsoPageCache implements RemoteIsoSource {
 
     private synchronized void logStats() {
         if (SpiderDebug.isEnabled()) SpiderDebug.log("iso-cache",
-                "pages=%d pending=%d hits=%d misses=%d diskHits=%d networkPages=%d prefetched=%d disk=%s",
-                pages.size(), pending.size(), hits, misses, diskHits, networkPages, prefetchedPages, disk != null);
+                "pages=%d pending=%d hits=%d misses=%d networkPages=%d prefetched=%d",
+                pages.size(), pending.size(), hits, misses, networkPages, prefetchedPages);
     }
 
     private void ensureOpen() throws IOException {
@@ -277,6 +254,5 @@ public final class IsoPageCache implements RemoteIsoSource {
         for (CompletableFuture<byte[]> waiter : waiters) waiter.completeExceptionally(error);
         prefetch.shutdownNow();
         source.close();
-        if (disk != null) disk.close();
     }
 }
