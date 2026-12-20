@@ -248,10 +248,15 @@
             android:id="@+id/uiMode"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="34dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
-            android:minHeight="34dp"
+            android:minHeight="40dp"
+            android:minWidth="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:singleLine="true"
             android:text="@string/setting_proxy_ui_mode"
+            android:textSize="14sp"
             android:textColor="@color/dialog_toggle_button_text"
             app:backgroundTint="@color/dialog_toggle_button_bg"
             app:strokeColor="?attr/colorOutline" />
@@ -260,10 +265,15 @@
             android:id="@+id/textMode"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="34dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
-            android:minHeight="34dp"
+            android:minHeight="40dp"
+            android:minWidth="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:singleLine="true"
             android:text="@string/setting_proxy_text_mode"
+            android:textSize="14sp"
             android:textColor="@color/dialog_toggle_button_text"
             app:backgroundTint="@color/dialog_toggle_button_bg"
             app:strokeColor="?attr/colorOutline" />
@@ -276,8 +286,12 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:clipToPadding="false"
+        android:fadeScrollbars="false"
         android:fillViewport="false"
         android:overScrollMode="never"
+        android:paddingBottom="12dp"
+        android:scrollbarStyle="insideOverlay"
+        android:scrollbars="vertical"
         app:maxHeight="560dp">
 
         <FrameLayout
@@ -289,7 +303,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:clipToPadding="false"
-                android:overScrollMode="never" />
+                android:overScrollMode="never"
+                android:paddingBottom="12dp" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/searchEmpty"

@@ -15,6 +15,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -1557,6 +1558,17 @@ public class CustomCspDialog extends BaseAlertDialog {
         return view;
     }
 
+    /**
+     * 卡片站名仅显示层去噪：去掉导入文件名带来的 _newhost_only_YYYYMMDD / _YYYYMMDD
+     * 日期后缀（可带 _vN 版本尾巴），如 18av_newhost_only_20261220 显示为 18av。
+     * 只影响卡片标题，不改 item 数据、编辑框与保存内容。
+     */
+    private static String displayName(String name) {
+        if (TextUtils.isEmpty(name)) return name == null ? "" : name;
+        String stripped = name.replaceFirst("(?i)(_newhost_only)?_\\d{8}(_v\\d+)?$", "");
+        return stripped.isEmpty() ? name : stripped;
+    }
+
     private boolean effectiveEnabled(CustomCspSetting.Item item) {
         return enabled && item.isEnabled();
     }
@@ -1848,12 +1860,17 @@ public class CustomCspDialog extends BaseAlertDialog {
                 header.setOrientation(LinearLayoutCompat.HORIZONTAL);
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                MaterialTextView title = text((position + 1) + ". " + item.getName(), 16,
+                MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 15,
                         effective ? LightDialog.text(requireContext()) : LightDialog.textSecondary(requireContext()), true);
                 if (!effective) title.setTextColor(secondaryTextColors());
                 title.setDuplicateParentStateEnabled(true);
-                title.setSingleLine(true);
-                title.setEllipsize(TextUtils.TruncateAt.END);
+                // 站名完整显示：去日期后缀后仍允许最多两行换行，不再单行省略截断；
+                // 平衡断行让长名（下划线连写无空格）也能折到第二行。
+                title.setSingleLine(false);
+                title.setMaxLines(2);
+                title.setEllipsize(null);
+                title.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+                title.setContentDescription(item.getName());
                 header.addView(title, new LinearLayoutCompat.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 if (home) {
                     LinearLayoutCompat.LayoutParams badgeParams = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

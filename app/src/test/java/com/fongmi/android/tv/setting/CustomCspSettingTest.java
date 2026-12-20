@@ -89,6 +89,10 @@ public class CustomCspSettingTest {
         assertEquals("foo.py", CustomCspSetting.localCopyFileName("file://Ziying/CustomCsp/abc123/foo.py", "abc123"));
         assertEquals("foo.PY", CustomCspSetting.localCopyFileName("/storage/emulated/0/Ziying/CustomCsp/abc123/foo.PY", "abc123"));
         assertEquals("foo.js", CustomCspSetting.localCopyFileName("http://127.0.0.1:9978/file/Ziying/CustomCsp/abc123/foo.js", "abc123"));
+        // 平铺副本：py 直接在 CustomCsp 根下，任何 id 都认。
+        assertEquals("foo.py", CustomCspSetting.localCopyFileName("file://Ziying/CustomCsp/foo.py", "abc123"));
+        assertEquals("foo.py", CustomCspSetting.localCopyFileName("http://127.0.0.1:9978/file/Ziying/CustomCsp/foo.py", "abc123"));
+        assertNull(CustomCspSetting.localCopyFileName("file://Ziying/CustomCsp/registry.json", "abc123"));
         // 远程地址尾巴同名不是本地副本，批量注入不能拿它当更新目标。
         assertNull(CustomCspSetting.localCopyFileName("https://example.com/foo.py", "abc123"));
         assertNull(CustomCspSetting.localCopyFileName("https://example.com/Ziying/CustomCsp/abc123/foo.py", "abc123"));

@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -63,6 +64,11 @@ public class CustomCspSetting {
     // 已验证可解析的 bak 指纹（mtime:length），仅在 LOCK 内读写：load() 高频调用，
     // bak 没变就不重复解析整份 registry，只在指纹变化时才验一次。
     private static String validatedBackupStamp;
+    // 本进程内 copyFile 落地的平铺文件名（id -> 文件名集），仅在 LOCK 内读写。
+    // 平铺后文件名不再能从 id 推出：新站拷贝后未 save 就失败/删站、或拷贝了新文件名
+    // 还没写进 registry 就删站时，靠这份记录才能删对文件；也防止未 save 的副本
+    // 被另一个 id 的同名拷贝冲掉。registry 已保存的引用不依赖它。
+    private static final Map<String, Set<String>> COPIED_NAMES = new HashMap<>();
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;
     // WebHome 已删除：kind="webHome" 的存量条目在 Registry.normalize 时整条丢弃（见 Item.isLegacyWebHome）。
@@ -96,14 +102,14 @@ public class CustomCspSetting {
             try {
                 Registry registry = parse(text);
                 seedBackup(text);
-                return registry;
+                return migrateLegacyCopies(registry, true);
             } catch (Exception e) {
                 SpiderDebug.log("custom-csp", "registry corrupt, trying backup error=%s", e.toString());
                 Registry backup = readBackup();
                 if (backup != null) {
                     preserveCorrupt(text);
                     healRegistry();
-                    return backup;
+                    return migrateLegacyCopies(backup, true);
                 }
                 return new Registry();
             }
@@ -112,7 +118,7 @@ public class CustomCspSetting {
         if (backup != null) {
             SpiderDebug.log("custom-csp", "registry missing/empty, restored from backup");
             healRegistry();
-            return backup;
+            return migrateLegacyCopies(backup, true);
         }
         return new Registry();
     }
@@ -428,6 +434,11 @@ public class CustomCspSetting {
         synchronized (LOCK) {
             ensureFileAccess();
             Registry before = loadLocked();
+            // 传入的 registry 可能来自 parse()（局域网导入旧格式）：同样整理成平铺再写，
+            // 否则 cleanupRemovedFiles 会拿平铺的 before 比旧目录式的 after，误删在用文件。
+            // 这里不单独落盘，紧接着的 save 写入就是落盘；文件已移动而 save 失败时，
+            // 下次 load 的源文件缺失恢复路径会把 api 指回已平铺的文件。
+            migrateLegacyCopies(registry, false);
             File file = registryFile();
             String text = App.gson().toJson(registry.normalize());
             String current = file.isFile() && file.length() > 0 ? Path.read(file) : "";
@@ -477,11 +488,17 @@ public class CustomCspSetting {
     }
 
     /**
-     * 把本地脚本复制进 {@code CustomCsp/<id>/} 并返回 file:// 地址。
-     * 先写同目录临时文件、fsync 后原子 rename 覆盖：复制失败/断电时旧副本原样保留，
-     * 不留半成品。id 必须是单个目录名（防 ../ 穿越到 CustomCsp 之外），
-     * 文件名里会破坏 URL 的字符（# ? % 等）替换为下划线，中文/空格原样保留。
-     * 同名覆盖且内容变了时失效已加载 spider，避免继续跑内存里的旧代码。
+     * 把本地脚本平铺复制进 {@code Ziying/CustomCsp/<文件名>} 并返回 file:// 地址，
+     * 不再每站一个 {@code <id>/} 子目录。先写同目录临时文件、fsync 后原子 rename 覆盖：
+     * 复制失败/断电时旧副本原样保留，不留半成品。id 仍须是单个安全名（调用方身份校验），
+     * 文件名里会破坏 URL 的字符（# ? % 等）替换为下划线，中文/空格原样保留，
+     * 与 registry 文件重名时自动加后缀，绝不覆盖 registry。
+     *
+     * <p>同名冲突：候选文件名被 registry 里其他 id 条目引用（api/ext/jar/site/live/other
+     * 全文查平铺路径）或本进程内已为其他 id 拷贝过、且现有内容与源不同（或文件缺失、
+     * 占名待用）时，依次试 {@code 名-2.扩展名}、{@code 名-3.扩展名}…，不冲掉别人的脚本；
+     * 内容相同则共用同一平铺文件。同 id 更新、无引用孤儿文件直接覆盖。
+     * 覆盖且内容变了时失效已加载 spider，避免继续跑内存里的旧代码。
      */
     public static String copyFile(File source, String id) {
         synchronized (LOCK) {
@@ -490,54 +507,103 @@ public class CustomCspSetting {
             if (source == null || !source.isFile() || source.length() == 0 || !isSafeId(id)) throw saveFailed(source, null);
             String name = safeCopyName(source.getName());
             if (name.isEmpty()) throw saveFailed(source, null);
-            File destDir = new File(dir(), id);
-            File dest = new File(destDir, name);
+            File root = dir();
             try {
-                if (source.getCanonicalPath().equals(dest.getCanonicalPath())) return localUrl(id, name);
-                if (!destDir.isDirectory() && !destDir.mkdirs() && !destDir.isDirectory()) throw new IOException("mkdir failed: " + destDir);
-                // id 目录若被换成符号链接（指向外部或别的站点目录），canonical 父目录不再是根目录，拒绝写入。
-                File root = dir().getCanonicalFile();
-                File canonicalDestDir = destDir.getCanonicalFile();
-                if (!root.equals(canonicalDestDir.getParentFile())) throw new IOException("dest dir escapes: " + destDir);
-                cleanupStaleTmp(destDir);
-                boolean existed = dest.isFile();
-                long oldSize = existed ? dest.length() : -1;
+                if (!root.isDirectory() && !root.mkdirs() && !root.isDirectory()) throw new IOException("mkdir failed: " + root);
+                // 源文件本身就是根目录里的平铺副本（且名字无需清洗）：原地使用，不自拷贝。
+                File sourceParent = source.getCanonicalFile().getParentFile();
+                if (sourceParent != null && sourceParent.equals(root.getCanonicalFile()) && name.equals(source.getName())) {
+                    rememberCopied(id, name);
+                    return localUrl(id, name);
+                }
+                cleanupStaleTmp(root, source);
                 long sourceSize = source.length();
-                // 覆盖前先算旧副本哈希（大小不同则必变，不必算），覆盖后比对决定是否失效缓存。
-                String oldHash = existed && oldSize == sourceSize ? sha256(dest, oldSize) : null;
-                File tmp = tmpFile(destDir);
-                String copiedHash;
+                // 先把源内容拷进 tmp 再 load：load 的旧数据整理可能正好把源文件
+                // （用户选了旧目录里的现存副本）移动到平铺，之后源路径就不存在了。
+                File tmp = tmpFile(root);
                 try {
-                    copiedHash = copyToTmp(source, tmp, sourceSize);
-                    atomicMove(tmp, dest);
-                } catch (IOException e) {
+                    String copiedHash = copyToTmp(source, tmp, sourceSize);
+                    // load 会顺带把旧目录式引用整理成平铺，冲突判定面对的是整理后的引用集。
+                    Set<String> referencedByOther = referencedFlatNames(loadLocked(), id);
+                    referencedByOther.addAll(copiedNamesOfOther(id));
+                    for (int attempt = 1; attempt <= 1000; attempt++) {
+                        String candidate = attempt == 1 ? name : suffixedName(name, attempt);
+                        if (isReservedName(candidate)) continue;
+                        File dest = new File(root, candidate);
+                        // 候选名被旧站目录/符号链接占着：不删不顺链，换下一个后缀。
+                        if (dest.isDirectory() || Files.isSymbolicLink(dest.toPath())) continue;
+                        if (referencedByOther.contains(candidate.toLowerCase(Locale.ROOT))) {
+                            // 别人引用着这个名字：文件缺失是占名待用、内容不同是别人的脚本，
+                            // 都不能占用；内容完全相同才共用同一文件。
+                            if (!dest.isFile() || dest.length() != sourceSize) continue;
+                            if (!copiedHash.equals(sha256(dest, sourceSize))) continue;
+                        }
+                        boolean existed = dest.isFile();
+                        long oldSize = existed ? dest.length() : -1;
+                        // 覆盖前先算旧副本哈希（大小不同则必变，不必算），覆盖后比对决定是否失效缓存。
+                        String oldHash = existed && oldSize == sourceSize ? sha256(dest, oldSize) : null;
+                        atomicMove(tmp, dest);
+                        dest.setReadable(true);
+                        dest.setWritable(true);
+                        rememberCopied(id, candidate);
+                        if (existed && !copiedHash.equals(oldHash)) BaseLoader.get().clear("custom-csp-copy-overwrite");
+                        return localUrl(id, candidate);
+                    }
+                    throw new IOException("no free copy name for: " + name);
+                } catch (IOException | RuntimeException e) {
                     deleteQuietly(tmp);
                     throw e;
                 }
-                dest.setReadable(true);
-                dest.setWritable(true);
-                if (existed && !copiedHash.equals(oldHash)) BaseLoader.get().clear("custom-csp-copy-overwrite");
-                return localUrl(id, name);
             } catch (IOException e) {
-                throw saveFailed(dest, e);
+                throw saveFailed(new File(root, name), e);
             }
         }
     }
 
+    private static void rememberCopied(String id, String name) {
+        COPIED_NAMES.computeIfAbsent(id, key -> new HashSet<>()).add(name);
+    }
+
+    /** 本进程内已为其他 id 拷贝、但可能还没写进 registry 的平铺文件名（小写集）；id 为 null 时返回全部。 */
+    private static Set<String> copiedNamesOfOther(String id) {
+        Set<String> names = new HashSet<>();
+        for (Map.Entry<String, Set<String>> entry : COPIED_NAMES.entrySet()) {
+            if (id != null && entry.getKey().equals(id)) continue;
+            for (String name : entry.getValue()) names.add(name.toLowerCase(Locale.ROOT));
+        }
+        return names;
+    }
+
+    /** registry 文件名保留名：平铺副本绝不能占用，否则会覆盖 registry 本身。 */
+    private static boolean isReservedName(String name) {
+        return REGISTRY.equalsIgnoreCase(name) || REGISTRY_BACKUP.equalsIgnoreCase(name) || REGISTRY_CORRUPT.equalsIgnoreCase(name);
+    }
+
+    /** 冲突后缀加在扩展名前：foo.py -> foo-2.py；无扩展名直接缀在末尾。 */
+    private static String suffixedName(String name, int index) {
+        int dot = name.lastIndexOf('.');
+        if (dot > 0 && dot < name.length() - 1) return name.substring(0, dot) + "-" + index + name.substring(dot);
+        return name + "-" + index;
+    }
+
     public static void deleteFiles(String id) {
         synchronized (LOCK) {
-            deleteFilesLocked(id, null);
+            deleteFilesLocked(id, null, null);
         }
     }
 
     /**
-     * 删除某站点的副本目录。只删 CustomCsp 之内、且不是根目录本身的目录：
-     * id="." 以前 canonical 等于根目录，会把整个 CustomCsp（含 registry）删掉；
-     * id="registry.json" 则会删主文件。现在两者都被拒绝。
-     * 若现存 registry 里还有条目引用该目录（改 id 后 api 仍指向旧目录、或两站共用同一副本），
-     * 跳过删除，避免删掉仍在用的脚本，留待用户改掉引用后下次清理。
+     * 删除某站点的副本：平铺文件 {@code CustomCsp/<文件名>} 与旧目录 {@code CustomCsp/<id>/}。
+     * 平铺文件名从三处收集——删除前的 registry（cleanupRemovedFiles 传入的 before）、
+     * 现存 registry 里同 id 条目（尚未 save 就删站）、本进程 copyFile 记录（拷贝了新文件
+     * 还没写进 registry 就删站）。无其他条目引用（且本进程没为其他 id 拷贝过同名）才删，
+     * 两站共用同一平铺文件时删一站不影响另一站；registry 保留名永不删。
+     * 旧目录只删 CustomCsp 的直接子目录：id="." 以前 canonical 等于根目录，会把整个
+     * CustomCsp（含 registry）删掉；id="registry.json" 则会删主文件。现在两者都被拒绝。
+     * 若现存 registry 里其他条目仍引用旧目录（改 id 后 api 仍指向旧目录、或两站共用），
+     * 跳过旧目录删除，避免删掉仍在用的脚本，留待用户改掉引用后下次清理。
      */
-    private static void deleteFilesLocked(String id, Registry current) {
+    private static void deleteFilesLocked(String id, Registry current, Registry removedFrom) {
         // id 必须是单个目录名：含分隔符/.. 的 id（如 "x/../abc"）归一化后会指向
         // 别的站点目录，而 referencesDir 按原文比对查不到引用，保护会被绕过。
         if (!isSafeId(id)) {
@@ -545,23 +611,53 @@ public class CustomCspSetting {
             return;
         }
         try {
-            File root = dir().getCanonicalFile();
-            File raw = new File(root, id);
-            // id 是符号链接时只删链接本身，绝不顺着链接删目标目录。
+            Registry registry = current == null ? loadLocked() : current;
+            File root = dir();
+            Set<String> flatNames = new HashSet<>();
+            collectFlatNamesOf(removedFrom, id, flatNames);
+            collectFlatNamesOf(registry, id, flatNames);
+            Set<String> copied = COPIED_NAMES.remove(id);
+            if (copied != null) flatNames.addAll(copied);
+            Set<String> copiedByOther = copiedNamesOfOther(id);
+            for (String name : flatNames) {
+                if (isReservedName(name) || name.contains("/") || name.contains("\\") || name.indexOf('\0') >= 0) continue;
+                if (copiedByOther.contains(name.toLowerCase(Locale.ROOT)) || referencesFlatName(registry, name, id)) {
+                    SpiderDebug.log("custom-csp", "keep flat copy still referenced id=%s name=%s", id, name);
+                    continue;
+                }
+                File dest = new File(root, name);
+                // 只删根目录里的普通文件/链接本身：同名目录是别的站旧目录，不在这里碰。
+                if (dest.isFile() || Files.isSymbolicLink(dest.toPath())) deleteQuietly(dest);
+            }
+            File canonicalRoot = root.getCanonicalFile();
+            File raw = new File(canonicalRoot, id);
+            // id 是符号链接时只删链接本身，绝不顺着链接删目标目录；仍被引用则链接也留。
             if (Files.isSymbolicLink(raw.toPath())) {
-                deleteQuietly(raw);
+                if (!referencesDir(registry, id, id)) deleteQuietly(raw);
                 return;
             }
             File target = raw.getCanonicalFile();
             // 只删根目录的直接子目录，嵌套路径一律不碰。
-            if (!target.isDirectory() || !root.equals(target.getParentFile())) return;
-            if (referencesDir(current == null ? loadLocked() : current, id)) {
+            if (!target.isDirectory() || !canonicalRoot.equals(target.getParentFile())) return;
+            if (referencesDir(registry, id, id)) {
                 SpiderDebug.log("custom-csp", "keep files still referenced id=%s", id);
                 return;
             }
             Path.clear(target);
         } catch (Throwable e) {
             SpiderDebug.log("custom-csp", "delete files failed id=%s error=%s", id, e.toString());
+        }
+    }
+
+    /** 收集 registry 里同 id 条目 api/ext/jar 引用的平铺文件名（旧目录式不算，那是旧目录的事）。 */
+    private static void collectFlatNamesOf(Registry registry, String id, Set<String> names) {
+        if (registry == null) return;
+        for (Item item : registry.getItems()) {
+            if (item == null || !id.equals(item.id)) continue;
+            for (String value : new String[]{item.getApi(), item.getExt(), item.getJar()}) {
+                LocalCopyRef ref = parseLocalCopyRef(value);
+                if (ref != null && ref.flat()) names.add(ref.name());
+            }
         }
     }
 
@@ -587,14 +683,21 @@ public class CustomCspSetting {
         String value = builder.toString().trim();
         if (".".equals(value) || "..".equals(value)) return "";
         // 不能与临时文件同前缀，否则下次清理 stale tmp 会误删这份副本。
-        return value.startsWith(TMP_PREFIX) ? "_" + value : value;
+        if (value.startsWith(TMP_PREFIX)) value = "_" + value;
+        // 平铺后不能与 registry 文件重名：提前加后缀，批量注入的同名比对口径一致。
+        return isReservedName(value) ? suffixedName(value, 2) : value;
     }
 
     /** registry 里是否还有条目引用 CustomCsp/<id>/ 下的文件（api/ext/jar/site/live/other 全文查）。 */
     static boolean referencesDir(Registry registry, String id) {
+        return referencesDir(registry, id, null);
+    }
+
+    /** 同上，但跳过 excludeId 自己的条目：删站时自己引用自己不构成保留理由。 */
+    private static boolean referencesDir(Registry registry, String id, String excludeId) {
         if (registry == null || !isSafeId(id)) return false;
         for (Item item : registry.getItems()) {
-            if (item == null) continue;
+            if (item == null || (excludeId != null && excludeId.equals(item.id))) continue;
             try {
                 if (referencesDir(App.gson().toJsonTree(item), id)) return true;
             } catch (Exception e) {
@@ -651,21 +754,24 @@ public class CustomCspSetting {
         return segments;
     }
 
+    /** 本机副本引用解析结果：flat=平铺 {@code CustomCsp/<文件名>}，否则旧目录式 {@code CustomCsp/<dirId>/<文件名>}。 */
+    private record LocalCopyRef(boolean flat, String dirId, String name) {
+    }
+
     /**
-     * api 是否指向本机副本目录 {@code Ziying/CustomCsp/<id>/<文件名>}，是则返回文件名。
-     * 批量注入同名更新只认这种本地副本：远程 http(s) 地址即使尾巴同名
-     * （如 https://example.com/foo.py）也绝不能被当成本地站更新冲掉；
-     * 本机回环的 /file/ 路由与 file://、绝对/相对路径的副本地址都认。
-     * 目录 id 必须与条目 id 一致，指向别人副本目录的不算自己的更新目标。
+     * 解析 api/ext/jar 是否指向本机副本：平铺 {@code …/Ziying/CustomCsp/<文件名>} 与
+     * 旧目录式 {@code …/Ziying/CustomCsp/<dirId>/<文件名>} 都认，file://、本机回环
+     * /file/ 路由、绝对/相对路径都行；远程 http(s) 即使尾巴同名也拒绝（绝不能把远程站
+     * 当本地副本更新冲掉），其他协议同样拒绝。路径先归一化（反斜杠、./、../ 折叠）再比尾段。
      */
-    public static String localCopyFileName(String api, String id) {
-        if (api == null || api.isEmpty() || !isSafeId(id)) return null;
-        String value = api.trim();
-        int scheme = value.indexOf("://");
+    private static LocalCopyRef parseLocalCopyRef(String value) {
+        if (value == null || value.isEmpty()) return null;
+        String trimmed = value.trim();
+        int scheme = trimmed.indexOf("://");
         if (scheme >= 0) {
-            String protocol = value.substring(0, scheme).toLowerCase(Locale.ROOT);
+            String protocol = trimmed.substring(0, scheme).toLowerCase(Locale.ROOT);
             if ("http".equals(protocol) || "https".equals(protocol)) {
-                String rest = value.substring(scheme + 3);
+                String rest = trimmed.substring(scheme + 3);
                 int slash = rest.indexOf('/');
                 String host = slash >= 0 ? rest.substring(0, slash) : rest;
                 int colon = host.indexOf(':');
@@ -675,13 +781,236 @@ public class CustomCspSetting {
                 return null;
             }
         }
-        List<String> segments = normalizedSegments(value);
+        List<String> segments = normalizedSegments(trimmed);
         int size = segments.size();
-        if (size < 4) return null;
-        if (!"Ziying".equals(segments.get(size - 4)) || !"CustomCsp".equals(segments.get(size - 3))) return null;
-        if (!id.equals(segments.get(size - 2))) return null;
-        String name = segments.get(size - 1);
-        return name.isEmpty() ? null : name;
+        if (size >= 4 && "Ziying".equals(segments.get(size - 4)) && "CustomCsp".equals(segments.get(size - 3))) {
+            String dirId = segments.get(size - 2);
+            String name = segments.get(size - 1);
+            return isSafeId(dirId) && !name.isEmpty() ? new LocalCopyRef(false, dirId, name) : null;
+        }
+        if (size >= 3 && "Ziying".equals(segments.get(size - 3)) && "CustomCsp".equals(segments.get(size - 2))) {
+            String name = segments.get(size - 1);
+            return name.isEmpty() ? null : new LocalCopyRef(true, null, name);
+        }
+        return null;
+    }
+
+    /**
+     * api 是否指向本机副本，是则返回副本文件名。平铺地址不含 id，任何条目都认；
+     * 旧目录式要求目录 id 与条目 id 一致，指向别人旧目录的不算自己的更新目标。
+     * 平铺指向 registry 文件本身的不算副本。
+     */
+    public static String localCopyFileName(String api, String id) {
+        if (!isSafeId(id)) return null;
+        LocalCopyRef ref = parseLocalCopyRef(api);
+        if (ref == null) return null;
+        if (ref.flat()) return isReservedName(ref.name()) ? null : ref.name();
+        return id.equals(ref.dirId()) ? ref.name() : null;
+    }
+
+    /** registry 里（跳过 excludeId 自己）被引用的平铺文件名小写集，api/ext/jar/site/live/other 全文查。 */
+    private static Set<String> referencedFlatNames(Registry registry, String excludeId) {
+        Set<String> names = new HashSet<>();
+        if (registry == null) return names;
+        for (Item item : registry.getItems()) {
+            if (item == null || (excludeId != null && excludeId.equals(item.id))) continue;
+            try {
+                collectFlatNames(App.gson().toJsonTree(item), names);
+            } catch (Exception e) {
+                SpiderDebug.log("custom-csp", "flat reference scan failed error=%s", e.toString());
+            }
+        }
+        return names;
+    }
+
+    /** registry 里其他条目是否引用平铺文件 name；扫描异常时保守视为引用（删除保护）。 */
+    private static boolean referencesFlatName(Registry registry, String name, String excludeId) {
+        if (registry == null || TextUtils.isEmpty(name)) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        for (Item item : registry.getItems()) {
+            if (item == null || (excludeId != null && excludeId.equals(item.id))) continue;
+            try {
+                Set<String> names = new HashSet<>();
+                collectFlatNames(App.gson().toJsonTree(item), names);
+                if (names.contains(lower)) return true;
+            } catch (Exception e) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void collectFlatNames(JsonElement element, Set<String> names) {
+        if (element == null || element.isJsonNull()) return;
+        if (element.isJsonPrimitive()) {
+            if (element.getAsJsonPrimitive().isString()) extractFlatNames(element.getAsString(), names);
+            return;
+        }
+        if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) collectFlatNames(child, names);
+            return;
+        }
+        for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+            extractFlatNames(entry.getKey(), names);
+            collectFlatNames(entry.getValue(), names);
+        }
+    }
+
+    /**
+     * 从任意字符串里提取 {@code Ziying/CustomCsp/<下一段>} 的下一段（小写）。
+     * 旧目录式路径提取到的是目录 id 而非文件名，不会误报平铺文件被引用；
+     * 平铺路径后带多余段时仍算引用，删除保护宁可保守。
+     */
+    private static void extractFlatNames(String value, Set<String> names) {
+        List<String> segments = normalizedSegments(value);
+        for (int i = 0; i + 2 < segments.size(); i++) {
+            if ("Ziying".equals(segments.get(i)) && "CustomCsp".equals(segments.get(i + 1))) {
+                names.add(segments.get(i + 2).toLowerCase(Locale.ROOT));
+            }
+        }
+    }
+
+    /** 旧目录式引用的一处出现：条目 + 字段（0=api、1=ext、2=jar），整理后回写该字段。 */
+    private record LegacyRef(Item item, int field, String dirId, String name) {
+    }
+
+    /**
+     * 一次性整理旧数据：registry 引用的旧目录式副本 {@code CustomCsp/<dirId>/<文件名>}
+     * 移动到平铺 {@code CustomCsp/<文件名>}，api/ext/jar 改指平铺地址，空了的旧目录删掉。
+     * 只整理被引用的文件，孤儿目录/文件不动；同一旧文件被多处引用时只移动一次、全部回写。
+     *
+     * <p>冲突加后缀（扩展名前 -2/-3…）：候选名已有不同内容文件（无论是否被引用，
+     * 迁移不覆盖任何现有文件）、被平铺引用占名但文件缺失、被旧目录/符号链接占着、
+     * 或是 registry 保留名时都换下一个；现有文件内容完全相同时共用它并删旧副本。
+     * 源文件已不在旧目录时（上次移动成功但 registry 没落盘、或手动恢复了旧 registry），
+     * 若平铺候选文件存在且无人引用，直接把引用改指过去恢复；都没有则原样保留引用。
+     *
+     * <p>无文件访问权限时整体跳过不报错，旧引用原样返回。无旧引用时只做字符串扫描、
+     * 零文件 IO，load 高频调用无额外开销。persist 时直接原子写 registry 主文件+bak
+     * （bak 也写整理后的内容，否则日后回退 bak 会指回已移动走的旧路径），
+     * 不调用 save()，避免与 load 互相递归。调用时须持有 LOCK。
+     */
+    private static Registry migrateLegacyCopies(Registry registry, boolean persist) {
+        if (registry == null || !Setting.hasFileAccess()) return registry;
+        Map<String, List<LegacyRef>> groups = new LinkedHashMap<>();
+        for (Item item : registry.getItems()) {
+            if (item == null) continue;
+            String[] values = {item.getApi(), item.getExt(), item.getJar()};
+            for (int field = 0; field < values.length; field++) {
+                String value = values[field];
+                if (value == null || !value.contains("CustomCsp")) continue;
+                LocalCopyRef ref = parseLocalCopyRef(value);
+                if (ref == null || ref.flat()) continue;
+                String key = (ref.dirId() + "/" + ref.name()).toLowerCase(Locale.ROOT);
+                groups.computeIfAbsent(key, k -> new ArrayList<>()).add(new LegacyRef(item, field, ref.dirId(), ref.name()));
+            }
+        }
+        if (groups.isEmpty()) return registry;
+        File root = dir();
+        if (!root.isDirectory()) return registry;
+        Set<String> occupied = referencedFlatNames(registry, null);
+        // 本进程已拷贝但未 save 的平铺名也算占名，迁移不劫持待保存的引用。
+        occupied.addAll(copiedNamesOfOther(null));
+        Set<File> oldDirs = new HashSet<>();
+        boolean changed = false;
+        for (List<LegacyRef> refs : groups.values()) {
+            try {
+                String adopted = migrateLegacyGroup(root, refs.get(0), occupied, oldDirs);
+                if (adopted == null) continue;
+                for (LegacyRef ref : refs) {
+                    String url = localUrl(ref.item().id, adopted);
+                    if (ref.field() == 0) ref.item().setApi(url);
+                    else if (ref.field() == 1) ref.item().setExt(url);
+                    else ref.item().setJar(url);
+                }
+                occupied.add(adopted.toLowerCase(Locale.ROOT));
+                changed = true;
+            } catch (Throwable e) {
+                SpiderDebug.log("custom-csp", "legacy copy migrate failed dir=%s name=%s error=%s", refs.get(0).dirId(), refs.get(0).name(), e.toString());
+            }
+        }
+        if (!changed) return registry;
+        if (persist) {
+            String text = App.gson().toJson(registry.normalize());
+            try {
+                atomicWrite(registryFile(), text.getBytes(StandardCharsets.UTF_8));
+                try {
+                    atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
+                    validatedBackupStamp = stampOf(backupFile());
+                } catch (Throwable e) {
+                    SpiderDebug.log("custom-csp", "legacy migrate backup write failed error=%s", e.toString());
+                }
+            } catch (Throwable e) {
+                // 文件已移动、内存引用已改平铺，本次仍可用；落盘失败下次 load 走源缺失恢复。
+                SpiderDebug.log("custom-csp", "legacy migrate registry write failed error=%s", e.toString());
+            }
+        }
+        for (File oldDir : oldDirs) {
+            String[] children = oldDir.list();
+            if (children != null && children.length == 0) deleteQuietly(oldDir);
+        }
+        return registry;
+    }
+
+    /**
+     * 移动一个旧目录式文件到平铺，返回采用的平铺文件名；无法整理返回 null（引用原样保留）。
+     * 旧目录/源文件是符号链接、或 canonical 路径逃出根目录时拒绝，不顺链移动外部文件。
+     */
+    private static String migrateLegacyGroup(File root, LegacyRef first, Set<String> occupied, Set<File> oldDirs) throws IOException {
+        String base = safeCopyName(first.name());
+        if (base.isEmpty()) return null;
+        File oldDir = new File(root, first.dirId());
+        File source = new File(oldDir, first.name());
+        if (Files.isSymbolicLink(oldDir.toPath()) || Files.isSymbolicLink(source.toPath())) {
+            SpiderDebug.log("custom-csp", "legacy copy migrate skipped symlink dir=%s name=%s", first.dirId(), first.name());
+            return null;
+        }
+        if (!source.isFile()) {
+            // 源已不在：找无人引用的现存平铺候选（原名或冲突后缀）恢复引用。
+            for (int attempt = 1; attempt <= 10; attempt++) {
+                String candidate = attempt == 1 ? base : suffixedName(base, attempt);
+                if (isReservedName(candidate) || occupied.contains(candidate.toLowerCase(Locale.ROOT))) continue;
+                File dest = new File(root, candidate);
+                if (dest.isFile() && !Files.isSymbolicLink(dest.toPath())) {
+                    oldDirs.add(oldDir);
+                    return candidate;
+                }
+            }
+            SpiderDebug.log("custom-csp", "legacy copy migrate source missing dir=%s name=%s", first.dirId(), first.name());
+            return null;
+        }
+        File canonicalRoot = root.getCanonicalFile();
+        File canonicalOldDir = oldDir.getCanonicalFile();
+        if (!canonicalRoot.equals(canonicalOldDir.getParentFile())
+                || !canonicalOldDir.equals(source.getCanonicalFile().getParentFile())) {
+            SpiderDebug.log("custom-csp", "legacy copy migrate skipped escaping dir=%s name=%s", first.dirId(), first.name());
+            return null;
+        }
+        long sourceSize = source.length();
+        String sourceHash = null;
+        for (int attempt = 1; attempt <= 1000; attempt++) {
+            String candidate = attempt == 1 ? base : suffixedName(base, attempt);
+            if (isReservedName(candidate)) continue;
+            File dest = new File(root, candidate);
+            if (dest.isDirectory() || Files.isSymbolicLink(dest.toPath())) continue;
+            if (dest.isFile()) {
+                if (dest.length() != sourceSize) continue;
+                if (sourceHash == null) sourceHash = sha256(source, sourceSize);
+                if (!sourceHash.equals(sha256(dest, sourceSize))) continue;
+                // 平铺已有完全相同内容：共用它，旧副本删掉即可。
+                deleteQuietly(source);
+                oldDirs.add(oldDir);
+                return candidate;
+            }
+            // 文件缺失但名字已被平铺引用占着：不劫持别人的引用，换后缀。
+            if (occupied.contains(candidate.toLowerCase(Locale.ROOT))) continue;
+            atomicMove(source, dest);
+            dest.setReadable(true);
+            dest.setWritable(true);
+            oldDirs.add(oldDir);
+            return candidate;
+        }
+        return null;
     }
 
     private static boolean spiderRelevantChanged(Registry before, Registry after) {
@@ -803,9 +1132,26 @@ public class CustomCspSetting {
 
     /** 清理崩溃遗留的临时文件；调用时持有 LOCK，不会误删本进程正在写的 tmp。 */
     private static void cleanupStaleTmp(File parent) {
+        cleanupStaleTmp(parent, null);
+    }
+
+    /** 同上，但保留 keep 文件本身：源文件恰好在根目录且带 tmp 前缀时不能被当 stale 删掉。 */
+    private static void cleanupStaleTmp(File parent, File keep) {
         File[] files = parent == null ? null : parent.listFiles();
         if (files == null) return;
-        for (File file : files) if (file.isFile() && file.getName().startsWith(TMP_PREFIX)) deleteQuietly(file);
+        String keepPath = null;
+        try {
+            if (keep != null) keepPath = keep.getCanonicalPath();
+        } catch (IOException ignored) {
+        }
+        for (File file : files) {
+            if (!file.isFile() || !file.getName().startsWith(TMP_PREFIX)) continue;
+            try {
+                if (keepPath != null && keepPath.equals(file.getCanonicalPath())) continue;
+            } catch (IOException ignored) {
+            }
+            deleteQuietly(file);
+        }
     }
 
     /** 只清空目录（不碰有文件的孤儿目录：可能是正在编辑、尚未保存的新站点副本）。 */
@@ -828,7 +1174,7 @@ public class CustomCspSetting {
 
     private static void cleanupRemovedFiles(Registry before, Registry after) {
         Set<String> afterIds = itemIds(after);
-        for (String id : itemIds(before)) if (!afterIds.contains(id)) deleteFilesLocked(id, after);
+        for (String id : itemIds(before)) if (!afterIds.contains(id)) deleteFilesLocked(id, after, before);
     }
 
     private static void ensureFileAccess() {
@@ -845,13 +1191,15 @@ public class CustomCspSetting {
         return dir;
     }
 
+    /** 平铺副本文件 {@code Ziying/CustomCsp/<name>}；id 只做身份校验，不再参与路径。 */
     public static File file(String id, String name) {
         if (!isSafeId(id) || TextUtils.isEmpty(name) || ".".equals(name) || "..".equals(name) || name.contains("/") || name.contains("\\") || name.indexOf('\0') >= 0) throw new IllegalArgumentException("invalid custom csp path: " + id + "/" + name);
-        return new File(new File(dir(), id), name);
+        return new File(dir(), name);
     }
 
+    /** 平铺副本地址 {@code file://Ziying/CustomCsp/<name>}；id 只保留签名兼容，不再参与路径。 */
     public static String localUrl(String id, String name) {
-        return "file://" + DIR + "/" + id + "/" + name;
+        return "file://" + DIR + "/" + name;
     }
 
     public static Result inject(List<Site> sites) {
