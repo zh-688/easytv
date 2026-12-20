@@ -29,10 +29,8 @@ public class CustomCspActivity extends BaseActivity {
         return mBinding = ActivityCustomCspBinding.inflate(getLayoutInflater());
     }
 
-    @Override
-    protected boolean customWall() {
-        return false;
-    }
+    // 不覆写 customWall()：与首页/最近观看共用 CustomWallView 壁纸
+    // （用户壁纸/默认梦幻紫霞，进程共享 bitmap 不重复解码）。
 
     @Override
     protected void initView(Bundle savedInstanceState) {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 站点脚本页壁纸压暗渐变：顶部深保证标题白字对比度，中部透出壁纸，底部略深托住按钮。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="#59241A3E"
+        android:endColor="#80241A3E"
+        android:startColor="#B3241A3E"
+        android:type="linear" />
+</shape>

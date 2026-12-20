@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="2dp"
-    android:background="@drawable/selector_dialog_surface_row"
+    android:background="@drawable/custom_csp_card"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -25,19 +25,19 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/setting_enable"
-            android:textColor="@color/dialog_tonal_button_text"
-            app:backgroundTint="@color/dialog_tonal_button_bg" />
+            android:textColor="@color/csp_glass_tonal_text"
+            app:backgroundTint="@color/csp_glass_tonal_bg" />
 
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/home"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:buttonTint="@color/dialog_checkbox_tint"
+            android:buttonTint="@color/csp_glass_checkbox_tint"
             android:focusable="true"
             android:minWidth="72dp"
             android:text="@string/setting_custom_csp_home"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="@color/csp_glass_text" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/localFiles"
@@ -50,8 +50,8 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/setting_custom_csp_files"
-            android:textColor="@color/dialog_tonal_button_text"
-            app:backgroundTint="@color/dialog_tonal_button_bg" />
+            android:textColor="@color/csp_glass_tonal_text"
+            app:backgroundTint="@color/csp_glass_tonal_bg" />
 
         <Space
             android:layout_width="0dp"
@@ -62,36 +62,36 @@
             android:id="@+id/up"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/selector_dialog_switch"
+            android:background="@drawable/custom_csp_icon_button"
             android:contentDescription="@string/setting_custom_csp_up"
             android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_subtitle_up"
-            app:tint="@color/fixed_light_focus_icon" />
+            app:tint="@color/csp_glass_text" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/down"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/selector_dialog_switch"
+            android:background="@drawable/custom_csp_icon_button"
             android:contentDescription="@string/setting_custom_csp_down"
             android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_subtitle_down"
-            app:tint="@color/fixed_light_focus_icon" />
+            app:tint="@color/csp_glass_text" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/delete"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/selector_dialog_switch"
+            android:background="@drawable/custom_csp_icon_button"
             android:contentDescription="@string/setting_delete"
             android:focusable="true"
             android:padding="8dp"
             android:src="@drawable/ic_setting_delete"
-            app:tint="@color/fixed_light_focus_icon" />
+            app:tint="@color/csp_glass_text" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -122,11 +122,11 @@
             android:paddingEnd="4dp"
             android:text="@string/setting_custom_csp_common"
             android:textAllCaps="false"
-            android:textColor="@color/dialog_toggle_button_text"
+            android:textColor="@color/csp_glass_toggle_text"
             android:textSize="12sp"
-            app:backgroundTint="@color/dialog_toggle_button_bg"
+            app:backgroundTint="@color/csp_glass_toggle_bg"
             app:cornerRadius="8dp"
-            app:strokeColor="@color/dialog_outlined_button_stroke" />
+            app:strokeColor="@color/csp_glass_outlined_stroke" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/liveMode"
@@ -146,11 +146,11 @@
             android:paddingEnd="4dp"
             android:text="@string/setting_custom_csp_live"
             android:textAllCaps="false"
-            android:textColor="@color/dialog_toggle_button_text"
+            android:textColor="@color/csp_glass_toggle_text"
             android:textSize="12sp"
-            app:backgroundTint="@color/dialog_toggle_button_bg"
+            app:backgroundTint="@color/csp_glass_toggle_bg"
             app:cornerRadius="8dp"
-            app:strokeColor="@color/dialog_outlined_button_stroke" />
+            app:strokeColor="@color/csp_glass_outlined_stroke" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/otherMode"
@@ -170,11 +170,11 @@
             android:paddingEnd="4dp"
             android:text="@string/setting_custom_csp_other"
             android:textAllCaps="false"
-            android:textColor="@color/dialog_toggle_button_text"
+            android:textColor="@color/csp_glass_toggle_text"
             android:textSize="12sp"
-            app:backgroundTint="@color/dialog_toggle_button_bg"
+            app:backgroundTint="@color/csp_glass_toggle_bg"
             app:cornerRadius="8dp"
-            app:strokeColor="@color/dialog_outlined_button_stroke" />
+            app:strokeColor="@color/csp_glass_outlined_stroke" />
 
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -185,9 +185,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:hint="@string/dialog_config_name"
-        app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-        app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-        app:hintTextColor="?attr/colorOnSurfaceVariant">
+        app:boxBackgroundColor="@color/csp_glass_pill"
+        app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+        app:hintTextColor="@color/csp_glass_text_secondary">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/name"
@@ -197,8 +197,8 @@
             android:importantForAutofill="no"
             android:inputType="textNoSuggestions"
             android:singleLine="true"
-            android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant" />
+            android:textColor="@color/csp_glass_text"
+            android:textColorHint="@color/csp_glass_text_secondary" />
 
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -208,9 +208,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:hint="@string/setting_custom_csp_api"
-        app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-        app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-        app:hintTextColor="?attr/colorOnSurfaceVariant">
+        app:boxBackgroundColor="@color/csp_glass_pill"
+        app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+        app:hintTextColor="@color/csp_glass_text_secondary">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/api"
@@ -221,8 +221,8 @@
             android:inputType="textUri|textNoSuggestions"
             android:scrollHorizontally="true"
             android:singleLine="true"
-            android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant" />
+            android:textColor="@color/csp_glass_text"
+            android:textColorHint="@color/csp_glass_text_secondary" />
 
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -233,9 +233,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:hint="@string/setting_custom_csp_live_url"
-        app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-        app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-        app:hintTextColor="?attr/colorOnSurfaceVariant">
+        app:boxBackgroundColor="@color/csp_glass_pill"
+        app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+        app:hintTextColor="@color/csp_glass_text_secondary">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/liveUrl"
@@ -246,8 +246,8 @@
             android:inputType="textUri|textNoSuggestions"
             android:scrollHorizontally="true"
             android:singleLine="true"
-            android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant" />
+            android:textColor="@color/csp_glass_text"
+            android:textColorHint="@color/csp_glass_text_secondary" />
 
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -262,7 +262,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/setting_custom_csp_type"
-            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textColor="@color/csp_glass_text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -283,9 +283,9 @@
                 android:minHeight="40dp"
                 android:minWidth="0dp"
                 android:text="@string/setting_custom_csp_player_system"
-                android:textColor="@color/dialog_toggle_button_text"
-                app:backgroundTint="@color/dialog_toggle_button_bg"
-                app:strokeColor="@color/dialog_outlined_button_stroke" />
+                android:textColor="@color/csp_glass_toggle_text"
+                app:backgroundTint="@color/csp_glass_toggle_bg"
+                app:strokeColor="@color/csp_glass_outlined_stroke" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/liveType1"
@@ -296,9 +296,9 @@
                 android:minHeight="40dp"
                 android:minWidth="0dp"
                 android:text="@string/setting_custom_csp_player_ijk"
-                android:textColor="@color/dialog_toggle_button_text"
-                app:backgroundTint="@color/dialog_toggle_button_bg"
-                app:strokeColor="@color/dialog_outlined_button_stroke" />
+                android:textColor="@color/csp_glass_toggle_text"
+                app:backgroundTint="@color/csp_glass_toggle_bg"
+                app:strokeColor="@color/csp_glass_outlined_stroke" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/liveType2"
@@ -309,9 +309,9 @@
                 android:minHeight="40dp"
                 android:minWidth="0dp"
                 android:text="@string/setting_custom_csp_player_exo"
-                android:textColor="@color/dialog_toggle_button_text"
-                app:backgroundTint="@color/dialog_toggle_button_bg"
-                app:strokeColor="@color/dialog_outlined_button_stroke" />
+                android:textColor="@color/csp_glass_toggle_text"
+                app:backgroundTint="@color/csp_glass_toggle_bg"
+                app:strokeColor="@color/csp_glass_outlined_stroke" />
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -320,7 +320,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/setting_custom_csp_player_type"
-            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textColor="@color/csp_glass_text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -341,9 +341,9 @@
                 android:minHeight="40dp"
                 android:minWidth="0dp"
                 android:text="@string/setting_custom_csp_unset"
-                android:textColor="@color/dialog_toggle_button_text"
-                app:backgroundTint="@color/dialog_toggle_button_bg"
-                app:strokeColor="@color/dialog_outlined_button_stroke" />
+                android:textColor="@color/csp_glass_toggle_text"
+                app:backgroundTint="@color/csp_glass_toggle_bg"
+                app:strokeColor="@color/csp_glass_outlined_stroke" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/playerType0"
@@ -354,9 +354,9 @@
                 android:minHeight="40dp"
                 android:minWidth="0dp"
                 android:text="0"
-                android:textColor="@color/dialog_toggle_button_text"
-                app:backgroundTint="@color/dialog_toggle_button_bg"
-                app:strokeColor="@color/dialog_outlined_button_stroke" />
+                android:textColor="@color/csp_glass_toggle_text"
+                app:backgroundTint="@color/csp_glass_toggle_bg"
+                app:strokeColor="@color/csp_glass_outlined_stroke" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/playerType1"
@@ -367,9 +367,9 @@
                 android:minHeight="40dp"
                 android:minWidth="0dp"
                 android:text="1"
-                android:textColor="@color/dialog_toggle_button_text"
-                app:backgroundTint="@color/dialog_toggle_button_bg"
-                app:strokeColor="@color/dialog_outlined_button_stroke" />
+                android:textColor="@color/csp_glass_toggle_text"
+                app:backgroundTint="@color/csp_glass_toggle_bg"
+                app:strokeColor="@color/csp_glass_outlined_stroke" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/playerType2"
@@ -380,9 +380,9 @@
                 android:minHeight="40dp"
                 android:minWidth="0dp"
                 android:text="2"
-                android:textColor="@color/dialog_toggle_button_text"
-                app:backgroundTint="@color/dialog_toggle_button_bg"
-                app:strokeColor="@color/dialog_outlined_button_stroke" />
+                android:textColor="@color/csp_glass_toggle_text"
+                app:backgroundTint="@color/csp_glass_toggle_bg"
+                app:strokeColor="@color/csp_glass_outlined_stroke" />
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -401,9 +401,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_key"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/key"
@@ -414,8 +414,8 @@
                 android:inputType="textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -425,9 +425,9 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:hint="@string/setting_custom_csp_type"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/type"
@@ -438,8 +438,8 @@
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -457,7 +457,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/setting_custom_csp_other_fields"
-            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textColor="@color/csp_glass_text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -472,17 +472,17 @@
             android:minWidth="0dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:textColor="@color/dialog_tonal_button_text"
-            app:backgroundTint="@color/dialog_tonal_button_bg" />
+            android:textColor="@color/csp_glass_tonal_text"
+            app:backgroundTint="@color/csp_glass_tonal_bg" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/otherValueLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/otherValue"
@@ -497,8 +497,8 @@
                 android:scrollHorizontally="false"
                 android:scrollbars="vertical"
                 android:singleLine="false"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -516,9 +516,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_logo"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/logo"
@@ -529,8 +529,8 @@
                 android:inputType="textUri|textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -540,9 +540,9 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_epg"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/epg"
@@ -553,8 +553,8 @@
                 android:inputType="textUri|textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -572,9 +572,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_ua"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/ua"
@@ -585,8 +585,8 @@
                 android:inputType="textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -596,9 +596,9 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_referer"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/referer"
@@ -609,8 +609,8 @@
                 android:inputType="textUri|textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -628,9 +628,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_origin"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/origin"
@@ -641,8 +641,8 @@
                 android:inputType="textUri|textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -652,9 +652,9 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_time_zone"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/timeZone"
@@ -665,8 +665,8 @@
                 android:inputType="textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -675,9 +675,9 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:hint="@string/setting_custom_csp_timeout"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/timeout"
@@ -688,8 +688,8 @@
                 android:importantForAutofill="no"
                 android:inputType="number"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -708,40 +708,40 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:buttonTint="@color/dialog_checkbox_tint"
+            android:buttonTint="@color/csp_glass_checkbox_tint"
             android:minWidth="0dp"
             android:text="@string/setting_custom_csp_hide"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="@color/csp_glass_text" />
 
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/searchable"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:buttonTint="@color/dialog_checkbox_tint"
+            android:buttonTint="@color/csp_glass_checkbox_tint"
             android:minWidth="0dp"
             android:text="@string/setting_custom_csp_searchable"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="@color/csp_glass_text" />
 
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/changeable"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:buttonTint="@color/dialog_checkbox_tint"
+            android:buttonTint="@color/csp_glass_checkbox_tint"
             android:minWidth="0dp"
             android:text="@string/setting_custom_csp_changeable"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="@color/csp_glass_text" />
 
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/quickSearch"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:buttonTint="@color/dialog_checkbox_tint"
+            android:buttonTint="@color/csp_glass_checkbox_tint"
             android:minWidth="0dp"
             android:text="@string/setting_custom_csp_quick_search"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="@color/csp_glass_text" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -757,9 +757,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_ext"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/ext"
@@ -770,8 +770,8 @@
                 android:inputType="textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -781,9 +781,9 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_jar"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/jar"
@@ -794,8 +794,8 @@
                 android:inputType="textUri|textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -813,9 +813,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_click"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/click"
@@ -826,8 +826,8 @@
                 android:inputType="textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -838,9 +838,9 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:hint="@string/setting_custom_csp_play_url"
-            app:boxBackgroundColor="?attr/colorSurfaceContainerHighest"
-            app:boxStrokeColor="@color/dialog_outlined_button_stroke"
-            app:hintTextColor="?attr/colorOnSurfaceVariant">
+            app:boxBackgroundColor="@color/csp_glass_pill"
+            app:boxStrokeColor="@color/csp_glass_outlined_stroke"
+            app:hintTextColor="@color/csp_glass_text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/playUrl"
@@ -851,8 +851,8 @@
                 android:inputType="textUri|textNoSuggestions"
                 android:scrollHorizontally="true"
                 android:singleLine="true"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOnSurfaceVariant" />
+                android:textColor="@color/csp_glass_text"
+                android:textColorHint="@color/csp_glass_text_secondary" />
 
         </com.google.android.material.textfield.TextInputLayout>
 

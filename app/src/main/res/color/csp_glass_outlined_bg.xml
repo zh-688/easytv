@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 站点脚本页玻璃按钮状态色（固定深梅玻璃，不随深浅模式）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/csp_glass_pill" android:state_enabled="false" />
+    <item android:color="@color/csp_glass_card_selected" android:state_focused="true" />
+    <item android:color="@color/csp_glass_card_selected" android:state_pressed="true" />
+    <item android:color="@android:color/transparent" />
+</selector>

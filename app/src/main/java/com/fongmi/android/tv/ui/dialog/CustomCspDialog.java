@@ -1363,46 +1363,44 @@ public class CustomCspDialog extends Fragment {
         return value.substring(0, max) + "...";
     }
 
-    // 卡片配色与全站弹窗统一（LightDialog 双色板，勿另起一套）：
-    // 浅色 面板 #E2D6F4 / 行 #B3EFE8FA（叠面板≈#EBE3F8）/ 选中 #C9B4E8 / 描边 #A98FD1
-    //      主字 #2E1B57（行上 11.96:1、选中上 7.92:1）/ 次级 #5E4A8A（行上 5.98:1，
-    //      选中上仅 3.96:1 故聚焦态加深为 #4A3570=5.49:1）/ 强调 #6D4FC2（行上 4.76:1）
-    //      成功 #146C2E（5.25:1）/ 错误 #B3261E（5.25:1）
-    // 深色 面板 #2E2742 / 行 #352E47 / 选中 #4A3D66 / 描边 #5A4A7D
-    //      主字 #FFFFFF（行上 12.86:1、选中上 9.77:1）/ 次级 #CFC4E8（行上 7.79:1、选中上 5.91:1）
-    //      强调 #C9B4FF（行上 7.01:1）/ 成功 #8EDB9F（7.83:1）/ 错误 #FFB4AB（7.57:1）
-    private boolean night() {
-        return LightDialog.isNight(requireContext());
-    }
-
+    // 卡片配色：页面背景与首页/最近观看同一壁纸（恒深色），固定深梅半透明
+    // 玻璃 + 白字，不随深浅模式变（与 res csp_glass_* 同值，勿另起一套）。
+    // 最坏情况（纯白壁纸透出）实算：卡片 #CC352E47 白字 6.8:1/次级 5.3:1，
+    // 选中 #D94A3D66 白字 6.3:1/次级 4.9:1；默认梦幻紫霞壁纸下均 >9:1。
+    private static final int GLASS_CARD = 0xCC352E47;
+    private static final int GLASS_SELECTED = 0xD94A3D66;
+    private static final int GLASS_PILL = 0xCC4A3D66;
+    private static final int GLASS_TEXT = Color.WHITE;
+    private static final int GLASS_SECONDARY = 0xFFE6DEF7;
+    private static final int GLASS_OUTLINE = 0x59C9B4FF;
     private int accentColor() {
-        return night() ? 0xFFC9B4FF : 0xFF6D4FC2;
+        return 0xFFC9B4FF;
     }
 
     private int successColor() {
-        return night() ? 0xFF8EDB9F : 0xFF146C2E;
+        return 0xFF8EDB9F;
     }
 
     private int errorColor() {
-        return night() ? 0xFFFFB4AB : 0xFFB3261E;
+        return 0xFFFFB4AB;
     }
 
     private int statusColor(CustomCspSetting.Item item) {
-        if (!effectiveEnabled(item)) return LightDialog.textSecondary(requireContext());
+        if (!effectiveEnabled(item)) return GLASS_SECONDARY;
         return item.isValid() ? successColor() : errorColor();
     }
 
     /** 次级字状态色：卡片聚焦/按下（选中底）时加深，保证小字对比度。 */
     private ColorStateList secondaryTextColors() {
-        int active = night() ? Color.WHITE : 0xFF4A3570;
-        int normal = LightDialog.textSecondary(requireContext());
+        int active = Color.WHITE;
+        int normal = GLASS_SECONDARY;
         return new ColorStateList(
                 new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
                 new int[]{active, active, active, normal});
     }
 
     private ColorStateList accentTextColors() {
-        int active = night() ? Color.WHITE : 0xFF4A3570;
+        int active = Color.WHITE;
         int normal = accentColor();
         return new ColorStateList(
                 new int[][]{{android.R.attr.state_activated}, {android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
@@ -1411,9 +1409,9 @@ public class CustomCspDialog extends Fragment {
 
     private Drawable rowBackground(CustomCspSetting.Item item) {
         boolean invalid = effectiveEnabled(item) && !item.isValid();
-        int selectedFill = LightDialog.rowSelected(requireContext());
-        int normalFill = LightDialog.row(requireContext());
-        int normalStroke = invalid ? errorColor() : LightDialog.outline(requireContext());
+        int selectedFill = GLASS_SELECTED;
+        int normalFill = GLASS_CARD;
+        int normalStroke = invalid ? errorColor() : GLASS_OUTLINE;
         StateListDrawable drawable = new StateListDrawable();
         drawable.addState(new int[]{android.R.attr.state_focused}, rowShape(selectedFill, accentColor(), 2, 20));
         drawable.addState(new int[]{android.R.attr.state_pressed}, rowShape(selectedFill, accentColor(), 2, 20));
@@ -1442,13 +1440,13 @@ public class CustomCspDialog extends Fragment {
 
     private MaterialTextView badge(String value) {
         // 徽标只留给「首页 / 直播 / 其他」这类需要一眼区分的标记，通用站不挂徽标减噪音。
-        MaterialTextView view = text(value, 11, night() ? 0xFFCFC4E8 : 0xFF4A3570, true);
+        MaterialTextView view = text(value, 11, GLASS_SECONDARY, true);
         view.setGravity(Gravity.CENTER);
         view.setSingleLine(true);
         view.setPadding(dp(7), dp(2), dp(7), dp(2));
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(LightDialog.rowSelected(requireContext()));
-        drawable.setStroke(dp(1), LightDialog.outline(requireContext()));
+        drawable.setColor(GLASS_SELECTED);
+        drawable.setStroke(dp(1), GLASS_OUTLINE);
         drawable.setCornerRadius(dp(999));
         view.setBackground(drawable);
         return view;
@@ -1471,7 +1469,7 @@ public class CustomCspDialog extends Fragment {
 
     private void addDetail(LinearLayoutCompat root, String value) {
         if (TextUtils.isEmpty(value)) return;
-        MaterialTextView view = text(value, 12, LightDialog.textSecondary(requireContext()), false);
+        MaterialTextView view = text(value, 12, GLASS_SECONDARY, false);
         view.setTextColor(secondaryTextColors());
         view.setDuplicateParentStateEnabled(true);
         view.setTextIsSelectable(true);
@@ -1494,16 +1492,16 @@ public class CustomCspDialog extends Fragment {
         button.setInsetBottom(0);
         button.setPadding(dp(10), 0, dp(10), 0);
         button.setCornerRadius(dp(999));
-        int selectedFill = LightDialog.rowSelected(requireContext());
-        int normalFill = selected ? selectedFill : LightDialog.panel(requireContext());
+        int selectedFill = GLASS_SELECTED;
+        int normalFill = selected ? selectedFill : GLASS_PILL;
         button.setBackgroundTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
                 new int[]{selectedFill, selectedFill, normalFill}));
-        button.setTextColor(LightDialog.text(requireContext()));
+        button.setTextColor(GLASS_TEXT);
         button.setStrokeWidth(dp(1));
         button.setStrokeColor(new ColorStateList(
                 new int[][]{{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
-                new int[]{accentColor(), accentColor(), selected ? accentColor() : LightDialog.outline(requireContext())}));
+                new int[]{accentColor(), accentColor(), selected ? accentColor() : GLASS_OUTLINE}));
         return button;
     }
 
@@ -1524,16 +1522,16 @@ public class CustomCspDialog extends Fragment {
         view.setScaleY(0.85f);
         view.setTrackTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{accentColor(), LightDialog.outline(requireContext())}));
+                new int[]{accentColor(), GLASS_OUTLINE}));
         view.setThumbTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{night() ? 0xFF381E72 : Color.WHITE, night() ? 0xFFCFC4E8 : Color.WHITE}));
+                new int[]{0xFF381E72, GLASS_SECONDARY}));
         return view;
     }
 
     private AppCompatImageButton iconButton(int icon, int contentDescription, int tint, View.OnClickListener listener) {
         AppCompatImageButton button = new AppCompatImageButton(requireContext());
-        button.setBackgroundResource(R.drawable.selector_dialog_switch);
+        button.setBackgroundResource(R.drawable.custom_csp_icon_button);
         button.setImageResource(icon);
         button.setColorFilter(tint);
         button.setContentDescription(getString(contentDescription));
@@ -1760,7 +1758,7 @@ public class CustomCspDialog extends Fragment {
                 root.addView(header, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 MaterialTextView title = text((position + 1) + ". " + displayName(item.getName()), 15,
-                        effective ? LightDialog.text(requireContext()) : LightDialog.textSecondary(requireContext()), true);
+                        effective ? GLASS_TEXT : GLASS_SECONDARY, true);
                 if (!effective) title.setTextColor(secondaryTextColors());
                 title.setDuplicateParentStateEnabled(true);
                 // 站名完整显示：去日期后缀后仍允许最多两行换行，不再单行省略截断；
@@ -1783,9 +1781,9 @@ public class CustomCspDialog extends Fragment {
                 }
                 if (sortMode) {
                     AppCompatImageButton drag = iconButton(R.drawable.ic_action_drag, R.string.setting_custom_csp_sort_drag,
-                            LightDialog.textSecondary(requireContext()), null);
+                            GLASS_SECONDARY, null);
                     AppCompatImageButton more = iconButton(R.drawable.ic_action_more_vert, R.string.setting_custom_csp_sort_more,
-                            LightDialog.textSecondary(requireContext()), view -> showSortActions(getBindingAdapterPosition()));
+                            GLASS_SECONDARY, view -> showSortActions(getBindingAdapterPosition()));
                     drag.setOnTouchListener((view, event) -> {
                         if (event.getActionMasked() != MotionEvent.ACTION_DOWN || sortTouchHelper == null || getBindingAdapterPosition() == RecyclerView.NO_POSITION) return false;
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -1822,7 +1820,7 @@ public class CustomCspDialog extends Fragment {
                 root.addView(actions, actionParams);
                 MaterialTextView dot = text("\u25cf", 8, statusColor(item), false);
                 actions.addView(dot, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                MaterialTextView status = text(meta(item) + (sortMode ? "" : expanded ? " \u25b4" : " \u25be"), 12, LightDialog.textSecondary(requireContext()), false);
+                MaterialTextView status = text(meta(item) + (sortMode ? "" : expanded ? " \u25b4" : " \u25be"), 12, GLASS_SECONDARY, false);
                 status.setTextColor(secondaryTextColors());
                 status.setDuplicateParentStateEnabled(true);
                 status.setSingleLine(true);
@@ -1850,9 +1848,9 @@ public class CustomCspDialog extends Fragment {
 
                 boolean canMove = !hasSearchQuery();
                 AppCompatImageButton up = iconButton(R.drawable.ic_subtitle_up, R.string.setting_custom_csp_up,
-                        LightDialog.textSecondary(requireContext()), view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() - 1));
+                        GLASS_SECONDARY, view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() - 1));
                 AppCompatImageButton down = iconButton(R.drawable.ic_subtitle_down, R.string.setting_custom_csp_down,
-                        LightDialog.textSecondary(requireContext()), view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() + 1));
+                        GLASS_SECONDARY, view -> move(getBindingAdapterPosition(), getBindingAdapterPosition() + 1));
                 up.setEnabled(canMove);
                 down.setEnabled(canMove);
                 up.setAlpha(canMove ? 1.0f : 0.45f);

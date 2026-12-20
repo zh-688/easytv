@@ -133,6 +133,22 @@
     <color name="glass_card">#665E4A8A</color>
     <color name="glass_card_stroke">#2EFFFFFF</color>
     <color name="glass_title_band">#405E4A8A</color>
+    <!--
+        自定义站点脚本页玻璃色板：背景与首页/最近观看同一壁纸（恒深色），
+        故固定深梅半透明玻璃 + 白字，不随深浅模式变（values-night 不覆写）。
+        对比度按最坏情况（纯白壁纸透出）实算：面板白字 6.8:1/次级 5.3:1，
+        卡片白字 6.8:1/次级 5.3:1，选中白字 6.3:1/次级 4.9:1；默认梦幻紫霞
+        壁纸下均 >9:1。顶部标题压 scrim 渐变（70% 深梅）白字 5.3:1。
+    -->
+    <color name="csp_glass_panel">#CC2E2742</color>
+    <color name="csp_glass_card">#CC352E47</color>
+    <color name="csp_glass_card_selected">#D94A3D66</color>
+    <color name="csp_glass_pill">#CC4A3D66</color>
+    <color name="csp_glass_text">#FFFFFF</color>
+    <color name="csp_glass_text_secondary">#E6DEF7</color>
+    <color name="csp_glass_outline">#59C9B4FF</color>
+    <color name="csp_glass_accent">#C9B4FF</color>
+    <color name="csp_glass_on_accent">#381E72</color>
     <!-- 原 materialdesigncolors 库提供的 Material 经典色板值（布局/主题在用）。
          库已移除，只内联实际引用的这 7 个，取值与原库一致。 -->
     <color name="amber_300">#FFD54F</color>
