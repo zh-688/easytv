@@ -441,6 +441,11 @@ public class Site implements Parcelable {
         AppDatabase.get().getSiteDao().insertOrUpdate(this);
     }
 
+    /** 批量落盘：走 BaseDao 已有的 @Transaction 批量版，整批一个事务。 */
+    public static void save(List<Site> sites) {
+        AppDatabase.get().getSiteDao().insertOrUpdate(sites);
+    }
+
     @Override
     public boolean equals(@Nullable Object obj) {
         if (this == obj) return true;

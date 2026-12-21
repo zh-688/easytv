@@ -27,13 +27,18 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>The coordinator only guards local cache state. Network requests are deliberately kept
  * outside its lock. A reservation accounts for the bytes that have not yet reached the temp
- * file, while the directory scan accounts for bytes already present on disk.</p>
+ * file. Bytes already on disk are counted incrementally under the lock: the directory is
+ * scanned once at construction, then writes ({@code recordWritten}) add and deletions
+ * (prune/abort/commit/clear) subtract, so a per-segment reservation never enumerates the
+ * directory. Only a failed prune may rescan, throttled, to heal drift from external
+ * changes to the directory.</p>
  */
 public final class MpvHlsCacheCoordinator {
 
     private static final long META_RESERVATION_BYTES = 256;
     private static final long DEFAULT_CIRCUIT_RETRY_DELAY_MS = 30_000;
     private static final long DEFAULT_ORPHAN_AGE_MS = 5 * 60_000;
+    private static final long RESCAN_THROTTLE_MS = 30_000;
     private static final String CACHE_SUFFIX = ".bin";
     private static final String META_SUFFIX = ".meta";
     private static final String TEMP_SUFFIX = ".tmp";
@@ -56,6 +61,16 @@ public final class MpvHlsCacheCoordinator {
     private boolean circuitOpen;
     private long circuitOpenedAtMs;
 
+    // Incremental on-disk accounting, all guarded by lock (construction scan runs before
+    // the instance is published). physicalBytes covers every regular file in the
+    // directory (.bin + .meta + .tmp + strays), matching the old full-directory scan.
+    // cachedFiles maps each .bin name to the byte count included above for it, so
+    // eviction checks and prune candidate lookup need no directory enumeration.
+    private long physicalBytes;
+    private boolean physicalBytesKnown;
+    private final Map<String, Long> cachedFiles = new HashMap<>();
+    private long lastRescanAtMs = Long.MIN_VALUE;
+
     public static MpvHlsCacheCoordinator shared(File directory) {
         String key = canonicalPath(directory);
         return SHARED.computeIfAbsent(key, ignored -> new MpvHlsCacheCoordinator(directory));
@@ -73,7 +88,7 @@ public final class MpvHlsCacheCoordinator {
         this.clock = clock;
         this.circuitRetryDelayMs = Math.max(0, circuitRetryDelayMs);
         this.orphanAgeMs = Math.max(0, orphanAgeMs);
-        recoverOrphans();
+        recoverOrphansAndCount();
     }
 
     public ClientLease registerClient(long configuredCapacityBytes, @Nullable Runnable onCircuitOpen) {
@@ -94,13 +109,15 @@ public final class MpvHlsCacheCoordinator {
         synchronized (lock) {
             long configured = effectiveConfiguredCapacityLocked(configuredCapacityBytes);
             if (configured <= 0) return denied(DenyReason.CACHE_DISABLED);
-            if (file.isFile() && file.length() > 0) return denied(DenyReason.ALREADY_CACHED);
+            if (file.isFile() && file.length() > 0) {
+                accountExternalFileLocked(file);
+                return denied(DenyReason.ALREADY_CACHED);
+            }
             if (file.isFile()) {
                 // A zero-length final file is an incomplete artifact from an older writer.
                 // It is never exposed as a readable cache object.
-                //noinspection ResultOfMethodCallIgnored
-                file.delete();
-                deleteMeta(file);
+                deleteCountedCacheFileLocked(file);
+                deleteMetaLocked(file);
             }
             if (writers.containsKey(key)) return denied(DenyReason.DUPLICATE_KEY);
             if (!ensureDirectoryLocked()) return denied(DenyReason.DIRECTORY_UNAVAILABLE);
@@ -182,6 +199,7 @@ public final class MpvHlsCacheCoordinator {
             } catch (IOException error) {
                 return null;
             }
+            accountExternalFileLocked(file);
             readers.put(key, readers.getOrDefault(key, 0) + 1);
             //noinspection ResultOfMethodCallIgnored
             file.setLastModified(clock.now());
@@ -214,9 +232,21 @@ public final class MpvHlsCacheCoordinator {
             boolean success = true;
             for (File file : files) {
                 if (!file.isFile()) continue;
-                if (!file.delete()) success = false;
+                long length = Math.max(0, file.length());
+                if (file.delete()) {
+                    addPhysicalLocked(-length);
+                    cachedFiles.remove(file.getName());
+                } else {
+                    success = false;
+                }
             }
-            if (success) circuitOpen = false;
+            if (success) {
+                // Every regular file is gone; drop any residual drift with them.
+                physicalBytes = 0;
+                physicalBytesKnown = true;
+                cachedFiles.clear();
+                circuitOpen = false;
+            }
             return success;
         }
     }
@@ -290,45 +320,146 @@ public final class MpvHlsCacheCoordinator {
     }
 
     private long pruneLocked(long bytes) {
+        return pruneLocked(bytes, true);
+    }
+
+    private long pruneLocked(long bytes, boolean mayRescan) {
         if (bytes <= 0) return 0;
-        File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(CACHE_SUFFIX));
-        if (files == null || files.length == 0) return 0;
         List<File> candidates = new ArrayList<>();
-        for (File file : files) {
-            String key = file.getName();
-            if (readers.getOrDefault(key, 0) > 0 || writers.containsKey(key)) continue;
-            candidates.add(file);
+        for (String name : cachedFiles.keySet()) {
+            if (readers.getOrDefault(name, 0) > 0 || writers.containsKey(name)) continue;
+            candidates.add(new File(directory, name));
         }
-        candidates.sort(Comparator.comparingLong(File::lastModified).thenComparing(File::getName));
+        Map<String, Long> modified = new HashMap<>();
+        for (File file : candidates) modified.put(file.getName(), file.lastModified());
+        candidates.sort(Comparator.comparingLong((File file) -> modified.get(file.getName()))
+                .thenComparing(File::getName));
         long deleted = 0;
         for (File file : candidates) {
             if (deleted >= bytes) break;
-            long length = Math.max(0, file.length());
-            if (file.delete()) {
-                deleteMeta(file);
-                deleted = saturatedAdd(deleted, length);
+            long counted = cachedFiles.getOrDefault(file.getName(), Math.max(0, file.length()));
+            if (file.delete() || !file.exists()) {
+                // Subtract what the counter holds for this file, not a fresh length:
+                // the two match unless the file changed outside the coordinator.
+                addPhysicalLocked(-counted);
+                cachedFiles.remove(file.getName());
+                deleteMetaLocked(file);
+                deleted = saturatedAdd(deleted, counted);
             }
+        }
+        if (deleted < bytes && mayRescan && rescanIfStaleLocked()) {
+            // The index found too little to reclaim: files may have been added or
+            // removed outside the coordinator. One throttled rescan rebuilds the
+            // counter/index from disk, then prune retries against ground truth.
+            deleted = saturatedAdd(deleted, pruneLocked(bytes - deleted, false));
         }
         return deleted;
     }
 
     private boolean hasEvictableFileLocked() {
-        File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(CACHE_SUFFIX));
-        if (files == null) return false;
-        for (File file : files) {
-            String key = file.getName();
-            if (readers.getOrDefault(key, 0) == 0 && !writers.containsKey(key)) return true;
+        for (String name : cachedFiles.keySet()) {
+            if (readers.getOrDefault(name, 0) == 0 && !writers.containsKey(name)) return true;
         }
         return false;
     }
 
     private long physicalBytesLocked() {
-        File[] files = directory.listFiles(File::isFile);
-        long total = 0;
-        if (files != null) {
-            for (File file : files) total = saturatedAdd(total, Math.max(0, file.length()));
+        if (!physicalBytesKnown) rescanLocked();
+        return physicalBytes;
+    }
+
+    /** Adds {@code delta} (may be negative) to the counter, clamped at zero. */
+    private void addPhysicalLocked(long delta) {
+        physicalBytes = delta >= 0
+                ? saturatedAdd(physicalBytes, delta)
+                : Math.max(0, physicalBytes + delta);
+    }
+
+    /**
+     * Accounts for a .bin (and its .meta) that appeared outside this coordinator, e.g.
+     * written by another process. No-op when the file is already in the index, which is
+     * the normal case for files counted at startup or published by {@link #commit}.
+     */
+    private void accountExternalFileLocked(File file) {
+        String name = file.getName();
+        if (!name.endsWith(CACHE_SUFFIX) || cachedFiles.containsKey(name)) return;
+        long length = Math.max(0, file.length());
+        cachedFiles.put(name, length);
+        addPhysicalLocked(length);
+        File meta = metaFile(file);
+        if (meta.isFile()) addPhysicalLocked(Math.max(0, meta.length()));
+    }
+
+    /** Deletes a .bin, subtracting its counted bytes only when it is actually gone. */
+    private void deleteCountedCacheFileLocked(File file) {
+        Long counted = cachedFiles.get(file.getName());
+        long bytes = counted != null ? counted : Math.max(0, file.length());
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+        if (!file.exists()) {
+            addPhysicalLocked(-bytes);
+            cachedFiles.remove(file.getName());
         }
-        return total;
+    }
+
+    /** Deletes a reservation temp file, subtracting the bytes recordWritten added. */
+    private void deleteTempLocked(WriteReservation reservation) {
+        //noinspection ResultOfMethodCallIgnored
+        reservation.tempFile.delete();
+        if (!reservation.tempFile.exists()) {
+            addPhysicalLocked(-reservation.writtenBytes);
+            reservation.writtenBytes = 0;
+        }
+    }
+
+    private void deleteMetaLocked(File file) {
+        File meta = metaFile(file);
+        long length = meta.isFile() ? Math.max(0, meta.length()) : 0;
+        //noinspection ResultOfMethodCallIgnored
+        meta.delete();
+        if (!meta.exists()) addPhysicalLocked(-length);
+    }
+
+    /** Throttled rescan; returns true when a rescan actually ran and succeeded. */
+    private boolean rescanIfStaleLocked() {
+        long now = clock.now();
+        if (lastRescanAtMs != Long.MIN_VALUE && now - lastRescanAtMs < RESCAN_THROTTLE_MS) {
+            return false;
+        }
+        lastRescanAtMs = now;
+        return rescanLocked();
+    }
+
+    /**
+     * Rebuilds the counter and .bin index from one directory enumeration. Runs at most
+     * once per throttle window from prune, or whenever the startup scan failed and the
+     * counter is still unknown. In-flight temp bytes are taken from disk here; any
+     * written-but-unflushed bytes drop out until recordWritten/commit accounting and
+     * the next rescan, a bounded undercount in a path that only runs on drift.
+     */
+    private boolean rescanLocked() {
+        File[] files = directory.listFiles(File::isFile);
+        if (files == null) {
+            if (!directory.exists()) {
+                physicalBytes = 0;
+                physicalBytesKnown = true;
+                cachedFiles.clear();
+                return true;
+            }
+            return false;
+        }
+        long total = 0;
+        Map<String, Long> index = new HashMap<>();
+        for (File file : files) {
+            long length = Math.max(0, file.length());
+            total = saturatedAdd(total, length);
+            if (file.getName().endsWith(CACHE_SUFFIX)) index.put(file.getName(), length);
+        }
+        physicalBytes = total;
+        physicalBytesKnown = true;
+        cachedFiles.clear();
+        cachedFiles.putAll(index);
+        return true;
     }
 
     private long reservedBytesLocked() {
@@ -357,6 +488,10 @@ public final class MpvHlsCacheCoordinator {
             if (writers.get(reservation.key) != reservation || reservation.closed || circuitOpen) return false;
             if (bytes < 0 || bytes > reservation.remainingDataBytes) return false;
             reservation.writtenBytes = saturatedAdd(reservation.writtenBytes, bytes);
+            // Callers write the temp file before recording, so these bytes are on
+            // disk now: move them from reservation accounting to physical accounting
+            // without double counting (remainingReservationBytes drops by the same).
+            addPhysicalLocked(bytes);
             reservation.remainingDataBytes -= bytes;
             reservation.remainingReservationBytes -= bytes;
             return true;
@@ -377,22 +512,29 @@ public final class MpvHlsCacheCoordinator {
             if (reservation.finalFile.isFile() && reservation.finalFile.length() > 0) {
                 reservation.closed = true;
                 releaseReservationLocked(reservation);
-                //noinspection ResultOfMethodCallIgnored
-                reservation.tempFile.delete();
+                deleteTempLocked(reservation);
+                accountExternalFileLocked(reservation.finalFile);
                 return false;
             }
+            long staleCounted = 0;
             if (reservation.finalFile.isFile()) {
-                //noinspection ResultOfMethodCallIgnored
-                reservation.finalFile.delete();
-                deleteMeta(reservation.finalFile);
+                staleCounted = cachedFiles.getOrDefault(reservation.finalFile.getName(), 0L);
+                deleteCountedCacheFileLocked(reservation.finalFile);
+                deleteMetaLocked(reservation.finalFile);
+                if (!reservation.finalFile.exists()) staleCounted = 0;
             }
             if (!reservation.tempFile.renameTo(reservation.finalFile)) {
                 reservation.closed = true;
                 releaseReservationLocked(reservation);
-                //noinspection ResultOfMethodCallIgnored
-                reservation.tempFile.delete();
+                deleteTempLocked(reservation);
                 throw new IOException("cache commit failed");
             }
+            // Rename moves the already-counted temp bytes to the final name: the
+            // physical total is unchanged, only the .bin index gains the entry.
+            // (staleCounted covers a zero-length final file that could not be deleted
+            // but was renamed over; its counted bytes leave with it.)
+            addPhysicalLocked(-staleCounted);
+            cachedFiles.put(reservation.finalFile.getName(), reservation.writtenBytes);
             writeMetaLocked(reservation.finalFile, mime);
             reservation.closed = true;
             reservation.remainingReservationBytes = 0;
@@ -405,15 +547,28 @@ public final class MpvHlsCacheCoordinator {
         File meta = metaFile(file);
         File temp = new File(meta.getParentFile(), meta.getName() + "." + NEXT_TEMP_ID.incrementAndGet() + TEMP_SUFFIX);
         String value = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
+        long oldLength = meta.isFile() ? Math.max(0, meta.length()) : 0;
+        boolean oldDeleted = false;
         try (OutputStream output = new java.io.FileOutputStream(temp)) {
             byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-            output.write(bytes, 0, Math.min(bytes.length, (int) META_RESERVATION_BYTES));
+            int count = Math.min(bytes.length, (int) META_RESERVATION_BYTES);
+            output.write(bytes, 0, count);
+            output.flush();
             //noinspection ResultOfMethodCallIgnored
             meta.delete();
+            oldDeleted = !meta.exists();
             //noinspection ResultOfMethodCallIgnored
-            temp.renameTo(meta);
+            if (temp.renameTo(meta)) {
+                // The temp meta bytes were never counted; only the published meta is.
+                addPhysicalLocked(count - (oldDeleted ? oldLength : 0));
+            } else {
+                if (oldDeleted) addPhysicalLocked(-oldLength);
+                //noinspection ResultOfMethodCallIgnored
+                temp.delete();
+            }
         } catch (Throwable ignored) {
             // The binary cache remains valid; MIME falls back to the URL when metadata is absent.
+            if (oldDeleted) addPhysicalLocked(-oldLength);
             //noinspection ResultOfMethodCallIgnored
             temp.delete();
         }
@@ -427,6 +582,7 @@ public final class MpvHlsCacheCoordinator {
             reservation.closed = true;
             reservation.remainingReservationBytes = 0;
             releaseReservationLocked(reservation);
+            deleteTempLocked(reservation);
             if (isNoSpace(error) && !circuitOpen) {
                 circuitOpen = true;
                 circuitOpenedAtMs = clock.now();
@@ -443,8 +599,6 @@ public final class MpvHlsCacheCoordinator {
                 notify = true;
             }
         }
-        //noinspection ResultOfMethodCallIgnored
-        reservation.tempFile.delete();
         if (notify) for (Runnable callback : callbacks) runCallback(callback);
     }
 
@@ -463,28 +617,40 @@ public final class MpvHlsCacheCoordinator {
         }
     }
 
-    private void recoverOrphans() {
-        if (!directory.exists()) return;
-        long cutoff = clock.now() - orphanAgeMs;
+    /**
+     * Startup scan (the only unconditional enumeration): deletes stale temp files and
+     * orphan metas, then seeds the incremental counter and .bin index from what
+     * remains. Runs in the constructor before the instance is published, so it needs
+     * no lock. If the directory exists but cannot be listed, the counter stays
+     * unknown and physicalBytesLocked retries the scan on demand.
+     */
+    private void recoverOrphansAndCount() {
+        if (!directory.exists()) {
+            physicalBytesKnown = true;
+            return;
+        }
         File[] files = directory.listFiles(File::isFile);
         if (files == null) return;
+        long cutoff = clock.now() - orphanAgeMs;
         Set<String> complete = new HashSet<>();
         for (File file : files) if (file.getName().endsWith(CACHE_SUFFIX)) complete.add(file.getName());
+        long total = 0;
         for (File file : files) {
-            if (file.lastModified() > cutoff) continue;
-            if (file.getName().endsWith(TEMP_SUFFIX)
+            boolean orphan = file.lastModified() <= cutoff
+                    && (file.getName().endsWith(TEMP_SUFFIX)
                     || (file.getName().endsWith(META_SUFFIX)
-                    && !complete.contains(file.getName().substring(0, file.getName().length() - META_SUFFIX.length())))) {
+                    && !complete.contains(file.getName().substring(0, file.getName().length() - META_SUFFIX.length()))));
+            if (orphan) {
                 //noinspection ResultOfMethodCallIgnored
                 file.delete();
+                if (!file.exists()) continue;
             }
+            long length = Math.max(0, file.length());
+            total = saturatedAdd(total, length);
+            if (file.getName().endsWith(CACHE_SUFFIX)) cachedFiles.put(file.getName(), length);
         }
-    }
-
-    private static void deleteMeta(File file) {
-        File meta = new File(file.getParentFile(), file.getName() + META_SUFFIX);
-        //noinspection ResultOfMethodCallIgnored
-        meta.delete();
+        physicalBytes = total;
+        physicalBytesKnown = true;
     }
 
     private static File metaFile(File file) {

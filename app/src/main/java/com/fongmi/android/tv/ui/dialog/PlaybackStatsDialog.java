@@ -10,6 +10,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
@@ -23,12 +24,13 @@ import com.fongmi.android.tv.theme.PlayerSettingsRowTheme;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.slider.Slider;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * 播放参数覆盖层定制：逐行开关 + 字体大小。改动即时落盘，
+ * 播放参数覆盖层定制：逐行开关 + 字体大小。开关即时落盘，字号滑杆松手落盘，
  * 覆盖层下一次刷新（每秒）即按新设置渲染，无需重启播放。
  */
 public class PlaybackStatsDialog extends BaseAlertDialog {
@@ -107,11 +109,32 @@ public class PlaybackStatsDialog extends BaseAlertDialog {
             refresh();
             notifyChanged();
         });
-        binding.fontSlider.addOnChangeListener((slider, value, fromUser) -> {
-            if (!fromUser) return;
-            PlaybackStatsSetting.putFontSp(Math.round(value));
+        // 触摸拖动只更新字号数值/预览，松手才落盘并通知覆盖层；键盘/遥控改值不走
+        // touch 回调，非拖动中的 fromUser 变化直接落盘。
+        boolean[] fontTracking = {false};
+        Runnable commitFont = () -> {
+            int font = Math.round(binding.fontSlider.getValue());
+            if (!PlaybackStatsSetting.isFontAuto() && font == PlaybackStatsSetting.getFontSp()) return;
+            PlaybackStatsSetting.putFontSp(font);
             refresh();
             notifyChanged();
+        };
+        binding.fontSlider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(@NonNull Slider slider) {
+                fontTracking[0] = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(@NonNull Slider slider) {
+                fontTracking[0] = false;
+                commitFont.run();
+            }
+        });
+        binding.fontSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (!fromUser) return;
+            if (fontTracking[0]) refreshFontPreview(Math.round(value));
+            else commitFont.run();
         });
         binding.reset.setOnClickListener(view -> {
             PlaybackStatsSetting.reset();
@@ -182,6 +205,12 @@ public class PlaybackStatsDialog extends BaseAlertDialog {
         binding.fontValue.setText(auto
                 ? getString(R.string.player_stats_font_auto)
                 : getString(R.string.player_stats_font_value, font));
+        binding.fontPreview.setTextSize(TypedValue.COMPLEX_UNIT_SP, font);
+    }
+
+    /** 拖动中未落盘的预览：只动字号数值与预览行，摘要仍按已落盘值。 */
+    private void refreshFontPreview(int font) {
+        binding.fontValue.setText(getString(R.string.player_stats_font_value, font));
         binding.fontPreview.setTextSize(TypedValue.COMPLEX_UNIT_SP, font);
     }
 

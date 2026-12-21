@@ -72,7 +72,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
         // Registered here, not called from cache.CacheCleanupManager, so cache never imports
         // player (that was a cache <-> player package cycle). See the Clearer doc there.
         com.fongmi.android.tv.cache.CacheCleanupManager.onClear("exo", MediaSourceFactory::clearCacheIfIdle);
-        com.fongmi.android.tv.cache.CacheCleanupManager.onEnforceCapacity("exo", () -> { enforceCapacityNow(); return true; });
+        com.fongmi.android.tv.cache.CacheCleanupManager.onEnforceCapacity("exo", MediaSourceFactory::enforceCapacityNow);
     }
 
     private static final String CONCAT_SOURCE_SEPARATOR = "***";

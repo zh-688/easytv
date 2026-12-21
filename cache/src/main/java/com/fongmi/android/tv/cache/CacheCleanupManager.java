@@ -9,6 +9,7 @@ import com.github.catvod.utils.Path;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -45,9 +46,17 @@ public final class CacheCleanupManager {
         return clearer == null || clearer.clear();
     }
 
-    public static void enforceCapacity(String owner) {
+    /**
+     * Asks an owner to shrink its cache to its configured capacity.
+     *
+     * @return whether the owner accepted the request; {@code false} when no enforcer is
+     * registered or the owner can not shrink right now (for EXO: no live cache to rebuild),
+     * so a caller that must reach a byte target knows to fall back instead of assuming the
+     * bytes are on their way out
+     */
+    public static boolean enforceCapacity(String owner) {
         java.util.function.BooleanSupplier enforcer = ENFORCERS.get(owner);
-        if (enforcer != null) enforcer.getAsBoolean();
+        return enforcer != null && enforcer.getAsBoolean();
     }
 
     private static final long TEMP_RETENTION_MS = 24L * 60L * 60L * 1000L;
@@ -57,6 +66,21 @@ public final class CacheCleanupManager {
             "mpv-playback-recovery.lock",
             "mpv-playback-recovery.state",
             "mpv-playback-recovery.result"
+    );
+    /**
+     * Modules whose files total-limit convergence may delete directly, oldest first.
+     *
+     * <p>These are exactly the modules whose cleanup already is a plain tree/file deletion.
+     * The owner-managed modules (EXO's SimpleCache, Glide, the OkHttp response cache, the
+     * diagnostic log writer, the MPV HLS coordinator) are absent on purpose: their files sit
+     * under a live index or journal, so convergence shrinks them through their owner instead
+     * of pulling files out from under it.</p>
+     */
+    private static final Set<CacheModuleId> DIRECT_TRIM_MODULES = Set.of(
+            CacheModuleId.MPV_DEMUXER,
+            CacheModuleId.MPV_RUNTIME,
+            CacheModuleId.TEMP_FILES,
+            CacheModuleId.LEGACY_FILES
     );
     private static final AtomicBoolean CANCELLED = new AtomicBoolean();
     private static final Object RUN_LOCK = new Object();
@@ -119,6 +143,8 @@ public final class CacheCleanupManager {
         try {
             if (plan.mode() == CacheCleanupMode.FULL) {
                 results.add(cleanEverything(plan, progress));
+            } else if (plan.mode() == CacheCleanupMode.CONVERGE) {
+                results.add(convergeToLimit(plan, progress));
             } else {
                 int total = plan.modules().size();
                 for (int index = 0; index < total; index++) {
@@ -320,6 +346,221 @@ public final class CacheCleanupManager {
             if (remaining != null && remaining.length > 0) return;
         }
         if (!file.delete()) warnings.add("delete failed: " + file.getName());
+    }
+
+    /**
+     * Brings the cache total back under the configured limit by removing the excess, not by
+     * clearing every module the plan names.
+     *
+     * <p>The previous convergence ran each plan module's full cleanup in turn, so exceeding a
+     * 1 GB total by a few megabytes wiped the playback, image and HTTP caches whole and the
+     * next sessions re-downloaded all of it. This pass instead measures once, computes the
+     * excess over the effective limit, and stops as soon as that many bytes are gone:</p>
+     *
+     * <ol>
+     *   <li>Directly deletable modules ({@link #DIRECT_TRIM_MODULES}) lose their oldest files
+     *   first, across all of them together, until the excess is covered. Candidates are the
+     *   same registry-filtered files the inventory reports, with symbolic links, protected
+     *   names and in-use transfers excluded.</li>
+     *   <li>If excess remains, the EXO owner is asked to shrink to its idle capacity, which is
+     *   the total limit minus the other modules (capped by its configured ceiling): its rebuild
+     *   evicts least-recently-used spans
+     *   down to that budget, which is the excess. The rebuild is asynchronous, so the pass
+     *   reports {@link CacheCleanupStatus#PARTIAL} and the scheduler's verification treats the
+     *   remainder as retryable instead of clearing more modules while the eviction is in
+     *   flight. The snapshot is refreshed first so the budget the owner reads matches the
+     *   post-trim disk state.</li>
+     *   <li>Only when the EXO owner can not shrink (no live cache, playback running) are the
+     *   remaining owner-managed modules cleared through their owners, smallest first and
+     *   stopping as soon as the excess is covered, with a whole EXO clear as the last
+     *   resort.</li>
+     * </ol>
+     *
+     * <p>Plugin scripts and the unclassified cache never participate: the plan already excludes
+     * them, and the candidate set is built from the plan. Bytes are accounted from the opening
+     * snapshot plus per-module re-measurement after an owner clear, so a clear that released
+     * nothing can not report convergence it did not achieve.</p>
+     */
+    private static CacheCleanupResult convergeToLimit(CacheCleanupPlan plan,
+                                                      Consumer<CacheCleanupProgress> progress) {
+        File cache = AppContext.current().context().getCacheDir();
+        long effective = CacheTotalLimitPolicy.effectiveLimit(CachePolicyStore.getTotalLimitBytes());
+        CacheSnapshot snapshot = CacheCenter.get().refreshSnapshotNow();
+        long beforeBytes = snapshot.totalBytes();
+        long beforeFiles = snapshot.modules().stream()
+                .mapToLong(module -> Math.max(0, module.fileCount())).sum();
+        CacheModuleId first = plan.modules().get(0);
+        if (effective <= 0 || beforeBytes <= effective) {
+            return new CacheCleanupResult(first, CacheCleanupStatus.COMPLETED,
+                    beforeBytes, beforeBytes, 0, beforeFiles, List.of());
+        }
+        long excess = beforeBytes - effective;
+        int total = plan.modules().size();
+        ArrayList<String> warnings = new ArrayList<>();
+        long freed = 0;
+        long deleted = 0;
+        boolean playing = PlaybackGate.isRunning();
+
+        if (!CANCELLED.get()) {
+            reportProgress(progress, first, 0, total);
+            List<File> candidates = convergenceCandidates(cache, plan.modules(),
+                    CacheHooks.isUpdating(), playing);
+            TrimOutcome trim = deleteOldestUntil(candidates, excess, warnings, CANCELLED::get);
+            freed += trim.freedBytes();
+            deleted += trim.deletedFiles();
+        }
+
+        boolean exoDispatched = false;
+        if (freed < excess && !CANCELLED.get()
+                && plan.modules().contains(CacheModuleId.EXO)
+                && snapshot.find(CacheModuleId.EXO).bytes() > 0
+                && CachePolicyEngine.directCleanupStatus(CacheModuleId.EXO, playing)
+                        == CacheCleanupStatus.COMPLETED) {
+            reportProgress(progress, CacheModuleId.EXO, total - 1, total);
+            CacheCenter.get().refreshSnapshotNow();
+            exoDispatched = enforceCapacity("exo");
+            if (exoDispatched) warnings.add("exo: lru trim dispatched");
+        }
+
+        if (!exoDispatched && freed < excess && !CANCELLED.get()) {
+            ArrayList<CacheModuleId> owners = new ArrayList<>();
+            for (CacheModuleId id : plan.modules()) {
+                if (!DIRECT_TRIM_MODULES.contains(id) && id != CacheModuleId.EXO) owners.add(id);
+            }
+            owners.sort(Comparator.<CacheModuleId>comparingLong(id -> snapshot.find(id).bytes()));
+            if (plan.modules().contains(CacheModuleId.EXO)) owners.add(CacheModuleId.EXO);
+            for (CacheModuleId id : owners) {
+                if (freed >= excess || CANCELLED.get()) break;
+                CacheMeasurement moduleBefore = snapshot.find(id);
+                if (moduleBefore.bytes() <= 0) continue;
+                CacheCleanupStatus gate = CachePolicyEngine.directCleanupStatus(id, playing);
+                if (gate != CacheCleanupStatus.COMPLETED) {
+                    warnings.add(id.id() + ": " + gate.name().toLowerCase(Locale.ROOT));
+                    continue;
+                }
+                reportProgress(progress, id, total - 1, total);
+                try {
+                    Outcome outcome = executeCleanup(id, CacheCleanupMode.CONVERGE);
+                    warnings.addAll(outcome.warnings());
+                } catch (Throwable error) {
+                    warnings.add(id.id() + ": " + error.getClass().getSimpleName());
+                }
+                CacheMeasurement after = measure(id);
+                long released = Math.max(0, moduleBefore.bytes() - after.bytes());
+                if (released == 0) warnings.add(id.id() + ": no bytes released");
+                freed += released;
+                deleted += Math.max(0, moduleBefore.fileCount() - after.fileCount());
+            }
+        }
+
+        CacheCleanupStatus status = CANCELLED.get() ? CacheCleanupStatus.CANCELLED
+                : freed >= excess ? CacheCleanupStatus.COMPLETED : CacheCleanupStatus.PARTIAL;
+        return new CacheCleanupResult(first, status, beforeBytes,
+                Math.max(0, beforeBytes - freed), deleted,
+                Math.max(0, beforeFiles - deleted), warnings);
+    }
+
+    private static void reportProgress(Consumer<CacheCleanupProgress> progress, CacheModuleId id,
+                                       int completed, int total) {
+        if (progress != null) {
+            ThreadingHooks.post(() -> progress.accept(new CacheCleanupProgress(id, completed, total, 0, 0)));
+        }
+    }
+
+    /**
+     * The files convergence may delete directly: the registry-filtered contents of the plan's
+     * directly deletable modules, which is the same set the inventory reports for them.
+     *
+     * <p>Playback modules are excluded while playback runs, mirroring the per-module gate, and
+     * a temporary file a transfer is using stays protected in every mode.</p>
+     */
+    static List<File> convergenceCandidates(File cache, List<CacheModuleId> ids,
+                                            boolean updaterDownloading, boolean playing) {
+        ArrayList<File> candidates = new ArrayList<>();
+        if (cache == null || ids == null) return candidates;
+        for (CacheModule module : CacheModuleRegistry.modules(cache)) {
+            if (!ids.contains(module.id()) || !DIRECT_TRIM_MODULES.contains(module.id())) continue;
+            if (CachePolicyEngine.directCleanupStatus(module.id(), playing)
+                    != CacheCleanupStatus.COMPLETED) continue;
+            for (CacheRoot root : module.roots()) {
+                if (root != null && root.root() != null) {
+                    collectCandidate(root.root(), root, 0, updaterDownloading, candidates);
+                }
+            }
+        }
+        return candidates;
+    }
+
+    /** Mirrors the inventory scan's filter semantics so reported files are the deletable files. */
+    private static void collectCandidate(File file, CacheRoot root, int depth,
+                                         boolean updaterDownloading, List<File> candidates) {
+        if (file == null || CachePathSafety.isSymbolicLink(file)) return;
+        if (root.excludeNames().contains(file.getName())
+                || PROTECTED_NAMES.contains(file.getName())) return;
+        if (matchesAnyPrefix(file.getName(), root.excludePrefixes())) return;
+        if (file.isFile()) {
+            if (!root.recursive() && depth > 1) return;
+            if (!root.includePrefixes().isEmpty()
+                    && !matchesAnyPrefix(file.getName(), root.includePrefixes())) return;
+            if (!root.excludeSuffixes().isEmpty()
+                    && matchesAnySuffix(file.getName(), root.excludeSuffixes())) return;
+            if (!root.includeSuffixes().isEmpty()
+                    && !matchesAnySuffix(file.getName(), root.includeSuffixes())) return;
+            if (CacheTempFilePolicy.isInUse(file.getName(), updaterDownloading)) return;
+            candidates.add(file);
+            return;
+        }
+        if (!file.isDirectory()) return;
+        if (!root.recursive() && depth > 0) return;
+        File[] children = file.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            collectCandidate(child, root, depth + 1, updaterDownloading, candidates);
+        }
+    }
+
+    private static boolean matchesAnyPrefix(String name, Set<String> prefixes) {
+        for (String prefix : prefixes) if (name.startsWith(prefix)) return true;
+        return false;
+    }
+
+    private static boolean matchesAnySuffix(String name, Set<String> suffixes) {
+        for (String suffix : suffixes) if (name.endsWith(suffix)) return true;
+        return false;
+    }
+
+    /**
+     * Deletes the oldest candidates until {@code excessBytes} are freed, then stops.
+     *
+     * <p>Age ties break toward the larger file, so covering the excess takes fewer deletions,
+     * and then by path so a run is deterministic. A file whose modification time is unknown
+     * (0) sorts as oldest. Nothing outside {@code candidates} is touched, and the newest files
+     * survive whenever the excess is smaller than the candidate total.</p>
+     */
+    static TrimOutcome deleteOldestUntil(List<File> candidates, long excessBytes,
+                                         List<String> warnings,
+                                         java.util.function.BooleanSupplier cancelled) {
+        if (candidates == null || excessBytes <= 0) return new TrimOutcome(0, 0);
+        ArrayList<File> ordered = new ArrayList<>(candidates);
+        ordered.sort(Comparator.comparingLong(File::lastModified)
+                .thenComparing(Comparator.comparingLong(File::length).reversed())
+                .thenComparing(File::getAbsolutePath));
+        long freed = 0;
+        long deleted = 0;
+        for (File file : ordered) {
+            if (freed >= excessBytes || cancelled.getAsBoolean()) break;
+            long size = Math.max(0, file.length());
+            if (file.delete()) {
+                freed += size;
+                deleted++;
+            } else {
+                warnings.add("delete failed: " + file.getName());
+            }
+        }
+        return new TrimOutcome(freed, deleted);
+    }
+
+    record TrimOutcome(long freedBytes, long deletedFiles) {
     }
 
     private static CacheCleanupResult cleanModule(CacheModuleId id, CacheCleanupMode mode) {

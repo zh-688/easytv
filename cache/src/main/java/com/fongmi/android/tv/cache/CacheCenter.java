@@ -65,6 +65,23 @@ public final class CacheCenter {
     }
 
     /**
+     * Scans synchronously on the caller's thread and stores the result as the cached snapshot.
+     *
+     * <p>For the total-limit convergence pass, which already runs on a background cleanup thread
+     * and needs per-module bytes that match the disk state it is about to trim: the EXO owner's
+     * idle capacity is computed from {@link #cachedOthersBytes}, so dispatching its LRU rebuild
+     * against a stale or missing snapshot would hand it the whole total limit and evict nothing.
+     * Refreshing here, after the direct-file trim, makes the budget the rebuild reads the one
+     * the convergence pass measured. Never call this from the UI or playback threads.</p>
+     */
+    CacheSnapshot refreshSnapshotNow() {
+        CacheSnapshot next = inventory.scan();
+        snapshot = next;
+        snapshotAtMs = System.currentTimeMillis();
+        return next;
+    }
+
+    /**
      * Drops the cached snapshot so the next read reflects the current disk state.
      *
      * <p>Without this the 3-second snapshot cache keeps serving pre-cleanup numbers, and every

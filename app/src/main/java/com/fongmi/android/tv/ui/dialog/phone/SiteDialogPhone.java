@@ -39,6 +39,7 @@ import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Util;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone.OnClickListener {
@@ -245,13 +246,25 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
     }
 
     private void setAllSearchable(boolean value) {
-        adapter.getItems().forEach(site -> site.setSearchable(value).save());
+        // 只收值真正变化的站（searchable==0 的站 setter 本就 no-op），整批一个事务落盘；
+        // 值未变的站不写，避免全选一次逐站 save() 写满整表。
+        List<Site> changed = new ArrayList<>();
+        for (Site site : adapter.getItems()) {
+            if (site.getSearchable() == 0 || site.isSearchable() == value) continue;
+            changed.add(site.setSearchable(value));
+        }
+        if (!changed.isEmpty()) Site.save(changed);
         adapter.notifyItemRangeChanged(0, adapter.getItemCount());
         updateBatchLabels();
     }
 
     private void setAllChangeable(boolean value) {
-        adapter.getItems().forEach(site -> site.setChangeable(value).save());
+        List<Site> changed = new ArrayList<>();
+        for (Site site : adapter.getItems()) {
+            if (site.getChangeable() == 0 || site.isChangeable() == value) continue;
+            changed.add(site.setChangeable(value));
+        }
+        if (!changed.isEmpty()) Site.save(changed);
         adapter.notifyItemRangeChanged(0, adapter.getItemCount());
         updateBatchLabels();
     }
@@ -364,19 +377,13 @@ public class SiteDialogPhone extends BaseAlertDialog implements SiteAdapterPhone
 
     @Override
     public boolean onSearchLongClick(Site item) {
-        boolean result = !item.isSearchable();
-        adapter.getItems().forEach(site -> site.setSearchable(result).save());
-        adapter.notifyItemRangeChanged(0, adapter.getItemCount());
-        updateBatchLabels();
+        setAllSearchable(!item.isSearchable());
         return true;
     }
 
     @Override
     public boolean onChangeLongClick(Site item) {
-        boolean result = !item.isChangeable();
-        adapter.getItems().forEach(site -> site.setChangeable(result).save());
-        adapter.notifyItemRangeChanged(0, adapter.getItemCount());
-        updateBatchLabels();
+        setAllChangeable(!item.isChangeable());
         return true;
     }
 

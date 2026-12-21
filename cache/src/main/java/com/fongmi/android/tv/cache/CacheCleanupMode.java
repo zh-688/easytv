@@ -17,8 +17,12 @@ public enum CacheCleanupMode {
      * <p>Not a user-pressed tier: the module list comes from {@code CachePolicyEngine
      * .convergencePlan} and covers every module the registry lets a user clean by hand, so the
      * playback caches are reclaimable while the residual sweep of {@link #FULL} - plugin scripts
-     * and unclassified cache - stays out of it. It keeps no age windows, because a total limit the
-     * cache can not reach by deleting fresh files would be a limit that never takes effect.</p>
+     * and unclassified cache - stays out of it. It removes only the excess over the limit -
+     * oldest directly deletable files first, then the EXO owner's LRU shrink, then whole owner
+     * clears smallest first - and stops once the total is back under the limit, instead of
+     * clearing every named module. It keeps no age windows, because a total limit the cache can
+     * not reach by deleting fresh files would be a limit that never takes effect; oldest-first
+     * ordering is what protects fresh files when the excess is small.</p>
      */
     CONVERGE
 }

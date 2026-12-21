@@ -3,6 +3,7 @@ package com.github.catvod.net;
 import androidx.annotation.Keep;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.webkit.WebSettings;
 
 import com.github.catvod.Runtime;
@@ -24,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -37,7 +39,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -91,6 +96,25 @@ public final class Net implements AutoCloseable {
     private static final String CACHE_PREFIX = "spider_net_cache_";
     private static final int MAX_CACHE_ENTRIES = 256;
     private static final long MAX_CACHE_CHARS = 8L * 1024 * 1024;
+    // Persisted cache lives in its own prefs file, not the default
+    // one: entries are large and written often, and every apply()
+    // rewrites the whole file. Caps mirror the memory cache; a
+    // single oversized value is served from memory only.
+    private static final String PERSIST_NAME = "spider_net_cache";
+    private static final int MAX_PERSIST_ENTRIES = 256;
+    private static final long MAX_PERSIST_CHARS = 8L * 1024 * 1024;
+    private static final int MAX_PERSIST_VALUE_CHARS = 1024 * 1024;
+    private static final long PERSIST_FLUSH_DELAY_MS = 2000;
+    private static final Object PERSIST_LOCK = new Object();
+    // persistKey -> stored record length, access-ordered for LRU
+    // eviction; built once by ensurePersistMigrated(), guarded by
+    // PERSIST_LOCK together with the pending-write buffer below.
+    private static final LinkedHashMap<String, Long> PERSIST_INDEX = new LinkedHashMap<>(64, 0.75f, true);
+    private static final Map<String, String> PENDING_PERSIST = new HashMap<>();
+    private static long persistChars;
+    private static boolean persistMigrated;
+    private static ScheduledExecutorService persistFlusher;
+    private static ScheduledFuture<?> pendingPersistFlush;
     private static final int MAX_PARALLEL = 32;
     private static final Object CACHE_LOCK = new Object();
     // Access-ordered LRU, guarded by CACHE_LOCK; cacheChars tracks the
@@ -731,10 +755,6 @@ public final class Net implements AutoCloseable {
         }
     }
 
-    private static String legacyPersistKey(String cacheKey) {
-        return CACHE_PREFIX + Integer.toHexString(cacheKey.hashCode());
-    }
-
     private static void memoryPut(String cacheKey, CacheEntry entry) {
         synchronized (CACHE_LOCK) {
             CacheEntry previous = MEMORY_CACHE.put(cacheKey, entry);
@@ -762,12 +782,153 @@ public final class Net implements AutoCloseable {
         }
     }
 
+    private static SharedPreferences persistPrefs() {
+        return Prefers.named(PERSIST_NAME);
+    }
+
+    /**
+     * One-time migration + index build, on first persisted-cache use.
+     * Older builds stored records in the default prefs under the same
+     * prefix: current-format keys (prefix + SHA-256 hex) move to the
+     * dedicated file, every prefixed key is then removed from the
+     * default prefs (legacy hashCode keys included — nothing reads
+     * them anymore). Also builds the size index used for caps, so
+     * steady-state writes never scan the file.
+     */
+    private static void ensurePersistMigrated() {
+        synchronized (PERSIST_LOCK) {
+            if (persistMigrated) return;
+            persistMigrated = true;
+            try {
+                SharedPreferences named = persistPrefs();
+                SharedPreferences.Editor namedEditor = named.edit();
+                boolean namedChanged = false;
+                for (Map.Entry<String, ?> entry : named.getAll().entrySet()) {
+                    if (entry.getValue() instanceof String value) indexPersist(entry.getKey(), value.length());
+                }
+                SharedPreferences.Editor defaultEditor = null;
+                for (Map.Entry<String, ?> entry : Prefers.getPrefers().getAll().entrySet()) {
+                    String key = entry.getKey();
+                    if (!key.startsWith(CACHE_PREFIX)) continue;
+                    if (defaultEditor == null) defaultEditor = Prefers.getPrefers().edit();
+                    defaultEditor.remove(key);
+                    if (isCurrentPersistKey(key) && entry.getValue() instanceof String value
+                            && !PERSIST_INDEX.containsKey(key)) {
+                        namedEditor.putString(key, value);
+                        indexPersist(key, value.length());
+                        namedChanged = true;
+                    }
+                }
+                if (defaultEditor != null) defaultEditor.apply();
+                if (evictPersistLocked(namedEditor)) namedChanged = true;
+                if (namedChanged) namedEditor.apply();
+            } catch (RuntimeException ignored) {
+                // No app context yet: memory cache still serves; the
+                // next process retries the migration.
+                persistMigrated = false;
+            }
+        }
+    }
+
+    private static boolean isCurrentPersistKey(String key) {
+        if (key.length() != CACHE_PREFIX.length() + 64) return false;
+        for (int i = CACHE_PREFIX.length(); i < key.length(); i++) {
+            char c = key.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+        }
+        return true;
+    }
+
+    private static void indexPersist(String persistKey, long chars) {
+        Long previous = PERSIST_INDEX.put(persistKey, chars);
+        persistChars += chars - (previous == null ? 0 : previous);
+    }
+
+    private static void unindexPersist(String persistKey) {
+        Long previous = PERSIST_INDEX.remove(persistKey);
+        if (previous != null) persistChars -= previous;
+    }
+
+    /** Evict least-recently-used records beyond the caps. Caller holds PERSIST_LOCK. */
+    private static boolean evictPersistLocked(SharedPreferences.Editor editor) {
+        boolean changed = false;
+        while (PERSIST_INDEX.size() > MAX_PERSIST_ENTRIES || persistChars > MAX_PERSIST_CHARS) {
+            String eldest = PERSIST_INDEX.keySet().iterator().next();
+            if (PENDING_PERSIST.containsKey(eldest) && PERSIST_INDEX.size() == 1) break;
+            PENDING_PERSIST.remove(eldest);
+            unindexPersist(eldest);
+            editor.remove(eldest);
+            changed = true;
+        }
+        return changed;
+    }
+
+    /**
+     * Debounced batch write: records accumulate for
+     * PERSIST_FLUSH_DELAY_MS, then one editor.apply() writes them
+     * all (plus any cap evictions). This is a cache — losing the
+     * last window to a process kill only costs a reload, and the
+     * memory cache serves reads meanwhile.
+     */
+    private static void queuePersist(String persistKey, String record) {
+        synchronized (PERSIST_LOCK) {
+            PENDING_PERSIST.put(persistKey, record);
+            indexPersist(persistKey, record.length());
+            if (persistFlusher == null) {
+                persistFlusher = Executors.newSingleThreadScheduledExecutor(runnable -> {
+                    Thread thread = new Thread(runnable, "spider-net-cache-flush");
+                    thread.setDaemon(true);
+                    return thread;
+                });
+            }
+            if (pendingPersistFlush != null) pendingPersistFlush.cancel(false);
+            pendingPersistFlush = persistFlusher.schedule(Net::flushPersist, PERSIST_FLUSH_DELAY_MS, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private static void flushPersist() {
+        synchronized (PERSIST_LOCK) {
+            pendingPersistFlush = null;
+            if (PENDING_PERSIST.isEmpty()) return;
+            try {
+                SharedPreferences.Editor editor = persistPrefs().edit();
+                for (Map.Entry<String, String> entry : PENDING_PERSIST.entrySet()) {
+                    editor.putString(entry.getKey(), entry.getValue());
+                }
+                PENDING_PERSIST.clear();
+                evictPersistLocked(editor);
+                editor.apply();
+            } catch (RuntimeException ignored) {
+                PENDING_PERSIST.clear();
+            }
+        }
+    }
+
     private CacheEntry readCache(String key, boolean persist) {
         String cacheKey = cacheKey(key);
         CacheEntry entry = memoryGet(cacheKey);
         if (entry != null) return entry;
         if (!persist) return null;
-        String stored = Prefers.getString(persistKey(cacheKey), "");
+        ensurePersistMigrated();
+        String storedKey = persistKey(cacheKey);
+        String stored;
+        synchronized (PERSIST_LOCK) {
+            stored = PENDING_PERSIST.get(storedKey);
+            if (stored != null) PERSIST_INDEX.get(storedKey); // LRU touch
+        }
+        if (stored == null) {
+            try {
+                stored = persistPrefs().getString(storedKey, "");
+            } catch (RuntimeException e) {
+                return null;
+            }
+            if (!stored.isEmpty()) {
+                synchronized (PERSIST_LOCK) {
+                    if (!PERSIST_INDEX.containsKey(storedKey)) indexPersist(storedKey, stored.length());
+                    else PERSIST_INDEX.get(storedKey); // LRU touch
+                }
+            }
+        }
         if (stored.isEmpty()) return null;
         try {
             JsonObject object = JsonParser.parseString(stored).getAsJsonObject();
@@ -775,7 +936,7 @@ public final class Net implements AutoCloseable {
             // collision (or a tampered/foreign entry) must never be
             // served as this key's value.
             if (!object.has("key") || !cacheKey.equals(object.get("key").getAsString())) {
-                removePersist(persistKey(cacheKey));
+                removePersist(storedKey);
                 return null;
             }
             long now = System.currentTimeMillis();
@@ -794,16 +955,14 @@ public final class Net implements AutoCloseable {
         long now = System.currentTimeMillis();
         CacheEntry entry = new CacheEntry(value, now, 0, persist);
         memoryPut(cacheKey, entry);
-        if (persist) {
+        if (persist && value.length() <= MAX_PERSIST_VALUE_CHARS) {
+            ensurePersistMigrated();
             JsonObject object = new JsonObject();
             object.addProperty("key", cacheKey);
             object.addProperty("value", entry.value);
             object.addProperty("loadedAt", now);
-            // Kept so a downgrade to an older build still reads a
-            // sane expiry; this build judges freshness by loadedAt.
-            object.addProperty("expiresAt", ttl > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + ttl);
             try {
-                Prefers.put(persistKey(cacheKey), GSON.toJson(object));
+                queuePersist(persistKey(cacheKey), GSON.toJson(object));
             } catch (RuntimeException ignored) {
                 // No app context yet: the memory entry still serves.
             }
@@ -811,8 +970,13 @@ public final class Net implements AutoCloseable {
     }
 
     private static void removePersist(String persistKey) {
+        ensurePersistMigrated();
+        synchronized (PERSIST_LOCK) {
+            PENDING_PERSIST.remove(persistKey);
+            unindexPersist(persistKey);
+        }
         try {
-            Prefers.remove(persistKey);
+            persistPrefs().edit().remove(persistKey).apply();
         } catch (RuntimeException ignored) {
         }
     }
@@ -911,7 +1075,6 @@ public final class Net implements AutoCloseable {
             String cacheKey = cacheKey(key);
             memoryRemove(cacheKey);
             removePersist(persistKey(cacheKey));
-            removePersist(legacyPersistKey(cacheKey));
             return;
         }
         String prefix = siteKey + "\n";
@@ -922,18 +1085,24 @@ public final class Net implements AutoCloseable {
         for (String cacheKey : mine) {
             memoryRemove(cacheKey);
             removePersist(persistKey(cacheKey));
-            removePersist(legacyPersistKey(cacheKey));
         }
         // Persisted entries that were never loaded into memory this
-        // process: find them by the original key stored in the record.
+        // process (including not-yet-flushed ones): find them by the
+        // original key stored in the record.
+        ensurePersistMigrated();
         try {
-            for (String storedKey : Prefers.keys()) {
-                if (!storedKey.startsWith(CACHE_PREFIX)) continue;
-                String stored = Prefers.getString(storedKey, "");
-                if (stored.isEmpty()) continue;
+            Map<String, String> records = new HashMap<>();
+            for (Map.Entry<String, ?> entry : persistPrefs().getAll().entrySet()) {
+                if (entry.getValue() instanceof String value) records.put(entry.getKey(), value);
+            }
+            synchronized (PERSIST_LOCK) {
+                records.putAll(PENDING_PERSIST);
+            }
+            for (Map.Entry<String, String> entry : records.entrySet()) {
+                if (entry.getValue().isEmpty()) continue;
                 try {
-                    JsonObject object = JsonParser.parseString(stored).getAsJsonObject();
-                    if (object.has("key") && object.get("key").getAsString().startsWith(prefix)) removePersist(storedKey);
+                    JsonObject object = JsonParser.parseString(entry.getValue()).getAsJsonObject();
+                    if (object.has("key") && object.get("key").getAsString().startsWith(prefix)) removePersist(entry.getKey());
                 } catch (RuntimeException ignored) {
                 }
             }

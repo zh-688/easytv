@@ -298,6 +298,83 @@ public class MpvHlsCacheCoordinatorTest {
         assertTrue(recentTemp.exists());
     }
 
+    @Test
+    public void physicalBytesAreCountedIncrementallyAcrossWriteCommitAndAbort() throws Exception {
+        File existing = new File(directory, "existing.bin");
+        writeBytes(existing, 1_000);
+        writeBytes(new File(directory, "existing.bin.meta"), 10);
+        MpvHlsCacheCoordinator coordinator = coordinator(
+                new MpvHlsCacheCoordinator.StorageFacts(true, 8 * GIB, 10 * GIB), new FakeClock(1_000_000));
+        // Startup scan seeds the counter (bin + meta).
+        assertEquals(1_010, coordinator.cacheBytes());
+
+        MpvHlsCacheCoordinator.ReservationDecision decision = coordinator.tryReserve(
+                "new.bin", new File(directory, "new.bin"), 4, MIB, MpvHlsCacheCoordinator.WriterType.PREFETCH);
+        assertTrue(decision.granted());
+        try (FileOutputStream output = new FileOutputStream(decision.reservation().tempFile())) {
+            output.write(new byte[]{1, 2, 3, 4});
+        }
+        assertTrue(decision.reservation().recordWritten(4));
+        assertEquals(1_014, coordinator.cacheBytes());
+
+        assertTrue(decision.reservation().commit("video/mp2t"));
+        long metaBytes = new File(directory, "new.bin.meta").length();
+        assertTrue(metaBytes > 0);
+        assertEquals(1_014 + metaBytes, coordinator.cacheBytes());
+        assertEquals(coordinator.cacheBytes(), coordinator.snapshot(MIB).physicalBytes());
+
+        MpvHlsCacheCoordinator.ReservationDecision aborted = coordinator.tryReserve(
+                "drop.bin", new File(directory, "drop.bin"), 500, MIB, MpvHlsCacheCoordinator.WriterType.PREFETCH);
+        assertTrue(aborted.granted());
+        try (FileOutputStream output = new FileOutputStream(aborted.reservation().tempFile())) {
+            output.write(new byte[500]);
+        }
+        assertTrue(aborted.reservation().recordWritten(500));
+        assertEquals(1_514 + metaBytes, coordinator.cacheBytes());
+        aborted.reservation().abort();
+        assertEquals(1_014 + metaBytes, coordinator.cacheBytes());
+    }
+
+    @Test
+    public void pruneAndClearKeepPhysicalCounterInSync() throws Exception {
+        File old = new File(directory, "old.bin");
+        writeBytes(old, 600_000);
+        writeBytes(new File(directory, "old.bin.meta"), 10);
+        old.setLastModified(10);
+        MpvHlsCacheCoordinator coordinator = coordinator(
+                new MpvHlsCacheCoordinator.StorageFacts(true, 8 * GIB, 10 * GIB), new FakeClock(1_000_000));
+        assertEquals(600_010, coordinator.cacheBytes());
+
+        MpvHlsCacheCoordinator.ReservationDecision decision = coordinator.tryReserve(
+                "new.bin", new File(directory, "new.bin"), 600_000, MIB, MpvHlsCacheCoordinator.WriterType.PREFETCH);
+        assertTrue(decision.granted());
+        assertFalse(old.isFile());
+        // Pruned bin + meta left the counter; nothing written yet for the reservation.
+        assertEquals(0, coordinator.cacheBytes());
+        decision.reservation().abort();
+
+        assertTrue(coordinator.clearIfIdle());
+        assertEquals(0, coordinator.cacheBytes());
+    }
+
+    @Test
+    public void externallyDeletedFileIsHealedOnPrune() throws Exception {
+        File gone = new File(directory, "gone.bin");
+        writeBytes(gone, 900_000);
+        MpvHlsCacheCoordinator coordinator = coordinator(
+                new MpvHlsCacheCoordinator.StorageFacts(true, 8 * GIB, 10 * GIB), new FakeClock(1_000_000));
+        assertEquals(900_000, coordinator.cacheBytes());
+        assertTrue(gone.delete());
+
+        // Counter still holds the deleted bytes, so the first reservation must prune;
+        // prune finds the indexed file already gone and drops its counted bytes.
+        MpvHlsCacheCoordinator.ReservationDecision decision = coordinator.tryReserve(
+                "new.bin", new File(directory, "new.bin"), 600_000, MIB, MpvHlsCacheCoordinator.WriterType.PREFETCH);
+        assertTrue(decision.granted());
+        assertEquals(0, coordinator.cacheBytes());
+        decision.reservation().abort();
+    }
+
     private MpvHlsCacheCoordinator coordinator(MpvHlsCacheCoordinator.StorageFacts storage, FakeClock clock) {
         return new MpvHlsCacheCoordinator(directory, ignored -> storage, clock, 30_000, Long.MAX_VALUE);
     }

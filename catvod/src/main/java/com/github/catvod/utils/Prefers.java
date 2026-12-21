@@ -25,6 +25,16 @@ public class Prefers {
         return created;
     }
 
+    /**
+     * 独立 prefs 文件（shared_prefs/<name>.xml），与默认 prefs 分开落盘：
+     * 大体积/高频写的数据（广告统计、spider Net 持久缓存）放这里，
+     * 不再拖慢默认 prefs 的整文件重写与冷启动加载。Android 自带缓存，
+     * 不另做缓存层。
+     */
+    public static SharedPreferences named(String name) {
+        return Init.context().getSharedPreferences(name, Context.MODE_PRIVATE);
+    }
+
     public static String getString(String key) {
         return getString(key, "");
     }

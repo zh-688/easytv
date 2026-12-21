@@ -58,14 +58,9 @@ public class CachePathSafetyTest {
                 Assume.assumeTrue("symbolic links unavailable", false);
             }
 
-            // The production check compares the canonical path with the parent-canonical + name
-            // composition. That comparison only sees a link when File.getCanonicalFile() resolves
-            // it, which is the documented behaviour on Linux/Android but not on every host JVM
-            // (Windows keeps the link path). Skip on hosts whose canonicalization does not follow
-            // links, otherwise this test would fail for platform reasons instead of code reasons.
+            // The production check lstats the final component, so it sees the link on every
+            // host without resolving the path; no canonicalization behaviour to assume.
             File link = root.resolve("link.bin").toFile();
-            Assume.assumeTrue("File.getCanonicalFile() does not follow symbolic links on this host",
-                    !link.getCanonicalFile().equals(link.getAbsoluteFile()));
 
             assertTrue(CachePathSafety.isSymbolicLink(link));
 
@@ -80,6 +75,17 @@ public class CachePathSafetyTest {
             Files.deleteIfExists(root.resolve("link.bin"));
             delete(root.toFile());
             delete(target.toFile());
+        }
+    }
+
+    @Test
+    public void missingPathIsNotASymbolicLink() throws Exception {
+        Path root = Files.createTempDirectory(Path.of(System.getProperty("java.io.tmpdir")).toRealPath(), "cache-missing-root");
+        try {
+            assertFalse(CachePathSafety.isSymbolicLink(root.resolve("absent.bin").toFile()));
+            assertTrue(CachePathSafety.isSymbolicLink(null));
+        } finally {
+            delete(root.toFile());
         }
     }
 

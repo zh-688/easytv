@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.api.config.AdBlockStatsStore;
 import com.fongmi.android.tv.api.config.HlsRuleConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
@@ -165,6 +166,16 @@ public class Backup {
         // 全量备份也不带凭据死键与安全本地键（见 DEAD_PREFS / SECURITY_LOCAL_PREFS）；
         // 凭据只在用户手动勾选时写入，自动备份/恢复前快照走默认 false。
         Map<String, Object> prefers = stripExcluded(Prefers.getPrefers().getAll());
+        // 广告统计已移出默认 prefs（独立文件，见 AdBlockStatsStore）；
+        // 全量备份仍以同名键带上它，同机恢复不丢（DEVICE_LOCAL 语义不变，
+        // 同步路径的 filter 仍排除它）。spider Net 持久缓存同理已移出
+        // 默认 prefs，顺带不再进备份——缓存本就不该备份。
+        try {
+            String adBlockStats = Prefers.named(AdBlockStatsStore.PREF_NAME)
+                    .getString(AdBlockStatsStore.PREF_NAME, "");
+            if (!adBlockStats.isEmpty()) prefers.put(AdBlockStatsStore.PREF_NAME, adBlockStats);
+        } catch (RuntimeException ignored) {
+        }
         backup.setPrefers(includeCredentials ? prefers : stripCredentials(prefers));
         backup.setSite(AppDatabase.get().getSiteDao().findAll());
         backup.setKeep(AppDatabase.get().getKeepDao().findAll());
@@ -462,6 +473,16 @@ public class Backup {
     private static void restorePrefers(Map<String, ?> rawValues, boolean clear) {
         // 旧备份可能带着凭据死键/安全本地键，落盘前统一剔除，不复活旧凭据、不替本机开门
         Map<String, Object> values = stripExcluded(rawValues);
+        // 广告统计在独立 prefs 文件：备份里的同名键路由过去，不落默认 prefs。
+        Object adBlockStats = values.remove(AdBlockStatsStore.PREF_NAME);
+        if (adBlockStats instanceof String stats && !stats.isEmpty()) {
+            try {
+                Prefers.named(AdBlockStatsStore.PREF_NAME).edit()
+                        .putString(AdBlockStatsStore.PREF_NAME, stats).commit();
+                AdBlockStatsStore.clearCache();
+            } catch (RuntimeException ignored) {
+            }
+        }
         // 不含凭据的备份不清空本机凭据；含凭据的旧备份非空值照常覆盖（见 mergeCredentials）
         mergeCredentials(values, Prefers.getPrefers().getAll());
         Map<String, Object> preserved = new HashMap<>();

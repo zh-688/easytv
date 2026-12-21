@@ -6,6 +6,8 @@ import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+
 import androidx.media3.ui.danmaku.DanmakuConfig;
 
 import com.fongmi.android.tv.R;
@@ -312,14 +314,37 @@ final class DanmakuSettingPanel {
     private void setupSlider(Slider slider, TextView label, float initial, Function<Float, String> formatter, Consumer<Float> setter) {
         float clamped = Math.max(slider.getValueFrom(), Math.min(slider.getValueTo(), initial));
         slider.clearOnChangeListeners();
+        slider.clearOnSliderTouchListeners();
         slider.setLabelFormatter(formatter::apply);
         slider.setValue(clamped);
         label.setText(formatter.apply(clamped));
+        // 触摸拖动只更新数值标签，松手才落盘+applyConfig，避免拖动中每步写 prefs 并重建弹幕配置；
+        // 键盘/遥控/无障碍改值不走 touch 回调，非拖动中的 fromUser 变化直接落盘。
+        boolean[] tracking = {false};
+        float[] committed = {initial};
+        Runnable commit = () -> {
+            float value = slider.getValue();
+            if (value == committed[0]) return;
+            committed[0] = value;
+            setter.accept(value);
+            applyConfig();
+        };
+        slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(@NonNull Slider source) {
+                tracking[0] = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(@NonNull Slider source) {
+                tracking[0] = false;
+                commit.run();
+            }
+        });
         slider.addOnChangeListener((source, value, fromUser) -> {
             if (!fromUser) return;
-            setter.accept(value);
             label.setText(formatter.apply(value));
-            applyConfig();
+            if (!tracking[0]) commit.run();
         });
     }
 

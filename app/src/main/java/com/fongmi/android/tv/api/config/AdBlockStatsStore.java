@@ -20,17 +20,33 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
  * 广告拦截统计存储
- * 存储于 SharedPreferences（key: ad_block_stats），JSON 对象
+ * 存储于独立 prefs 文件 ad_block_stats（key 同名），JSON 对象；
+ * 不进默认 prefs，避免整文件重写/冷启动加载被统计数据拖大。
+ * 写入防抖合并（见 save），明细与计数 map 均有上限（见 trim）。
  */
 public class AdBlockStatsStore {
 
+    /** 独立 prefs 文件名；备份文件里仍以同名键出现（见 Backup）。 */
+    public static final String PREF_NAME = "ad_block_stats";
     private static final String PREF_KEY = "ad_block_stats";
+    private static final int MAX_LOGS = 1000;
+    private static final int MAX_MAP_ENTRIES = 512;
+    private static final long FLUSH_DELAY_MS = 2000;
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private static final ScheduledExecutorService flusher = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "ad-block-stats-flush");
+        thread.setDaemon(true);
+        return thread;
+    });
     private static AdBlockStats cache;
+    private static ScheduledFuture<?> pendingFlush;
 
     /**
      * 加载统计数据
@@ -38,13 +54,23 @@ public class AdBlockStatsStore {
     public static synchronized AdBlockStats load() {
         if (cache != null) return cache;
         try {
-            String json = Prefers.getString(PREF_KEY, "");
+            String json = Prefers.named(PREF_NAME).getString(PREF_KEY, "");
+            // 一次性迁移/清理：旧版把统计写在默认 prefs。默认 prefs 里
+            // 还留有该键（旧版数据或旧备份恢复落盘）就以它为准搬进
+            // 独立文件并删掉旧键；之后默认 prefs 不再出现这个键。
+            String legacy = Prefers.getString(PREF_KEY, "");
+            if (!TextUtils.isEmpty(legacy)) {
+                json = legacy;
+                Prefers.named(PREF_NAME).edit().putString(PREF_KEY, legacy).apply();
+                Prefers.remove(PREF_KEY);
+            }
             if (TextUtils.isEmpty(json)) {
                 cache = new AdBlockStats();
                 return cache;
             }
             cache = App.gson().fromJson(json, AdBlockStats.class);
             if (cache == null) cache = new AdBlockStats();
+            trim(cache);
             return cache;
         } catch (Throwable e) {
             SpiderDebug.log("ad-block-stats", "load failed: %s", e.getMessage());
@@ -54,16 +80,53 @@ public class AdBlockStatsStore {
     }
 
     /**
-     * 保存统计数据（同步更新缓存，异步写入）
+     * 保存统计数据（同步更新缓存，防抖合并后异步写入）。
+     * 播放中每条广告切片都可能触发一次 record，原实现每次都全量
+     * Gson 序列化并 apply；现在只标记待写，2 秒内多次调用合并为
+     * 一次序列化+落盘。进程被杀最多丢最近 2 秒的统计增量。
      */
     public static void save(AdBlockStats stats) {
         if (stats == null) return;
-        cache = stats;
+        synchronized (AdBlockStatsStore.class) {
+            cache = stats;
+            if (pendingFlush != null) pendingFlush.cancel(false);
+            pendingFlush = flusher.schedule(AdBlockStatsStore::flush, FLUSH_DELAY_MS, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    /** 立即落盘（reset 等不能等防抖的场景）。 */
+    private static void flush() {
+        AdBlockStats stats;
+        synchronized (AdBlockStatsStore.class) {
+            pendingFlush = null;
+            stats = cache;
+        }
+        if (stats == null) return;
         try {
-            Prefers.put(PREF_KEY, App.gson().toJson(stats));
+            trim(stats);
+            Prefers.named(PREF_NAME).edit().putString(PREF_KEY, App.gson().toJson(stats)).apply();
         } catch (Exception e) {
             SpiderDebug.log("ad-block-stats", "save failed: %s", e.getMessage());
         }
+    }
+
+    /** 上限：明细条数与各计数 map 条目数，超限丢最旧明细/最小计数。 */
+    private static void trim(AdBlockStats stats) {
+        List<?> logs = stats.getBlockLogs();
+        while (logs.size() > MAX_LOGS) logs.remove(logs.size() - 1);
+        trimMap(stats.getSiteBlocked());
+        trimMap(stats.getRuleCounts());
+        trimMap(stats.getPipelineCounts());
+    }
+
+    private static void trimMap(Map<String, Long> map) {
+        if (map == null || map.size() <= MAX_MAP_ENTRIES) return;
+        map.entrySet().stream()
+                .sorted(Comparator.comparingLong(entry -> entry.getValue() == null ? 0 : entry.getValue()))
+                .limit(map.size() - MAX_MAP_ENTRIES)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toList())
+                .forEach(map::remove);
     }
 
     /**
@@ -282,8 +345,13 @@ public class AdBlockStatsStore {
      */
     public static void reset() {
         executor.execute(() -> {
-            AdBlockStats stats = new AdBlockStats();
-            save(stats);
+            synchronized (AdBlockStatsStore.class) {
+                cache = new AdBlockStats();
+                if (pendingFlush != null) pendingFlush.cancel(false);
+                pendingFlush = null;
+            }
+            // 清零不能等防抖：进程被杀后旧统计复活比丢增量更误导。
+            flush();
         });
     }
 
@@ -291,7 +359,11 @@ public class AdBlockStatsStore {
      * 清空缓存（用于测试）
      */
     public static void clearCache() {
-        cache = null;
+        synchronized (AdBlockStatsStore.class) {
+            cache = null;
+            if (pendingFlush != null) pendingFlush.cancel(false);
+            pendingFlush = null;
+        }
     }
 
     /**
