@@ -26,6 +26,8 @@ public class Track {
     private boolean selected;
     @Ignore
     private String playerId;
+    @Ignore
+    private String subtitleUrl;
 
     public Track(int type, String name, String format) {
         this.type = type;
@@ -111,6 +113,15 @@ public class Track {
 
     public Track playerId(String playerId) {
         setPlayerId(playerId);
+        return this;
+    }
+
+    public String getSubtitleUrl() {
+        return subtitleUrl;
+    }
+
+    public Track subtitleUrl(String subtitleUrl) {
+        this.subtitleUrl = subtitleUrl;
         return this;
     }
 

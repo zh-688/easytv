@@ -704,6 +704,10 @@
     <string name="subtitle_manual_applied">Subtitle applied: %1$s</string>
     <string name="subtitle_manual_apply_failed">Subtitle found but could not be applied</string>
     <string name="subtitle_manual_inactive">Start playback before searching subtitles</string>
+    <string name="subtitle_manual_add_selected">Add selected subtitles (%1$d)</string>
+    <string name="subtitle_manual_added">Added %1$d subtitles, switch in the subtitle track list</string>
+    <string name="play_track_delete_subtitle_hint"> (long-press external subtitle to delete)</string>
+    <string name="play_track_delete_subtitle_message">Delete subtitle "%1$s"?</string>
 
     <!-- Danmaku -->
     <string name="danmaku_load">Danmaku load</string>

@@ -27,6 +27,10 @@ public class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.ViewHolder> 
     public interface OnClickListener {
 
         void onItemClick(Track item);
+
+        default boolean onItemLongClick(Track item) {
+            return false;
+        }
     }
 
     public TrackAdapter addAll(List<Track> items) {
@@ -75,6 +79,10 @@ public class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.ViewHolder> 
             super(root);
 
             itemView.setOnClickListener(this);
+            itemView.setOnLongClickListener(view -> {
+                int position = getLayoutPosition();
+                return position >= 0 && position < mItems.size() && listener.onItemLongClick(mItems.get(position));
+            });
             this.text = text;
         }
 

@@ -450,6 +450,10 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         return spec == null ? null : findSelectedSubtitleSub(spec.getSubs(), getCurrentTracks());
     }
 
+    public Sub findSubtitleSub(Format format) {
+        return spec == null ? null : findSubtitleSub(spec.getSubs(), format);
+    }
+
     public List<Sub> getSubtitleSubs() {
         return spec == null || spec.getSubs() == null ? Collections.emptyList() : spec.getSubs();
     }
@@ -1083,6 +1087,38 @@ public class PlayerManager implements ParseCallback, com.fongmi.android.tv.danma
         if (MpvAutoOutputPolicy.shouldLeaveSurfaceDirectForSubtitle(automaticOutput, isMpvSurfaceDirect(), true, false)) {
             resetMpvOutputEvaluationState();
             rebuildAndRestartMpv(false, "external-subtitle-selected");
+        } else {
+            restartCurrentItemWithState();
+        }
+    }
+
+    /** 一次添加多条外挂字幕，只重启一次；第一条成为当前字幕，其余留在字幕列表里切换试看。 */
+    public void addSubs(List<Sub> subs) {
+        if (subs == null || subs.isEmpty() || spec == null) return;
+        clearPendingSubtitleApply();
+        Track.delete(getKey(), C.TRACK_TYPE_TEXT);
+        engine.resetTrack(C.TRACK_TYPE_TEXT);
+        spec.addSubs(subs);
+        callback.onSubtitleSelected(spec.getSubs().get(0));
+        restartForSubtitleChange("external-subtitles-added");
+    }
+
+    /** 删除一条已添加的外挂字幕；删的是当前条时自动切到列表下一条，没有则无字幕。 */
+    public boolean removeSubtitleSub(String url) {
+        if (spec == null || !spec.removeSub(url)) return false;
+        clearPendingSubtitleApply();
+        Track.delete(getKey(), C.TRACK_TYPE_TEXT);
+        engine.resetTrack(C.TRACK_TYPE_TEXT);
+        if (spec.getSubs() != null && !spec.getSubs().isEmpty()) callback.onSubtitleSelected(spec.getSubs().get(0));
+        restartForSubtitleChange("external-subtitle-removed");
+        return true;
+    }
+
+    private void restartForSubtitleChange(String reason) {
+        boolean automaticOutput = MpvPerformanceSetting.getOutputMode() == MpvPerformanceSetting.OUTPUT_AUTO;
+        if (MpvAutoOutputPolicy.shouldLeaveSurfaceDirectForSubtitle(automaticOutput, isMpvSurfaceDirect(), true, false)) {
+            resetMpvOutputEvaluationState();
+            rebuildAndRestartMpv(false, reason);
         } else {
             restartCurrentItemWithState();
         }

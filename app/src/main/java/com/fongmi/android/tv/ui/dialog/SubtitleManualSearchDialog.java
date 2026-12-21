@@ -315,6 +315,8 @@ public final class SubtitleManualSearchDialog {
 
     private static void showCandidates(FragmentActivity activity, SubtitlePlaybackSession session, SubtitlePlaybackSession.Host host, List<SubtitleCandidate> candidates, SubtitleCandidate selected) {
         if (candidates == null || candidates.isEmpty()) return;
+        float density = activity.getResources().getDisplayMetrics().density;
+        int dp = (int) density;
         LinearLayout panel = panelLayout(activity);
         panel.addView(panelTitle(activity, ResUtil.getString(R.string.subtitle_manual_select_title, candidates.size())));
         ScrollView scroll = new ScrollView(activity);
@@ -322,34 +324,53 @@ public final class SubtitleManualSearchDialog {
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
-        float density = activity.getResources().getDisplayMetrics().density;
         int maxHeight = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.55f);
         panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(maxHeight, (int) (candidates.size() * 64 * density))));
+        // 多选：点按勾选/取消，可一次添加多条到字幕列表里切换试看。
+        List<SubtitleCandidate> chosen = new ArrayList<>();
+        if (selected != null) chosen.add(selected);
+        Button confirm = new Button(activity);
+        confirm.setAllCaps(false);
+        confirm.setTextColor(Color.WHITE);
+        confirm.setTextSize(15);
+        confirm.setBackgroundResource(R.drawable.bg_subtitle_search_pill);
+        LinearLayout.LayoutParams confirmLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48 * dp);
+        confirmLp.topMargin = 12 * dp;
+        panel.addView(confirm, confirmLp);
+        Runnable refreshConfirm = () -> {
+            confirm.setText(ResUtil.getString(R.string.subtitle_manual_add_selected, chosen.size()));
+            confirm.setEnabled(!chosen.isEmpty());
+            confirm.setAlpha(chosen.isEmpty() ? 0.4f : 1f);
+        };
         AlertDialog dialog = bottomPanel(activity, panel);
         for (SubtitleCandidate candidate : candidates) {
-            TextView row = panelRow(activity, label(candidate), sameCandidate(candidate, selected));
+            TextView row = panelRow(activity, label(candidate), chosen.contains(candidate));
             row.setOnClickListener(view -> {
-                dialog.dismiss();
-                resolve(activity, session, host, candidates, candidate);
+                if (chosen.contains(candidate)) chosen.remove(candidate);
+                else chosen.add(candidate);
+                row.setText(chosen.contains(candidate) ? label(candidate) + "  \u2713" : label(candidate));
+                refreshConfirm.run();
             });
             list.addView(row);
         }
+        refreshConfirm.run();
+        confirm.setOnClickListener(view -> {
+            dialog.dismiss();
+            resolveBatch(activity, session, host, new ArrayList<>(chosen));
+        });
         dialog.show();
     }
 
-    private static void resolve(FragmentActivity activity, SubtitlePlaybackSession session, SubtitlePlaybackSession.Host host, List<SubtitleCandidate> candidates, SubtitleCandidate candidate) {
+    private static void resolveBatch(FragmentActivity activity, SubtitlePlaybackSession session, SubtitlePlaybackSession.Host host, List<SubtitleCandidate> chosen) {
+        if (chosen.isEmpty()) return;
         Notify.show(R.string.subtitle_manual_resolving);
-        session.resolveManual(host, candidate, (request, result, applied) -> {
+        session.resolveManualBatch(host, chosen, (added, failed) -> {
             if (!isAlive(activity)) return;
-            if (result != null && result.getStatus() == SubtitleMatchStatus.MATCHED && applied) {
-                Notify.show(ResUtil.getString(R.string.subtitle_manual_applied, displayName(candidate)));
-            } else if (result != null && result.getStatus() == SubtitleMatchStatus.MATCHED) {
-                Notify.show(R.string.subtitle_manual_apply_failed);
-            } else {
-                notifySearchResult(result);
-            }
+            if (added > 0) Notify.show(ResUtil.getString(R.string.subtitle_manual_added, added));
+            else Notify.show(R.string.subtitle_manual_apply_failed);
         });
     }
+
 
 
 

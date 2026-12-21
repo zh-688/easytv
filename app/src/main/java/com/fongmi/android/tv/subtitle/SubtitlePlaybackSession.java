@@ -17,6 +17,7 @@ import com.fongmi.android.tv.subtitle.model.SubtitleTrigger;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -190,6 +191,47 @@ public final class SubtitlePlaybackSession {
             if (request != currentRequest || !isActive(host)) return;
             boolean applied = applyMatchedSubtitle(host, result);
             callback.onSubtitleResult(current, result, applied);
+        });
+    }
+
+    public interface BatchCallback {
+        void onDone(int added, int failed);
+    }
+
+    /** 逐条解析选中的候选，全部到齐后一次挂载，避免每条都重启播放。 */
+    public void resolveManualBatch(Host host, List<SubtitleCandidate> candidates, BatchCallback callback) {
+        if (callback == null) return;
+        SubtitleRequest request = candidates == null || candidates.isEmpty() ? null : manualRequest(host);
+        if (request == null) {
+            callback.onDone(0, candidates == null ? 0 : candidates.size());
+            return;
+        }
+        List<Sub> subs = new ArrayList<>();
+        int[] failed = {0};
+        resolveNext(host, request, candidates, 0, subs, failed, callback);
+    }
+
+    private void resolveNext(Host host, SubtitleRequest request, List<SubtitleCandidate> candidates, int index, List<Sub> subs, int[] failed, BatchCallback callback) {
+        if (index >= candidates.size()) {
+            PlayerManager player = host.getSubtitlePlayer();
+            if (subs.isEmpty() || player == null || player.isReleased() || request != currentRequest || !isActive(host)) {
+                callback.onDone(0, failed[0] + subs.size());
+                return;
+            }
+            player.addSubs(subs);
+            callback.onDone(subs.size(), failed[0]);
+            return;
+        }
+        controller.resolve(request, candidates.get(index), (current, result) -> {
+            if (request != currentRequest || !isActive(host)) {
+                callback.onDone(0, candidates.size() - index + failed[0]);
+                return;
+            }
+            Sub sub = result != null && result.getStatus() == SubtitleMatchStatus.MATCHED && result.getAsset() != null
+                    ? injector.toSub(withNormalizedLanguage(result.getAsset())) : null;
+            if (sub == null) failed[0]++;
+            else if (!subs.contains(sub)) subs.add(sub);
+            resolveNext(host, request, candidates, index + 1, subs, failed, callback);
         });
     }
 

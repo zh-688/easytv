@@ -701,6 +701,10 @@
     <string name="subtitle_manual_applied">已应用字幕：%1$s</string>
     <string name="subtitle_manual_apply_failed">已找到字幕但无法应用</string>
     <string name="subtitle_manual_inactive">请先开始播放再搜索字幕</string>
+    <string name="subtitle_manual_add_selected">添加选中字幕（%1$d）</string>
+    <string name="subtitle_manual_added">已添加 %1$d 条字幕，在字幕列表里切换</string>
+    <string name="play_track_delete_subtitle_hint">（长按外挂字幕删除）</string>
+    <string name="play_track_delete_subtitle_message">删除字幕“%1$s”？</string>
 
     <!-- Danmaku -->
     <string name="danmaku_load">弹幕加载</string>

@@ -34,6 +34,7 @@ import com.fongmi.android.tv.player.PlayerManager;
 import com.fongmi.android.tv.player.exo.TrackUtil;
 import com.fongmi.android.tv.ui.adapter.TrackAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
+import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.core.AppContext;
@@ -187,7 +188,11 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     private String getTitle() {
         if (secondarySubtitle) return getString(R.string.select_secondary_subtitle_track);
-        return ResUtil.getStringArray(R.array.select_track)[type - 1];
+        String title = ResUtil.getStringArray(R.array.select_track)[type - 1];
+        if (type == C.TRACK_TYPE_TEXT && !player.getSubtitleSubs().isEmpty()) {
+            title += getString(R.string.play_track_delete_subtitle_hint);
+        }
+        return title;
     }
 
     private void onSecondary(View view) {
@@ -276,6 +281,10 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
                 // switching must target this stable id directly; the formatted description
                 // is only persisted for restoring a preference on the next playback.
                 Track item = new Track(type, name, PlayerHelper.describeFormat(format)).playerId(format.id);
+                if (type == C.TRACK_TYPE_TEXT) {
+                    Sub sub = player.findSubtitleSub(format);
+                    if (sub != null) item.subtitleUrl(sub.getUrl());
+                }
                 item.setSelected(isSelected(trackGroup, j, format, active, selectedCount));
                 items.add(item);
             }
@@ -333,6 +342,7 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         String name = TextUtils.isEmpty(sub.getName()) ? subtitleNameFromUrl(sub.getUrl()) : sub.getName();
         String format = TextUtils.isEmpty(sub.getFormat()) ? PlayerHelper.getSubtitleMimeType(name) : sub.getFormat();
         Track item = new Track(type, name, subtitleTrackFormat(name, sub.getLang(), format));
+        item.subtitleUrl(sub.getUrl());
         item.setSelected(true);
         return item;
     }
@@ -371,6 +381,20 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         }
         player.setTrack(Arrays.asList(item.key(player.getKey()).save()));
         dismiss();
+    }
+
+    @Override
+    public boolean onItemLongClick(Track item) {
+        if (type != C.TRACK_TYPE_TEXT || item == null || TextUtils.isEmpty(item.getSubtitleUrl())) return false;
+        new WebHtvAlertDialogBuilder(requireActivity(), R.style.Theme_WebHTV_Dialog)
+                .setTitle(R.string.setting_delete)
+                .setMessage(getString(R.string.play_track_delete_subtitle_message, item.getName()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.setting_delete, (dialog, which) -> {
+                    if (player.removeSubtitleSub(item.getSubtitleUrl())) dismiss();
+                })
+                .show();
+        return true;
     }
 
     @Override

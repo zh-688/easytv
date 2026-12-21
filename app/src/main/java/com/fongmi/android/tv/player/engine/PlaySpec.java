@@ -188,6 +188,37 @@ public class PlaySpec {
         subs.add(0, sub);
     }
 
+    /** 一次挂多条外挂字幕：第一条为默认选中，其余保留在列表里供切换试看。 */
+    public void addSubs(List<Sub> newSubs) {
+        if (newSubs == null || newSubs.isEmpty()) return;
+        if (subs == null) subs = new ArrayList<>();
+        List<Sub> fresh = new ArrayList<>();
+        for (Sub sub : newSubs) {
+            if (sub == null || sub.getUrl().isEmpty() || fresh.contains(sub)) continue;
+            subs.remove(sub);
+            fresh.add(sub);
+        }
+        if (fresh.isEmpty()) return;
+        subs.forEach(item -> item.setFlag(nonDefaultSelectionFlag(item.getRawFlag())));
+        for (int i = 0; i < fresh.size(); i++) {
+            Sub sub = fresh.get(i);
+            sub.setFlag(i == 0 ? defaultSelectionFlag(sub.getRawFlag()) : nonDefaultSelectionFlag(sub.getRawFlag()));
+        }
+        subs.addAll(0, fresh);
+    }
+
+    /** 按 url 删除一条外挂字幕；删的是默认条时把下一条提为默认。 */
+    public boolean removeSub(String url) {
+        if (subs == null || url == null || url.isEmpty()) return false;
+        boolean wasFirst = !subs.isEmpty() && url.equals(subs.get(0).getUrl());
+        boolean removed = subs.removeIf(item -> url.equals(item.getUrl()));
+        if (removed && wasFirst && !subs.isEmpty()) {
+            Sub next = subs.get(0);
+            next.setFlag(defaultSelectionFlag(next.getRawFlag()));
+        }
+        return removed;
+    }
+
     private int defaultSelectionFlag(int flag) {
         return flag == 0 ? C.SELECTION_FLAG_DEFAULT : flag | C.SELECTION_FLAG_DEFAULT;
     }
