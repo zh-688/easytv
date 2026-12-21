@@ -48,28 +48,25 @@ public class CustomCspSetting {
 
     private static final String DIR = "Ziying/CustomCsp";
     private static final String REGISTRY = "registry.json";
-    // 上一份可解析的 registry 副本：主文件损坏/半截时 load() 回退到它，而不是空表丢站。
+    // 旧版 bak/corrupt 残留文件名：不再读写，仅保留名防平铺副本占用，
+    // 打开站点脚本页时由 cleanupOnOpen 一次性删掉存量残留。
     private static final String REGISTRY_BACKUP = "registry.json.bak";
-    // 主文件损坏且成功回退/被覆盖前，把损坏原文留一份，方便手动抢救手改内容。
     private static final String REGISTRY_CORRUPT = "registry.json.corrupt";
     private static final String TMP_PREFIX = ".ziying-tmp-";
     // 编辑页导入文件的暂存目录：确定前副本只落这里，平铺正式副本不动，
-    // 取消/返回直接删暂存；进程被杀留下的孤儿由下次 save 清理（活跃暂存受保护）。
+    // 取消/返回直接删暂存；进程被杀留下的孤儿由打开页面时 cleanupOnOpen 清理（活跃暂存受保护）。
     private static final String STAGING_DIR = ".staging";
     // registry 与副本文件的全部读写串行化：Manage 是 HTTP 线程、Dialog 是 UI 线程、
     // 配置加载在后台线程，三者并发时不许读到半截文件或互相删正在导入的副本。
-    // synchronized 可重入，save() 内部再 load()/deleteFiles() 不会自锁。
+    // synchronized 可重入，内部嵌套 load()/deleteFiles() 不会自锁。
     private static final Object LOCK = new Object();
-    // 已验证可解析的 bak 指纹（mtime:length），仅在 LOCK 内读写：load() 高频调用，
-    // bak 没变就不重复解析整份 registry，只在指纹变化时才验一次。
-    private static String validatedBackupStamp;
     // 本进程内 copyFile 落地的平铺文件名（id -> 文件名集），仅在 LOCK 内读写。
     // 平铺后文件名不再能从 id 推出：新站拷贝后未 save 就失败/删站、或拷贝了新文件名
     // 还没写进 registry 就删站时，靠这份记录才能删对文件；也防止未 save 的副本
     // 被另一个 id 的同名拷贝冲掉。registry 已保存的引用不依赖它。
     private static final Map<String, Set<String>> COPIED_NAMES = new HashMap<>();
     // 本进程活跃暂存文件（暂存件+提交期备份件的绝对路径），仅在 LOCK 内读写：
-    // save 清理孤儿暂存时绝不能删掉打开中页面还没确定的暂存。
+    // cleanupOnOpen 清理孤儿暂存时绝不能删掉打开中页面还没确定的暂存。
     private static final Set<String> ACTIVE_STAGED_FILES = new HashSet<>();
     private static final String PREFIX = "__custom_csp_";
     private static final int MAX_INSERT_INDEX = 9;
@@ -90,114 +87,33 @@ public class CustomCspSetting {
     }
 
     /**
-     * 读 registry：主文件缺失/为空/损坏时回退 {@code registry.json.bak} 并自愈主文件，
-     * 绝不因为一次半截写入就回退空表（空表再被 save 写回，站点就永久丢了）。
-     * 主文件是合法 JSON 但 items 为空时尊重它——那是用户主动清空，不拿 bak 复活。
-     * 两份都坏时返回空表但不覆盖损坏原文，留给用户手动抢救；下次 save 覆盖前会另存 .corrupt。
+     * 读 registry：只读主文件一份。缺失/为空/损坏返回空表，不回退任何副本
+     * （bak 已删，原子写保证主文件要么旧要么新、不会半截）。
      */
     private static Registry loadLocked() {
         File file = registryFile();
         String text = file.isFile() && file.length() > 0 ? Path.read(file) : "";
-        if (!text.isEmpty()) {
-            try {
-                Registry registry = parse(text);
-                seedBackup(text);
-                return registry;
-            } catch (Exception e) {
-                SpiderDebug.log("custom-csp", "registry corrupt, trying backup error=%s", e.toString());
-                Registry backup = readBackup();
-                if (backup != null) {
-                    preserveCorrupt(text);
-                    healRegistry();
-                    return backup;
-                }
-                return new Registry();
-            }
-        }
-        Registry backup = readBackup();
-        if (backup != null) {
-            SpiderDebug.log("custom-csp", "registry missing/empty, restored from backup");
-            healRegistry();
-            return backup;
-        }
-        return new Registry();
-    }
-
-    private static Registry readBackup() {
-        File backup = backupFile();
-        if (!backup.isFile() || backup.length() == 0) return null;
+        if (text.isEmpty()) return new Registry();
         try {
-            Registry registry = parse(Path.read(backup));
-            validatedBackupStamp = stampOf(backup);
-            return registry;
+            return parse(text);
         } catch (Exception e) {
-            validatedBackupStamp = null;
-            SpiderDebug.log("custom-csp", "registry backup corrupt error=%s", e.toString());
-            return null;
-        }
-    }
-
-    private static String stampOf(File file) {
-        return file.lastModified() + ":" + file.length();
-    }
-
-    /** bak 是否存在且可解析；指纹未变时直接信任上次验证结果，不重复解析。 */
-    private static boolean backupValid() {
-        File backup = backupFile();
-        if (!backup.isFile() || backup.length() == 0) return false;
-        if (stampOf(backup).equals(validatedBackupStamp)) return true;
-        return readBackup() != null;
-    }
-
-    /**
-     * 主文件完好时保证 bak 也完好：存量安装还没有 bak 时补一份，
-     * bak 已损坏/为空时用当前好主文件刷新——否则 bak 坏了永远没人修，
-     * 等主文件再坏就两份一起丢。
-     */
-    private static void seedBackup(String text) {
-        if (!Setting.hasFileAccess() || backupValid()) return;
-        try {
-            atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
-            validatedBackupStamp = stampOf(backupFile());
-        } catch (Throwable e) {
-            SpiderDebug.log("custom-csp", "registry backup seed failed error=%s", e.toString());
+            SpiderDebug.log("custom-csp", "registry corrupt error=%s", e.toString());
+            return new Registry();
         }
     }
 
     /**
-     * registry 主文件指纹（mtime:length:sha256），供编辑界面 save 前比对：
-     * 打开期间被局域网管理页/另一处改过时能提示，而不是静默覆盖对方的修改。
-     * 文件不存在返回 "missing"。
+     * 打开站点脚本页时做一次的目录清理（原在每次 save 里扫）：
+     * 孤儿暂存、空目录、崩溃遗留 tmp、旧版 bak/corrupt 残留。
+     * 本进程活跃暂存受保护，不会被删。
      */
-    public static String registryStamp() {
+    public static void cleanupOnOpen() {
         synchronized (LOCK) {
-            File file = registryFile();
-            if (!file.isFile()) return "missing";
-            try {
-                return stampOf(file) + ":" + sha256(file, file.length());
-            } catch (Throwable e) {
-                return stampOf(file) + ":unreadable";
-            }
-        }
-    }
-
-    /** 用 bak 原文原子重写主文件；无写权限等失败只记日志，本次仍返回 bak 内容。 */
-    private static void healRegistry() {
-        if (!Setting.hasFileAccess()) return;
-        try {
-            atomicWrite(registryFile(), Path.read(backupFile()).getBytes(StandardCharsets.UTF_8));
-        } catch (Throwable e) {
-            SpiderDebug.log("custom-csp", "registry heal failed error=%s", e.toString());
-        }
-    }
-
-    private static void preserveCorrupt(String text) {
-        if (!Setting.hasFileAccess()) return;
-        try {
-            File corrupt = new File(dir(), REGISTRY_CORRUPT);
-            if (!text.equals(Path.read(corrupt))) atomicWrite(corrupt, text.getBytes(StandardCharsets.UTF_8));
-        } catch (Throwable e) {
-            SpiderDebug.log("custom-csp", "preserve corrupt registry failed error=%s", e.toString());
+            cleanupStaleStaged();
+            cleanupEmptyDirs();
+            cleanupStaleTmp(dir());
+            deleteQuietly(new File(dir(), REGISTRY_BACKUP));
+            deleteQuietly(new File(dir(), REGISTRY_CORRUPT));
         }
     }
 
@@ -375,56 +291,23 @@ public class CustomCspSetting {
         }
     }
 
+    /**
+     * 保存 registry：只原子写主文件一份，不读旧表、不轮转 bak、不回读校验、
+     * 不扫目录。无改动短路由调用方（编辑页基线比对）负责；已删站点副本清理
+     * 由编辑页 cleanupDeletedFiles 按基线 id 集做。spider 实例无条件失效，
+     * 保证只 save 不重载的调用方也不跑旧实例（clear 是异步队列，不阻塞保存）。
+     */
     public static void save(Registry registry) {
         synchronized (LOCK) {
             ensureFileAccess();
-            Registry before = loadLocked();
-            cleanupStaleStaged();
             File file = registryFile();
             String text = App.gson().toJson(registry.normalize());
-            String current = file.isFile() && file.length() > 0 ? Path.read(file) : "";
-            if (text.equals(current)) return;
             try {
-                if (!current.isEmpty()) {
-                    // 先把上一份好 registry 轮转进 bak，再原子替换主文件：
-                    // 任一步崩溃/断电，主文件要么是旧的要么是新的，不会出现半截。
-                    boolean currentValid;
-                    try {
-                        parse(current);
-                        currentValid = true;
-                    } catch (Exception e) {
-                        currentValid = false;
-                    }
-                    if (currentValid) {
-                        atomicWrite(backupFile(), current.getBytes(StandardCharsets.UTF_8));
-                        validatedBackupStamp = stampOf(backupFile());
-                    } else {
-                        preserveCorrupt(current);
-                        // 主文件已坏且没能自愈（bak 同样坏/缺失）：bak 刷新为本次内容，
-                        // 否则损坏的 bak 会一直留着，下次主文件再坏仍无可回退。
-                        if (!backupValid()) {
-                            atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
-                            validatedBackupStamp = stampOf(backupFile());
-                        }
-                    }
-                } else if (!backupValid()) {
-                    // 首次保存没有上一份（或 bak 已损坏），bak 直接存本次内容，
-                    // 主文件日后损坏也能原样恢复；bak 完好时它是上一份，不覆盖。
-                    atomicWrite(backupFile(), text.getBytes(StandardCharsets.UTF_8));
-                    validatedBackupStamp = stampOf(backupFile());
-                }
                 atomicWrite(file, text.getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {
                 throw saveFailed(file, e);
             }
-            ensureWritten(file, text);
-            cleanupRemovedFiles(before, registry);
-            cleanupEmptyDirs();
-            cleanupStaleTmp(dir());
-            // 改了 key/api/ext/jar、增删站点后，已加载的 spider 实例按旧 key/旧代码缓存着，
-            // 必须失效。调用方（Dialog/Manage）随后还会重载配置全量 clear，这里先失效是
-            // 保证任何只 save 不重载的调用方也不会继续跑旧实例；clear 是异步队列，不阻塞保存。
-            if (spiderRelevantChanged(before, registry)) BaseLoader.get().clear("custom-csp-save");
+            BaseLoader.get().clear("custom-csp-save");
         }
     }
 
@@ -736,7 +619,7 @@ public class CustomCspSetting {
 
     /**
      * 删除某站点的副本：平铺文件 {@code CustomCsp/<文件名>} 与旧目录 {@code CustomCsp/<id>/}。
-     * 平铺文件名从三处收集——删除前的 registry（cleanupRemovedFiles 传入的 before）、
+     * 平铺文件名从三处收集——删除前的 registry（removedFrom 传入）、
      * 现存 registry 里同 id 条目（尚未 save 就删站）、本进程 copyFile 记录（拷贝了新文件
      * 还没写进 registry 就删站）。无其他条目引用（且本进程没为其他 id 拷贝过同名）才删，
      * 两站共用同一平铺文件时删一站不影响另一站；registry 保留名永不删。
@@ -1024,23 +907,6 @@ public class CustomCspSetting {
         }
     }
 
-    private static boolean spiderRelevantChanged(Registry before, Registry after) {
-        return !spiderSignatures(before).equals(spiderSignatures(after));
-    }
-
-    private static Map<String, String> spiderSignatures(Registry registry) {
-        Map<String, String> signatures = new HashMap<>();
-        if (registry == null) return signatures;
-        for (Item item : registry.getItems()) {
-            if (item == null) continue;
-            String signature = item.isOther()
-                    ? item.getOtherText()
-                    : item.getKind() + "|" + item.getKey() + "|" + item.getApi() + "|" + item.getExt() + "|" + item.getJar() + "|" + item.getClick();
-            signatures.put(item.getId(), signature);
-        }
-        return signatures;
-    }
-
     private static IllegalStateException saveFailed(File file, Throwable cause) {
         String message = AppContext.current().context().getString(R.string.setting_custom_csp_save_failed, file == null ? "" : file.getAbsolutePath());
         return cause == null ? new IllegalStateException(message) : new IllegalStateException(message, cause);
@@ -1176,24 +1042,8 @@ public class CustomCspSetting {
         }
     }
 
-    private static Set<String> itemIds(Registry registry) {
-        Set<String> ids = new HashSet<>();
-        if (registry == null) return ids;
-        for (Item item : registry.getItems()) if (item != null && !TextUtils.isEmpty(item.getId())) ids.add(item.getId());
-        return ids;
-    }
-
-    private static void cleanupRemovedFiles(Registry before, Registry after) {
-        Set<String> afterIds = itemIds(after);
-        for (String id : itemIds(before)) if (!afterIds.contains(id)) deleteFilesLocked(id, after, before);
-    }
-
     private static void ensureFileAccess() {
         if (!Setting.hasFileAccess()) throw new IllegalStateException(AppContext.current().context().getString(R.string.setting_custom_csp_permission_required));
-    }
-
-    private static void ensureWritten(File file, String text) {
-        if (!file.exists() || !TextUtils.equals(Path.read(file), text)) throw new IllegalStateException(AppContext.current().context().getString(R.string.setting_custom_csp_save_failed, file.getAbsolutePath()));
     }
 
     public static File dir() {
@@ -1357,10 +1207,6 @@ public class CustomCspSetting {
 
     private static File registryFile() {
         return new File(dir(), REGISTRY);
-    }
-
-    private static File backupFile() {
-        return new File(dir(), REGISTRY_BACKUP);
     }
 
     public record Result(Site home) {

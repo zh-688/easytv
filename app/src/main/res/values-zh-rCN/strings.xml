@@ -234,11 +234,6 @@
     <string name="setting_custom_csp_batch_empty">空文件或文件不存在，已跳过</string>
     <string name="setting_custom_csp_batch_importing">批量注入进行中，请稍候</string>
     <string name="setting_custom_csp_batch_target_changed">导入期间目标站已变更，未应用更新</string>
-    <string name="setting_custom_csp_external_changed_title">站点注入已被外部修改</string>
-    <string name="setting_custom_csp_external_changed_message">你编辑期间，站点注入列表已被其他地方（局域网管理页等）修改。覆盖保存会丢掉外部修改；重新加载会丢掉你在这里的修改。</string>
-    <string name="setting_custom_csp_external_overwrite">覆盖保存</string>
-    <string name="setting_custom_csp_external_reload">重新加载</string>
-    <string name="setting_custom_csp_external_reloaded">已重新加载最新站点注入</string>
     <string name="setting_custom_csp_insert_short">位置</string>
     <string name="setting_custom_csp_recognize">识别</string>
     <string name="setting_custom_csp_recognize_title">自动识别</string>

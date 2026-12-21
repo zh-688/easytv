@@ -134,13 +134,6 @@ public class CustomCspDialog extends Fragment {
     // 迟到的结果不劫持当前界面（不强行 showList/滚动/覆盖正在编辑的内容）。
     private int recognizeGeneration;
     private boolean batchImporting;
-    // 打开时 registry 文件指纹：save 前比对，外部改过先提示再覆盖。
-    private String initialRegistryStamp;
-    private boolean externalChangeAcknowledged;
-    private boolean externalChangePromptShowing;
-    // 暂存基线已过期：批量/删除即时提交时发现磁盘已被外部改过并已合并其操作，
-    // 但本页暂存仍基于旧版，确定覆盖前仍须走外部修改提示。
-    private boolean baseStale;
     private long lastAddTime;
     private String cachedJsonText;
 
@@ -194,7 +187,7 @@ public class CustomCspDialog extends Fragment {
 
     private void initView() {
         registry = CustomCspSetting.load();
-        initialRegistryStamp = CustomCspSetting.registryStamp();
+        CustomCspSetting.cleanupOnOpen();
         diskItemIds = itemIds(registry.getItems());
         adapter = new CspAdapter(new ArrayList<>(registry.getItems()));
         enabled = registry.isEnabled();
@@ -569,9 +562,10 @@ public class CustomCspDialog extends Fragment {
     }
 
     /**
-     * 确定提交：先校验文本模式与外部修改（提示期间暂存原样保留），再落暂存副本，
-     * 最后原子写 registry；registry 写失败则回滚副本到提交前内容，留在本页可重试。
+     * 确定提交：先校验文本模式，再落暂存副本，最后原子写 registry；
+     * registry 写失败则回滚副本到提交前内容，留在本页可重试。
      * 无改动（暂存 JSON 与磁盘基线相同且无暂存副本）直接关闭，不写文件不重载。
+     * 编辑期间外部改动不检查，确定即覆盖（用户已选全砍指纹提示）。
      */
     private boolean save() {
         if (closed) return true;
@@ -584,14 +578,6 @@ public class CustomCspDialog extends Fragment {
         if (!forceSave && stagedCopies.isEmpty() && initialJson != null && initialJson.equals(registryJson())) {
             closed = true;
             return true;
-        }
-        // 快照并发缓解：打开期间 registry 被局域网管理页等外部改过（或批量/删除
-        // 即时提交时已发现外部改动、暂存基线过期）时，先提示覆盖/重新加载，
-        // 不静默冲掉对方的修改；提示前不落任何暂存副本。
-        if (!externalChangeAcknowledged && (baseStale || (initialRegistryStamp != null
-                && !initialRegistryStamp.equals(CustomCspSetting.registryStamp())))) {
-            showExternalChangePrompt();
-            return false;
         }
         try {
             CustomCspSetting.commitStagedCopies(stagedCopies);
@@ -606,12 +592,10 @@ public class CustomCspDialog extends Fragment {
             stagedCopies.clear();
             cleanupDeletedFiles(registry);
             forceSave = false;
-            baseStale = false;
         } catch (Exception e) {
             Notify.show(e.getMessage());
             return false;
         }
-        initialRegistryStamp = CustomCspSetting.registryStamp();
         reloadConfigs();
         if (callback != null) callback.run();
         closed = true;
@@ -632,68 +616,12 @@ public class CustomCspDialog extends Fragment {
     }
 
     /**
-     * 批量/删除即时提交后推进磁盘基线：基线 JSON/id 集/指纹都换成磁盘最新版，
-     * 这样之后确定只提交剩余暂存差异、取消只丢剩余暂存。提交前磁盘已被外部
-     * 改过时标记 baseStale——暂存仍基于旧版，确定覆盖前仍要提示。
+     * 批量/删除即时提交后推进磁盘基线：基线 JSON/id 集换成磁盘最新版，
+     * 这样之后确定只提交剩余暂存差异、取消只丢剩余暂存。
      */
-    private void updateDiskBaseline(CustomCspSetting.Registry disk, boolean externalBefore) {
-        if (externalBefore) baseStale = true;
+    private void updateDiskBaseline(CustomCspSetting.Registry disk) {
         diskItemIds = itemIds(disk.getItems());
         initialJson = registryJson(disk);
-        initialRegistryStamp = CustomCspSetting.registryStamp();
-    }
-
-    private boolean diskChangedExternally() {
-        return initialRegistryStamp != null
-                && !initialRegistryStamp.equals(CustomCspSetting.registryStamp());
-    }
-
-    private void showExternalChangePrompt() {
-        if (externalChangePromptShowing || !isAdded() || binding == null) return;
-        externalChangePromptShowing = true;
-        MaterialTextView message = text(getString(R.string.setting_custom_csp_external_changed_message), 15, LightDialog.text(requireContext()), false);
-        message.setPadding(ResUtil.dp2px(20), ResUtil.dp2px(8), ResUtil.dp2px(20), 0);
-        final Dialog[] holder = new Dialog[1];
-        holder[0] = LightDialog.create(requireContext(), getString(R.string.setting_custom_csp_external_changed_title), message,
-                getString(R.string.setting_custom_csp_external_overwrite), view -> {
-                    holder[0].dismiss();
-                    externalChangePromptShowing = false;
-                    externalChangeAcknowledged = true;
-                    closeAndSave();
-                },
-                getString(R.string.dialog_negative), view -> {
-                    holder[0].dismiss();
-                    externalChangePromptShowing = false;
-                },
-                getString(R.string.setting_custom_csp_external_reload), view -> {
-                    holder[0].dismiss();
-                    externalChangePromptShowing = false;
-                    reloadRegistryFromDisk();
-                });
-        holder[0].setOnDismissListener(dialog -> externalChangePromptShowing = false);
-        holder[0].show();
-    }
-
-    /** 放弃本页未确定暂存，按磁盘最新 registry 重新载入列表。 */
-    private void reloadRegistryFromDisk() {
-        discardStaged();
-        registry = CustomCspSetting.load();
-        initialRegistryStamp = CustomCspSetting.registryStamp();
-        externalChangeAcknowledged = false;
-        baseStale = false;
-        forceSave = false;
-        diskItemIds = itemIds(registry.getItems());
-        pendingDeleteIds.clear();
-        adapter.setItems(new ArrayList<>(registry.getItems()));
-        enabled = registry.isEnabled();
-        updateEnabledText();
-        setInsertIndex(registry.getInsertIndex());
-        textMode = false;
-        binding.modeGroup.check(R.id.uiMode);
-        syncJsonFromForm(false);
-        initialJson = cachedJsonText;
-        showList();
-        Notify.show(R.string.setting_custom_csp_external_reloaded);
     }
 
     private void reloadConfigs() {
@@ -1335,7 +1263,6 @@ public class CustomCspDialog extends Fragment {
     private void commitBatchToDisk(List<CustomCspSetting.Item> newItems, List<String[]> updates) {
         if (newItems.isEmpty() && updates.isEmpty()) return;
         try {
-            boolean externalBefore = diskChangedExternally();
             CustomCspSetting.Registry disk = CustomCspSetting.load();
             List<CustomCspSetting.Item> diskItems = new ArrayList<>(disk.getItems());
             boolean changed = false;
@@ -1363,10 +1290,8 @@ public class CustomCspDialog extends Fragment {
             if (changed) {
                 disk.setItems(diskItems);
                 CustomCspSetting.save(disk);
-                updateDiskBaseline(disk, externalBefore);
+                updateDiskBaseline(disk);
                 reloadConfigs();
-            } else if (externalBefore) {
-                updateDiskBaseline(disk, true);
             }
         } catch (Exception e) {
             // 副本已落地、registry 没写成：留在暂存里，下次确定强制保存补上。
@@ -1402,7 +1327,6 @@ public class CustomCspDialog extends Fragment {
             return;
         }
         try {
-            boolean externalBefore = diskChangedExternally();
             CustomCspSetting.Registry disk = CustomCspSetting.load();
             List<CustomCspSetting.Item> diskItems = new ArrayList<>(disk.getItems());
             boolean removed = diskItems.removeIf(entry -> id.equals(entry.getId()));
@@ -1410,7 +1334,7 @@ public class CustomCspDialog extends Fragment {
                 disk.setItems(diskItems);
                 CustomCspSetting.save(disk);
             }
-            updateDiskBaseline(disk, externalBefore);
+            updateDiskBaseline(disk);
             // 暂存列表里还有条目引用同一平铺副本时先不删文件：
             // 确定后由 cleanupDeletedFiles 按落盘引用再判，取消后由 discardStaged 重试。
             if (!stagedReferencesCopyOf(item)) {
