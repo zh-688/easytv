@@ -6066,7 +6066,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         int contrast = PlayerSetting.getSubtitlePresetContrast();
         int background = contrast == 1 ? Color.BLACK : Color.TRANSPARENT;
         double border = contrast == 2 ? 0.0 : 3.0;
-        return captionStyle("sans-serif", false, false, PlayerSetting.subtitlePresetColorValue(), Color.BLACK, background, Color.TRANSPARENT, border, 0.0);
+        return captionStyle("sans-serif", false, false, PlayerSetting.subtitlePresetColorValue(), PlayerSetting.subtitlePresetAlphaColor(Color.BLACK), background, Color.TRANSPARENT, border, 0.0);
     }
 
     private String captionFont(@Nullable Typeface typeface) {

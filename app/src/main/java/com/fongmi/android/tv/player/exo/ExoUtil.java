@@ -514,7 +514,7 @@ public class ExoUtil {
         int contrast = PlayerSetting.getSubtitlePresetContrast();
         int background = contrast == 1 ? Color.BLACK : Color.TRANSPARENT;
         int edgeType = contrast == 2 ? CaptionStyleCompat.EDGE_TYPE_NONE : CaptionStyleCompat.EDGE_TYPE_OUTLINE;
-        return new CaptionStyleCompat(PlayerSetting.subtitlePresetColorValue(), background, Color.TRANSPARENT, edgeType, Color.BLACK, null);
+        return new CaptionStyleCompat(PlayerSetting.subtitlePresetColorValue(), background, Color.TRANSPARENT, edgeType, PlayerSetting.subtitlePresetAlphaColor(Color.BLACK), null);
     }
 
     public static CaptionStyleCompat getCaptionStyle() {

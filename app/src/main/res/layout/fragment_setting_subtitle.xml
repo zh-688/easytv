@@ -167,64 +167,154 @@
             </androidx.appcompat.widget.LinearLayoutCompat>
 
 
+
+            <FrameLayout
+                android:id="@+id/subtitlePreview"
+                android:layout_width="match_parent"
+                android:layout_height="150dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_subtitle_preview">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/subtitlePreviewText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="12dp"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/subtitle_preview_text"
+                    android:textColor="@android:color/white"
+                    android:textSize="21sp" />
+            </FrameLayout>
+
             <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/subtitlePresetSize"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:paddingStart="12dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="12dp"
-                android:paddingBottom="10dp"
                 android:background="@drawable/shape_item_touch"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/subtitle_preset_size"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/subtitlePresetSizeText"
+                <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp" />
+                    android:orientation="horizontal">
 
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="16dp"
+                        android:text="@string/subtitle_preset_size"
+                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textSize="16sp" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/subtitlePresetSizeText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textSize="16sp" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/subtitlePresetSizeSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="1"
+                    android:valueFrom="12"
+                    android:valueTo="36"
+                    app:tickVisible="false" />
             </androidx.appcompat.widget.LinearLayoutCompat>
+
             <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/subtitlePresetPosition"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:paddingStart="12dp"
                 android:paddingTop="10dp"
                 android:paddingEnd="12dp"
-                android:paddingBottom="10dp"
                 android:background="@drawable/shape_item_touch"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/subtitle_preset_position"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/subtitlePresetPositionText"
+                <androidx.appcompat.widget.LinearLayoutCompat
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:textColor="?attr/webhtvColorOnWallpaper"
-                    android:textSize="16sp" />
+                    android:orientation="horizontal">
 
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="16dp"
+                        android:text="@string/subtitle_preset_position"
+                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textSize="16sp" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/subtitlePresetPositionText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textSize="16sp" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/subtitlePresetPositionSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="1"
+                    android:valueFrom="0"
+                    android:valueTo="30"
+                    app:tickVisible="false" />
             </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:background="@drawable/shape_item_touch"
+                android:orientation="vertical">
+
+                <androidx.appcompat.widget.LinearLayoutCompat
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="16dp"
+                        android:text="@string/subtitle_preset_transparency"
+                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textSize="16sp" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/subtitlePresetTransparencyText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:textColor="?attr/webhtvColorOnWallpaper"
+                        android:textSize="16sp" />
+                </androidx.appcompat.widget.LinearLayoutCompat>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/subtitlePresetTransparencySlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="5"
+                    android:valueFrom="0"
+                    android:valueTo="90"
+                    app:tickVisible="false" />
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/subtitlePresetColor"
                 android:layout_width="match_parent"
@@ -252,8 +342,8 @@
                     android:gravity="end"
                     android:textColor="?attr/webhtvColorOnWallpaper"
                     android:textSize="16sp" />
-
             </androidx.appcompat.widget.LinearLayoutCompat>
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/subtitlePresetContrast"
                 android:layout_width="match_parent"
@@ -281,7 +371,6 @@
                     android:gravity="end"
                     android:textColor="?attr/webhtvColorOnWallpaper"
                     android:textSize="16sp" />
-
             </androidx.appcompat.widget.LinearLayoutCompat>
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.core.widget.NestedScrollView>

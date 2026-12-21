@@ -611,10 +611,13 @@
     <string name="mpv_config_default_copy">Default config copy</string>
     <string name="mpv_config_close">Close</string>
     <string name="player_caption">Caption style</string>
-    <string name="subtitle_preset_size">Preset size</string>
-    <string name="subtitle_preset_position">Preset position</string>
-    <string name="subtitle_preset_color">Preset color</string>
-    <string name="subtitle_preset_contrast">Preset contrast</string>
+    <string name="subtitle_preset_size">Font size</string>
+    <string name="subtitle_preset_position">Position</string>
+    <string name="subtitle_preset_color">Font color</string>
+    <string name="subtitle_preset_contrast">Font effect</string>
+    <string name="subtitle_preset_transparency">Transparency</string>
+    <string name="subtitle_preview_text">Subtitle preview</string>
+    <string name="subtitle_position_value">%1$d%% from bottom</string>
     <string name="subtitle_source_name_assrt">ASSRT</string>
     <string name="subtitle_source_name_subhd">SubHD</string>
     <string name="subtitle_source_name_xunlei">Xunlei</string>
@@ -1021,8 +1024,6 @@
         <item>Default</item>
         <item>System</item>
     </string-array>
-    <string-array name="select_subtitle_preset_size"><item>Default</item><item>Small</item><item>Medium</item><item>Large</item><item>Extra large</item></string-array>
-    <string-array name="select_subtitle_preset_position"><item>Default</item><item>Low</item><item>Medium</item><item>High</item></string-array>
     <string-array name="select_subtitle_preset_color"><item>White</item><item>Yellow</item><item>Green</item><item>Cyan</item><item>Pink</item></string-array>
     <string-array name="select_subtitle_preset_contrast"><item>Outline</item><item>High contrast</item><item>None</item></string-array>
 

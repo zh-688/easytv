@@ -675,14 +675,29 @@ public class PlayerSetting {
         Prefers.put("subtitle_preset_contrast", value);
     }
 
+    public static float getSubtitlePresetTransparency() {
+        return Math.max(0f, Math.min(0.9f, Prefers.getFloat("subtitle_preset_transparency")));
+    }
+
+    public static void putSubtitlePresetTransparency(float value) {
+        Prefers.put("subtitle_preset_transparency", Math.max(0f, Math.min(0.9f, value)));
+    }
+
+    /** 字体透明度与弹幕一致：0 不透明，0.9 最透明。 */
+    public static int subtitlePresetAlphaColor(int color) {
+        int alpha = Math.round((1f - getSubtitlePresetTransparency()) * 255f);
+        return android.graphics.Color.argb(alpha, android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color));
+    }
+
     public static int subtitlePresetColorValue() {
-        return switch (getSubtitlePresetColor()) {
+        int color = switch (getSubtitlePresetColor()) {
             case 1 -> android.graphics.Color.YELLOW;
             case 2 -> android.graphics.Color.GREEN;
             case 3 -> android.graphics.Color.CYAN;
             case 4 -> 0xFFFFC0CB;
             default -> android.graphics.Color.WHITE;
         };
+        return subtitlePresetAlphaColor(color);
     }
 
 

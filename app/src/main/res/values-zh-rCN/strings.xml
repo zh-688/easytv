@@ -608,10 +608,13 @@
     <string name="mpv_config_script_import_file">导入脚本文件</string>
     <string name="mpv_config_script_import_file_desc">从本地选择 Lua/JS 脚本文件</string>
     <string name="player_caption">字幕样式</string>
-    <string name="subtitle_preset_size">预设字号</string>
-    <string name="subtitle_preset_position">预设位置</string>
-    <string name="subtitle_preset_color">预设颜色</string>
-    <string name="subtitle_preset_contrast">预设对比度</string>
+    <string name="subtitle_preset_size">字体大小</string>
+    <string name="subtitle_preset_position">位置</string>
+    <string name="subtitle_preset_color">字体颜色</string>
+    <string name="subtitle_preset_contrast">字体效果</string>
+    <string name="subtitle_preset_transparency">透明度</string>
+    <string name="subtitle_preview_text">字幕预览 Subtitle</string>
+    <string name="subtitle_position_value">距底部 %1$d%%</string>
     <string name="subtitle_source_name_assrt">射手网</string>
     <string name="subtitle_source_name_subhd">高清字幕</string>
     <string name="subtitle_source_name_xunlei">迅雷</string>
@@ -1009,8 +1012,6 @@
         <item>预设</item>
         <item>系统</item>
     </string-array>
-    <string-array name="select_subtitle_preset_size"><item>默认</item><item>小</item><item>中</item><item>大</item><item>特大</item></string-array>
-    <string-array name="select_subtitle_preset_position"><item>默认</item><item>靠下</item><item>适中</item><item>靠上</item></string-array>
     <string-array name="select_subtitle_preset_color"><item>白色</item><item>黄色</item><item>绿色</item><item>青色</item><item>粉色</item></string-array>
     <string-array name="select_subtitle_preset_contrast"><item>描边</item><item>高对比黑底</item><item>无</item></string-array>
 
