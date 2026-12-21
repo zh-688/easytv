@@ -659,6 +659,32 @@ public class PlayerSetting {
         Prefers.put("subtitle_position", value);
     }
 
+    public static int getSubtitlePresetColor() {
+        return Math.max(0, Math.min(4, Prefers.getInt("subtitle_preset_color")));
+    }
+
+    public static void putSubtitlePresetColor(int value) {
+        Prefers.put("subtitle_preset_color", value);
+    }
+
+    public static int getSubtitlePresetContrast() {
+        return Math.max(0, Math.min(2, Prefers.getInt("subtitle_preset_contrast")));
+    }
+
+    public static void putSubtitlePresetContrast(int value) {
+        Prefers.put("subtitle_preset_contrast", value);
+    }
+
+    public static int subtitlePresetColorValue() {
+        return switch (getSubtitlePresetColor()) {
+            case 1 -> android.graphics.Color.YELLOW;
+            case 2 -> android.graphics.Color.GREEN;
+            case 3 -> android.graphics.Color.CYAN;
+            case 4 -> 0xFFFFC0CB;
+            default -> android.graphics.Color.WHITE;
+        };
+    }
+
 
     public static boolean isOsdTitle() {
         return isDisplayTitle();

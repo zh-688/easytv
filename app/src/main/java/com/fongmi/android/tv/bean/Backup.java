@@ -56,7 +56,7 @@ public class Backup {
             "background", "speed", "play_speed", "caption", "tunnel",
             // playback_performance_*/perf_*/player_stats_*/danmaku_* 由 isAppPref 前缀规则覆盖，不逐键列
             "player_button_order", "player_button_hidden", "audio_prefer", "video_prefer", "prefer_aac",
-            "subtitle_text_size", "subtitle_position", "display_time", "display_traffic", "display_size", "display_progress",
+            "subtitle_text_size", "subtitle_position", "subtitle_preset_color", "subtitle_preset_contrast", "display_time", "display_traffic", "display_size", "display_progress",
             "display_mini", "display_title", "player_osd_diagnostics",
             "player_osd_media_badges", "player_osd_media_badge_position", "player_osd_media_badges_persist",
             "interface_failover_mode", "interface_order_vod", "nav_history", "nav_keep", "nav_order", "home_toolbar_order", "home_toolbar_items", "page_transition_style", "detail_transition_style", "tab_transition_style", "setting_transition_style", "detail_backdrop",

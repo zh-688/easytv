@@ -510,8 +510,15 @@ public class ExoUtil {
         return false;
     }
 
+    private static CaptionStyleCompat presetCaptionStyle() {
+        int contrast = PlayerSetting.getSubtitlePresetContrast();
+        int background = contrast == 1 ? Color.BLACK : Color.TRANSPARENT;
+        int edgeType = contrast == 2 ? CaptionStyleCompat.EDGE_TYPE_NONE : CaptionStyleCompat.EDGE_TYPE_OUTLINE;
+        return new CaptionStyleCompat(PlayerSetting.subtitlePresetColorValue(), background, Color.TRANSPARENT, edgeType, Color.BLACK, null);
+    }
+
     public static CaptionStyleCompat getCaptionStyle() {
-        return PlayerSetting.isCaption() ? CaptionStyleCompat.createFromCaptionStyle(((CaptioningManager) AppContext.current().context().getSystemService(Context.CAPTIONING_SERVICE)).getUserStyle()) : new CaptionStyleCompat(Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null);
+        return PlayerSetting.isCaption() ? CaptionStyleCompat.createFromCaptionStyle(((CaptioningManager) AppContext.current().context().getSystemService(Context.CAPTIONING_SERVICE)).getUserStyle()) : presetCaptionStyle();
     }
 
     private static DefaultTrackSelector buildTrackSelector(int decode, boolean tunnelingFallbackAttempted) {

@@ -19,6 +19,7 @@ import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.subtitle.provider.SubtitleProviderRegistry;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.ContentWidth;
+import com.fongmi.android.tv.ui.dialog.ChoiceDialog;
 import com.fongmi.android.tv.ui.dialog.SubtitleSettingsDialog;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Task;
@@ -60,6 +61,23 @@ public class SettingSubtitleFragment extends BaseFragment {
         mBinding.subtitleStyle.setVisibility(PlayerSetting.hasCaption() ? View.VISIBLE : View.GONE);
         mBinding.subtitleStyleText.setText((caption = ResUtil.getStringArray(R.array.select_caption))[PlayerSetting.isCaption() ? 1 : 0]);
         setSubtitleSourceText();
+        setPresetText();
+    }
+
+    private static final float[] PRESET_SIZES = {0f, 0.04f, 0.0533f, 0.065f, 0.08f};
+    private static final float[] PRESET_POSITIONS = {0f, 0.02f, 0.08f, 0.15f};
+
+    private int nearest(float value, float[] options) {
+        int best = 0;
+        for (int i = 1; i < options.length; i++) if (Math.abs(options[i] - value) < Math.abs(options[best] - value)) best = i;
+        return best;
+    }
+
+    private void setPresetText() {
+        mBinding.subtitlePresetSizeText.setText(ResUtil.getStringArray(R.array.select_subtitle_preset_size)[nearest(PlayerSetting.getSubtitleTextSize(), PRESET_SIZES)]);
+        mBinding.subtitlePresetPositionText.setText(ResUtil.getStringArray(R.array.select_subtitle_preset_position)[nearest(PlayerSetting.getSubtitlePosition(), PRESET_POSITIONS)]);
+        mBinding.subtitlePresetColorText.setText(ResUtil.getStringArray(R.array.select_subtitle_preset_color)[PlayerSetting.getSubtitlePresetColor()]);
+        mBinding.subtitlePresetContrastText.setText(ResUtil.getStringArray(R.array.select_subtitle_preset_contrast)[PlayerSetting.getSubtitlePresetContrast()]);
     }
 
     /** Registry first construction starts CPython; only a click may start it. */
@@ -78,6 +96,10 @@ public class SettingSubtitleFragment extends BaseFragment {
         mBinding.subtitleAssrtToken.setOnClickListener(this::onSubtitleSource);
         mBinding.subtitleStyle.setOnClickListener(this::setCaption);
         mBinding.subtitleStyle.setOnLongClickListener(this::onCaption);
+        mBinding.subtitlePresetSize.setOnClickListener(view -> ChoiceDialog.showSingle(requireActivity(), R.string.subtitle_preset_size, ResUtil.getStringArray(R.array.select_subtitle_preset_size), nearest(PlayerSetting.getSubtitleTextSize(), PRESET_SIZES), which -> { PlayerSetting.putSubtitleTextSize(PRESET_SIZES[which]); setPresetText(); }));
+        mBinding.subtitlePresetPosition.setOnClickListener(view -> ChoiceDialog.showSingle(requireActivity(), R.string.subtitle_preset_position, ResUtil.getStringArray(R.array.select_subtitle_preset_position), nearest(PlayerSetting.getSubtitlePosition(), PRESET_POSITIONS), which -> { PlayerSetting.putSubtitlePosition(PRESET_POSITIONS[which]); setPresetText(); }));
+        mBinding.subtitlePresetColor.setOnClickListener(view -> ChoiceDialog.showSingle(requireActivity(), R.string.subtitle_preset_color, ResUtil.getStringArray(R.array.select_subtitle_preset_color), PlayerSetting.getSubtitlePresetColor(), which -> { PlayerSetting.putSubtitlePresetColor(which); setPresetText(); }));
+        mBinding.subtitlePresetContrast.setOnClickListener(view -> ChoiceDialog.showSingle(requireActivity(), R.string.subtitle_preset_contrast, ResUtil.getStringArray(R.array.select_subtitle_preset_contrast), PlayerSetting.getSubtitlePresetContrast(), which -> { PlayerSetting.putSubtitlePresetContrast(which); setPresetText(); }));
     }
 
     private void setSubtitleAutoMatch(View view) {

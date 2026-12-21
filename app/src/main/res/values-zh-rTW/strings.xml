@@ -570,7 +570,11 @@
     <string name="mpv_config_script_import_url_desc">下載遠端 Lua/JS 指令碼並儲存</string>
     <string name="mpv_config_script_import_file">匯入指令碼檔案</string>
     <string name="mpv_config_script_import_file_desc">從本機選擇 Lua/JS 指令碼檔案</string>
-    <string name="player_caption">系統字幕樣式</string>
+    <string name="player_caption">字幕樣式</string>
+    <string name="subtitle_preset_size">預設字號</string>
+    <string name="subtitle_preset_position">預設位置</string>
+    <string name="subtitle_preset_color">預設顏色</string>
+    <string name="subtitle_preset_contrast">預設對比度</string>
     <string name="subtitle_source_name_assrt">射手網</string>
     <string name="subtitle_source_name_subhd">高清字幕</string>
     <string name="subtitle_source_name_xunlei">迅雷</string>
@@ -899,6 +903,10 @@
         <item>預設</item>
         <item>系統</item>
     </string-array>
+    <string-array name="select_subtitle_preset_size"><item>預設</item><item>小</item><item>中</item><item>大</item><item>特大</item></string-array>
+    <string-array name="select_subtitle_preset_position"><item>預設</item><item>靠下</item><item>適中</item><item>靠上</item></string-array>
+    <string-array name="select_subtitle_preset_color"><item>白色</item><item>黃色</item><item>綠色</item><item>青色</item><item>粉色</item></string-array>
+    <string-array name="select_subtitle_preset_contrast"><item>描邊</item><item>高對比黑底</item><item>無</item></string-array>
 
     <string-array name="select_subtitle_language">
         <item>中文優先</item>
