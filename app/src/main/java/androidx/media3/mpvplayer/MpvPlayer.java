@@ -6029,7 +6029,9 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
     }
 
     private double subtitlePosition() {
-        return Math.max(0, Math.min(150, 100.0 - subtitlePosition * 100.0));
+        // subtitlePosition 是默认底距 8% 之上的偏移（存 0 = 距底部 8%），
+        // sub-pos 100 为贴底，故总距底部百分比 = 偏移 + 8。
+        return Math.max(0, Math.min(150, 92.0 - subtitlePosition * 100.0));
     }
 
     private CaptionStyle captionStyle() {

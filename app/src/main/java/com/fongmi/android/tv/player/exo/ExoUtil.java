@@ -109,7 +109,9 @@ public class ExoUtil {
         view.getSubtitleView().setStyle(getCaptionStyle());
         view.getSubtitleView().setApplyEmbeddedStyles(true);
         view.getSubtitleView().setApplyEmbeddedFontSizes(false);
-        if (PlayerSetting.getSubtitlePosition() != 0) view.getSubtitleView().setBottomPosition(PlayerSetting.getSubtitlePosition());
+        // 无条件设置：负值要抵消 Media3 默认 8% 底距（滑杆 0% 贴底），
+        // 且复用的 view 不能残留上一次的位置。
+        view.getSubtitleView().setBottomPosition(PlayerSetting.getSubtitlePosition());
         if (PlayerSetting.getSubtitleTextSize() != 0) view.getSubtitleView().setFractionalTextSize(PlayerSetting.getSubtitleTextSize());
     }
 

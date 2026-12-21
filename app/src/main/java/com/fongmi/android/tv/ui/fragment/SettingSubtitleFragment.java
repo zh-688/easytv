@@ -67,9 +67,12 @@ public class SettingSubtitleFragment extends BaseFragment {
     }
 
     // 字号以 sp 呈现（与弹幕滑杆同理）：fraction = sp / 400，
-    // 默认 0.0533 约 21sp；位置为距底部百分比，存 fraction = 百分比 / 100。
+    // 默认 0.0533 约 21sp。位置滑杆显示的是距底部的总百分比，但
+    // subtitle_position 存的是 Media3 默认底距（8%）之上的额外偏移：
+    // 存 0 = 距底部 8%（默认），滑杆 0% 存 -0.08 抵消默认底距贴底。
     // 两者都与播放界面字幕浮条共用 subtitle_text_size / subtitle_position。
     private static final float DEFAULT_SIZE_SP = 21f;
+    private static final float DEFAULT_BOTTOM_PERCENT = 8f;
 
     private float sizeSp() {
         float value = PlayerSetting.getSubtitleTextSize();
@@ -77,7 +80,7 @@ public class SettingSubtitleFragment extends BaseFragment {
     }
 
     private float positionPercent() {
-        return Math.max(0f, Math.min(30f, PlayerSetting.getSubtitlePosition() * 100f));
+        return Math.max(0f, Math.min(38f, PlayerSetting.getSubtitlePosition() * 100f + DEFAULT_BOTTOM_PERCENT));
     }
 
     private void setPresetText() {
@@ -108,7 +111,7 @@ public class SettingSubtitleFragment extends BaseFragment {
         else mBinding.subtitlePreviewText.setShadowLayer(0f, 0f, 0f, android.graphics.Color.TRANSPARENT);
         if (mBinding.subtitlePreviewText.getLayoutParams() instanceof FrameLayout.LayoutParams params) {
             int previewHeight = mBinding.subtitlePreview.getHeight() > 0 ? mBinding.subtitlePreview.getHeight() : ResUtil.dp2px(150);
-            params.bottomMargin = ResUtil.dp2px(8) + Math.round(previewHeight * position / 100f);
+            params.bottomMargin = Math.round(previewHeight * position / 100f);
             mBinding.subtitlePreviewText.setLayoutParams(params);
         }
     }
@@ -140,7 +143,7 @@ public class SettingSubtitleFragment extends BaseFragment {
         mBinding.subtitleStyle.setOnClickListener(this::setCaption);
         mBinding.subtitleStyle.setOnLongClickListener(this::onCaption);
         bindPresetSlider(mBinding.subtitlePresetSizeSlider, () -> PlayerSetting.putSubtitleTextSize(mBinding.subtitlePresetSizeSlider.getValue() / 400f));
-        bindPresetSlider(mBinding.subtitlePresetPositionSlider, () -> PlayerSetting.putSubtitlePosition(mBinding.subtitlePresetPositionSlider.getValue() / 100f));
+        bindPresetSlider(mBinding.subtitlePresetPositionSlider, () -> PlayerSetting.putSubtitlePosition((mBinding.subtitlePresetPositionSlider.getValue() - DEFAULT_BOTTOM_PERCENT) / 100f));
         bindPresetSlider(mBinding.subtitlePresetTransparencySlider, () -> PlayerSetting.putSubtitlePresetTransparency(mBinding.subtitlePresetTransparencySlider.getValue() / 100f));
         mBinding.subtitlePresetColor.setOnClickListener(view -> ChoiceDialog.showSingle(requireActivity(), R.string.subtitle_preset_color, ResUtil.getStringArray(R.array.select_subtitle_preset_color), PlayerSetting.getSubtitlePresetColor(), which -> { PlayerSetting.putSubtitlePresetColor(which); setPresetText(); }));
         mBinding.subtitlePresetContrast.setOnClickListener(view -> ChoiceDialog.showSingle(requireActivity(), R.string.subtitle_preset_contrast, ResUtil.getStringArray(R.array.select_subtitle_preset_contrast), PlayerSetting.getSubtitlePresetContrast(), which -> { PlayerSetting.putSubtitlePresetContrast(which); setPresetText(); }));
