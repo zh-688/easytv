@@ -567,6 +567,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.BUFFER_BYTES -> PlaybackPerformanceSetting.getMemoryBufferText();
             case PlaybackPerformanceCatalog.BACK_BUFFER -> PlaybackPerformanceSetting.getPlayedDataRetentionText();
             case PlaybackPerformanceCatalog.DISK_CACHE -> onOff(PlaybackPerformanceSetting.isDiskCacheEnabled());
+            case PlaybackPerformanceCatalog.MPV_DISK_CACHE -> onOff(PlaybackPerformanceSetting.isMpvDiskCacheEnabled());
             case PlaybackPerformanceCatalog.PLAY_CACHE -> PlaybackPerformanceSetting.getPlaybackDiskCacheText();
             case PlaybackPerformanceCatalog.LOAD_SELECTED_TRACKS -> onOff(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled());
             case PlaybackPerformanceCatalog.PRELOAD -> PlaybackPerformanceSetting.isAuto(id) ? "自动 · 按资源" : onOff(PreloadSetting.isPreload());
@@ -629,6 +630,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.BUFFER_BYTES -> () -> showBufferBytesChoice(title);
             case PlaybackPerformanceCatalog.BACK_BUFFER -> () -> showBackBufferChoice(title);
             case PlaybackPerformanceCatalog.DISK_CACHE -> () -> toggle(PlaybackPerformanceSetting::isDiskCacheEnabled, PlaybackPerformanceSetting::putDiskCacheEnabled);
+            case PlaybackPerformanceCatalog.MPV_DISK_CACHE -> () -> toggle(PlaybackPerformanceSetting::isMpvDiskCacheEnabled, PlaybackPerformanceSetting::putMpvDiskCacheEnabled);
             case PlaybackPerformanceCatalog.PLAY_CACHE -> () -> showPlayCacheChoice(title);
             case PlaybackPerformanceCatalog.LOAD_SELECTED_TRACKS -> () -> toggle(PlaybackPerformanceSetting::isLoadOnlySelectedTracksEnabled, PlaybackPerformanceSetting::putLoadOnlySelectedTracksEnabled);
             case PlaybackPerformanceCatalog.PRELOAD -> () -> {

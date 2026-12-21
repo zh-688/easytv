@@ -33,6 +33,7 @@ public class PlaybackPerformanceSetting {
     private static final String KEY_ADAPTIVE_DOWNGRADE = "perf_adaptive_downgrade";
     private static final String KEY_LOAD_ONLY_SELECTED_TRACKS = "perf_load_only_selected_tracks";
     private static final String KEY_DISK_CACHE = "perf_disk_cache";
+    private static final String KEY_MPV_DISK_CACHE = "perf_mpv_disk_cache";
     private static final String KEY_SURFACE_FIXED_SIZE = "perf_surface_fixed_size";
     private static final String KEY_DECODER_FALLBACK = "perf_decoder_fallback";
     private static final String KEY_MPV_DV7_HANDLING = "perf_mpv_dv7_handling";
@@ -109,6 +110,7 @@ public class PlaybackPerformanceSetting {
             Prefers.put("tunnel", false);
         } else if (kernel == PlayerSetting.MPV) {
             MpvPerformanceSetting.applyAuto();
+            put(KEY_MPV_DISK_CACHE, true);
             put(KEY_MPV_DV7_HANDLING, DV7_HANDLING_P81);
         }
         // SYSTEM：无专属参数，通用预设到此为止。
@@ -138,6 +140,7 @@ public class PlaybackPerformanceSetting {
             Prefers.put("tunnel", false);
         } else if (kernel == PlayerSetting.MPV) {
             MpvPerformanceSetting.applyLightweight();
+            put(KEY_MPV_DISK_CACHE, true);
             put(KEY_MPV_DV7_HANDLING, DV7_HANDLING_P81);
         }
         // SYSTEM：无专属参数，通用预设到此为止。
@@ -316,6 +319,16 @@ public class PlaybackPerformanceSetting {
 
     public static void putDiskCacheEnabled(boolean value) {
         putCustom(KEY_DISK_CACHE, value, PlaybackPerformanceCatalog.DISK_CACHE);
+    }
+
+    /** MPV disk cache (HLS proxy write-through + disk preload). Default on; off writes no disk. */
+    public static boolean isMpvDiskCacheEnabled() {
+        ensureInitialized();
+        return Prefers.getBoolean(KEY_MPV_DISK_CACHE, true);
+    }
+
+    public static void putMpvDiskCacheEnabled(boolean value) {
+        putCustom(KEY_MPV_DISK_CACHE, value, PlaybackPerformanceCatalog.MPV_DISK_CACHE);
     }
 
     public static boolean isSurfaceFixedSizeEnabled() {
@@ -498,7 +511,7 @@ public class PlaybackPerformanceSetting {
                 + "\nMediaCodec异步：" + onOff(isCodecAsyncQueueingEnabled()) + "，动态调度：" + onOff(isDynamicSchedulingEnabled())
                 + "\n解码耗时推进：" + onOff(isVideoDurationProgressEnabled()) + "，输入丢帧阈值：" + onOff(isLateDropInputEnabled())
                 + "\nDV7处理：" + getDv7HandlingText()
-                + "\n只加载选中轨道：" + onOff(isLoadOnlySelectedTracksEnabled()) + "，磁盘缓存：" + onOff(isDiskCacheEnabled()) + "，Surface固定尺寸：" + onOff(isSurfaceFixedSizeEnabled())
+                + "\n只加载选中轨道：" + onOff(isLoadOnlySelectedTracksEnabled()) + "，磁盘缓存：" + onOff(PlayerSetting.getPlayer() == PlayerSetting.MPV ? isMpvDiskCacheEnabled() : isDiskCacheEnabled()) + "，Surface固定尺寸：" + onOff(isSurfaceFixedSizeEnabled())
                 + "\n动态网络保护：" + ExoPerformanceSetting.getNetworkProtectionText()
                 + "\n音频直通：" + onOff(PlayerSetting.isAudioPassThrough()) + "，AAC优先：" + onOff(PlayerSetting.isPreferAAC())
                 + "\n视频软解优先：" + onOff(PlayerSetting.isVideoPrefer()) + "，音频软解优先：" + onOff(PlayerSetting.isAudioPrefer())

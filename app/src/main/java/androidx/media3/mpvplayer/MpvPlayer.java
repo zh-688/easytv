@@ -60,6 +60,7 @@ import com.fongmi.android.tv.playstate.PlaybackRecoveryMonitor;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.MpvPerformanceSetting;
+import com.fongmi.android.tv.setting.PlaybackPerformanceSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.fongmi.android.tv.utils.AudioUtil;
 import com.fongmi.android.tv.utils.FileUtil;
@@ -4329,6 +4330,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
     }
 
     private long resolvePreloadCacheCapacity(File directory) {
+        if (!PlaybackPerformanceSetting.isMpvDiskCacheEnabled()) return 0;
         if (!PreloadSetting.isPreload(PlayerSetting.MPV)) return 0;
         try {
             if (!directory.isDirectory() && !directory.mkdirs()) return 0;
@@ -4368,6 +4370,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
                 && MpvPreloadCachePolicy.supportsForwardPreload(
                 protocol, playerPath);
         boolean enable = config.performanceOptionsPriority()
+                && PlaybackPerformanceSetting.isMpvDiskCacheEnabled()
                 && PreloadSetting.isPreload(PlayerSetting.MPV)
                 && preloadCacheCapacityBytes > 0
                 && progressive;
@@ -4450,7 +4453,8 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
                 MpvPreloadCachePolicy.resolve(
                         new MpvPreloadCachePolicy.Request(
                                 !playWhenReady,
-                                PreloadSetting.isPreload(PlayerSetting.MPV),
+                                PlaybackPerformanceSetting.isMpvDiskCacheEnabled()
+                                        && PreloadSetting.isPreload(PlayerSetting.MPV),
                                 pauseAllowed,
                                 config.performanceOptionsPriority(),
                                 config.cache(),

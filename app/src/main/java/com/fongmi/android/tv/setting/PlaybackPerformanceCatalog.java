@@ -15,6 +15,7 @@ public final class PlaybackPerformanceCatalog {
     public static final String BUFFER_BYTES = "buffer_bytes";
     public static final String BACK_BUFFER = "back_buffer";
     public static final String DISK_CACHE = "disk_cache";
+    public static final String MPV_DISK_CACHE = "mpv_disk_cache";
     public static final String PLAY_CACHE = "play_cache";
     public static final String LOAD_SELECTED_TRACKS = "load_selected_tracks";
     public static final String PRELOAD = "preload";
@@ -85,7 +86,7 @@ public final class PlaybackPerformanceCatalog {
         options.add(option(TUNNEL, BASIC, "隧道模式", "作用：尝试让音视频走硬件直通，降低 CPU 并改善同步。电视硬解且只追求播放流畅时可尝试开启；出现黑屏、无声、字幕失效立即关闭。代价：依赖设备和 SurfaceView，兼容性不如普通路径。"));
         options.add(option(EXO_FRAME_RATE, BASIC, "帧率匹配", "作用：请求显示刷新率贴合视频帧率。默认“仅无缝”只接受系统无黑屏的切换；电影模式允许长片切换到精确刷新率；“分辨率+刷新率”还会匹配1080p/4K输出。遇到黑屏或刷新率异常选关闭。代价：强制模式可能黑屏1～2秒，系统也可能拒绝请求。"));
         addSharedBuffer(options, true, false);
-        options.add(option(DISK_CACHE, BUFFER, "磁盘缓存", "作用：EXO播放时把下载的分片同时写入磁盘缓存，同一次播放拖回已播位置可直接读磁盘，不用重新下载。关闭后纯内存缓冲、不写磁盘，拖回超过已播保留时长需重新下载。默认开启，切换后重新进入播放生效。仅影响EXO，不影响MPV的HLS磁盘缓存。"));
+        options.add(option(DISK_CACHE, BUFFER, "磁盘缓存", "作用：EXO播放时把下载的分片同时写入磁盘缓存，同一次播放拖回已播位置可直接读磁盘，不用重新下载。关闭后纯内存缓冲、不写磁盘，拖回超过已播保留时长需重新下载。默认开启，切换后重新进入播放生效。仅影响EXO；MPV在MPV播放性能里有自己的磁盘缓存开关。"));
         options.add(option(EXO_START_BUFFER, BUFFER, "起播阈值", "作用：开始播放前至少准备多少秒，固定值生效，不再自动学习。默认1.5秒；弱网/4K可用2～3秒，追求秒开用0.5～1秒。代价：阈值越高首帧越慢。"));
         options.add(option(EXO_REBUFFER, BUFFER, "重缓冲恢复", "作用：卡住后积累多少缓冲才恢复。自动档会按协议、分片边界、可信吞吐和time-to-empty为每次恢复锁定1～15秒门槛，不再按站点学习。轻量档固定3秒，在低内存设备上兼顾恢复稳定与容量上限。代价：数值越高越不易再次卡，但单次等待更久。"));
         options.add(option(EXO_PRIORITIZE_TIME, BUFFER, "时间优先", "作用：优先满足“缓冲秒数”，不因目标字节容量已达到就停止加载。网络波动或长视频建议开启；内存紧张设备保持关闭。代价：可能超过目标容量并暂时占用更多内存，不能突破系统可用内存。"));
@@ -137,6 +138,7 @@ public final class PlaybackPerformanceCatalog {
         options.add(option(BACK_BUFFER, BUFFER, "已播放数据保留", exo
                 ? "作用：在内存中保留已经播放的数据，便于短距离向后拖动。EXO按15/30/60秒设置；它不会增加前向缓冲，也不会改善网络卡顿。"
                 : "作用：在MPV内存中保留已经播放的数据，便于向后拖动。MPV实际按字节控制，自动档为0～64MB，手动档显示少量/中等/与前向内存相同，不再用并不准确的秒数表示。"));
+        if (playCache) options.add(option(MPV_DISK_CACHE, BUFFER, "磁盘缓存", "作用：MPV播放HLS时把下载的分片同时写入磁盘缓存，拖回已播位置可直接读磁盘，不用重新下载。关闭后MPV不写磁盘：HLS前台缓存和磁盘预载都停（磁盘预载开关本身不变，重新打开本开关即恢复），纯内存缓冲，拖回超过已播保留需重新下载。默认开启，切换后重新进入播放生效。仅影响MPV，不影响EXO的磁盘缓存。"));
         if (playCache) options.add(option(PLAY_CACHE, BUFFER, "HLS 磁盘缓存上限", "作用：限制HLS代理在磁盘上保留的数据量，与MPV前向内存缓冲完全独立。普通播放保持128MB；频繁回看可选256～512MB；1～2GB只适合存储充足且长时间播放HLS。"));
     }
 

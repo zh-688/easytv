@@ -712,7 +712,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
                     target.role(), target.url, null);
             if (targetPlaylist) recordSelectedVariant(target);
             String forwardedRange = targetPlaylist ? null : range;
-            if (!targetPlaylist && target.cacheable) {
+            if (!targetPlaylist && target.cacheable && isCacheEnabled()) {
                 Response cached = serveCached(owner, target.url, range, foreground);
                 if (cached != null) {
                     recordCachedTarget(owner, target);
@@ -1335,11 +1335,14 @@ public final class MpvHlsProxy extends NanoHTTPD {
     }
 
     private long configuredCacheLimitBytes() {
+        // MPV 磁盘缓存开关关：限额归零，前台写穿与预载写都停（isCacheEnabled/tryReserve 随之拒绝）。
+        if (!PlaybackPerformanceSetting.isMpvDiskCacheEnabled()) return 0;
         long playCache = Math.max(0, PlayerSetting.getPlayCacheSize(PlayerSetting.MPV));
         return Math.max(playCache, configuredPreloadLimitBytes());
     }
 
     private long configuredPreloadLimitBytes() {
+        if (!PlaybackPerformanceSetting.isMpvDiskCacheEnabled()) return 0;
         return PreloadSetting.isPreload(PlayerSetting.MPV)
                 ? Math.max(0, PreloadSetting.getPreloadSizeBytes(PlayerSetting.MPV)) : 0;
     }
