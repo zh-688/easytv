@@ -150,6 +150,8 @@ public class MediaSourceFactory implements MediaSource.Factory {
      * even the item that raced the build gains cache hits for its later segments.</p>
      */
     public static void prewarmCache() {
+        // Disk cache off: playback is memory-only, never scan or build SimpleCache.
+        if (!PlaybackPerformanceSetting.isDiskCacheEnabled()) return;
         synchronized (MediaSourceFactory.class) {
             if (cache != null || cacheBuilding) return;
             ensureBuildingLocked(CapacityPhase.PLAYBACK, "prewarm");
@@ -220,6 +222,12 @@ public class MediaSourceFactory implements MediaSource.Factory {
     }
 
     public static synchronized void acquireCacheSession() {
+        // Disk cache off: keep session counting balanced with release, but
+        // never build or rebuild SimpleCache for memory-only playback.
+        if (!PlaybackPerformanceSetting.isDiskCacheEnabled()) {
+            CACHE_CAPACITY_STATE.acquireSession();
+            return;
+        }
         // Never scans or constructs here: engine creation is on the playback start
         // path. A missing cache builds in the background and the delegating cache
         // covers this session until it is published.
@@ -272,6 +280,14 @@ public class MediaSourceFactory implements MediaSource.Factory {
         }
         try {
             Path.clear(Path.exoCache());
+            // Disk cache off: leave no cache built; re-enabling builds on demand.
+            if (!PlaybackPerformanceSetting.isDiskCacheEnabled()) {
+                synchronized (MediaSourceFactory.class) {
+                    lastKnownExistingBytes = 0;
+                    cacheBuilding = false;
+                }
+                return true;
+            }
             CreatedCache created = createCache(CapacityPhase.IDLE);
             synchronized (MediaSourceFactory.class) {
                 cache = created.cache();
@@ -568,17 +584,19 @@ public class MediaSourceFactory implements MediaSource.Factory {
                 .setLoadOnlySelectedTracks(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled());
     }
 
-    private CacheDataSource.Factory getCacheDataSource(DataSource.Factory upstreamFactory) {
-        return getCacheDataSource(upstreamFactory, Map.of());
-    }
-
-    private CacheDataSource.Factory getCacheDataSource(
+    private DataSource.Factory getCacheDataSource(
             DataSource.Factory upstreamFactory, Map<String, String> headers) {
+        // Disk cache off: pure memory buffering. Bypass CacheDataSource so
+        // nothing is written to or read from SimpleCache; the EOF-recovery
+        // wrapper that normally sits upstream of the cache stays in place.
+        if (!PlaybackPerformanceSetting.isDiskCacheEnabled()) {
+            return new HttpEofRecoveryDataSource.Factory(upstreamFactory);
+        }
         return new CacheDataSource.Factory()
                 .setCache(getCache())
-                // Normal playback cache: the default sink writes played ranges into
-                // SimpleCache (no ahead-of-playback preload), so seeks back and
-                // replays hit disk. FLAG_IGNORE_CACHE_ON_ERROR keeps a cache write
+                // Normal playback cache: the default sink writes read ranges into
+                // SimpleCache as they download (including forward buffer not yet
+                // played), so seeks back and replays hit disk. FLAG_IGNORE_CACHE_ON_ERROR keeps a cache write
                 // failure from failing playback.
                 .setUpstreamDataSourceFactory(new HttpEofRecoveryDataSource.Factory(upstreamFactory))
                 .setCacheKeyFactory(cacheKeyFactory(headers))

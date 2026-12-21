@@ -32,6 +32,7 @@ public class PlaybackPerformanceSetting {
     private static final String KEY_TRACK_LIMIT = "perf_track_limit";
     private static final String KEY_ADAPTIVE_DOWNGRADE = "perf_adaptive_downgrade";
     private static final String KEY_LOAD_ONLY_SELECTED_TRACKS = "perf_load_only_selected_tracks";
+    private static final String KEY_DISK_CACHE = "perf_disk_cache";
     private static final String KEY_SURFACE_FIXED_SIZE = "perf_surface_fixed_size";
     private static final String KEY_DECODER_FALLBACK = "perf_decoder_fallback";
     private static final String KEY_MPV_DV7_HANDLING = "perf_mpv_dv7_handling";
@@ -307,6 +308,16 @@ public class PlaybackPerformanceSetting {
         putCustom(KEY_LOAD_ONLY_SELECTED_TRACKS, value, PlaybackPerformanceCatalog.LOAD_SELECTED_TRACKS);
     }
 
+    /** EXO disk cache (SimpleCache write-through). Default on; off is memory-only. */
+    public static boolean isDiskCacheEnabled() {
+        ensureInitialized();
+        return Prefers.getBoolean(KEY_DISK_CACHE, true);
+    }
+
+    public static void putDiskCacheEnabled(boolean value) {
+        putCustom(KEY_DISK_CACHE, value, PlaybackPerformanceCatalog.DISK_CACHE);
+    }
+
     public static boolean isSurfaceFixedSizeEnabled() {
         ensureInitialized();
         return Prefers.getBoolean(KEY_SURFACE_FIXED_SIZE, true);
@@ -487,7 +498,7 @@ public class PlaybackPerformanceSetting {
                 + "\nMediaCodec异步：" + onOff(isCodecAsyncQueueingEnabled()) + "，动态调度：" + onOff(isDynamicSchedulingEnabled())
                 + "\n解码耗时推进：" + onOff(isVideoDurationProgressEnabled()) + "，输入丢帧阈值：" + onOff(isLateDropInputEnabled())
                 + "\nDV7处理：" + getDv7HandlingText()
-                + "\n只加载选中轨道：" + onOff(isLoadOnlySelectedTracksEnabled()) + "，Surface固定尺寸：" + onOff(isSurfaceFixedSizeEnabled())
+                + "\n只加载选中轨道：" + onOff(isLoadOnlySelectedTracksEnabled()) + "，磁盘缓存：" + onOff(isDiskCacheEnabled()) + "，Surface固定尺寸：" + onOff(isSurfaceFixedSizeEnabled())
                 + "\n动态网络保护：" + ExoPerformanceSetting.getNetworkProtectionText()
                 + "\n音频直通：" + onOff(PlayerSetting.isAudioPassThrough()) + "，AAC优先：" + onOff(PlayerSetting.isPreferAAC())
                 + "\n视频软解优先：" + onOff(PlayerSetting.isVideoPrefer()) + "，音频软解优先：" + onOff(PlayerSetting.isAudioPrefer())
@@ -502,6 +513,7 @@ public class PlaybackPerformanceSetting {
         put(KEY_TRACK_LIMIT, true);
         put(KEY_ADAPTIVE_DOWNGRADE, true);
         put(KEY_LOAD_ONLY_SELECTED_TRACKS, true);
+        put(KEY_DISK_CACHE, true);
         put(KEY_SURFACE_FIXED_SIZE, true);
         put(KEY_DECODER_FALLBACK, true);
         put(KEY_DV7_HANDLING, DV7_HANDLING_P81);

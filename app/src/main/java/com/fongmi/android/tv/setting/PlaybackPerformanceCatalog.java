@@ -14,6 +14,7 @@ public final class PlaybackPerformanceCatalog {
     public static final String BUFFER_TIME = "buffer_time";
     public static final String BUFFER_BYTES = "buffer_bytes";
     public static final String BACK_BUFFER = "back_buffer";
+    public static final String DISK_CACHE = "disk_cache";
     public static final String PLAY_CACHE = "play_cache";
     public static final String LOAD_SELECTED_TRACKS = "load_selected_tracks";
     public static final String PRELOAD = "preload";
@@ -84,6 +85,7 @@ public final class PlaybackPerformanceCatalog {
         options.add(option(TUNNEL, BASIC, "隧道模式", "作用：尝试让音视频走硬件直通，降低 CPU 并改善同步。电视硬解且只追求播放流畅时可尝试开启；出现黑屏、无声、字幕失效立即关闭。代价：依赖设备和 SurfaceView，兼容性不如普通路径。"));
         options.add(option(EXO_FRAME_RATE, BASIC, "帧率匹配", "作用：请求显示刷新率贴合视频帧率。默认“仅无缝”只接受系统无黑屏的切换；电影模式允许长片切换到精确刷新率；“分辨率+刷新率”还会匹配1080p/4K输出。遇到黑屏或刷新率异常选关闭。代价：强制模式可能黑屏1～2秒，系统也可能拒绝请求。"));
         addSharedBuffer(options, true, false);
+        options.add(option(DISK_CACHE, BUFFER, "磁盘缓存", "作用：EXO播放时把下载的分片同时写入磁盘缓存，同一次播放拖回已播位置可直接读磁盘，不用重新下载。关闭后纯内存缓冲、不写磁盘，拖回超过已播保留时长需重新下载。默认开启，切换后重新进入播放生效。仅影响EXO，不影响MPV的HLS磁盘缓存。"));
         options.add(option(EXO_START_BUFFER, BUFFER, "起播阈值", "作用：开始播放前至少准备多少秒，固定值生效，不再自动学习。默认1.5秒；弱网/4K可用2～3秒，追求秒开用0.5～1秒。代价：阈值越高首帧越慢。"));
         options.add(option(EXO_REBUFFER, BUFFER, "重缓冲恢复", "作用：卡住后积累多少缓冲才恢复。自动档会按协议、分片边界、可信吞吐和time-to-empty为每次恢复锁定1～15秒门槛，不再按站点学习。轻量档固定3秒，在低内存设备上兼顾恢复稳定与容量上限。代价：数值越高越不易再次卡，但单次等待更久。"));
         options.add(option(EXO_PRIORITIZE_TIME, BUFFER, "时间优先", "作用：优先满足“缓冲秒数”，不因目标字节容量已达到就停止加载。网络波动或长视频建议开启；内存紧张设备保持关闭。代价：可能超过目标容量并暂时占用更多内存，不能突破系统可用内存。"));

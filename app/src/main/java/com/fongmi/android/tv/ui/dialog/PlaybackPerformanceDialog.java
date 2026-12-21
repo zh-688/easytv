@@ -566,6 +566,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.BUFFER_TIME -> PlaybackPerformanceSetting.getForwardBufferText();
             case PlaybackPerformanceCatalog.BUFFER_BYTES -> PlaybackPerformanceSetting.getMemoryBufferText();
             case PlaybackPerformanceCatalog.BACK_BUFFER -> PlaybackPerformanceSetting.getPlayedDataRetentionText();
+            case PlaybackPerformanceCatalog.DISK_CACHE -> onOff(PlaybackPerformanceSetting.isDiskCacheEnabled());
             case PlaybackPerformanceCatalog.PLAY_CACHE -> PlaybackPerformanceSetting.getPlaybackDiskCacheText();
             case PlaybackPerformanceCatalog.LOAD_SELECTED_TRACKS -> onOff(PlaybackPerformanceSetting.isLoadOnlySelectedTracksEnabled());
             case PlaybackPerformanceCatalog.PRELOAD -> PlaybackPerformanceSetting.isAuto(id) ? "自动 · 按资源" : onOff(PreloadSetting.isPreload());
@@ -627,6 +628,7 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
             case PlaybackPerformanceCatalog.BUFFER_TIME -> () -> showBufferChoice(title);
             case PlaybackPerformanceCatalog.BUFFER_BYTES -> () -> showBufferBytesChoice(title);
             case PlaybackPerformanceCatalog.BACK_BUFFER -> () -> showBackBufferChoice(title);
+            case PlaybackPerformanceCatalog.DISK_CACHE -> () -> toggle(PlaybackPerformanceSetting::isDiskCacheEnabled, PlaybackPerformanceSetting::putDiskCacheEnabled);
             case PlaybackPerformanceCatalog.PLAY_CACHE -> () -> showPlayCacheChoice(title);
             case PlaybackPerformanceCatalog.LOAD_SELECTED_TRACKS -> () -> toggle(PlaybackPerformanceSetting::isLoadOnlySelectedTracksEnabled, PlaybackPerformanceSetting::putLoadOnlySelectedTracksEnabled);
             case PlaybackPerformanceCatalog.PRELOAD -> () -> {
@@ -733,7 +735,10 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         header.setTextColor(ThemeController.current().colorOnSurfaceVariant());
         header.setTextSize(13);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28));
+        // Wrap the line height instead of a fixed 28dp: with font padding and
+        // larger font scales the fixed height clipped glyphs top and bottom.
+        header.setPadding(0, dp(6), 0, dp(4));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = list.getChildCount() == 0 ? 0 : dp(8);
         list.addView(header, params);
     }
