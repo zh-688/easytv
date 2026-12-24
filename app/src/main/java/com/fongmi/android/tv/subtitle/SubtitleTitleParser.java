@@ -9,8 +9,9 @@ import java.util.regex.Pattern;
 
 public final class SubtitleTitleParser {
 
-    private static final Pattern EPISODE_PATTERN = Pattern.compile("(?i)(?:s(\\d{1,2})[-._\\s]*e(\\d{1,3})|第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[集话話])");
-    private static final Pattern SEASON_PATTERN = Pattern.compile("(?i)(?:第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[季部]|season\\s*([0-9]{1,2})|s([0-9]{1,2})(?:[-._\\s]*e[0-9]{1,3})?)");
+    private static final Pattern EPISODE_PATTERN = Pattern.compile("(?i)(?:(?<![A-Za-z0-9])s(\\d{1,2})[-._\\s]*e(\\d{1,3})(?![0-9])|第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[集话話])");
+    // s<季> 必须独立成词，避免 class2、番号里的 s+数字被误判成季数。
+    private static final Pattern SEASON_PATTERN = Pattern.compile("(?i)(?:第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[季部]|season\\s*([0-9]{1,2})(?![0-9])|(?<![A-Za-z0-9])s([0-9]{1,2})(?:[-._\\s]*e[0-9]{1,3}(?![0-9]))?(?![0-9A-Za-z]))");
 
     public String cleanTitle(String text) {
         if (SubtitleStrings.isEmpty(text)) return "";

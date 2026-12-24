@@ -10,8 +10,9 @@ import java.util.regex.Pattern;
 
 public final class MediaTitleParser {
 
-    private static final Pattern EPISODE_PATTERN = Pattern.compile("(?i)(?:s(\\d{1,2})[-._\\s]*e(\\d{1,3})|第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[集话話回期章节節]|\\b(?:EP|E|Episode)\\s*0*([0-9]{1,5})\\b)");
-    private static final Pattern SEASON_PATTERN = Pattern.compile("(?i)(?:第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[季部]|season\\s*([0-9]{1,2})|s([0-9]{1,2})(?:[-._\\s]*e[0-9]{1,3})?|([一二三四五六七八九十两0-9]{1,3})\\s*(?:st|nd|rd|th)?\\s*(?:季|部))");
+    private static final Pattern EPISODE_PATTERN = Pattern.compile("(?i)(?:(?<![A-Za-z0-9])s(\\d{1,2})[-._\\s]*e(\\d{1,3})(?![0-9])|第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[集话話回期章节節]|\\b(?:EP|E|Episode)\\s*0*([0-9]{1,5})\\b)");
+    // s<季> 必须独立成词：无词界时 class2、番号里的 s+数字都会被误判成季数。
+    private static final Pattern SEASON_PATTERN = Pattern.compile("(?i)(?:第\\s*([0-9零〇一二三四五六七八九十两百]+)\\s*[季部]|season\\s*([0-9]{1,2})(?![0-9])|(?<![A-Za-z0-9])s([0-9]{1,2})(?:[-._\\s]*e[0-9]{1,3}(?![0-9]))?(?![0-9A-Za-z])|([一二三四五六七八九十两0-9]{1,3})\\s*(?:st|nd|rd|th)?\\s*(?:季|部))");
     private static final Pattern YEAR_PATTERN = Pattern.compile("(?<!\\d)(19\\d{2}|20\\d{2})(?!\\d)");
     private static final Pattern RELEASE_DATE_PATTERN = Pattern.compile("(?<!\\d)(?:19|20)\\d{2}(?:[-./_](?:0?[1-9]|1[0-2])[-./_](?:0?[1-9]|[12]\\d|3[01])|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01]))(?!\\d)");
     private static final Pattern BRACKET_PATTERN = Pattern.compile("[\\[【「『(（]([^\\]】」』)）]{1,60})[\\]】」』)）]");
@@ -498,23 +499,56 @@ public final class MediaTitleParser {
         return (tail == '剧' || tail == '劇' || tail == '片' || tail == '番') && CATEGORY_LABELS.contains(head);
     }
 
+    /**
+     * 标题尾数推断季数，只认两种写法：中文标题贴尾（庆余年2、庆余年-2）和独立单数字
+     * （庆余年 2、Westworld 2）。多位数字的末位不算——番号 START-695、年份 2024、
+     * 集数 12 的末位都曾被误判成第5/4/2季；字母贴尾（FC2、Show2）是编码或续作号，
+     * 同样不推断，真季数走第N季 / Season N / S02E05 的显式写法。
+     */
     private int inferTrailingSeason(String raw) {
         if (isBlank(raw)) return -1;
         String value = raw.trim();
         Matcher releaseDate = RELEASE_DATE_PATTERN.matcher(value);
         if (releaseDate.find()) value = value.substring(0, releaseDate.start()).trim();
-        Matcher matcher = Pattern.compile("^(.+?)([2-9])(?:\\s|\\.|_|-|$)").matcher(value);
-        if (!matcher.find()) return -1;
-        String prefix = matcher.group(1);
-        return prefix.length() >= 2 ? normalizeNumber(matcher.group(2)) : -1;
+        for (int i = 0; i < value.length(); i++) {
+            char digit = value.charAt(i);
+            if (digit < '2' || digit > '9') continue;
+            if (i + 1 < value.length() && !isSeasonDigitSeparator(value.charAt(i + 1))) continue;
+            if (isTrailingSeasonDigit(value, i)) return digit - '0';
+        }
+        return -1;
     }
 
     private String stripTrailingSeasonDigit(String text) {
         if (isBlank(text)) return "";
-        Matcher matcher = Pattern.compile("^(.+?)([2-9])$").matcher(text.trim());
-        if (!matcher.find()) return text.trim();
-        String prefix = matcher.group(1).trim();
-        return prefix.length() >= 2 ? prefix : text.trim();
+        String value = text.trim();
+        int last = value.length() - 1;
+        char digit = value.charAt(last);
+        if (digit < '2' || digit > '9' || !isTrailingSeasonDigit(value, last)) return value;
+        String prefix = value.substring(0, last).replaceAll("[\\s._-]+$", "");
+        return prefix.length() >= 2 ? prefix : value;
+    }
+
+    private boolean isSeasonDigitSeparator(char c) {
+        return Character.isWhitespace(c) || c == '.' || c == '_' || c == '-';
+    }
+
+    /** index 处单数字是否构成尾数季：前一位是中文，或空格/分隔符前是中文标题/独立词。 */
+    private boolean isTrailingSeasonDigit(String value, int index) {
+        if (index < 2) return false;
+        char prev = value.charAt(index - 1);
+        if (isCjk(prev)) return true;
+        if (!isSeasonDigitSeparator(prev)) return false;
+        String prefix = value.substring(0, index - 1).replaceAll("[\\s._-]+$", "");
+        if (prefix.length() < 2) return false;
+        char before = prefix.charAt(prefix.length() - 1);
+        // 分隔符前是中文（庆余年-2）或空格前的完整词（Westworld 2）才算；
+        // 番号 START-5 这类字母编码加连字符不算。
+        return isCjk(before) || Character.isWhitespace(prev);
+    }
+
+    private boolean isCjk(char c) {
+        return c >= '\u4e00' && c <= '\u9fff';
     }
 
     private String firstNonEmptyGroup(Matcher matcher, int... groups) {

@@ -4,7 +4,7 @@ import java.util.regex.Pattern;
 
 public final class EpisodeSeasonPolicy {
 
-    private static final Pattern SPECIAL_SEASON = Pattern.compile("(?i)(?:第\\s*0\\s*[季部]|season\\s*0\\b|s0{1,2}(?:[-._\\s]*e[0-9]{1,3})?\\b|特别篇|特別篇|\\bspecials\\b)");
+    private static final Pattern SPECIAL_SEASON = Pattern.compile("(?i)(?:第\\s*0\\s*[季部]|season\\s*0\\b|(?<![A-Za-z0-9])s0{1,2}(?:[-._\\s]*e[0-9]{1,3})?\\b|特别篇|特別篇|\\bspecials\\b)");
 
     private EpisodeSeasonPolicy() {
     }
