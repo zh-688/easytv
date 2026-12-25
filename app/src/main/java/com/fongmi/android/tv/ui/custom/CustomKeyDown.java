@@ -19,8 +19,6 @@ import com.fongmi.android.tv.utils.Util;
 
 public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener implements ScaleGestureDetector.OnScaleGestureListener {
 
-    private static final int DISTANCE = 100;
-
     private final ScaleGestureDetector scaleDetector;
     private final GestureDetector detector;
     private final AudioManager manager;
@@ -34,7 +32,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
     private boolean changeScale;
     private boolean changeTime;
     private boolean multiTouch;
-    private boolean animating;
     private boolean touch;
     private boolean lock;
     private float bright;
@@ -83,9 +80,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         // seek 只在正常抬手时提交：CANCEL 属于手势被打断，维持原位置更符合预期。
         if (changeTime && action == MotionEvent.ACTION_UP) listener.onSeekEnd(time);
         boolean handled = e.getPointerCount() == 2 ? scaleDetector.onTouchEvent(e) : detector.onTouchEvent(e);
-        // 必须等 detector 处理完再清：onFling 是 detector 在 UP 时回调的，它要读
-        // changeSpeed/changeBright/changeVolume 才能判断这次抬手是否该切集。
-        // 提前清掉会让「调完亮度松手」被当成切集手势。
         if (end) clearGesture();
         return handled;
     }
@@ -143,7 +137,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
 
     public void resetScale() {
         if (scale == 1.0f) return;
-        // 手势专用时长（缩放回弹 250 / 切集回弹 150+100），不入 UI 分档。
+        // 手势专用时长（缩放回弹 250），不入 UI 分档。
         videoView.animate().scaleX(1.0f).scaleY(1.0f).translationX(0f).translationY(0f).setDuration(250).withEndAction(() -> {
             videoView.setPivotY(videoView.getHeight() / 2.0f);
             videoView.setPivotX(videoView.getWidth() / 2.0f);
@@ -171,14 +165,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         float x = getVideoX(e);
         float y = getVideoY(e);
         return x < edge || x > width - edge || y < edge || y > height - edge;
-    }
-
-    private boolean isSide(MotionEvent e) {
-        int width = getVideoWidth();
-        if (width <= 0) return false;
-        int four = width / 4;
-        float x = getVideoX(e);
-        return !(x > four) || !(x < four * 3);
     }
 
     private int getVideoWidth() {
@@ -256,33 +242,12 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         return true;
     }
 
-    @Override
-    public boolean onFling(MotionEvent e1, @NonNull MotionEvent e2, float velocityX, float velocityY) {
-        if (isMultiple(e1) || isEdge(e1) || isSide(e1) || changeScale || lock || animating) return true;
-        // 这次手势已经用于调亮度/音量或倍速，抬手不应再被当成切集。
-        if (changeSpeed || changeBright || changeVolume) return true;
-        checkFunc(e1, e2);
-        return true;
-    }
-
     private void checkFunc(float distanceX, float distanceY, MotionEvent e2) {
         if ((float) Math.sqrt(distanceX * distanceX + distanceY * distanceY) < ResUtil.dp2px(20)) return;
         if (distanceX >= distanceY) changeTime = true;
-        else if (isSide(e2)) checkSide(e2);
+        // 竖滑全覆盖：左半屏亮度、右半屏音量，不再上下甩切集。
+        else checkSide(e2);
         touch = false;
-    }
-
-    private void checkFunc(MotionEvent e1, MotionEvent e2) {
-        float dx = e2.getX() - e1.getX();
-        float dy = e2.getY() - e1.getY();
-        double angle = Math.toDegrees(Math.atan2(Math.abs(dy), Math.abs(dx)));
-        // 直播删除后无 invert 开关：写死 false 保持点播默认方向。
-        boolean invert = false;
-        if (angle > 70 && e1.getY() - e2.getY() > DISTANCE) {
-            videoView.animate().translationYBy(ResUtil.dp2px(invert ? 24 : -24)).setDuration(150).withStartAction(() -> animating = true).withEndAction(() -> videoView.animate().translationY(0).setDuration(100).withStartAction(listener::onFlingUp).withEndAction(() -> animating = false).start()).start();
-        } else if (angle > 70 && e2.getY() - e1.getY() > DISTANCE) {
-            videoView.animate().translationYBy(ResUtil.dp2px(invert ? -24 : 24)).setDuration(150).withStartAction(() -> animating = true).withEndAction(() -> videoView.animate().translationY(0).setDuration(100).withStartAction(listener::onFlingDown).withEndAction(() -> animating = false).start()).start();
-        }
     }
 
     private void checkSide(MotionEvent e2) {
@@ -349,10 +314,6 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         void onBright(int progress);
 
         void onVolume(int progress);
-
-        void onFlingUp();
-
-        void onFlingDown();
 
         void onSingleTap();
 

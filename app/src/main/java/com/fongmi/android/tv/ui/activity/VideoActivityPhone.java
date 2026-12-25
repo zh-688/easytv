@@ -4948,18 +4948,6 @@ private void checkOrientation() {
     }
 
     @Override
-    public void onFlingUp() {
-        if (getEpisodeCount() == 1) onRefresh();
-        else checkNext();
-    }
-
-    @Override
-    public void onFlingDown() {
-        if (getEpisodeCount() == 1) onRefresh();
-        else checkPrev();
-    }
-
-    @Override
     public void onSeeking(long time) {
         mBinding.widget.action.setImageResource(time > 0 ? R.drawable.ic_widget_forward : R.drawable.ic_widget_rewind);
         mBinding.widget.time.setText(player().getPositionTime(time));
