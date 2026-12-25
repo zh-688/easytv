@@ -1315,6 +1315,8 @@ private int mNavigationRightInset;
         mEpisodeBottomInset = bottom;
         int padding = ResUtil.dp2px(12);
         mBinding.episode.setPaddingRelative(mBinding.episode.getPaddingStart(), mBinding.episode.getPaddingTop(), mBinding.episode.getPaddingEnd(), padding);
+        // 外层页面滚到底时，最后一行选集不能贴着手势条/导航栏被截住。
+        if (mBinding.nativeContentContainer != null) mBinding.nativeContentContainer.setPaddingRelative(mBinding.nativeContentContainer.getPaddingStart(), mBinding.nativeContentContainer.getPaddingTop(), mBinding.nativeContentContainer.getPaddingEnd(), ResUtil.dp2px(8) + bottom);
         mBinding.episode.post(this::updateEpisodeViewportHeight);
     }
 
@@ -1358,7 +1360,10 @@ private int mNavigationRightInset;
         mBinding.episodeGroup.setItemAnimator(null);
         mBinding.episodeGroup.setAdapter(mEpisodeGroupAdapter = new EpisodeGroupAdapter(this));
         mEpisodeSpanCount = getEpisodeSpanCount();
-        mBinding.episode.setNestedScrollingEnabled(false);
+        // 选集网格有高度上限且嵌在详情页外层滚动里：开启嵌套滚动，
+        // 在选集上上滑时外层先把网格完整滚进屏幕，再由网格内部滚到
+        // 最后一行；关掉时触摸被网格独占，网格下半截在屏幕外划不到。
+        mBinding.episode.setNestedScrollingEnabled(true);
         mBinding.episode.setHasFixedSize(false);
         mBinding.episode.setItemAnimator(null);
         mBinding.episode.setLayoutManager(new GridLayoutManager(this, mEpisodeSpanCount));
@@ -4969,9 +4974,9 @@ private void checkOrientation() {
     @Override
     public void onDoubleTap() {
         if (isLock()) return;
-        if (!isFullscreen()) {
-            enterFullscreen();
-        } else if (player().isPlaying()) {
+        // 详情页（非全屏）双击不进全屏；全屏时双击仍是播放/暂停。
+        if (!isFullscreen()) return;
+        if (player().isPlaying()) {
             showControl();
             onPaused();
         } else {
