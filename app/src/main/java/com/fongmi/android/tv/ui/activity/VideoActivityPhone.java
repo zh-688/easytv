@@ -4974,8 +4974,7 @@ private void checkOrientation() {
     @Override
     public void onDoubleTap() {
         if (isLock()) return;
-        // 详情页（非全屏）双击不进全屏；全屏时双击仍是播放/暂停。
-        if (!isFullscreen()) return;
+        // 双击播放/暂停，详情页（非全屏）与全屏一致，不进全屏。
         if (player().isPlaying()) {
             showControl();
             onPaused();
